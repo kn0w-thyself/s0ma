@@ -19,7 +19,12 @@ from typing import Any
 
 import pytest
 
+import fake_control_plane
 from conftest import FAKE_LICENSE_KEY
+from fake_control_plane import FakeControlPlane
+
+control_plane = fake_control_plane.control_plane
+keyed = fake_control_plane.keyed
 
 
 def _inside(child: Path, parent: Path) -> bool:
@@ -265,7 +270,11 @@ def test_everything_goes_from_both_folders(
     assert code == 0, err
     assert not isolated_home.exists()
     assert not feedback_home.exists()
-    assert not (person / ".cache/s0ma-mcp/telemetry.jsonl").exists()
+    telemetry = person / ".cache/s0ma-mcp/telemetry.jsonl"
+    assert telemetry.read_text(encoding="utf-8") == "{}\n"
+    assert (
+        f"Not removed, because it is outside s0ma's folder: {telemetry.as_posix()}" in err
+    )
     assert err.strip().startswith("Removed everything s0ma kept on this machine (")
     assert (
         f"The folders {isolated_home.as_posix()} and {feedback_home.as_posix()} are gone."
@@ -280,7 +289,7 @@ def test_everything_goes_from_one_folder(
     code, _, err = run_cli("remove", "--all", "--yes")
     assert code == 0, err
     assert not one_folder.exists()
-    assert err.strip().endswith(f"The folder {one_folder.as_posix()} is gone.")
+    assert f"The folder {one_folder.as_posix()} is gone." in err
 
 
 def test_software_from_one_folder_keeps_the_feedback_files(
@@ -631,3 +640,228 @@ def test_the_feedback_names_are_the_ones_s0ma_uses(launcher: ModuleType) -> None
 def test_every_removable_path_is_named_once(launcher: ModuleType) -> None:
     keys = [(item.place, item.parts) for item in launcher.REMOVABLE]
     assert len(keys) == len(set(keys))
+
+
+def test_the_telemetry_log_is_never_in_the_list(launcher: ModuleType) -> None:
+    assert all(item.place != launcher.PLACE_USER for item in launcher.REMOVABLE)
+
+
+# ---------------------------------------------------------------------------
+# A pending removal never deletes what s0ma has written since
+# ---------------------------------------------------------------------------
+
+
+def _write_pending_list(home: Path, mode: str, *paths: Path) -> Path:
+    return _write(
+        home / "launcher" / "remove-pending",
+        json.dumps(
+            {
+                "schema": "s0ma-launch-remove-pending@1",
+                "mode": mode,
+                "paths": [path.as_posix() for path in paths],
+            }
+        ),
+    )
+
+
+def _serve_quietly(launcher: ModuleType, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(launcher, "_serve_without_toolchain", lambda _r: 0)
+    monkeypatch.setattr(launcher, "maybe_start_background_update", lambda _r: None)
+    monkeypatch.setattr(launcher, "hand_off", lambda *_a, **_k: 0)
+
+
+def test_a_successful_install_drops_the_pending_list(
+    launcher: ModuleType,
+    run_cli: Any,
+    monkeypatch: pytest.MonkeyPatch,
+    keyed: FakeControlPlane,
+    isolated_home: Path,
+) -> None:
+    monkeypatch.delenv("S0MA_LAUNCH_OFFLINE_INSTALL", raising=False)
+    python = _write(isolated_home / "python" / "cpython" / "bin" / "python3", "p")
+    version = isolated_home / "toolchains" / "0.23.1"
+    _write(version / "bin" / "s0ma-mcp")
+    # Kept whole here, so the install's own sweep of half-built folders leaves
+    # it, and only the pending list could reach it.
+    _write(version / launcher.COMPLETE_MARKER, "0.23.1")
+    _write_pending_list(isolated_home, "software", python.parents[2], version)
+    with monkeypatch.context() as patch:
+        # The finish at the start of install cannot delete anything.
+        patch.setattr(launcher, "_delete_path", lambda _path: False)
+        code, _, err = run_cli("install")
+    assert code == 0, err
+    assert "s0ma 0.18.0 is installed." in err
+    assert not (isolated_home / "launcher" / "remove-pending").exists()
+    _serve_quietly(launcher, monkeypatch)
+    run_cli("serve")
+    assert python.exists()
+    assert version.exists()
+    assert (isolated_home / "toolchains" / "0.18.0" / ".complete").exists()
+
+
+def test_a_key_saved_after_a_pending_removal_stays(
+    launcher: ModuleType,
+    run_cli: Any,
+    monkeypatch: pytest.MonkeyPatch,
+    isolated_home: Path,
+    feedback_home: Path,
+    person: Path,
+) -> None:
+    populate(launcher, isolated_home, feedback_home, person)
+    held = isolated_home / "python"
+    key = isolated_home / "license"
+    real = launcher._delete_path
+
+    def refusing(path: Path) -> bool:
+        return False if path in (held, key) else bool(real(path))
+
+    with monkeypatch.context() as patch:
+        patch.setattr(launcher, "_delete_path", refusing)
+        code, _, err = run_cli("remove", "--all", "--yes")
+    assert code == 0, err
+    assert _pending(isolated_home)["paths"] == [held.as_posix(), key.as_posix()]
+
+    monkeypatch.setattr(launcher, "_stdin_is_a_terminal", lambda: True)
+    monkeypatch.setattr(launcher, "_ask_for_key", lambda _prompt: "s0ma_test_new_key_abcd")
+    monkeypatch.setattr(launcher, "check_key", lambda *_a, **_k: {"ok": True})
+    code, _, err = run_cli("activate")
+    assert code == 0, err
+    assert _pending(isolated_home)["paths"] == [held.as_posix()]
+
+    _serve_quietly(launcher, monkeypatch)
+    run_cli("serve")
+    assert not held.exists()
+    assert not (isolated_home / "launcher" / "remove-pending").exists()
+    run_cli("remove", "--yes")
+    assert key.read_text(encoding="utf-8").strip() == "s0ma_test_new_key_abcd"
+
+
+def test_settings_saved_after_a_pending_removal_stay(
+    launcher: ModuleType,
+    run_cli: Any,
+    monkeypatch: pytest.MonkeyPatch,
+    isolated_home: Path,
+) -> None:
+    config = isolated_home / "launcher" / "config.json"
+    _write(config, "{}")
+    _write_pending_list(isolated_home, "all", config)
+    code, _, err = run_cli("set", "update", "notify")
+    assert code == 0, err
+    assert not (isolated_home / "launcher" / "remove-pending").exists()
+    _serve_quietly(launcher, monkeypatch)
+    run_cli("serve")
+    run_cli("remove", "--yes")
+    assert json.loads(config.read_text(encoding="utf-8"))["update"] == "notify"
+
+
+def test_a_software_removal_never_deletes_what_an_earlier_all_listed(
+    launcher: ModuleType,
+    run_cli: Any,
+    isolated_home: Path,
+) -> None:
+    key = _write(isolated_home / "license", FAKE_LICENSE_KEY)
+    downloads = _write(isolated_home / "downloads" / "a.whl")
+    _write_pending_list(isolated_home, "all", key, downloads.parent)
+    code, _, err = run_cli("remove", "--yes")
+    assert code == 0, err
+    assert key.exists()
+    assert not downloads.exists()
+    assert "Still there" not in err
+    assert _pending(isolated_home) == {
+        "schema": "s0ma-launch-remove-pending@1",
+        "mode": "all",
+        "paths": [key.as_posix()],
+    }
+
+
+def test_a_state_write_takes_its_path_off_the_list(
+    launcher: ModuleType, isolated_home: Path
+) -> None:
+    state = isolated_home / "launcher" / "state.json"
+    downloads = isolated_home / "downloads"
+    _write_pending_list(isolated_home, "software", state, downloads)
+    launcher.save_state(isolated_home, launcher.default_state())
+    assert _pending(isolated_home)["paths"] == [downloads.as_posix()]
+
+
+# ---------------------------------------------------------------------------
+# Read-only files, and links that are never changed
+# ---------------------------------------------------------------------------
+
+
+def test_a_read_only_file_goes_on_the_retry(
+    launcher: ModuleType, monkeypatch: pytest.MonkeyPatch, isolated_home: Path
+) -> None:
+    folder = isolated_home / "downloads"
+    stubborn = _write(folder / "read-only.whl")
+    os.chmod(stubborn, 0o444)
+    real_unlink = os.unlink
+    refused: list[str] = []
+
+    def unlink_once(path: Any, *args: Any, **kwargs: Any) -> None:
+        if Path(path).name == "read-only.whl" and not refused:
+            refused.append(str(path))
+            raise PermissionError(13, "read-only", str(path))
+        real_unlink(path, *args, **kwargs)
+
+    monkeypatch.setattr(os, "unlink", unlink_once)
+    assert launcher._delete_path(folder) is True
+    assert refused
+    assert not folder.exists()
+
+
+def test_a_single_read_only_file_goes_on_the_retry(
+    launcher: ModuleType, monkeypatch: pytest.MonkeyPatch, isolated_home: Path
+) -> None:
+    key = _write(isolated_home / "license", FAKE_LICENSE_KEY)
+    os.chmod(key, 0o444)
+    real_unlink = os.unlink
+    calls: list[str] = []
+
+    def unlink_once(path: Any, *args: Any, **kwargs: Any) -> None:
+        calls.append(str(path))
+        if len(calls) == 1:
+            raise PermissionError(13, "read-only", str(path))
+        real_unlink(path, *args, **kwargs)
+
+    monkeypatch.setattr(os, "unlink", unlink_once)
+    assert launcher._delete_path(key) is True
+    assert len(calls) == 2
+
+
+def test_a_link_is_never_chmodded(
+    launcher: ModuleType,
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    isolated_home: Path,
+) -> None:
+    target = _write(tmp_path / "outside" / "target.txt", "theirs")
+    os.chmod(target, 0o444)
+    before = os.stat(target).st_mode
+    link = isolated_home / "downloads" / "link.whl"
+    link.parent.mkdir(parents=True)
+    try:
+        os.symlink(target, link)
+    except (OSError, NotImplementedError):
+        pytest.skip("this machine cannot make symbolic links")
+    real_unlink = os.unlink
+    changed: list[str] = []
+
+    def refuse_the_link(path: Any, *args: Any, **kwargs: Any) -> None:
+        if Path(path).name == "link.whl":
+            raise PermissionError(13, "refused", str(path))
+        real_unlink(path, *args, **kwargs)
+
+    def recording_chmod(path: Any, *args: Any, **kwargs: Any) -> None:
+        changed.append(str(path))
+
+    monkeypatch.setattr(os, "unlink", refuse_the_link)
+    monkeypatch.setattr(os, "chmod", recording_chmod)
+    assert launcher._delete_path(link.parent) is False
+    with pytest.raises(PermissionError):
+        launcher._retry_writable(real_unlink, str(link), PermissionError(13, "refused"))
+    assert changed == []
+    monkeypatch.undo()
+    assert os.stat(target).st_mode == before
+    assert target.read_text(encoding="utf-8") == "theirs"
+    os.chmod(target, 0o644)
