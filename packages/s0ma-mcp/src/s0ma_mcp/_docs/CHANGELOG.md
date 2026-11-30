@@ -22,10 +22,14 @@ Historical entries describe artifacts as they were named at the time.
   and the launcher's state and logs, and keeps your key, your settings and
   your feedback files. `remove --all --yes` deletes those too, and the folder
   when nothing else is in it. Without `--yes` nothing is deleted. It deletes
-  only paths it names, never a whole folder it did not make. Anything else in
-  the folder is left alone and named, and a link is removed as a link. A file
-  in use, as on Windows while s0ma runs, is removed the next time s0ma
-  starts, unless s0ma has written it again or been installed again since. A
+  only what s0ma or uv put there, one entry at a time, even inside its own
+  folders. Anything else is left alone and named, and a link is removed as a
+  link. It refuses, and deletes nothing, when `S0MA_HOME` points at your home
+  folder, a folder above it, or a folder `s0ma-launch` never wrote to. A
+  folder in use, as on Windows while s0ma runs, is left whole and removed the
+  next time s0ma starts, unless s0ma has written it again or been installed
+  again since. On Windows the Python `s0ma-launch` itself runs on stays, and
+  you delete it after closing Claude. A
   read-only file is made writable and deleted. Nothing outside s0ma's folders
   is deleted: a tool-call log from s0ma-mcp's telemetry is named and left in
   place. It never uses the network, and it never touches your projects.

@@ -151,14 +151,21 @@ they were installed from, the Python in `python`, and the launcher's state and
 update log. It keeps your key, your settings and the feedback files.
 `remove --all --yes` deletes those too, and s0ma's folder when nothing else is
 in it. It names the tool-call log in `~/.cache/s0ma-mcp`, if s0ma's telemetry
-wrote one, and leaves it, because it is outside s0ma's folder. It deletes only
-the files it names. Anything else in
-the folder is left where it is and named, and a link is removed as a link,
-never what it points to. A file in use, as on Windows while s0ma runs, is
-listed in `launcher/remove-pending`. The next time the server starts, or you
-run `s0ma-launch install`, the launcher deletes what that file lists and
-nothing else. A file the launcher writes again before then, such as a key you
-save, comes off that list, and a successful install or update drops the list.
+wrote one, and leaves it, because it is outside s0ma's folder.
+
+It deletes only what s0ma or uv put there, one entry at a time, even inside
+`toolchains`, `downloads` and `python`. Anything else is left where it is and
+named, and its folder stays. A link is removed as a link, never what it points
+to. It refuses, and deletes nothing, when `S0MA_HOME` points at your home
+folder, a folder above it, or a folder `s0ma-launch` never wrote to.
+
+A folder in use, as on Windows while s0ma runs, is left whole and listed in
+`launcher/remove-pending`. The next time the server starts, or you run
+`s0ma-launch install`, the launcher deletes what that file lists and nothing
+else. A file the launcher writes again before then, such as a key you save,
+comes off that list, and a successful install or update drops the list. On
+Windows the Python `s0ma-launch` itself runs on stays: close Claude, then
+delete that folder.
 
 The hooks write nothing, and neither does the stand-in server.
 
