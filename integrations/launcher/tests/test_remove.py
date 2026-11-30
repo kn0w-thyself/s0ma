@@ -13,6 +13,9 @@ import importlib
 import json
 import os
 import shutil
+import socket
+import stat
+import types
 from pathlib import Path
 from types import ModuleType
 from typing import Any
@@ -73,6 +76,10 @@ def _write(path: Path, text: str = "x") -> Path:
     return path
 
 
+#: A Python folder named the way uv names one.
+PY = "cpython-3.12.12-macos-aarch64-none"
+
+
 def populate(launcher: ModuleType, home: Path, feedback: Path, person: Path) -> None:
     """Everything s0ma can leave on a machine, in both folders."""
     for version in ("0.23.0", "0.23.1"):
@@ -81,7 +88,7 @@ def populate(launcher: ModuleType, home: Path, feedback: Path, person: Path) -> 
         _write(root / launcher.COMPLETE_MARKER, version)
     _write(home / "toolchains" / "0.24.0.partial" / "bin" / "s0ma-mcp")
     _write(home / "downloads" / "s0ma_lang_core-0.23.1-py3-none-any.whl", "w" * 2000)
-    _write(home / "python" / "cpython-3.12" / "bin" / "python3", "p" * 3000)
+    _write(home / "python" / PY / "bin" / "python3", "p" * 3000)
     _write(home / "launcher" / "state.json", "{}")
     _write(home / "launcher" / "state.json.corrupt", "nonsense")
     _write(home / "launcher" / "config.json", '{"update": "notify"}')
@@ -120,7 +127,6 @@ SOFTWARE_GONE = (
     "launcher/state.json.corrupt",
     "launcher/update.log",
     "launcher/update.log.1",
-    "launcher/update.lock",
 )
 FEEDBACK_FILES = (
     "feedback-token",
@@ -248,6 +254,8 @@ def test_software_goes_and_key_settings_and_feedback_stay(
         assert not os.path.lexists(isolated_home / name), name
     assert (isolated_home / "license").read_text(encoding="utf-8").strip() == FAKE_LICENSE_KEY
     assert (isolated_home / "launcher" / "config.json").exists()
+    # Kept, so the folder stays one s0ma-launch wrote.
+    assert (isolated_home / "launcher" / "update.lock").exists()
     for name in FEEDBACK_FILES:
         assert (feedback_home / name).exists(), name
     assert (person / ".cache/s0ma-mcp/telemetry.jsonl").exists()
@@ -349,8 +357,15 @@ def test_the_folder_itself_is_never_deleted_whole(
 
     monkeypatch.setattr(launcher.shutil, "rmtree", recording)
     run_cli("remove", "--all", "--yes")
-    for folder in (isolated_home, feedback_home, isolated_home / "launcher", person):
-        assert folder not in asked
+    assert asked
+    never = {
+        os.path.realpath(folder)
+        for folder in (isolated_home, feedback_home, isolated_home / "launcher", person)
+    }
+    for path in asked:
+        real = os.path.realpath(path)
+        assert real not in never
+        assert _inside(Path(real), isolated_home) or _inside(Path(real), feedback_home)
 
 
 def test_the_lock_is_taken_and_nothing_goes(
@@ -406,8 +421,9 @@ def test_a_linked_launcher_folder_is_left_alone(
     launcher: ModuleType,
     run_cli: Any,
     tmp_path: Path,
-    isolated_home: Path,
+    one_folder: Path,
 ) -> None:
+    isolated_home = one_folder
     elsewhere = tmp_path / "elsewhere"
     state = _write(elsewhere / "state.json", "{}")
     _write(isolated_home / "downloads" / "a.whl")
@@ -431,15 +447,15 @@ def test_a_linked_launcher_folder_is_left_alone(
 
 
 def _refuse(launcher: ModuleType, monkeypatch: pytest.MonkeyPatch, refused: Path) -> None:
-    """Make :func:`shutil.rmtree` fail for one folder, as Windows does for one in use."""
-    real = launcher.shutil.rmtree
+    """Make renaming one folder fail, as Windows does for a folder in use."""
+    real = os.rename
 
-    def refusing(path: Any, *args: Any, **kwargs: Any) -> None:
-        if Path(path) == refused:
-            raise PermissionError(13, "in use", str(path))
-        real(path, *args, **kwargs)
+    def refusing(source: Any, target: Any, *args: Any, **kwargs: Any) -> None:
+        if Path(source) == refused:
+            raise PermissionError(13, "in use", str(source))
+        real(source, target, *args, **kwargs)
 
-    monkeypatch.setattr(launcher.shutil, "rmtree", refusing)
+    monkeypatch.setattr(os, "rename", refusing)
 
 
 def _pending(home: Path) -> dict[str, Any]:
@@ -515,7 +531,7 @@ def test_install_finishes_the_removal_first_and_a_new_key_survives(
     person: Path,
 ) -> None:
     populate(launcher, isolated_home, feedback_home, person)
-    held = isolated_home / "python"
+    held = isolated_home / "python" / PY
     with monkeypatch.context() as patch:
         _refuse(launcher, patch, held)
         code, _, err = run_cli("remove", "--all", "--yes")
@@ -552,7 +568,7 @@ def test_finishing_keeps_the_file_while_a_path_still_refuses(
     person: Path,
 ) -> None:
     populate(launcher, isolated_home, feedback_home, person)
-    held = isolated_home / "downloads"
+    held = isolated_home / "python" / PY
     _refuse(launcher, monkeypatch, held)
     run_cli("remove", "--yes")
     assert launcher.finish_pending_removal() is False
@@ -678,16 +694,16 @@ def test_a_successful_install_drops_the_pending_list(
     isolated_home: Path,
 ) -> None:
     monkeypatch.delenv("S0MA_LAUNCH_OFFLINE_INSTALL", raising=False)
-    python = _write(isolated_home / "python" / "cpython" / "bin" / "python3", "p")
+    python = _write(isolated_home / "python" / PY / "bin" / "python3", "p")
     version = isolated_home / "toolchains" / "0.23.1"
     _write(version / "bin" / "s0ma-mcp")
     # Kept whole here, so the install's own sweep of half-built folders leaves
     # it, and only the pending list could reach it.
     _write(version / launcher.COMPLETE_MARKER, "0.23.1")
-    _write_pending_list(isolated_home, "software", python.parents[2], version)
+    _write_pending_list(isolated_home, "software", python.parents[1], version)
     with monkeypatch.context() as patch:
         # The finish at the start of install cannot delete anything.
-        patch.setattr(launcher, "_delete_path", lambda _path: False)
+        patch.setattr(launcher, "_delete_target", lambda path, **_kwargs: path)
         code, _, err = run_cli("install")
     assert code == 0, err
     assert "s0ma 0.18.0 is installed." in err
@@ -708,15 +724,15 @@ def test_a_key_saved_after_a_pending_removal_stays(
     person: Path,
 ) -> None:
     populate(launcher, isolated_home, feedback_home, person)
-    held = isolated_home / "python"
+    held = isolated_home / "python" / PY
     key = isolated_home / "license"
-    real = launcher._delete_path
+    real = launcher._delete_target
 
-    def refusing(path: Path) -> bool:
-        return False if path in (held, key) else bool(real(path))
+    def refusing(path: Path, **kwargs: Any) -> Path | None:
+        return path if path in (held, key) else real(path, **kwargs)
 
     with monkeypatch.context() as patch:
-        patch.setattr(launcher, "_delete_path", refusing)
+        patch.setattr(launcher, "_delete_target", refusing)
         code, _, err = run_cli("remove", "--all", "--yes")
     assert code == 0, err
     assert _pending(isolated_home)["paths"] == [held.as_posix(), key.as_posix()]
@@ -761,7 +777,7 @@ def test_a_software_removal_never_deletes_what_an_earlier_all_listed(
 ) -> None:
     key = _write(isolated_home / "license", FAKE_LICENSE_KEY)
     downloads = _write(isolated_home / "downloads" / "a.whl")
-    _write_pending_list(isolated_home, "all", key, downloads.parent)
+    _write_pending_list(isolated_home, "all", key, downloads)
     code, _, err = run_cli("remove", "--yes")
     assert code == 0, err
     assert key.exists()
@@ -805,9 +821,10 @@ def test_a_read_only_file_goes_on_the_retry(
         real_unlink(path, *args, **kwargs)
 
     monkeypatch.setattr(os, "unlink", unlink_once)
-    assert launcher._delete_path(folder) is True
+    assert launcher._delete_target(folder) is None
     assert refused
     assert not folder.exists()
+    assert not (isolated_home / "downloads.removing").exists()
 
 
 def test_a_single_read_only_file_goes_on_the_retry(
@@ -825,7 +842,7 @@ def test_a_single_read_only_file_goes_on_the_retry(
         real_unlink(path, *args, **kwargs)
 
     monkeypatch.setattr(os, "unlink", unlink_once)
-    assert launcher._delete_path(key) is True
+    assert launcher._delete_target(key) is None
     assert len(calls) == 2
 
 
@@ -857,7 +874,7 @@ def test_a_link_is_never_chmodded(
 
     monkeypatch.setattr(os, "unlink", refuse_the_link)
     monkeypatch.setattr(os, "chmod", recording_chmod)
-    assert launcher._delete_path(link.parent) is False
+    assert launcher._delete_target(link.parent) is not None
     with pytest.raises(PermissionError):
         launcher._retry_writable(real_unlink, str(link), PermissionError(13, "refused"))
     assert changed == []
@@ -865,3 +882,409 @@ def test_a_link_is_never_chmodded(
     assert os.stat(target).st_mode == before
     assert target.read_text(encoding="utf-8") == "theirs"
     os.chmod(target, 0o644)
+
+
+# ---------------------------------------------------------------------------
+# A folder that is not s0ma's is refused
+# ---------------------------------------------------------------------------
+
+
+def _persons_own(folder: Path) -> None:
+    """Files a person keeps, in folders whose names s0ma also uses."""
+    _write(folder / "downloads" / "holiday.jpg", "photo")
+    _write(folder / "downloads" / "s0ma_lang_core-0.1.0-py3-none-any.whl", "theirs")
+    _write(folder / "python" / "my-script.py", "print('hi')")
+    _write(folder / "toolchains" / "1.0.0" / "notes.txt", "mine")
+
+
+@pytest.mark.parametrize("where", ("home", "above", "unknown"))
+def test_a_folder_that_is_not_s0mas_is_refused(
+    launcher: ModuleType,
+    run_cli: Any,
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    person: Path,
+    where: str,
+) -> None:
+    chosen = {"home": person, "above": tmp_path, "unknown": tmp_path / "somewhere"}[where]
+    _persons_own(chosen)
+    monkeypatch.setenv("S0MA_HOME", str(chosen))
+    before = tree(tmp_path)
+    for args in (["--yes"], ["--all", "--yes"]):
+        code, _, err = run_cli("remove", *args)
+        assert code == launcher.EXIT_USAGE
+        assert err.strip().startswith("Nothing was deleted, because ")
+        assert tree(tmp_path) == before
+    code, out, _ = run_cli("remove", "--check", "--format", "json")
+    assert code == 0
+    assert json.loads(out)["refused"].startswith("Nothing was deleted, because ")
+    if where == "unknown":
+        assert err.strip() == (
+            f"Nothing was deleted, because nothing in {chosen.as_posix()} was put "
+            "there by s0ma-launch."
+        )
+    else:
+        assert err.strip() == (
+            f"Nothing was deleted, because s0ma's folder is set to {chosen.as_posix()}, "
+            "and that is your home folder, a folder above it, or the top of a disk."
+        )
+    assert tree(tmp_path) == before
+
+
+def test_the_top_of_a_disk_is_refused(launcher: ModuleType, person: Path) -> None:
+    top = Path(os.path.abspath(os.sep))
+    places = launcher.RemovePlaces(home=top, feedback=person / ".s0ma", user=person, custom=True)
+    assert launcher.remove_refusal(places) is not None
+
+
+def test_only_names_s0ma_or_uv_make_go_from_its_three_folders(
+    launcher: ModuleType,
+    run_cli: Any,
+    isolated_home: Path,
+    feedback_home: Path,
+    person: Path,
+) -> None:
+    populate(launcher, isolated_home, feedback_home, person)
+    extras = [
+        _write(isolated_home / "toolchains" / "my-env" / "x.txt"),
+        _write(isolated_home / "downloads" / "holiday.jpg"),
+        _write(isolated_home / "python" / "my-script.py"),
+        _write(isolated_home / "python" / ".cache" / "archive.tar"),
+    ]
+    _write(isolated_home / "python" / ".lock", "")
+    _write(isolated_home / "python" / ".gitignore", "*")
+    _write(isolated_home / "python" / ".temp" / "t", "")
+    _write(isolated_home / "downloads" / "s0ma_lang_dsl-0.23.1-py3-none-any.whl.k2j_x9.part")
+    code, out, _ = run_cli("remove", "--check", "--format", "json")
+    report = json.loads(out)
+    for path in extras:
+        top = path if path.parent.name in ("downloads", "python") else path.parent
+        assert top.as_posix() in report["unknown"]
+    code, _, err = run_cli("remove", "--yes")
+    assert code == 0, err
+    for path in extras:
+        assert path.exists(), path
+    assert sorted(p.name for p in (isolated_home / "python").iterdir()) == [
+        ".cache",
+        "my-script.py",
+    ]
+    assert [p.name for p in (isolated_home / "downloads").iterdir()] == ["holiday.jpg"]
+    assert [p.name for p in (isolated_home / "toolchains").iterdir()] == ["my-env"]
+    assert (
+        "Left alone, because s0ma did not put it there: "
+        f"{(isolated_home / 'downloads' / 'holiday.jpg').as_posix()}" in err
+    )
+
+
+def test_names_match_with_exact_case(
+    launcher: ModuleType, run_cli: Any, one_folder: Path
+) -> None:
+    _write(one_folder / "launcher" / "state.json", "{}")
+    theirs = _write(one_folder / "Downloads" / "s0ma_lang_core-0.23.1-py3-none-any.whl")
+    code, _, err = run_cli("remove", "--all", "--yes")
+    assert code == 0, err
+    assert theirs.exists()
+    assert [p.name for p in one_folder.iterdir()] == ["Downloads"]
+
+
+# ---------------------------------------------------------------------------
+# A hand-edited pending file cannot widen a removal
+# ---------------------------------------------------------------------------
+
+
+def test_pending_entries_that_climb_or_wander_are_ignored(
+    launcher: ModuleType,
+    run_cli: Any,
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    isolated_home: Path,
+) -> None:
+    populate_marker = _write(isolated_home / "launcher" / "state.json", "{}")
+    version = _write(isolated_home / "toolchains" / "0.23.1" / "bin" / "s0ma-mcp")
+    outside = _write(tmp_path / "outside" / "0.23.1" / "keep.txt")
+    home = isolated_home.as_posix()
+    _write(
+        isolated_home / "launcher" / "remove-pending",
+        json.dumps(
+            {
+                "schema": "s0ma-launch-remove-pending@1",
+                "mode": "all",
+                "paths": [
+                    home + "/toolchains/..",
+                    home + "/toolchains/.",
+                    home + "/toolchains/../toolchains",
+                    home + "/toolchains/./0.23.1",
+                    "toolchains/0.23.1",
+                    outside.parent.as_posix(),
+                    home + "/toolchains/0.23.1/..",
+                ],
+            }
+        ),
+    )
+    asked: list[str] = []
+    real = launcher._delete_target
+
+    def recording(path: Path, **kwargs: Any) -> Path | None:
+        asked.append(os.path.realpath(path))
+        return real(path, **kwargs)
+
+    monkeypatch.setattr(launcher, "_delete_target", recording)
+    launcher.finish_pending_removal()
+    assert asked == []
+    assert version.exists()
+    assert outside.exists()
+    assert populate_marker.exists()
+
+
+# ---------------------------------------------------------------------------
+# Junctions, folders in use, and the launcher's own Python
+# ---------------------------------------------------------------------------
+
+
+def test_a_reparse_point_is_a_link_without_isjunction(
+    launcher: ModuleType, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """The Python 3.11 view of a Windows junction: no ``isjunction``, only attributes."""
+    folder = tmp_path / "junction"
+    folder.mkdir()
+    real_lstat = os.lstat
+
+    def junction_lstat(path: Any, *args: Any, **kwargs: Any) -> Any:
+        if Path(path) == folder:
+            return types.SimpleNamespace(
+                st_mode=stat.S_IFDIR | 0o755, st_file_attributes=0x400, st_size=0
+            )
+        return real_lstat(path, *args, **kwargs)
+
+    with monkeypatch.context() as patch:
+        patch.delattr(os.path, "isjunction", raising=False)
+        patch.setattr(launcher, "is_windows", lambda: True)
+        patch.setattr(os, "lstat", junction_lstat)
+        assert launcher._is_link(folder) is True
+        assert launcher.tree_bytes(folder) == 0
+        assert launcher._is_real_dir(folder) is False
+
+
+def test_a_folder_that_will_not_rename_stays_whole(
+    launcher: ModuleType,
+    run_cli: Any,
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    isolated_home: Path,
+    feedback_home: Path,
+    person: Path,
+) -> None:
+    populate(launcher, isolated_home, feedback_home, person)
+    held = isolated_home / "python" / PY
+    before = tree(held)
+    _refuse(launcher, monkeypatch, held)
+    code, _, err = run_cli("remove", "--yes")
+    assert code == 0, err
+    assert tree(held) == before
+    assert _pending(isolated_home)["paths"] == [held.as_posix()]
+
+
+def test_the_launchers_own_python_stays_on_windows(
+    launcher: ModuleType,
+    run_cli: Any,
+    monkeypatch: pytest.MonkeyPatch,
+    isolated_home: Path,
+    feedback_home: Path,
+    person: Path,
+) -> None:
+    populate(launcher, isolated_home, feedback_home, person)
+    own = isolated_home / "python" / PY
+    before = tree(own)
+    monkeypatch.setattr(
+        launcher, "_own_interpreter_paths", lambda: [os.path.normcase(os.path.realpath(own / "bin" / "python3"))]
+    )
+    monkeypatch.setattr(launcher, "_keeps_own_python", lambda: True)
+    code, out, _ = run_cli("remove", "--check", "--format", "json")
+    assert json.loads(out)["launcher_python"] == own.as_posix()
+    code, _, err = run_cli("remove", "--all", "--yes")
+    assert code == 0, err
+    assert tree(own) == before
+    assert not (isolated_home / "launcher" / "remove-pending").exists()
+    assert (
+        f"Still there, because s0ma-launch itself runs on it: {own.as_posix()}. "
+        "Close Claude, then delete that folder." in err
+    )
+
+
+def test_the_launchers_own_python_goes_last_elsewhere(
+    launcher: ModuleType,
+    run_cli: Any,
+    monkeypatch: pytest.MonkeyPatch,
+    isolated_home: Path,
+    feedback_home: Path,
+    person: Path,
+) -> None:
+    populate(launcher, isolated_home, feedback_home, person)
+    own = isolated_home / "python" / PY
+    monkeypatch.setattr(
+        launcher, "_own_interpreter_paths", lambda: [os.path.normcase(os.path.realpath(own))]
+    )
+    monkeypatch.setattr(launcher, "_keeps_own_python", lambda: False)
+    order: list[Path] = []
+    real = launcher._delete_target
+
+    def recording(path: Path, **kwargs: Any) -> Path | None:
+        order.append(path)
+        return real(path, **kwargs)
+
+    monkeypatch.setattr(launcher, "_delete_target", recording)
+    code, _, err = run_cli("remove", "--all", "--yes")
+    assert code == 0, err
+    assert order[-1] == own
+    assert not own.exists()
+
+
+# ---------------------------------------------------------------------------
+# Feedback files, files written since, and the lock
+# ---------------------------------------------------------------------------
+
+
+def test_a_stuck_feedback_file_is_never_listed(
+    launcher: ModuleType,
+    run_cli: Any,
+    monkeypatch: pytest.MonkeyPatch,
+    isolated_home: Path,
+    feedback_home: Path,
+    person: Path,
+) -> None:
+    populate(launcher, isolated_home, feedback_home, person)
+    stuck = feedback_home / "feedback-token"
+    real = launcher._delete_target
+    monkeypatch.setattr(
+        launcher,
+        "_delete_target",
+        lambda path, **kwargs: path if path == stuck else real(path, **kwargs),
+    )
+    code, _, err = run_cli("remove", "--all", "--yes")
+    assert code == 0, err
+    assert stuck.exists()
+    assert not (isolated_home / "launcher" / "remove-pending").exists()
+    assert f"Still there, because it could not be removed: {stuck.as_posix()}" in err
+
+
+def test_finishing_keeps_a_listed_file_written_since(
+    launcher: ModuleType, isolated_home: Path
+) -> None:
+    key = _write(isolated_home / "license", FAKE_LICENSE_KEY)
+    pending = _write_pending_list(isolated_home, "all", key)
+    later = os.lstat(pending).st_mtime + 60
+    os.utime(key, (later, later))
+    assert launcher.finish_pending_removal() is True
+    assert key.read_text(encoding="utf-8") == FAKE_LICENSE_KEY
+    assert not pending.exists()
+
+
+@pytest.mark.skipif(os.name == "nt", reason="an open file cannot be replaced on Windows")
+def test_a_lock_whose_file_was_replaced_is_not_taken(
+    launcher: ModuleType, monkeypatch: pytest.MonkeyPatch, isolated_home: Path
+) -> None:
+    path = isolated_home / "launcher" / "update.lock"
+    real = launcher.take_file_lock
+
+    def replacing(fileno: int, **kwargs: Any) -> bool:
+        taken = bool(real(fileno, **kwargs))
+        os.unlink(path)
+        path.write_text("", encoding="utf-8")
+        return taken
+
+    monkeypatch.setattr(launcher, "take_file_lock", replacing)
+    with launcher.UpdateLock(isolated_home) as taken:
+        assert taken is False
+
+
+# ---------------------------------------------------------------------------
+# Nothing crashes, and nothing else is touched
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.skipif(
+    os.name == "nt" or (hasattr(os, "geteuid") and os.geteuid() == 0),
+    reason="needs POSIX permissions that bind",
+)
+def test_check_on_a_folder_it_cannot_read_does_not_fail(
+    launcher: ModuleType,
+    run_cli: Any,
+    isolated_home: Path,
+    feedback_home: Path,
+    person: Path,
+) -> None:
+    populate(launcher, isolated_home, feedback_home, person)
+    _write(isolated_home / "toolchains" / "0.9.0" / "x")
+    locked = isolated_home / "toolchains" / "0.9.0"
+    folder = isolated_home / "python"
+    os.chmod(locked, 0)
+    os.chmod(folder, 0)
+    try:
+        code, out, _ = run_cli("remove", "--check", "--format", "json")
+        assert code == 0
+        assert folder.as_posix() in json.loads(out)["unreadable"]
+        code, out, _ = run_cli("remove", "--check")
+        assert code == 0
+        assert f"Not readable:   {folder.as_posix()} (left alone)" in out
+        code, _, err = run_cli("remove", "--yes")
+        assert code == 0
+        assert f"Left alone, because it could not be read: {folder.as_posix()}" in err
+    finally:
+        os.chmod(folder, 0o755)
+        for candidate in (locked, locked.with_name("0.9.0.removing")):
+            if candidate.exists():
+                os.chmod(candidate, 0o755)
+
+
+def test_a_name_that_cannot_be_printed_does_not_fail(
+    launcher: ModuleType, run_cli: Any, isolated_home: Path, feedback_home: Path, person: Path
+) -> None:
+    populate(launcher, isolated_home, feedback_home, person)
+    _write(isolated_home / "café-日本.txt")
+    code, out, _ = run_cli("remove", "--check")
+    assert code == 0
+    assert "caf\\xe9-\\u65e5\\u672c.txt" in out
+    out.encode("ascii")
+
+
+def test_a_spoiled_pending_file_is_no_pending_removal(
+    launcher: ModuleType, run_cli: Any, isolated_home: Path
+) -> None:
+    _write(isolated_home / "launcher" / "state.json", "{}")
+    spoiled = _write(isolated_home / "launcher" / "remove-pending", "not json")
+    _, out, _ = run_cli("status", "--json")
+    assert json.loads(out)["removal_pending"] is False
+    _, out, _ = run_cli("remove", "--check", "--format", "json")
+    assert json.loads(out)["removal_pending"] is False
+    assert launcher.finish_pending_removal() is False
+    assert spoiled.exists()
+    code, _, err = run_cli("remove", "--yes")
+    assert code == 0, err
+    assert not spoiled.exists()
+
+
+def test_everything_leaves_a_neighbouring_project_alone_and_opens_no_socket(
+    launcher: ModuleType,
+    run_cli: Any,
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    isolated_home: Path,
+    feedback_home: Path,
+    person: Path,
+) -> None:
+    populate(launcher, isolated_home, feedback_home, person)
+    neighbour = tmp_path / "neighbour"
+    _write(neighbour / ".s0ma" / "preferences.json", "{}")
+    _write(neighbour / "downloads" / "a.whl")
+    _write(neighbour / "python" / PY / "x")
+    _write(neighbour / "toolchains" / "0.23.1" / "y")
+    before = tree(neighbour)
+
+    def no_socket(*_args: Any, **_kwargs: Any) -> Any:
+        raise AssertionError("remove opened a socket")
+
+    monkeypatch.setattr(socket, "socket", no_socket)
+    monkeypatch.setattr(socket, "create_connection", no_socket)
+    code, _, err = run_cli("remove", "--all", "--yes")
+    assert code == 0, err
+    assert tree(neighbour) == before
