@@ -11,6 +11,22 @@ Historical entries describe artifacts as they were named at the time.
 
 ## [Unreleased]
 
+### Added
+
+- **`s0ma-launch remove` takes s0ma off a machine, by name, when you say
+  yes.** `remove --check` says what is there and deletes nothing: each
+  installed version and its size, the downloads, the Python fetched for s0ma,
+  whether a key and settings are saved, and how many feedback reports were
+  written and not sent. `--format json` gives the same as data. `remove --yes`
+  deletes the installed versions, what they were installed from, that Python,
+  and the launcher's state and logs, and keeps your key, your settings and
+  your feedback files. `remove --all --yes` deletes those too, and the folder
+  when nothing else is in it. Without `--yes` nothing is deleted. It deletes
+  only paths it names, never a whole folder it did not make. Anything else in
+  the folder is left alone and named, and a link is removed as a link. A file
+  in use, as on Windows while s0ma runs, is removed the next time s0ma
+  starts. It never uses the network, and it never touches your projects.
+
 ### Fixed
 
 - **The guides describe four diagnostics as the tools report them.** The

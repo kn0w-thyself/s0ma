@@ -57,7 +57,8 @@ they never fetch anything.
 for Windows. Claude Code puts `bin/` on the path of the terminal Claude uses.
 Both find uv and hand everything to the launcher: `s0ma` runs the copy of s0ma
 that belongs to the project, and `s0ma-launch` is the launcher's own command
-line.
+line. `s0ma-launch remove` takes s0ma off the machine again when you ask; the
+next section says what it deletes.
 
 **Twelve skills** in `skills/`. They are instructions for Claude, and what they
 run is `s0ma-launch` and `s0ma`.
@@ -141,6 +142,21 @@ project, your files or your conversation leaves the machine.
   `/s0ma:on` and `/s0ma:preferences`, and your answer to studi0's offer, write
   one small file, `.s0ma/preferences.json`. While studi0 runs, it writes
   `.s0ma/studi0/active.json`.
+
+**What `s0ma-launch remove` deletes, and when.** Nothing, until you add
+`--yes`. `remove --check` says what is there and deletes nothing, and
+`--check --format json` gives the same as data; `s0ma-launch remove --help`
+lists its keys. `remove --yes` deletes the installed copies of s0ma, the files
+they were installed from, the Python in `python`, and the launcher's state and
+update log. It keeps your key, your settings and the feedback files.
+`remove --all --yes` deletes those too, the tool-call log in
+`~/.cache/s0ma-mcp` if s0ma's telemetry wrote one, and s0ma's folder when
+nothing else is in it. It deletes only the files it names. Anything else in
+the folder is left where it is and named, and a link is removed as a link,
+never what it points to. A file in use, as on Windows while s0ma runs, is
+listed in `launcher/remove-pending`. The next time the server starts, or you
+run `s0ma-launch install`, the launcher deletes what that file lists and
+nothing else.
 
 The hooks write nothing, and neither does the stand-in server.
 
