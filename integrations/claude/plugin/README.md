@@ -145,18 +145,20 @@ project, your files or your conversation leaves the machine.
 
 **What `s0ma-launch remove` deletes, and when.** Nothing, until you add
 `--yes`. `remove --check` says what is there and deletes nothing, and
-`--check --format json` gives the same as data; `s0ma-launch remove --help`
+`--check --format json` gives the same as data. `s0ma-launch remove --help`
 lists its keys. `remove --yes` deletes the installed copies of s0ma, the files
 they were installed from, the Python in `python`, and the launcher's state and
 update log. It keeps your key, your settings and the feedback files.
-`remove --all --yes` deletes those too, the tool-call log in
-`~/.cache/s0ma-mcp` if s0ma's telemetry wrote one, and s0ma's folder when
-nothing else is in it. It deletes only the files it names. Anything else in
+`remove --all --yes` deletes those too, and s0ma's folder when nothing else is
+in it. It names the tool-call log in `~/.cache/s0ma-mcp`, if s0ma's telemetry
+wrote one, and leaves it, because it is outside s0ma's folder. It deletes only
+the files it names. Anything else in
 the folder is left where it is and named, and a link is removed as a link,
 never what it points to. A file in use, as on Windows while s0ma runs, is
 listed in `launcher/remove-pending`. The next time the server starts, or you
 run `s0ma-launch install`, the launcher deletes what that file lists and
-nothing else.
+nothing else. A file the launcher writes again before then, such as a key you
+save, comes off that list, and a successful install or update drops the list.
 
 The hooks write nothing, and neither does the stand-in server.
 

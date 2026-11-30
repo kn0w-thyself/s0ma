@@ -25,7 +25,10 @@ Historical entries describe artifacts as they were named at the time.
   only paths it names, never a whole folder it did not make. Anything else in
   the folder is left alone and named, and a link is removed as a link. A file
   in use, as on Windows while s0ma runs, is removed the next time s0ma
-  starts. It never uses the network, and it never touches your projects.
+  starts, unless s0ma has written it again or been installed again since. A
+  read-only file is made writable and deleted. Nothing outside s0ma's folders
+  is deleted: a tool-call log from s0ma-mcp's telemetry is named and left in
+  place. It never uses the network, and it never touches your projects.
 
 ### Fixed
 
