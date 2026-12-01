@@ -17,6 +17,22 @@ INVALID_FIXTURES_DIR = FIXTURES_DIR / "invalid"
 GOLDEN_FIXTURES_DIR = FIXTURES_DIR / "golden"
 
 
+@pytest.fixture(autouse=True)
+def _in_a_terminal(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Every test starts in a terminal, whoever runs the suite.
+
+    ``s0ma doctor``, ``s0ma --help`` and ``s0ma new project`` say different
+    things under the s0ma plugin for Claude and in Claude with no plugin,
+    and read which from ``S0MA_PLUGIN`` and ``CLAUDECODE``. The suite may
+    itself run inside Claude Code, and CI sets neither, so both are cleared
+    here. A test about another place sets them itself.
+    """
+    from s0ma_dsl.cli.where import CLAUDE_CODE_VARIABLE, PLUGIN_VARIABLE
+
+    monkeypatch.delenv(PLUGIN_VARIABLE, raising=False)
+    monkeypatch.delenv(CLAUDE_CODE_VARIABLE, raising=False)
+
+
 @pytest.fixture()
 def fixtures_dir() -> Path:
     """Path to the top-level fixtures directory."""
