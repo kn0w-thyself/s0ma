@@ -38,7 +38,8 @@ Historical entries describe artifacts as they were named at the time.
   goes once nothing runs on it, at the latest the next time Claude starts
   s0ma. The plugin deletes only the entries uv put in s0ma's `python` folder,
   by the exact names the launcher lists for it, real folders before links
-  and files, and never through a link. It deletes nothing at all when s0ma's
+  and files (a leftover `.removing` link or file goes first, so it cannot
+  block a rename), and never through a link. It deletes nothing at all when s0ma's
   folder is one `remove` would refuse, s0ma has been installed there again,
   or an earlier removal is still waiting to finish. `remove --check` says
   which way it will go, and `--check --format json` has a new key for it,

@@ -4,7 +4,7 @@
     "journey": "journey:retrofit-existing-codebase",
     "published_by": "doc:guide/retrofit-existing-codebase",
     "release": "0.23.1 (preview)",
-    "snapshot": "sha256:531e7cebe12daf16"
+    "snapshot": "sha256:81e1e42b7ec937c0"
   },
   "package": {
     "audience": [

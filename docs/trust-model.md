@@ -387,7 +387,8 @@ checks, and no earlier removal is still waiting to finish. Just before it says y
 launcher writes the exact names of the entries uv made in s0ma's `python`
 folder to `launcher/remove-python-names`. The commands delete only those,
 real folders first and links and files only once every real folder has
-gone, then the note, the list and any of s0ma's folders left empty, never
+gone, except a leftover `.removing` link or file, which goes first so it
+cannot block a rename, then the note, the list and any of s0ma's folders left empty, never
 through a link, and they run no program but uv to do it. It
 never deletes outside s0ma's folders: the tool-call log s0ma-mcp's
 telemetry may keep in `~/.cache/s0ma-mcp` is named and left in place. A file
