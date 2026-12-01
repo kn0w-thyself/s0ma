@@ -33,9 +33,37 @@ Historical entries describe artifacts as they were named at the time.
   read-only file is made writable and deleted. Nothing outside s0ma's folders
   is deleted: a tool-call log from s0ma-mcp's telemetry is named and left in
   place. It never uses the network, and it never touches your projects.
+- **Claude installs s0ma when you say yes, and s0ma's tools arrive in the
+  same conversation.** A person who installed only the Claude Desktop
+  extension had no way to install s0ma, because Claude Desktop's chat has no
+  skills and no terminal. When s0ma is not installed, the server Claude
+  starts is the launcher's setup helper, and it now offers a second tool,
+  `s0ma_install`, beside `s0ma_setup_status`. The tool's own description
+  tells Claude to ask you before calling it, and Claude Desktop asks you to
+  allow the call unless you have told it to always allow that tool. The
+  install is the same as
+  `s0ma-launch install`: into s0ma's own folder in your home directory, with
+  nothing in any project changed. It can take a minute or two.
+  One call waits up to 45 seconds and then answers either way, and
+  `s0ma_setup_status` says how a longer install is going. An install that
+  has started finishes even if Claude is closed. When it ends, the setup
+  helper starts the real s0ma server, passes the session to it, and tells
+  Claude its tools, prompts and resources changed, so nothing restarts. A
+  host that does not refresh its list is told to start a new session, or in
+  Claude Desktop to turn the extension off and on. With `S0MA_TOOLCHAIN`
+  naming a folder with no s0ma in it, or a `.s0ma-version` file that names no
+  version, nothing is installed and the answer says what would help. Nothing
+  is installed or fetched until the tool is called, and `serve` still starts
+  nothing on its own. In Claude Code, `/s0ma:start` is still the way in.
 
 ### Changed
 
+- **The launcher also finds the uv that started it.** After the path and the
+  places uv's own installers use, it takes the uv that uv names in the `UV`
+  environment variable for every program it runs. That uv is one that works,
+  and a host can start the launcher with a uv that is on no path and in none
+  of the usual places; without this the install above could not find that
+  one.
 - **The Claude plugin no longer mentions a license key to someone who has
   none.** A key is optional and almost nobody has one, so the words only
   puzzled people. On a machine with no key, `s0ma-launch status` leaves out
