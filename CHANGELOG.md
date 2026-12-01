@@ -78,6 +78,14 @@ Historical entries describe artifacts as they were named at the time.
   key. Nothing about how a key works has changed: `activate`, the saved key,
   `S0MA_LICENSE_KEY` and the Desktop extension's key field all work as
   before, and with a key saved `status` still shows both lines.
+- **PRD v1.21: FR-COM-4 (b) is clarified, not changed.** *Never
+  mid-session* protects a session from having its toolchain changed
+  underneath it, and a session that began with no toolchain has none to
+  change. When you ask, in that session, for s0ma to be installed, the
+  launcher may start the version just installed in that same session, which
+  is what lets the setup helper hand the session to the real server with no
+  restart. An update to a toolchain that is already running still waits for
+  the next start. No principle and no invariant changes.
 
 ### Fixed
 

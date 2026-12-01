@@ -5,7 +5,7 @@
 | **Product** | s0ma — software self-knowledge platform |
 | **Document** | `references/s0ma-prd.md` |
 | **Status** | Living document — canonical alignment reference for developers and coding agents |
-| **Version** | 1.20 (2026-11-24) |
+| **Version** | 1.21 (2026-11-30) |
 | **Owner** | Rob (kn0wthyself) |
 | **Applies to** | The consolidated `s0ma` monorepo: `s0ma-lang-core`, `s0ma-lang-dsl`, `s0ma-lang-mcp`, `s0ma-lang-studi0` |
 | **Related** | `plans/complete/s0ma-new-consolidation-1.md` (how we get here) · package docs under `packages/*/docs/` |
@@ -470,9 +470,11 @@ commercial settings rather than requirements, and this document does not state t
   without being asked for, in a detached process of its own, so that no request is ever made on the
   path that starts a session and no start ever waits on one; (b) *never mid-session* — a fetched
   version becomes the running version only at the next start, so no session changes toolchain
-  underneath itself; (c) *always reversible* — the version that was running before an update MUST
-  remain installed, and all released versions MUST remain installable, so going back is one
-  command; (d) *always pinnable* — a project MUST be able to hold itself on one version with a file
+  underneath itself. A session that began with no toolchain to run has none to change: when the
+  person asks, in that session, for s0ma to be installed, the launcher MAY start the version just
+  installed in that same session; (c) *always reversible* — the version that was running before
+  an update MUST remain installed, and all released versions MUST remain installable, so going
+  back is one command; (d) *always pinnable* — a project MUST be able to hold itself on one version with a file
   in the project, and a pinned project MUST NOT be moved by any automatic path; (e) *switchable
   off* — a user-visible setting MUST offer automatic, notify-only and off, and `off` MUST stop
   every unrequested check. An automatic check MUST be rate-limited (not more than daily), MUST
@@ -797,3 +799,4 @@ commercial settings rather than requirements, and this document does not state t
 | 1.18 | 2026-11-18 | The umbrella distribution is built. v1.14 left two things to be decided when it was, where it lives and how it is versioned, and the change that built it decides them. It is the distribution `s0ma-lang`, built from `packages/s0ma-lang`, and it carries no code. **It is versioned in lockstep:** it is a fifth package of the monorepo under INV-4, and it requires each of `s0ma-lang-core`, `s0ma-lang-dsl`, `s0ma-lang-mcp` and `s0ma-lang-studi0` at exactly its own version, so that installing one version of it can only install the four as they were released together. The alternative was an umbrella versioned on its own with a floor on each of the four. It was not taken because INV-4 gives every package in the monorepo one version, and because a floor lets an installer pair an umbrella with parts from a later release, which is the mixed set an umbrella exists to rule out. It is published with the four from the first release cut of the public repository, and the paid convenience channel of §7.5 does not serve it: the keyed installer puts the four in place by file, so a fifth wheel that only names them would add nothing there. NFR-8's distribution paragraph is amended to say what was built. The name is still open until that first publication. No principle and no invariant changes. |
 | 1.19 | 2026-11-22 | Owner rulings of 2026-11-22, made with the approval of the Claude integration project. **The Claude plugin is offered with no account:** NFR-8's distribution paragraph keeps its sentence about the first release and adds that the plugin no longer depends on an account. From the release its public catalog is first cut from, the plugin and the catalog are offered to everyone and described as a route, and with no key the plugin installs from the public package index and never contacts the control plane. **The agent integration is no longer sold:** the sentence in §7.5 on what the subscription sells drops the agent integration, names the keyed installer for the one-step installation, and records that what a subscription buys beyond the channel is an open owner decision. **FR-COM-1's built list follows:** the plugin has no key setting, and a key reaches the toolchain through `S0MA_LICENSE_KEY`, `activate`, or the Desktop extension's setting. FR-COM-4 is unchanged and read as written: a keyless install makes no check of its own, and a newer version arrives with a newer plugin. The control plane, the keyed installer, and the feedback function's enrolment are unchanged. No principle and no invariant changes. |
 | 1.20 | 2026-11-24 | The graph renderer no longer has a name of its own: the name sh0w is removed from the studi0 description and the glossary, and no requirement changes. |
+| 1.21 | 2026-11-30 | Owner ruling of 2026-11-30, made while hand-testing the Claude Desktop extension. **FR-COM-4 (b) is clarified, not changed:** *never mid-session* protects a session from having its toolchain changed underneath it, and a session that began with none has none to change. When the person asks, in that session, for s0ma to be installed, the launcher MAY start the version just installed in that same session. This is what lets the setup helper install s0ma on a yes and hand the session to the real server with no restart. An update to a toolchain that is already running still waits for the next start. No principle and no invariant changes. |
