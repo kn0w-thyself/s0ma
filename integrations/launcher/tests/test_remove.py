@@ -13,8 +13,10 @@ import importlib
 import json
 import os
 import shutil
+import io
 import socket
 import stat
+import sys
 import types
 from pathlib import Path
 from types import ModuleType
@@ -76,6 +78,19 @@ def _write(path: Path, text: str = "x") -> Path:
     return path
 
 
+#: ``state.json`` as the launcher writes it: every key its default state has.
+LAUNCHER_STATE = json.dumps(
+    {
+        "installed": [],
+        "current": None,
+        "latest_seen": None,
+        "last_check": None,
+        "entitlement": "unknown",
+        "pending": None,
+        "last_error": None,
+    }
+)
+
 #: A Python folder named the way uv names one.
 PY = "cpython-3.12.12-macos-aarch64-none"
 
@@ -89,7 +104,7 @@ def populate(launcher: ModuleType, home: Path, feedback: Path, person: Path) -> 
     _write(home / "toolchains" / "0.24.0.partial" / "bin" / "s0ma-mcp")
     _write(home / "downloads" / "s0ma_lang_core-0.23.1-py3-none-any.whl", "w" * 2000)
     _write(home / "python" / PY / "bin" / "python3", "p" * 3000)
-    _write(home / "launcher" / "state.json", "{}")
+    _write(home / "launcher" / "state.json", LAUNCHER_STATE)
     _write(home / "launcher" / "state.json.corrupt", "nonsense")
     _write(home / "launcher" / "config.json", '{"update": "notify"}')
     _write(home / "launcher" / "update.log", "log")
@@ -230,9 +245,16 @@ def test_nothing_there_says_so(run_cli: Any, isolated_home: Path) -> None:
         assert err.strip() == (
             "s0ma is not installed on this machine. There is nothing to remove."
         )
-        # Nothing was created; with --all the empty folder itself went too.
-        assert not isolated_home.exists() or list(isolated_home.iterdir()) == []
-    assert not isolated_home.exists()
+        # Nothing was created, and an empty S0MA_HOME folder that s0ma never
+        # wrote to is not s0ma's to remove.
+        assert list(isolated_home.iterdir()) == []
+
+
+def test_an_empty_default_folder_goes_with_all(run_cli: Any, one_folder: Path) -> None:
+    one_folder.mkdir()
+    code, _, _ = run_cli("remove", "--all", "--yes")
+    assert code == 0
+    assert not one_folder.exists()
 
 
 # ---------------------------------------------------------------------------
@@ -254,8 +276,11 @@ def test_software_goes_and_key_settings_and_feedback_stay(
         assert not os.path.lexists(isolated_home / name), name
     assert (isolated_home / "license").read_text(encoding="utf-8").strip() == FAKE_LICENSE_KEY
     assert (isolated_home / "launcher" / "config.json").exists()
-    # Kept, so the folder stays one s0ma-launch wrote.
-    assert (isolated_home / "launcher" / "update.lock").exists()
+    assert not (isolated_home / "launcher" / "update.lock").exists()
+    # The folder still says it is s0ma's, for a later --all.
+    assert (isolated_home / "launcher" / "s0ma-launch-home").read_text(
+        encoding="utf-8"
+    ) == launcher.HOME_MARKER_TEXT
     for name in FEEDBACK_FILES:
         assert (feedback_home / name).exists(), name
     assert (person / ".cache/s0ma-mcp/telemetry.jsonl").exists()
@@ -401,7 +426,7 @@ def test_a_link_goes_as_a_link_and_its_target_stays(
     target_file = _write(outside / "precious.whl", "precious")
     target_dir = outside / "folder"
     _write(target_dir / "inside.txt", "also precious")
-    launcher_target = _write(outside / "launcher-elsewhere" / "state.json", "{}")
+    launcher_target = _write(outside / "launcher-elsewhere" / "state.json", LAUNCHER_STATE)
     shutil.rmtree(isolated_home / "python")
     try:
         os.symlink(target_file, isolated_home / "python")
@@ -425,7 +450,7 @@ def test_a_linked_launcher_folder_is_left_alone(
 ) -> None:
     isolated_home = one_folder
     elsewhere = tmp_path / "elsewhere"
-    state = _write(elsewhere / "state.json", "{}")
+    state = _write(elsewhere / "state.json", LAUNCHER_STATE)
     _write(isolated_home / "downloads" / "a.whl")
     try:
         os.symlink(elsewhere, isolated_home / "launcher", target_is_directory=True)
@@ -979,7 +1004,7 @@ def test_only_names_s0ma_or_uv_make_go_from_its_three_folders(
 def test_names_match_with_exact_case(
     launcher: ModuleType, run_cli: Any, one_folder: Path
 ) -> None:
-    _write(one_folder / "launcher" / "state.json", "{}")
+    _write(one_folder / "launcher" / "state.json", LAUNCHER_STATE)
     theirs = _write(one_folder / "Downloads" / "s0ma_lang_core-0.23.1-py3-none-any.whl")
     code, _, err = run_cli("remove", "--all", "--yes")
     assert code == 0, err
@@ -999,7 +1024,7 @@ def test_pending_entries_that_climb_or_wander_are_ignored(
     tmp_path: Path,
     isolated_home: Path,
 ) -> None:
-    populate_marker = _write(isolated_home / "launcher" / "state.json", "{}")
+    populate_marker = _write(isolated_home / "launcher" / "state.json", LAUNCHER_STATE)
     version = _write(isolated_home / "toolchains" / "0.23.1" / "bin" / "s0ma-mcp")
     outside = _write(tmp_path / "outside" / "0.23.1" / "keep.txt")
     home = isolated_home.as_posix()
@@ -1167,13 +1192,15 @@ def test_a_stuck_feedback_file_is_never_listed(
     assert f"Still there, because it could not be removed: {stuck.as_posix()}" in err
 
 
+@pytest.mark.parametrize("seconds_later", (60, 0))
 def test_finishing_keeps_a_listed_file_written_since(
-    launcher: ModuleType, isolated_home: Path
+    launcher: ModuleType, isolated_home: Path, seconds_later: int
 ) -> None:
     key = _write(isolated_home / "license", FAKE_LICENSE_KEY)
     pending = _write_pending_list(isolated_home, "all", key)
-    later = os.lstat(pending).st_mtime + 60
-    os.utime(key, (later, later))
+    # Later, or the very same moment: either way the file stays.
+    when = os.lstat(pending).st_mtime_ns + seconds_later * 1_000_000_000
+    os.utime(key, ns=(when, when))
     assert launcher.finish_pending_removal() is True
     assert key.read_text(encoding="utf-8") == FAKE_LICENSE_KEY
     assert not pending.exists()
@@ -1188,13 +1215,35 @@ def test_a_lock_whose_file_was_replaced_is_not_taken(
 
     def replacing(fileno: int, **kwargs: Any) -> bool:
         taken = bool(real(fileno, **kwargs))
+        was = os.fstat(fileno).st_mtime_ns
         os.unlink(path)
         path.write_text("", encoding="utf-8")
+        os.utime(path, ns=(was + 5_000_000_000, was + 5_000_000_000))
         return taken
 
     monkeypatch.setattr(launcher, "take_file_lock", replacing)
     with launcher.UpdateLock(isolated_home) as taken:
         assert taken is False
+
+
+def test_a_lock_on_a_disk_that_reports_new_inodes_is_still_taken(
+    launcher: ModuleType, monkeypatch: pytest.MonkeyPatch, isolated_home: Path
+) -> None:
+    """Some network and FUSE disks give a new inode on each look. Same time: taken."""
+    path = isolated_home / "launcher" / "update.lock"
+    real_stat = os.stat
+
+    def other_inode(target: Any, *args: Any, **kwargs: Any) -> Any:
+        found = real_stat(target, *args, **kwargs)
+        if Path(target) != path:
+            return found
+        return types.SimpleNamespace(
+            st_dev=found.st_dev, st_ino=found.st_ino + 1, st_mtime_ns=found.st_mtime_ns
+        )
+
+    monkeypatch.setattr(os, "stat", other_inode)
+    with launcher.UpdateLock(isolated_home) as taken:
+        assert taken is True
 
 
 # ---------------------------------------------------------------------------
@@ -1240,17 +1289,43 @@ def test_a_name_that_cannot_be_printed_does_not_fail(
     launcher: ModuleType, run_cli: Any, isolated_home: Path, feedback_home: Path, person: Path
 ) -> None:
     populate(launcher, isolated_home, feedback_home, person)
-    _write(isolated_home / "café-日本.txt")
+    name = _write(isolated_home / "café-日本.txt")
     code, out, _ = run_cli("remove", "--check")
     assert code == 0
-    assert "caf\\xe9-\\u65e5\\u672c.txt" in out
-    out.encode("ascii")
+    assert f"Not s0ma's:     {name.as_posix()} (left alone)" in out
+
+
+def test_a_name_prints_as_itself_and_never_fails_on_an_ascii_console(
+    launcher: ModuleType,
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    person: Path,
+) -> None:
+    home = person / "José" / ".s0ma"
+    monkeypatch.setenv("S0MA_HOME", str(home))
+    _write(home / "launcher" / "state.json", LAUNCHER_STATE)
+    _write(home / "downloads" / "s0ma_lang_core-0.23.1-py3-none-any.whl")
+    _write(home / "license", FAKE_LICENSE_KEY)
+    for encoding, shown in (("utf-8", "José"), ("ascii", "Jos\\xe9")):
+        out = io.TextIOWrapper(io.BytesIO(), encoding=encoding)
+        monkeypatch.setattr(sys, "stdout", out)
+        assert launcher.main(["remove", "--check"]) == 0
+        out.flush()
+        text = out.buffer.getvalue().decode(encoding)  # type: ignore[attr-defined]
+        assert f"s0ma's folder:  {person.as_posix()}/{shown}/.s0ma" in text
+    err = io.TextIOWrapper(io.BytesIO(), encoding="ascii")
+    monkeypatch.setattr(sys, "stderr", err)
+    assert launcher.main(["remove", "--yes"]) == 0
+    err.flush()
+    assert f"Your key is still in {person.as_posix()}/Jos\\xe9/.s0ma." in err.buffer.getvalue().decode(  # type: ignore[attr-defined]
+        "ascii"
+    )
 
 
 def test_a_spoiled_pending_file_is_no_pending_removal(
     launcher: ModuleType, run_cli: Any, isolated_home: Path
 ) -> None:
-    _write(isolated_home / "launcher" / "state.json", "{}")
+    _write(isolated_home / "launcher" / "state.json", LAUNCHER_STATE)
     spoiled = _write(isolated_home / "launcher" / "remove-pending", "not json")
     _, out, _ = run_cli("status", "--json")
     assert json.loads(out)["removal_pending"] is False
@@ -1288,3 +1363,94 @@ def test_everything_leaves_a_neighbouring_project_alone_and_opens_no_socket(
     code, _, err = run_cli("remove", "--all", "--yes")
     assert code == 0, err
     assert tree(neighbour) == before
+
+
+# ---------------------------------------------------------------------------
+# A folder is s0ma's by what its files hold, not by their names
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    "state", ('{"theme": "dark", "installed": []}', "not json at all", "[]")
+)
+def test_another_programs_launcher_files_do_not_make_a_folder_s0mas(
+    launcher: ModuleType,
+    run_cli: Any,
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    state: str,
+) -> None:
+    project = tmp_path / "project-x"
+    _write(project / "launcher" / "config.json", '{"update": "auto"}')
+    _write(project / "launcher" / "state.json", state)
+    _write(project / "launcher" / "update.lock", "")
+    _write(project / "launcher" / "update.log", "log")
+    _write(project / "downloads" / "s0ma_lang_core-0.23.1-py3-none-any.whl")
+    _write(project / "toolchains" / "1.0.0" / ".complete")
+    monkeypatch.setenv("S0MA_HOME", str(project))
+    before = tree(project)
+    for args in (["--yes"], ["--all", "--yes"]):
+        code, _, err = run_cli("remove", *args)
+        assert code == launcher.EXIT_USAGE
+        assert err.strip() == (
+            f"Nothing was deleted, because nothing in {project.as_posix()} was put "
+            "there by s0ma-launch."
+        )
+    assert tree(project) == before
+
+
+def test_software_then_all_in_a_custom_folder(
+    launcher: ModuleType,
+    run_cli: Any,
+    isolated_home: Path,
+    feedback_home: Path,
+    person: Path,
+) -> None:
+    populate(launcher, isolated_home, feedback_home, person)
+    code, _, err = run_cli("remove", "--yes")
+    assert code == 0, err
+    assert not (isolated_home / "launcher" / "state.json").exists()
+    code, _, err = run_cli("remove", "--all", "--yes")
+    assert code == 0, err
+    assert not isolated_home.exists()
+    assert not feedback_home.exists()
+
+
+def test_a_default_folder_that_links_to_a_project_is_refused(
+    launcher: ModuleType,
+    run_cli: Any,
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    one_folder: Path,
+) -> None:
+    project = tmp_path / "project-y"
+    _write(project / "launcher" / "config.json", "{}")
+    _write(project / "python" / PY / "bin" / "python3")
+    try:
+        os.symlink(project, one_folder, target_is_directory=True)
+    except (OSError, NotImplementedError):
+        pytest.skip("this machine cannot make symbolic links")
+    before = tree(project)
+    code, _, err = run_cli("remove", "--all", "--yes")
+    assert code == launcher.EXIT_USAGE
+    assert "was put there by s0ma-launch" in err
+    assert tree(project) == before
+    assert one_folder.is_symlink()
+
+
+def test_finishing_never_deletes_the_python_the_launcher_runs_on(
+    launcher: ModuleType,
+    monkeypatch: pytest.MonkeyPatch,
+    isolated_home: Path,
+) -> None:
+    own = isolated_home / "python" / PY
+    _write(own / "bin" / "python3")
+    pending = _write_pending_list(isolated_home, "software", own)
+    monkeypatch.setattr(
+        launcher,
+        "_own_interpreter_paths",
+        lambda: [os.path.normcase(os.path.realpath(own / "bin" / "python3"))],
+    )
+    assert launcher.finish_pending_removal() is True
+    assert (own / "bin" / "python3").exists()
+    assert not pending.exists()
