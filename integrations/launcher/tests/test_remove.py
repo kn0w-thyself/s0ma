@@ -2150,6 +2150,33 @@ def test_the_file_keeps_a_custom_folder_known_as_s0mas(
     assert launcher.remove_refusal(places) is not None
 
 
+#: ``launcher/remove-python`` as the launcher wrote it while the command was
+#: called ``remove``, byte for byte.
+OLD_TRIGGER_TEXT = (
+    "s0ma-launch remove left the Python it runs on in this folder's python folder.\n"
+    "The s0ma plugin deletes it once nothing runs on it.\n"
+)
+
+
+def test_the_file_with_its_old_text_still_keeps_a_custom_folder_known_as_s0mas(
+    launcher: ModuleType,
+    run_cli: Any,
+    tmp_path: Path,
+    isolated_home: Path,
+) -> None:
+    """A folder an earlier launcher left with only its Python and the old file."""
+    _homes_are_scratch(tmp_path)
+    _write(isolated_home / "python" / PY / "bin" / "python3", "p")
+    trigger = _write(_trigger(isolated_home), OLD_TRIGGER_TEXT)
+    places = launcher.remove_places()
+    assert places.custom is True
+    assert launcher.remove_refusal(places) is None
+    _, out, _ = run_cli("uninstall", "--check", "--format", "json")
+    assert json.loads(out)["refused"] is None
+    trigger.write_text(OLD_TRIGGER_TEXT.replace("remove", "delete"), encoding="utf-8")
+    assert launcher.remove_refusal(places) is not None
+
+
 def test_an_install_deletes_the_file(
     launcher: ModuleType,
     run_cli: Any,
@@ -2471,6 +2498,25 @@ def test_finish_removal_is_not_in_the_command_list(run_cli: Any) -> None:
     assert "finish-removal" not in out + err
     assert "uninstall" in out
     assert "remove" not in out
+
+
+def test_remove_is_an_unknown_command_and_deletes_nothing(
+    launcher: ModuleType,
+    run_cli: Any,
+    tmp_path: Path,
+    isolated_home: Path,
+    feedback_home: Path,
+    person: Path,
+) -> None:
+    """The command's name before any release had it is not kept as a second name."""
+    _homes_are_scratch(tmp_path)
+    populate(launcher, isolated_home, feedback_home, person)
+    before = tree(tmp_path)
+    code, out, err = run_cli("remove", "--all", "--yes")
+    assert code == launcher.EXIT_USAGE
+    assert out == ""
+    assert "invalid choice" in err and "remove" in err
+    assert tree(tmp_path) == before
 
 
 def test_the_answers_have_names_and_only_one_is_yes(launcher: ModuleType) -> None:

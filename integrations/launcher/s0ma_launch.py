@@ -4455,6 +4455,12 @@ REMOVE_PYTHON_TEXT = (
     "s0ma-launch uninstall left the Python it runs on in this folder's python "
     "folder.\nThe s0ma plugin deletes it once nothing runs on it.\n"
 )
+#: The same file as the launcher wrote it while the command was called
+#: ``remove``. A folder holding it with this text is still s0ma's.
+REMOVE_PYTHON_OLD_TEXT = (
+    "s0ma-launch remove left the Python it runs on in this folder's python "
+    "folder.\nThe s0ma plugin deletes it once nothing runs on it.\n"
+)
 
 #: A wheel being downloaded: ``tempfile.mkstemp`` in :func:`download_wheel`
 #: names it ``<wheel>.<random>.part``.
@@ -4778,8 +4784,9 @@ def _recognized(places: RemovePlaces) -> bool:
     ``state.json`` with every key :func:`default_state` has, a
     ``remove-pending`` file with the launcher's schema, or the
     :data:`HOME_MARKER_FILENAME` or :data:`REMOVE_PYTHON_FILENAME` file with
-    its exact text. A file's name alone proves nothing: other programs use the
-    same names.
+    its exact text, or for the second its text from before the command was
+    renamed. A file's name alone proves nothing: other programs use the same
+    names.
     """
     if not places.custom:
         return True
@@ -4787,11 +4794,11 @@ def _recognized(places: RemovePlaces) -> bool:
     if launcher is None or not _is_real_dir(launcher):
         return False
     names = _names(launcher) or set()
-    for name, exact in (
-        (HOME_MARKER_FILENAME, HOME_MARKER_TEXT),
-        (REMOVE_PYTHON_FILENAME, REMOVE_PYTHON_TEXT),
+    for name, texts in (
+        (HOME_MARKER_FILENAME, (HOME_MARKER_TEXT,)),
+        (REMOVE_PYTHON_FILENAME, (REMOVE_PYTHON_TEXT, REMOVE_PYTHON_OLD_TEXT)),
     ):
-        if name in names and _read_small(launcher / name) == exact:
+        if name in names and _read_small(launcher / name) in texts:
             return True
     for name in (STATE_FILENAME, REMOVE_PENDING_FILENAME):
         if name not in names:
