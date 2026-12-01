@@ -61,12 +61,15 @@ REPO_ROOT = Path(__file__).resolve().parents[3]
 
 #: What the ruling cleared, as words a reader would meet. Each pattern is a
 #: phrase, not a bare ``key``: a JSON key (the ``on`` skill takes one out of
-#: ``preferences.json``), a dictionary keyed by name and an ``Idempotency-Key``
-#: header are not what the ruling is about.
+#: ``preferences.json``), a dictionary keyed by name, a diagnostic about a
+#: mock's key set and an ``Idempotency-Key`` header are not what the ruling is
+#: about.
 FORBIDDEN: dict[str, re.Pattern[str]] = {
     "a license key": re.compile(r"licen[cs]e[ _-]?keys?", re.IGNORECASE),
     "the key variable": re.compile(r"S0MA_LICENSE_KEY"),
-    "a key, by article": re.compile(r"\b(?:your|a|no|with a|without a) key\b", re.IGNORECASE),
+    "a key, by article": re.compile(
+        r"\b(?:your|a|no|with a|without a) key\b(?! set\b)", re.IGNORECASE
+    ),
     "the key, as a credential": re.compile(
         r"\bthe key (?:was|is|travels|goes|you)\b", re.IGNORECASE
     ),
