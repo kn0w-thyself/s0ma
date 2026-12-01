@@ -366,17 +366,30 @@ def test_the_readme_and_privacy_are_fit_to_publish(export: Export) -> None:
         assert text.endswith("\n") and "\r" not in text, f"{relative} endings"
 
 
-def test_the_readme_says_how_to_install_and_where_the_key_goes(export: Export) -> None:
-    """The four things somebody who has never heard of s0ma needs from it."""
+def test_the_readme_says_how_to_install(export: Export) -> None:
+    """The things somebody who has never heard of s0ma needs from it."""
     readme = export.text("README.md")
     assert "/plugin marketplace add kn0w-thyself/claude-plugins" in readme
     assert "/plugin install s0ma@kn0wthyself" in readme
     assert "Enable auto-update" in readme, "the marketplace toggle is not explained"
-    assert "account.kn0wthyself.ai" in readme, "where the key comes from"
+    assert "account.kn0wthyself.ai" in readme, "the one host the network section names"
     lowered = readme.lower()
-    assert "never type a key into a conversation" in lowered
-    assert "source checkout you need no key" in lowered, "the open-source route"
     assert "monorepo" in lowered, "where changes should be proposed"
+
+
+def test_the_readme_does_not_walk_a_stranger_through_keys(export: Export) -> None:
+    """Almost nobody has a key, so the landing page does not offer one: no
+    section about where a key goes, no `activate`, and the update and help
+    passages leave a key out. Only the network section names one, because it
+    has to say exactly what is sent."""
+    readme = export.text("README.md")
+    lowered = readme.lower()
+    assert "## where your key goes" not in lowered
+    assert "activate" not in lowered
+    current = readme.split("## Keeping it current", 1)[1].split("\n## ", 1)[0]
+    assert "key" not in current.lower() and "license" not in current.lower()
+    help_section = readme.split("## Help", 1)[1].split("\n## ", 1)[0]
+    assert "key" not in help_section.lower() and "license" not in help_section.lower()
 
 
 def test_privacy_says_what_the_launcher_does_on_the_network(export: Export) -> None:
