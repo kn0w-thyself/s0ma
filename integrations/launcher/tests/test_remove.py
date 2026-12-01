@@ -776,13 +776,15 @@ def test_check_says_the_log_goes_with_all_and_deletes_nothing(
     assert code == 0
     assert f"Tool-call log:  {_log(person).as_posix()} (removed only with --all)" in out
     assert tree(tmp_path) == before
+    # The log's size on disk, since text mode writes "\n" as "\r\n" on Windows.
+    log_bytes = _log(person).stat().st_size
     _log(person).unlink()
     _, out, _ = run_cli("uninstall", "--check", "--format", "json")
     after = json.loads(out)
     assert after["telemetry_file"] is None
     assert after["telemetry_file_goes_with_all"] is False
     assert after["software_bytes"] == software
-    assert after["total_bytes"] == report["total_bytes"] - len("{}\n")
+    assert after["total_bytes"] == report["total_bytes"] - log_bytes
 
 
 def test_yes_without_all_leaves_the_log(
