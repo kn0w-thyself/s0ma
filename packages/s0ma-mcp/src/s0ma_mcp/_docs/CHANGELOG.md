@@ -61,6 +61,22 @@ Historical entries describe artifacts as they were named at the time.
   key. Nothing about how a key works has changed: `activate`, the saved key,
   `S0MA_LICENSE_KEY` and the Desktop extension's key field all work as
   before, and with a key saved `status` still shows both lines.
+- **PRD v1.21: s0ma is easy to install, remove, and adjust (owner ruling
+  2026-11-30).** A new requirement, FR-X-6, says that on each surface where
+  s0ma is offered a person can install s0ma, remove it, and change how it
+  behaves from inside that surface, each as one step they ask for by name.
+  The surfaces are Claude Code and the Claude Desktop app, through the
+  plugin's commands, and the command line, through `s0ma` and `s0ma-launch`.
+  An integration with another agent host has to offer the same three before
+  it is described as supported. Removal says what it will delete before it
+  deletes anything, deletes only what s0ma put on the machine, and leaves a
+  project's files alone. Where the host owns a step, as with taking a plugin
+  off, s0ma says what that step is and does not take it. NFR-6's launcher
+  exception now lets the launcher, and on Windows the script that starts it,
+  delete by name what s0ma put in the user-scoped state directory once the
+  person says yes, and, when the person asks for everything to go, the
+  tool-call log s0ma-mcp writes when telemetry is on. No principle and no
+  invariant changes.
 
 ### Fixed
 

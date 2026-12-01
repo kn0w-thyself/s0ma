@@ -5,7 +5,7 @@
 | **Product** | s0ma — software self-knowledge platform |
 | **Document** | `references/s0ma-prd.md` |
 | **Status** | Living document — canonical alignment reference for developers and coding agents |
-| **Version** | 1.20 (2026-11-24) |
+| **Version** | 1.21 (2026-11-30) |
 | **Owner** | Rob (kn0wthyself) |
 | **Applies to** | The consolidated `s0ma` monorepo: `s0ma-lang-core`, `s0ma-lang-dsl`, `s0ma-lang-mcp`, `s0ma-lang-studi0` |
 | **Related** | `plans/complete/s0ma-new-consolidation-1.md` (how we get here) · package docs under `packages/*/docs/` |
@@ -408,6 +408,16 @@ and **must be preserved** through the consolidation; items marked **[NEW]** are 
   version that has passed, kept for the people still on it and never presented as current. A
   page built from an untagged state MUST NOT be published as *release*, however finished the
   work feels, and *historical* is never a way to keep a page that is simply wrong.
+- **FR-X-6 [NEW v1.21]** s0ma MUST be easy to put on a machine, to take off it, and to adjust. On
+  each surface where s0ma is offered, a person MUST be able to do three things from inside that
+  surface, each as one step they can ask for by name: install s0ma, remove it, and change how it
+  behaves, on the machine or in one project. The surfaces are Claude Code and the Claude Desktop
+  app (the plugin's commands), and the command line (`s0ma` and `s0ma-launch`). An integration
+  with another agent host (Codex and Cursor are the expected ones) MUST offer the same three
+  before it is described as supported. Removal MUST say what it will delete before it deletes
+  anything, MUST delete only what s0ma put on the machine, and MUST NOT touch a project's files.
+  Where the host owns a step, as with taking a plugin or an extension off, s0ma MUST say what that
+  step is, and it does not take the step for the host.
 
 ### 7.5 Commercial access (FR-COM) **[NEW v1.1; restated v1.12]**
 
@@ -632,6 +642,12 @@ commercial settings rather than requirements, and this document does not state t
   environment with the license key removed. No such request may sit on the path that starts a
   session, and none may block, retry or prompt. `s0ma-lang-core` gains no launcher, credential or
   network code (INV-9, INV-6).
+  *(amended v1.21)* When a person asks it to remove s0ma and has said yes, the launcher, and on
+  Windows the script that starts it, MAY also delete, by name, what s0ma put in that directory:
+  its own files and the feedback state of the v1.9 exception. When the person asks for everything
+  to go, it MAY also delete the one tool-call log that s0ma-mcp writes under the user's cache
+  directory when telemetry is turned on. It MUST NOT delete anything else, MUST NOT follow a link
+  out of the directory, and MUST NOT make a network request to do it.
 - **NFR-7 — Platform (amended v1.2).** Python ≥ 3.11; macOS, Linux, and **Windows** are
   first-class, CI-enforced platforms (Windows added v1.2; native CPython, not WSL). `uv` is
   the development package manager of record; runtime deps stay minimal (`lark` is the DSL's
@@ -797,3 +813,4 @@ commercial settings rather than requirements, and this document does not state t
 | 1.18 | 2026-11-18 | The umbrella distribution is built. v1.14 left two things to be decided when it was, where it lives and how it is versioned, and the change that built it decides them. It is the distribution `s0ma-lang`, built from `packages/s0ma-lang`, and it carries no code. **It is versioned in lockstep:** it is a fifth package of the monorepo under INV-4, and it requires each of `s0ma-lang-core`, `s0ma-lang-dsl`, `s0ma-lang-mcp` and `s0ma-lang-studi0` at exactly its own version, so that installing one version of it can only install the four as they were released together. The alternative was an umbrella versioned on its own with a floor on each of the four. It was not taken because INV-4 gives every package in the monorepo one version, and because a floor lets an installer pair an umbrella with parts from a later release, which is the mixed set an umbrella exists to rule out. It is published with the four from the first release cut of the public repository, and the paid convenience channel of §7.5 does not serve it: the keyed installer puts the four in place by file, so a fifth wheel that only names them would add nothing there. NFR-8's distribution paragraph is amended to say what was built. The name is still open until that first publication. No principle and no invariant changes. |
 | 1.19 | 2026-11-22 | Owner rulings of 2026-11-22, made with the approval of the Claude integration project. **The Claude plugin is offered with no account:** NFR-8's distribution paragraph keeps its sentence about the first release and adds that the plugin no longer depends on an account. From the release its public catalog is first cut from, the plugin and the catalog are offered to everyone and described as a route, and with no key the plugin installs from the public package index and never contacts the control plane. **The agent integration is no longer sold:** the sentence in §7.5 on what the subscription sells drops the agent integration, names the keyed installer for the one-step installation, and records that what a subscription buys beyond the channel is an open owner decision. **FR-COM-1's built list follows:** the plugin has no key setting, and a key reaches the toolchain through `S0MA_LICENSE_KEY`, `activate`, or the Desktop extension's setting. FR-COM-4 is unchanged and read as written: a keyless install makes no check of its own, and a newer version arrives with a newer plugin. The control plane, the keyed installer, and the feedback function's enrolment are unchanged. No principle and no invariant changes. |
 | 1.20 | 2026-11-24 | The graph renderer no longer has a name of its own: the name sh0w is removed from the studi0 description and the glossary, and no requirement changes. |
+| 1.21 | 2026-11-30 | Owner ruling of 2026-11-30: s0ma is easy to install, to remove, and to adjust on every surface it is offered on. FR-X-6 is new and says so for Claude Code and the Claude Desktop app, the command line, and any integration added later. NFR-6's launcher exception gains deletion: on the person's yes, the launcher, and on Windows the script that starts it, may delete by name what s0ma put in the user-scoped state directory, and, when the person asks for everything to go, the tool-call log s0ma-mcp writes when telemetry is on. No principle or invariant changes. |
