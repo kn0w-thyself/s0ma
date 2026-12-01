@@ -72,8 +72,8 @@ with the runner's own Python and nothing else.
     installed distribution is printed with its version. No Claude step runs.
 
 Each leg that installs s0ma (``uv-present``, ``python-download`` and
-``real-index``) ends by taking it off again with ``s0ma-launch remove --all
---yes``. Before that, the person's home folder is moved into the leg's own
+``real-index``) ends by taking it off again with ``s0ma-launch uninstall
+--all --yes``. Before that, the person's home folder is moved into the leg's own
 scratch folder, and the leg stops with nothing removed unless ``HOME``,
 ``USERPROFILE`` and ``S0MA_HOME`` are all inside it. Then the leg's s0ma folder
 must not exist, and ``s0ma-launch status`` must say nothing is installed. On
@@ -2325,10 +2325,11 @@ def leg_python_download(work: Path, results: Results) -> None:
 # ---------------------------------------------------------------------------
 # The end of every leg that installs s0ma: taking it off again.
 #
-# `remove --all` also deletes the feedback files in the person's own ~/.s0ma,
-# whatever S0MA_HOME says, so before it runs the person's home folder is moved
-# into the leg's scratch folder, and the leg stops, with nothing removed, unless
-# HOME, USERPROFILE and S0MA_HOME are all inside that folder.
+# `uninstall --all` also deletes the feedback files in the person's own
+# ~/.s0ma, whatever S0MA_HOME says, and the tool-call log in their ~/.cache, so
+# before it runs the person's home folder is moved into the leg's scratch
+# folder, and the leg stops, with nothing removed, unless HOME, USERPROFILE and
+# S0MA_HOME are all inside that folder.
 # ---------------------------------------------------------------------------
 
 #: The leg's stand-in for the person's home folder, inside its scratch folder.
@@ -2381,16 +2382,16 @@ def check_folder_gone(home: Path, leg: str, results: Results) -> None:
 def remove_through_the_plugin(
     leg: str, plugin_dir: Path, env: dict[str, str], work: Path, cwd: Path, results: Results
 ) -> dict[str, str]:
-    """``remove --all --yes`` through the plugin's own ``s0ma-launch``; then the folder is gone.
+    """``uninstall --all --yes`` through the plugin's own ``s0ma-launch``; then the folder is gone.
 
     Returns the environment it ran with, the person's home folder moved.
     """
-    banner(f"{leg}: remove --all --yes, then s0ma's folder must be gone")
+    banner(f"{leg}: uninstall --all --yes, then s0ma's folder must be gone")
     home = Path(env["S0MA_HOME"])
     moved = removal_env(env, work)
-    ran = run(launch_command(plugin_dir, "remove", "--all", "--yes"), moved, cwd)
-    expect(ran.code == 0, f"s0ma-launch remove --all --yes exited {ran.code}")
-    results.add("remove --all --yes", "exit 0, through the plugin's s0ma-launch")
+    ran = run(launch_command(plugin_dir, "uninstall", "--all", "--yes"), moved, cwd)
+    expect(ran.code == 0, f"s0ma-launch uninstall --all --yes exited {ran.code}")
+    results.add("uninstall --all --yes", "exit 0, through the plugin's s0ma-launch")
     check_folder_gone(home, leg, results)
     return moved
 
@@ -2416,7 +2417,7 @@ def remove_leaving_the_python(
     ``s0ma-serve.cmd``, the file Claude starts s0ma with, runs once with no
     input, and only then must the folder be gone.
     """
-    banner(f"{leg}: remove --all --yes through uv, then s0ma-serve.cmd finishes it")
+    banner(f"{leg}: uninstall --all --yes through uv, then s0ma-serve.cmd finishes it")
     home = Path(env["S0MA_HOME"])
     moved = removal_env(env, work)
     direct = dict(moved)
@@ -2425,11 +2426,11 @@ def remove_leaving_the_python(
     script = plugin_dir / "launcher" / "s0ma_launch.py"
     ran = run(
         [uv, "run", "--frozen", "--offline", "--no-python-downloads", "--script", str(script),
-         "remove", "--all", "--yes"],
+         "uninstall", "--all", "--yes"],
         direct,
         cwd,
     )
-    expect(ran.code == 0, f"remove --all --yes through uv exited {ran.code}")
+    expect(ran.code == 0, f"uninstall --all --yes through uv exited {ran.code}")
     trigger = launcher.remove_python_path(home)
     expect(trigger.is_file(), f"the removal left no {trigger}")
     left = entry_names(pythons)
@@ -2438,7 +2439,7 @@ def remove_leaving_the_python(
         f"the Python the launcher ran on is not in {pythons}: {left}",
     )
     results.add(
-        "remove --all --yes, through uv",
+        "uninstall --all --yes, through uv",
         f"exit 0; the Python it ran on is left in {pythons} ({', '.join(left)}), "
         f"with {trigger.name} beside it",
     )

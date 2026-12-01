@@ -1,6 +1,6 @@
 """The plugin's two Windows commands finish a removal: the Python it had to leave.
 
-On Windows ``s0ma-launch remove`` cannot delete the Python it runs on. It
+On Windows ``s0ma-launch uninstall`` cannot delete the Python it runs on. It
 leaves it in s0ma's ``python`` folder with ``launcher/remove-python`` beside
 it, and ``scripts/s0ma-serve.cmd`` and ``bin/s0ma-launch.cmd`` delete it at a
 moment no Python of theirs runs, in one block both carry. The launcher's
@@ -1020,7 +1020,7 @@ def test_the_shim_still_returns_the_launchers_exit_code(
     machine = Machine(tmp_path, tmp_path / "s0ma home")
     machine.build_python()
     machine.leave_trigger(launcher)
-    done = run_cmd_file(LAUNCH_CMD, machine, "remove")
+    done = run_cmd_file(LAUNCH_CMD, machine, "uninstall")
     assert done.returncode == launcher.EXIT_USAGE == 2, done.stderr
     assert "Nothing was deleted." in done.stderr
     assert not machine.trigger.exists(), "the block ran after the launcher"

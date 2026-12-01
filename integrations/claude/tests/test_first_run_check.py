@@ -847,7 +847,7 @@ def test_a_folders_entries_are_listed_by_name_only(driver: ModuleType, tmp_path:
 
 
 # ---------------------------------------------------------------------------
-# The end of every leg that installs s0ma: remove --all --yes, then nothing left.
+# The end of every leg that installs s0ma: uninstall --all --yes, then nothing left.
 # ---------------------------------------------------------------------------
 
 
@@ -934,7 +934,7 @@ def test_the_removal_goes_through_the_plugin_and_the_folder_must_be_gone(
         "uv-present", driver.PLUGIN_DIR, leg_env(tmp_path, home), tmp_path, tmp_path, results
     )
     [(command, env)] = recorder.calls
-    assert command == driver.launch_command(driver.PLUGIN_DIR, "remove", "--all", "--yes")
+    assert command == driver.launch_command(driver.PLUGIN_DIR, "uninstall", "--all", "--yes")
     assert env == moved
     assert env["HOME"] == env["USERPROFILE"] == str(tmp_path / "person")
     gone = [line for line in results.lines if "does not exist" in line]
@@ -988,7 +988,7 @@ def test_on_windows_the_python_is_left_and_the_server_finishes_it(
     (removal, removal_env), (serve, serve_env) = recorder.calls
     assert removal == [
         "uv", "run", "--frozen", "--offline", "--no-python-downloads", "--script",
-        str(plugin / "launcher" / "s0ma_launch.py"), "remove", "--all", "--yes",
+        str(plugin / "launcher" / "s0ma_launch.py"), "uninstall", "--all", "--yes",
     ]
     assert removal_env["UV_PYTHON_INSTALL_DIR"] == str(home / "python")
     assert removal_env["HOME"] == str(tmp_path / "person")

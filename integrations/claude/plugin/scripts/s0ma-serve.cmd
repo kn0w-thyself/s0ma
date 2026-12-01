@@ -46,7 +46,7 @@ if not defined UV_PYTHON_INSTALL_DIR if defined USERPROFILE set "UV_PYTHON_INSTA
 rem END s0ma home
 
 rem BEGIN finish removal
-rem On Windows `s0ma-launch remove` cannot delete the Python it runs on, so it
+rem On Windows `s0ma-launch uninstall` cannot delete the Python it runs on, so it
 rem leaves that Python in s0ma's python folder with launcher\remove-python
 rem beside it. These lines delete it, at a moment no Python of this file's own
 rem runs. They are the same in both batch files, and a test holds them so.
