@@ -418,6 +418,7 @@ VERSION_CHECKED: frozenset[str] = frozenset(
         "integrations/claude/plugin/skills/setup/SKILL.md",
         "integrations/claude/plugin/skills/start/SKILL.md",
         "integrations/claude/plugin/skills/studi0/SKILL.md",
+        "integrations/claude/plugin/skills/uninstall/SKILL.md",
         "integrations/claude/plugin/skills/update/SKILL.md",
         "packages/s0ma-core/README.md",
         "packages/s0ma-dsl/README.md",

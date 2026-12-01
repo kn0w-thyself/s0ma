@@ -64,4 +64,4 @@ Do not skip the check and go straight to a build hoping to save time. The check 
 
 - Topic id: `concept:check-and-build-loop`
 - Release: `0.23.1 (preview)`
-- Documentation snapshot: `sha256:e285fc8f385705b9`
+- Documentation snapshot: `sha256:1e8577fb5445713d`

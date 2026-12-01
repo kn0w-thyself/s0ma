@@ -73,4 +73,4 @@ example <name>
 
 - Topic id: `concept:example`
 - Release: `0.23.1 (preview)`
-- Documentation snapshot: `sha256:e285fc8f385705b9`
+- Documentation snapshot: `sha256:1e8577fb5445713d`

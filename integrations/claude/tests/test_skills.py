@@ -1,4 +1,4 @@
-"""The twelve skills the s0ma plugin ships, held to what a skill has to be.
+"""The thirteen skills the s0ma plugin ships, held to what a skill has to be.
 
 A skill is a file a model reads in full every time it is invoked, so the
 things that can go wrong with one are not the things that go wrong with
@@ -50,7 +50,7 @@ INTEGRATIONS = Path(__file__).resolve().parents[2]
 SKILLS_DIR = INTEGRATIONS / "claude" / "plugin" / "skills"
 LAUNCHER_PATH = INTEGRATIONS / "launcher" / "s0ma_launch.py"
 
-#: The twelve skills the plugin ships, and the whole set: a thirteenth
+#: The thirteen skills the plugin ships, and the whole set: a fourteenth
 #: directory that nobody added to this tuple is a skill no gate has ever read.
 SKILL_NAMES: tuple[str, ...] = (
     "build",
@@ -64,6 +64,7 @@ SKILL_NAMES: tuple[str, ...] = (
     "setup",
     "start",
     "studi0",
+    "uninstall",
     "update",
 )
 
@@ -377,7 +378,7 @@ def sentences_asking_for_a_secret(text: str) -> list[str]:
 class TestEverySkillLoads:
     """What Claude Code needs before a skill is a skill at all."""
 
-    def test_the_twelve_are_there_and_no_others(self) -> None:
+    def test_the_thirteen_are_there_and_no_others(self) -> None:
         on_disk = sorted(
             entry.name for entry in SKILLS_DIR.iterdir() if entry.is_dir()
         )
@@ -492,6 +493,7 @@ class TestEveryCommandNamedExists:
             "start",
             "build",
             "studi0",
+            "uninstall",
         ):
             assert found[name], f"{name} names no command at all"
 
@@ -724,6 +726,7 @@ TRIGGER_PHRASES: dict[str, tuple[str, ...]] = {
     "start": ("start with s0ma", "/s0ma:start"),
     "build": ("add to or change a s0ma project", "build something with s0ma"),
     "studi0": ("show me studi0",),
+    "uninstall": ("uninstall s0ma", "remove s0ma", "take s0ma off this machine"),
 }
 
 
@@ -1048,3 +1051,117 @@ class TestTheFrontDoor:
         assert "a clean build prints none" in text
         assert "the build's `Results:` line shows" not in text
         assert "A warning is not a failure, but it was printed, so say it" in text
+
+
+# ---------------------------------------------------------------------------
+# Taking s0ma off the machine
+# ---------------------------------------------------------------------------
+
+#: What ``/s0ma:uninstall`` shows in Claude's command list, as the owner
+#: decided it. The sentence after it says when to use it, as every
+#: description here does.
+UNINSTALL_DESCRIPTION = (
+    "Takes s0ma off this machine. Says what it will delete and asks first. Your "
+    "projects and your .s0ma files are not touched."
+)
+
+#: The sentences ``/s0ma:uninstall`` says, as the owner decided them, with
+#: their braces. Each must be in the skill word for word.
+UNINSTALL_SENTENCES: tuple[str, ...] = (
+    "Removing s0ma deletes the copy installed on this machine: {versions}, about "
+    "{size}. Your projects and your `.s0ma` files are not touched.",
+    "Do you want to keep your settings, or remove everything?",
+    "You wrote {n} feedback report(s) and did not send them. Removing everything "
+    "deletes them.",
+    "s0ma is removed from this machine. {Your settings are still in `{folder}`.} "
+    "s0ma's tools will not work in this conversation any more.",
+    "One step is left, and it is Claude's: the s0ma plugin is still on. It does "
+    "nothing now except say that s0ma is not set up. To take it off:",
+    "In a terminal: type `/plugin`, find s0ma, and uninstall it.",
+    "Something this conversation is using is still there: `{path}`. It goes once "
+    "nothing runs on it, at the latest the next time Claude starts s0ma.",
+    "s0ma is updating itself right now. Try again in a minute.",
+    "s0ma is not installed on this machine, so there is nothing to remove.",
+)
+
+#: The three answers to its one question, in order.
+UNINSTALL_CHOICES: tuple[str, ...] = ("Keep my settings", "Remove everything", "Cancel")
+
+#: The three commands it runs, in the order they appear.
+UNINSTALL_COMMANDS: tuple[str, ...] = (
+    "s0ma-launch uninstall --check --format json",
+    "s0ma-launch uninstall --yes",
+    "s0ma-launch uninstall --all --yes",
+)
+
+
+class TestTheUninstallSkill:
+    """``/s0ma:uninstall``: the decided words, one question, and no yes before it."""
+
+    def test_the_description_is_the_decided_one_then_when_to_use_it(
+        self, skills: dict[str, str]
+    ) -> None:
+        description = parse_front_matter(skills["uninstall"])["description"]
+        assert description.startswith(UNINSTALL_DESCRIPTION + " Use when ")
+
+    @pytest.mark.parametrize("sentence", UNINSTALL_SENTENCES)
+    def test_every_decided_sentence_is_there_word_for_word(
+        self, sentence: str, skills: dict[str, str]
+    ) -> None:
+        assert sentence in _one_line(skills["uninstall"])
+
+    def test_the_desktop_step_is_the_one_the_removal_page_gives(
+        self, skills: dict[str, str]
+    ) -> None:
+        text = _one_line(skills["uninstall"])
+        assert (
+            "In the Claude Desktop app: remove the two entries you added to your "
+            "Claude settings file to load s0ma, then close the app and open it again."
+        ) in text
+        page = _one_line((INTEGRATIONS.parent / "docs" / "uninstall.md").read_text(encoding="utf-8"))
+        assert "remove the two entries you added to your Claude user settings file" in page
+        assert "then close the app and open it again" in page
+
+    def test_one_question_with_three_choices(self, skills: dict[str, str]) -> None:
+        text = skills["uninstall"]
+        assert "one question with exactly three choices" in _one_line(text)
+        places = [text.index(f"**{choice}**") for choice in UNINSTALL_CHOICES]
+        assert places == sorted(places)
+
+    def test_the_check_comes_first_and_no_yes_before_the_answer(
+        self, skills: dict[str, str]
+    ) -> None:
+        text = skills["uninstall"]
+        places = [text.index(command) for command in UNINSTALL_COMMANDS]
+        assert places == sorted(places)
+        question = text.index("Do you want to keep your settings, or remove everything?")
+        assert places[0] < question < places[1]
+        assert "Never run `--yes` before the person has answered" in _one_line(text)
+        lines = [line.strip() for line in text.splitlines()]
+        assert sum(line in UNINSTALL_COMMANDS for line in lines) == 3
+
+    def test_it_deletes_nothing_itself_and_leaves_the_plugin_step_to_the_person(
+        self, skills: dict[str, str]
+    ) -> None:
+        text = _one_line(skills["uninstall"])
+        assert "Never delete anything yourself" in text
+        assert "do not edit Claude's settings file yourself" in text
+        assert "rm -" not in text
+
+    def test_it_never_names_a_key(self, skills: dict[str, str]) -> None:
+        assert not re.search(r"\bkeys?\b|licen", skills["uninstall"], re.IGNORECASE)
+
+    def test_every_field_it_reads_is_one_the_check_prints(
+        self, skills: dict[str, str], launcher: ModuleType
+    ) -> None:
+        epilog = _subcommands(launcher.build_parser())["uninstall"].epilog or ""
+        named = set(re.findall(r"\*\*`([a-z_]+)`\*\*", skills["uninstall"]))
+        assert named == {
+            "refused",
+            "nothing_to_remove",
+            "installed",
+            "software_bytes",
+            "unsent_feedback_drafts",
+        }
+        for field in named:
+            assert re.search(rf"\b{field}\b", epilog), f"--check prints no {field}"
