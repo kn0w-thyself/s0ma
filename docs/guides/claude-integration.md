@@ -15,6 +15,7 @@ behave, how to hold a project still, and how to take it all off again.
   from the public catalog once it opens), install `s0ma@kn0wthyself`, run
   `/s0ma:start`. The plugin asks nothing at install.
 - **Claude Desktop** — open the s0ma extension file and answer two settings.
+  Claude then offers to install s0ma, and you say yes.
 - **A key is optional.** Nobody needs one to install or use s0ma. If you have
   one, it goes into `s0ma-launch activate` at a terminal of your own, or in
   Claude Desktop into the extension's masked settings field. Never into a
@@ -172,7 +173,8 @@ makes it the place to go when an install needs repairing.
 The plugin asks nothing at install: there is no settings dialog. A key, if you
 have one, is saved with `s0ma-launch activate` (see below); how s0ma keeps
 itself current is a preference you change by asking Claude; and uv is found on
-the path or where uv's own installers put it.
+the path, where uv's own installers put it, or as the uv that started the
+launcher.
 
 **Before `/s0ma:start`.** A first session on a machine where s0ma is not set up
 yet shows no error. Claude is told, in one line at the start of the session,
@@ -181,7 +183,10 @@ are not available, and that `/s0ma:start` sets it up. The s0ma server shows as
 connected: with no uv on the machine, it is a small stand-in that offers one
 tool, which says the same thing. With uv and nothing installed, the line comes
 from s0ma's own launcher instead, you see it too, and the server is s0ma's own
-setup helper, which reports what it can see.
+setup helper. It reports what it can see, and it can also install s0ma when you
+say yes. When that install ends, the session carries on with the real s0ma
+server, and its tools appear without a restart. In Claude Code, `/s0ma:start`
+is still the way in.
 
 **On Windows**, the line a session begins with and the two checks around
 Claude's edits, described [below](#around-claudes-edits), need Git for Windows,
@@ -262,7 +267,21 @@ keeps it in this computer's own secure storage (leave it empty if you have no
 key), and **How s0ma keeps itself current**, which takes the answers described
 under updates below. There is no uv setting here, because an extension of this
 kind is started by Claude Desktop through uv itself, which is also why you do
-not have to install Python for it.
+not have to install Python for it. When this computer has no other uv, s0ma
+installs with that same one.
+
+**The first conversation installs s0ma.** No terminal is needed. In order:
+
+1. When you ask for s0ma, Claude says s0ma is not on this computer yet and asks
+   whether to install it.
+2. You say yes.
+3. Claude Desktop asks you to allow the tool Claude wants to use. Allow it.
+4. s0ma installs into its own folder in your home directory, in a minute or
+   two. Nothing in your projects changes. If it takes longer, Claude can check
+   how it is going, and an install that has started finishes even if you close
+   Claude.
+5. s0ma's tools appear in the same conversation. If they do not, turn the s0ma
+   extension off and on in Claude Desktop's Extensions settings.
 
 Claude Desktop runs on macOS and Windows, so the extension does too. On Linux,
 use Claude Code.

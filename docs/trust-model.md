@@ -249,7 +249,7 @@ read it and approve it first.
 | `s0ma-launch activate` asking whether a key is any good (`GET /api/key/check`) | outbound request | the control plane | The same three headers. No body. | Only when you run `s0ma-launch activate` yourself | Once per run | You | Do not run it. In Claude Desktop the key can go in the extension's settings instead | `integrations/launcher/tests/test_activate.py::test_the_key_is_checked_exactly_once_and_only_in_a_header` |
 | `s0ma-launch pin` asking whether a version exists — the same request as the first row | outbound request | the control plane | The same three headers, with the version you typed in the address. No body. | Only when you run `s0ma-launch pin <version>` | Once. Not at all with `--offline`, and not at all on a machine with no key — it pins anyway and says it could not check | You | `s0ma-launch pin --offline` | `integrations/launcher/tests/test_pin.py::test_pin_asks_whether_the_version_exists` |
 | `uv` working out what those four files depend on, and fetching pytest, which `s0ma test` needs, while a version is installed | outbound request | **not ours:** whichever Python package index that machine is set to use | uv's own requests, in the ordinary way. Your key is not among them: s0ma hands uv an environment with the key taken out of it | Only while a version is being installed | Once per install; nothing at all when the machine already has what it needs | You, or the quiet update | Nothing here to switch off — it is part of installing. Point uv at the index you want, as you would for any Python project | `integrations/launcher/tests/test_install.py::test_uv_is_never_handed_the_key` |
-| `uv` fetching s0ma itself, on a machine with no license key: `s0ma-lang==<version>`, the umbrella at one exact version, and through it the four parts at that same version, with pytest, which `s0ma test` needs, in the same install | outbound request | **not ours:** whichever Python package index that machine is set to use | uv's own requests, in the ordinary way. The launcher sends nothing and asks nobody, and uv gets an environment with any key taken out of it. This route trusts that index as any `pip install` does: the keyed route checks each file's sha256 against the control plane's manifest, and here there is no manifest to check against | Only when you run `install` or `update` on a machine with no key | Once per command | You | Do not run `install` or `update`. Point uv at the index you want, as you would for any Python project | `integrations/launcher/tests/test_keyless.py::test_the_serve_path_starts_nothing_with_no_key` |
+| `uv` fetching s0ma itself, on a machine with no license key: `s0ma-lang==<version>`, the umbrella at one exact version, and through it the four parts at that same version, with pytest, which `s0ma test` needs, in the same install | outbound request | **not ours:** whichever Python package index that machine is set to use | uv's own requests, in the ordinary way. The launcher sends nothing and asks nobody, and uv gets an environment with any key taken out of it. This route trusts that index as any `pip install` does: the keyed route checks each file's sha256 against the control plane's manifest, and here there is no manifest to check against | Only when you run `install` or `update`, or say yes to the setup helper's install, on a machine with no key | Once per command | You | Do not run `install` or `update`, and say no when Claude offers to install s0ma. Point uv at the index you want, as you would for any Python project | `integrations/launcher/tests/test_keyless.py::test_the_serve_path_starts_nothing_with_no_key` |
 | The keyed installer you run in a terminal (`scripts/install.sh`): one request for the manifest, one per file, and one that gets this machine feedback access | outbound request | the control plane | Your license key in `Authorization`, read from a file so it is never on a command line where other programs could see it. The feedback request also sends `Content-Type: application/json` and a body of `{}` — empty deliberately, so nothing ties this machine to your account | Only when you run the installer | Once per run | You | Do not run it. `--no-feedback` leaves out the feedback request alone | `scripts/install.sh` |
 | `s0ma feedback enroll` exchanging your key for this machine's feedback access (`POST /api/feedback/token`) | outbound request | the control plane | Your license key in `Authorization`, plus `Content-Type: application/json`, `Accept: application/json` and `User-Agent: s0ma-feedback/<version>`. The body is `{}` | Only when you run it, or during a keyed install | Once per run | You | Do not run it. Without it this machine cannot send feedback at all | `packages/s0ma-dsl/tests/test_feedback_client.py::test_enrolling_sends_the_license_key_and_stores_the_token` |
 | Sending one feedback report you have approved (`POST /api/feedback`) | outbound request | the control plane | The report you read, and nothing else — at most 32 KB of it. In the headers: this machine's feedback access in `Authorization`, **never your license key**; `Content-Type: application/json`; `Accept: application/json`; `User-Agent: s0ma-feedback/<version>`; and the draft's own key, so sending twice cannot file a second report | Only after you have read the report and said yes | Once per approval. It is never retried on its own | You | Say anything that is not yes | `packages/s0ma-dsl/tests/test_feedback_client.py::test_the_license_key_never_travels_with_a_report` |
@@ -339,8 +339,21 @@ is particular to this route.
 one, in uv's own request to wherever uv is set up to fetch Pythons from: by
 uv's documentation, the python-build-standalone project's releases on
 github.com. It is kept in a `python` folder inside s0ma's own folder, and the
-launcher builds s0ma's environment on it. The hooks and the server never
-download one.
+launcher builds s0ma's environment on it. The hooks never download one, and
+the server never does on its own. An install you ask for through the setup
+helper, below, is an install like any other, and may.
+
+**The setup helper installs only when you ask.** When s0ma is not installed
+yet, the server Claude starts is the launcher's own setup helper, which offers
+two tools: one reports what is installed and changes nothing, and one installs
+s0ma. Nothing is fetched until that install tool is called. The tool's own
+description tells Claude to ask you before calling it, and Claude Desktop asks
+you to allow the call unless you have told it to always allow that tool. What it
+fetches is exactly what `s0ma-launch install` fetches, the same rows of the
+table above, into s0ma's own folder and never into a project. When the install
+ends, the helper starts the real s0ma server and passes the session to it, and
+that hand-over opens no connection: the two talk over standard input and
+output on this machine.
 
 **The automatic check is the only thing here that happens without you**, and
 four conditions all have to hold first: the copy being started is one s0ma
@@ -397,14 +410,15 @@ marketplace lives, on Claude's schedule and under Claude's settings — not
 s0ma's.
 
 *Held by:* `integrations/launcher/s0ma_launch.py`, whose control-plane section
-carries these rules as comments beside the code that keeps them, and seven tests
+carries these rules as comments beside the code that keeps them, and eight tests
 that each prove one of them:
 `integrations/launcher/tests/test_install.py::test_the_key_travels_in_the_header_and_nowhere_else`,
 `integrations/launcher/tests/test_install.py::test_uv_is_never_handed_the_key`,
 `integrations/launcher/tests/test_update.py::test_the_control_plane_is_asked_at_most_once_a_day`,
 `integrations/launcher/tests/test_keyless.py::test_every_keyless_command_leaves_the_control_plane_unasked`,
 `integrations/launcher/tests/test_keyless.py::test_the_serve_path_starts_nothing_with_no_key`,
-`integrations/launcher/tests/test_session_hint.py::test_no_socket_is_opened`
+`integrations/launcher/tests/test_session_hint.py::test_no_socket_is_opened`,
+`integrations/launcher/tests/test_stub_install.py::test_nothing_is_installed_until_the_install_tool_is_called`
 and
 `integrations/launcher/tests/test_edit_hooks.py::test_no_socket_is_opened_and_nothing_is_installed`.
 

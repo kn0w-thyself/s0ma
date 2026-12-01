@@ -151,6 +151,10 @@ POINTERS: tuple[str, ...] = (
     "integrations/launcher/tests/test_pin.py::test_pin_asks_whether_the_version_exists",
     "integrations/launcher/tests/test_session_hint.py",
     "integrations/launcher/tests/test_session_hint.py::test_no_socket_is_opened",
+    # The setup helper installs only when asked: before its install tool is
+    # called, nothing is installed and uv is never started.
+    "integrations/launcher/tests/test_stub_install.py"
+    "::test_nothing_is_installed_until_the_install_tool_is_called",
     "integrations/launcher/tests/test_update.py",
     "integrations/launcher/tests/test_update.py"
     "::test_the_control_plane_is_asked_at_most_once_a_day",

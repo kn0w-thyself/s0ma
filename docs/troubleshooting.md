@@ -178,7 +178,7 @@ the sentence scrolled past. Zero is success. The rest:
 | You see | What it means | What to do |
 |---|---|---|
 | **2** | The command line was wrong, or what you asked for cannot be done here — a version that is not shaped like one, `pin` in a project that carries its own s0ma, `activate` where there is no terminal to type into, or a version the service has never heard of. | Read the sentence printed with it: each one names the correction. `activate` in particular needs a real terminal: in Claude Code, `/s0ma:setup` shows you the path to run it from a terminal of your own, and in Claude Desktop the key can go in the extension's settings instead. |
-| **3** | s0ma is not installed, or could not be. Either nothing is installed here, or this copy has no such command, or `uv` refused to build the environment — in which case the message quotes the last lines `uv` printed. | Run `/s0ma:setup`, or `s0ma-launch install`. When `uv` spoke, read its lines first: they are about your machine, not about s0ma. Nothing was installed and nothing already installed has changed. |
+| **3** | s0ma is not installed, or could not be. Either nothing is installed here, or this copy has no such command, or `uv` refused to build the environment — in which case the message quotes the last lines `uv` printed. | Run `/s0ma:setup`, or `s0ma-launch install`. In Claude Desktop, ask Claude to install s0ma. When `uv` spoke, read its lines first: they are about your machine, not about s0ma. Nothing was installed and nothing already installed has changed. |
 | **4** | The license key that was used has been refused, or this account's access to new versions has ended. A machine with no key at all does not see this: it installs without one. | The key goes in the plugin's **s0ma license key** field, or into `s0ma-launch activate` in your own terminal — never into a conversation. If access has ended, nothing installed stops working; only new downloads do. |
 | **5** | Something about the network. The service could not be reached, or it was busy and asked this machine to wait, or it answered with something s0ma could not read. | Nothing was fetched and the copy on this machine keeps working. Try again in a little while; if it was a busy answer, the message says roughly how long it asked for. |
 | **6** | A downloaded file was not the file the service described, so it was deleted and the install stopped. | Nearly always a download cut short: run it again. If it keeps happening on the same file, tell us — that is worth knowing about. |
@@ -191,7 +191,7 @@ say. Silence is the normal case and means all is well. The seven it can say:
 
 | You see | What it means | What to do |
 |---|---|---|
-| *s0ma's tools are not available in this session.* … *s0ma is not installed on this machine yet.* | Claude started, found no s0ma to run, and answered with a stand-in server that can only report that. | Run `/s0ma:start`, which the line names. It installs s0ma and carries on in the same conversation; start a new session afterwards, so the real s0ma's tools take over. |
+| *s0ma's tools are not available in this session.* … *s0ma is not installed on this machine yet.* | Claude started, found no s0ma to run, and answered with s0ma's setup helper in its place. The helper reports what it can see, and installs s0ma when you say yes. | Run `/s0ma:start`, which the line names. It installs s0ma and carries on in the same conversation; start a new session afterwards, so the real s0ma's tools take over. Or ask Claude to install s0ma: the setup helper does it, and s0ma's tools then appear in the same session. |
 | *s0ma's tools are not available in this session.* … *This project asks for s0ma … in its `.s0ma-version` file, and that version is not installed on this machine.* | The project is pinned to a version this machine does not have. s0ma will not quietly run a different one. | `s0ma-launch install --version <the version it named>`, or `s0ma-launch unpin` to follow the newest installed version instead. |
 | *The last time s0ma used your license key, it was refused.* | The service did not accept the key when s0ma last tried to fetch something. Everything installed keeps working. | Check the whole key was pasted, then save it again with `s0ma-launch activate` in a terminal, or in Claude Desktop put it back in the extension's settings. Never type a key into the chat. |
 | *This account's access to new versions of s0ma has ended.* | News, not an error. The copy you have keeps working; only downloads of newer versions stop. | Nothing, unless you want new versions — in which case the message names the account page. |
@@ -335,7 +335,11 @@ s0ma's own environments.
 3. **Then run `/s0ma:setup`**, which checks uv first and carries on from there.
 
 In Claude Desktop there is no uv setting to fill in: the extension is started
-through uv by Claude Desktop itself. If the server will not start there, it is
+through uv by Claude Desktop itself, and s0ma installs with that same uv when
+the computer has no other. If Claude says s0ma is not installed there, ask
+Claude to install s0ma. It asks you first, Claude Desktop asks you to allow the
+tool, and s0ma's tools then appear in the same conversation; if they do not,
+turn the s0ma extension off and on. If the server will not start there, it is
 worth telling us about.
 
 **Still failing?** Send us what `/s0ma:setup` printed, and the path

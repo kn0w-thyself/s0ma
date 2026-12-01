@@ -47,11 +47,23 @@ started in Windows PowerShell with
 stand-in speaks over standard input and output only, and offers one tool that
 says s0ma is not set up here yet.
 
+When the launcher's `serve` finds no copy of s0ma installed, it answers as
+s0ma's setup helper. The helper offers two tools: `s0ma_setup_status`, which
+reads a few files and changes nothing, and `s0ma_install`, whose own
+description tells Claude to ask you before calling it. `s0ma_install` is the
+same install as
+`s0ma-launch install`, described in the next section. When it ends, the helper
+starts the real s0ma server, passes the session to it over standard input and
+output, and tells Claude that the list of tools has changed, so s0ma's own
+tools appear in the same conversation. If they do not, start a new session.
+
 **The launcher**, `launcher/s0ma_launch.py`, is one Python file. Everything
 above that starts it does so through `uv run --frozen`, with the lock file
 beside it, `launcher/s0ma_launch.py.lock`, which lists no packages at all. The
 hooks and the server also pass `--offline` and `--no-python-downloads`, so
-they never fetch anything.
+starting them never fetches anything. The launcher finds uv on the path, then
+where uv's own installers put it, and last as the uv that started it, which uv
+names in the `UV` environment variable.
 
 **Two commands in `bin/`**, `s0ma` and `s0ma-launch`, each with a `.cmd` twin
 for Windows. Claude Code puts `bin/` on the path of the terminal Claude uses.
@@ -65,12 +77,13 @@ run is `s0ma-launch` and `s0ma`.
 
 ## What it fetches, and when
 
-Nothing, until you ask. The hooks and the server open no connection, and
-nothing is installed when the plugin is.
+Nothing, until you ask. The hooks open no connection, the server opens none
+on its own, and nothing is installed when the plugin is.
 
 When you ask for s0ma to be installed or updated (`/s0ma:start`,
 `/s0ma:setup` and `/s0ma:update` run `s0ma-launch install` or
-`s0ma-launch update`):
+`s0ma-launch update`, and the setup helper's `s0ma_install` runs the same
+install as `s0ma-launch install`):
 
 - **With no license key**, which is the usual case, the launcher contacts
   nobody. uv fetches s0ma at the version this plugin brings, the
