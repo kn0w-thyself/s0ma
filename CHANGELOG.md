@@ -34,6 +34,23 @@ Historical entries describe artifacts as they were named at the time.
   is deleted: a tool-call log from s0ma-mcp's telemetry is named and left in
   place. It never uses the network, and it never touches your projects.
 
+### Changed
+
+- **The Claude plugin no longer mentions a license key to someone who has
+  none.** A key is optional and almost nobody has one, so the words only
+  puzzled people. On a machine with no key, `s0ma-launch status` leaves out
+  its `License key` and `Subscription` lines, and its `Fetched from` line
+  says only "the package index". An install, `update`, `update --check` and
+  `pin` say what they do without naming a key. `activate` is no longer in the
+  command list of `s0ma-launch --help`, and `install --help` gives the
+  version this plugin brings as the default. The line Claude reads at the
+  start of a session when s0ma is not installed, the setup, start, update and
+  doctor skills, the setup skill's description, the Claude Desktop
+  extension's description, and the marketplace README no longer bring up a
+  key. Nothing about how a key works has changed: `activate`, the saved key,
+  `S0MA_LICENSE_KEY` and the Desktop extension's key field all work as
+  before, and with a key saved `status` still shows both lines.
+
 ### Fixed
 
 - **The guides describe four diagnostics as the tools report them.** The
