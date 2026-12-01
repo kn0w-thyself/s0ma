@@ -115,7 +115,7 @@ if defined s0ma_yes for %%G in ("%s0ma_root%" "%s0ma_root%\launcher" "%s0ma_py%"
 set "s0ma_go=%s0ma_yes%"
 if defined s0ma_go if not exist "%s0ma_names%" set "s0ma_go="
 if defined s0ma_go if exist "%s0ma_names%\" set "s0ma_go="
-if defined s0ma_go set s0ma.ok. >nul 2>&1 && set "s0ma_go="
+if defined s0ma_go >nul 2>&1 set s0ma.ok.&& set "s0ma_go="
 if defined s0ma_go for /f "usebackq eol=| delims=" %%E in ("%s0ma_names%") do for /f "eol=| tokens=1* delims=%s0ma_chars%" %%U in ("#%%E") do if "%%U"=="#" if "%%V"=="" if not "%%E"=="." if not "%%E"==".." for %%G in ("%s0ma_py%\%%E") do if "%%~nxG"=="%%E" set "s0ma.ok.%%E=1"
 if defined s0ma_go if not exist "%s0ma_note%" set "s0ma_go="
 if defined s0ma_go for /f "usebackq eol=| delims=" %%E in ("%s0ma_names%") do if defined s0ma.ok.%%E if "%%~xE"==".removing" for %%G in ("%s0ma_py%\%%E") do for /f "delims=l" %%L in ("x%%~aG") do if "%%L"=="x%%~aG" for /f "delims=d" %%H in ("x%%~aG") do if "%%H"=="x" if not "%%~aG"=="" rd /s /q "%s0ma_py%\%%E" >nul 2>&1

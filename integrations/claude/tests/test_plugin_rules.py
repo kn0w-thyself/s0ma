@@ -781,13 +781,17 @@ _GUARD = re.compile(
 )
 
 
+#: A redirection written before the command it applies to, such as ``>nul 2>&1 ``.
+_LEADING_REDIRECTION = re.compile(r"\A(?:\d?>>?|<)(?:&\d|[^\s&|<>()]+)\s+")
+
+
 def command_words(line: str) -> list[str]:
-    """The commands one line of the block runs, its guards taken off."""
+    """The commands one line of the block runs, its guards and leading redirections taken off."""
     words: list[str] = []
     for part in re.split(r"\s*(?:&&|\)\s+else\s+\()\s*", line):
         rest = part.lstrip("(")
         while True:
-            guard = _GUARD.match(rest)
+            guard = _GUARD.match(rest) or _LEADING_REDIRECTION.match(rest)
             if guard is None:
                 break
             rest = rest[guard.end() :].lstrip("(")
@@ -815,6 +819,7 @@ def test_the_command_reader_sees_a_bare_program() -> None:
     assert command_words('if defined s0ma_go for %%G in ("x") do findstr /r "a" "b"') == ["findstr"]
     assert command_words('if defined a if "%%H"=="x" (rd "p") else (del "p" <nul)') == ["rd", "del"]
     assert command_words('ren "a" "b" >nul 2>&1 && rd /s /q "c"') == ["ren", "rd"]
+    assert command_words('if defined a >nul 2>&1 findstr x&& set "b="') == ["findstr", "set"]
 
 
 def test_the_finish_block_reads_names_only_from_its_own_file() -> None:
@@ -886,11 +891,49 @@ def test_every_del_in_the_finish_block_takes_hidden_and_system_files() -> None:
 def test_an_inherited_mark_stops_the_block_before_any_name_is_marked() -> None:
     """A ``s0ma.ok.`` variable from the parent would let a name skip its check."""
     commands = finish_commands(finish_block(SERVER_CMD.read_text(encoding="utf-8")))
-    stop = 'if defined s0ma_go set s0ma.ok. >nul 2>&1 && set "s0ma_go="'
+    stop = 'if defined s0ma_go >nul 2>&1 set s0ma.ok.&& set "s0ma_go="'
     assert commands.count(stop) == 1
     marks = [i for i, line in enumerate(commands) if 'set "s0ma.ok.' in line]
     assert marks == [commands.index(stop) + 1]
     assert all("s0ma.ok." not in line for line in commands[: commands.index(stop)])
+
+
+#: A ``set`` given a bare name with no ``=``: it lists the variables whose
+#: names start with that name. *asked* runs to the next ``&``, ``|`` or
+#: parenthesis, a redirection included.
+_LISTING_SET = re.compile(r"(?:^|[\s(])set\s+(?!\")(?P<asked>[^&|()]*)")
+
+
+def listing_sets(line: str) -> list[str]:
+    """What each ``set`` on *line* that lists variables by prefix is given."""
+    return [found["asked"] for found in _LISTING_SET.finditer(line) if "=" not in found["asked"]]
+
+
+def test_no_set_that_lists_by_prefix_has_a_space_after_the_prefix() -> None:
+    """cmd.exe takes ``>nul`` out of a command but keeps the space before it.
+
+    So ``set s0ma.ok. >nul`` looks for names that start ``s0ma.ok.`` and a
+    space, finds none, and an inherited mark never stops the block. The name
+    has to end right at the operator, with any redirection written first.
+    """
+    for path in FINISHERS:
+        commands = finish_commands(finish_block(path.read_text(encoding="utf-8")))
+        asked = [prefix for line in commands for prefix in listing_sets(line)]
+        assert "s0ma.ok." in asked, path.name
+        for prefix in asked:
+            assert re.fullmatch(r'[^\s<>"]+', prefix), (path.name, prefix)
+
+
+def test_the_listing_set_reader_sees_a_space_before_a_redirection() -> None:
+    """Anti-vacuity: the line the block once had is caught, and its fix is not."""
+    assert listing_sets('if defined s0ma_go set s0ma.ok. >nul 2>&1 && set "s0ma_go="') == [
+        "s0ma.ok. >nul 2>"
+    ]
+    assert listing_sets('if defined s0ma_go set s0ma.ok. && set "s0ma_go="') == ["s0ma.ok. "]
+    assert listing_sets('if defined s0ma_go >nul 2>&1 set s0ma.ok.&& set "s0ma_go="') == [
+        "s0ma.ok."
+    ]
+    assert listing_sets('set "s0ma_go=1"') == []
 
 
 def test_a_names_file_gone_before_the_last_check_counts_as_something_left() -> None:
