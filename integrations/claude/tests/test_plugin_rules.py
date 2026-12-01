@@ -657,3 +657,81 @@ def test_the_server_scripts_probe_for_a_supported_python(launcher: ModuleType) -
     for path in (SERVER_SCRIPT, SERVER_CMD):
         probes = re.findall(r"python find [^\n]*?['\"]([^'\"]+)['\"]", path.read_text(encoding="utf-8"))
         assert probes == [launcher.SUPPORTED_PYTHON], f"{path.name}: {probes}"
+
+
+# ---------------------------------------------------------------------------
+# Finishing a removal on Windows: one block, in the two batch files that run it.
+# ---------------------------------------------------------------------------
+
+#: The batch files that delete the Python a removal left. ``bin/s0ma.cmd``
+#: runs a copy of s0ma, not the launcher, and stays out of it.
+FINISHERS = (SERVER_CMD, PLUGIN_DIR / "bin" / "s0ma-launch.cmd")
+
+
+def finish_block(text: str) -> str:
+    """The lines between ``rem BEGIN finish removal`` and its end, both markers in."""
+    begin = "rem BEGIN finish removal"
+    end = "rem END finish removal"
+    assert text.count(begin) == 1 and text.count(end) == 1, "one marked block"
+    start = text.index(begin)
+    return text[start : text.index(end) + len(end)]
+
+
+def test_the_finish_block_is_the_same_in_both_batch_files() -> None:
+    blocks = {p.name: finish_block(p.read_text(encoding="utf-8")) for p in FINISHERS}
+    assert blocks_differ(blocks) == [], "the batch files' finish blocks drifted apart"
+    assert "finish removal" not in (PLUGIN_DIR / "bin" / "s0ma.cmd").read_text(encoding="utf-8")
+
+
+def test_the_finish_sameness_check_catches_a_drift() -> None:
+    blocks = {p.name: finish_block(p.read_text(encoding="utf-8")) for p in FINISHERS}
+    blocks["s0ma-launch.cmd"] = blocks["s0ma-launch.cmd"].replace("rd /s /q", "rd /s")
+    assert blocks_differ(blocks) == ["s0ma-launch.cmd"]
+
+
+def test_the_finish_block_runs_where_it_must(launcher: ModuleType) -> None:
+    """Before the server asks uv for a Python, and after the shim's launcher returns."""
+    serve = SERVER_CMD.read_text(encoding="utf-8")
+    block = finish_block(serve)
+    assert serve.index(home_block(serve, "rem")) < serve.index(block)
+    assert serve.index(block) < serve.index('python find --offline --no-python-downloads')
+    shim_path = PLUGIN_DIR / "bin" / "s0ma-launch.cmd"
+    shim = shim_path.read_text(encoding="utf-8")
+    run_line = '"%uv%" run --frozen --script "%launcher%" %*\nset "s0ma_code=%ERRORLEVEL%"\n'
+    assert shim.count(run_line) == 1, "the launcher's exit code is kept before the block runs"
+    assert shim.index(run_line) < shim.index(finish_block(shim))
+    assert shim.rstrip("\n").endswith("rem END finish removal\n\nexit /b %s0ma_code%")
+
+
+def test_the_finish_block_asks_the_launcher_and_names_its_file(launcher: ModuleType) -> None:
+    block = finish_block(SERVER_CMD.read_text(encoding="utf-8"))
+    asks = [line for line in block.splitlines() if "finish-removal" in line and not line.startswith("rem")]
+    assert len(asks) == 1
+    for part in ("--frozen", "--offline", "--no-python-downloads", "<nul >nul 2>&1"):
+        assert part in asks[0], part
+    assert f"\\{launcher.LAUNCHER_DIRNAME}\\{launcher.REMOVE_PYTHON_FILENAME}" in block
+    assert f"\\{launcher.PYTHON_DIRNAME}" in block
+    commands = "\n".join(line for line in block.splitlines() if not line.startswith("rem"))
+    assert "UV_PYTHON_INSTALL_DIR" not in commands, "the person's own setting is never used"
+    assert "goto" not in block.lower()
+    assert not any(line.startswith(":") for line in block.splitlines())
+    finish = launcher.build_parser()
+    choices = next(a.choices for a in finish._actions if getattr(a, "choices", None))
+    assert "finish-removal" in choices
+
+
+def test_only_the_three_deletes_the_brief_allows_are_in_the_block() -> None:
+    """rd /s only on a real folder renamed first; a link only by plain rd or del."""
+    block = finish_block(SERVER_CMD.read_text(encoding="utf-8"))
+    lines = [line for line in block.splitlines() if not line.startswith("rem")]
+    for line in lines:
+        if "rd /s" in line:
+            assert "/a:d-l" in line, line
+            assert line.count("rd /s /q") == 1
+        if " del " in line and "remove-python" not in line:
+            assert "/a:l-d" in line or "/a:-d-l" in line, line
+        if "/a:dl" in line:
+            assert "rd /s" not in line and " del " not in line, line
+    renames = [line for line in lines if " ren " in line]
+    assert len(renames) == 1
+    assert '&& rd /s /q "%s0ma_py%\\%%E.removing"' in renames[0]
