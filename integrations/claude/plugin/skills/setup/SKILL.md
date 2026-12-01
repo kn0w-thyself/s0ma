@@ -65,9 +65,10 @@ updated, the line a session begins with says a newer s0ma came with it, and
 `/s0ma:update` installs it. `/s0ma:update` also covers checking, updating by
 hand and pinning a project.
 
-To change how s0ma keeps itself current, the person asks you, and you run
+To change the update setting, the person asks you, and you run
 `s0ma-launch set update auto`, `s0ma-launch set update notify` or
-`s0ma-launch set update off`. It is saved on this machine.
+`s0ma-launch set update off`. It is saved on this machine. `/s0ma:update`
+says what each value does here.
 
 The plugin is separate, and Claude only auto-updates marketplaces that are
 Anthropic's own. Tell the person how to turn it on for ours — `/plugin`,
