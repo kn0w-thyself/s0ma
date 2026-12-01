@@ -5016,6 +5016,15 @@ def remove_report(places: RemovePlaces) -> dict[str, Any]:
     return report
 
 
+def _feedback_files_saved(places: RemovePlaces) -> bool:
+    """Whether any of the feedback function's files is on this machine."""
+    return any(
+        _find(places.feedback, item.parts) is not None
+        for item in REMOVABLE
+        if item.place == PLACE_FEEDBACK and item.parts
+    )
+
+
 def remove_check_lines(report: Mapping[str, Any], places: RemovePlaces) -> list[str]:
     """Render *report* for a person to read."""
     if report["refused"] is not None:
@@ -5037,7 +5046,11 @@ def remove_check_lines(report: Mapping[str, Any], places: RemovePlaces) -> list[
         f"Installed:      {_shown(versions)}",
         f"Downloads:      {_size_or_none(report['downloads_bytes'])}",
         f"Python:         {_size_or_none(report['python_bytes'])} (the Python fetched for s0ma)",
-        f"License key:    {'saved' if report['key_saved'] else 'not saved'}",
+    ]
+    if report["key_saved"]:
+        # Most machines have no key, and a line about one only puzzles them.
+        lines.append("License key:    saved")
+    lines += [
         f"Settings:       {'saved' if report['settings_saved'] else 'not saved'}",
         f"Reports:        {drafts} written and not sent",
     ]
@@ -5054,9 +5067,17 @@ def remove_check_lines(report: Mapping[str, Any], places: RemovePlaces) -> list[
         lines.append(f"Not readable:   {_shown(path)} (left alone)")
     if report["launcher_python"]:
         lines.append(REMOVE_OWN_PYTHON_CHECK_LINE.format(path=_shown(report["launcher_python"])))
+    kept = []
+    if report["key_saved"]:
+        kept.append("key")
+    if report["settings_saved"]:
+        kept.append("settings")
+    if _feedback_files_saved(places):
+        kept.append("feedback files")
+    keeping = f" and keep your {_and_list(kept)}" if kept else ""
     lines += [
         "Nothing was deleted.",
-        "To remove the software and keep your key and settings "
+        f"To remove the software{keeping} "
         f"({size_words(report['software_bytes'])}): {PROG} remove --yes",
         f"To remove everything ({size_words(report['total_bytes'])}): "
         f"{PROG} remove --all --yes",
@@ -6554,8 +6575,8 @@ def build_parser() -> argparse.ArgumentParser:
             "Remove what s0ma keeps on this machine. Without --yes nothing is "
             "deleted. --yes removes the installed versions, what they were "
             "installed from, the Python fetched for s0ma and the launcher's "
-            "state, and keeps your key, your settings and your feedback files. "
-            "--all --yes removes those too, and the folder itself when nothing "
+            "state, and keeps what you saved. "
+            "--all --yes removes that too, and the folder itself when nothing "
             "else is in it. Only files s0ma or uv put there are deleted, one by "
             "one, even inside s0ma's own folders. Anything else is left alone "
             "and named. A folder set with S0MA_HOME that s0ma-launch never "
@@ -6581,7 +6602,10 @@ def build_parser() -> argparse.ArgumentParser:
     remove.add_argument(
         "--all",
         action="store_true",
-        help="also remove your key, your settings and your feedback files",
+        help=(
+            "also remove what you saved: settings, feedback files, and anything "
+            "else s0ma keeps for you"
+        ),
     )
     remove.add_argument(
         "--yes",

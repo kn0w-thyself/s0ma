@@ -1454,3 +1454,78 @@ def test_finishing_never_deletes_the_python_the_launcher_runs_on(
     assert launcher.finish_pending_removal() is True
     assert (own / "bin" / "python3").exists()
     assert not pending.exists()
+
+
+# ---------------------------------------------------------------------------
+# A key is named only on a machine that has one saved
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("key", "settings", "feedback", "closing"),
+    (
+        (True, True, False, "To remove the software and keep your key and settings"),
+        (False, True, False, "To remove the software and keep your settings"),
+        (True, False, False, "To remove the software and keep your key"),
+        (False, False, False, "To remove the software"),
+        (False, True, True, "To remove the software and keep your settings and feedback files"),
+        (True, True, True, "To remove the software and keep your key, settings and feedback files"),
+        (False, False, True, "To remove the software and keep your feedback files"),
+    ),
+)
+def test_the_closing_line_names_only_what_is_kept(
+    launcher: ModuleType,
+    run_cli: Any,
+    isolated_home: Path,
+    feedback_home: Path,
+    key: bool,
+    settings: bool,
+    feedback: bool,
+    closing: str,
+) -> None:
+    _write(isolated_home / "launcher" / "state.json", LAUNCHER_STATE)
+    _write(isolated_home / "downloads" / "s0ma_lang_core-0.23.1-py3-none-any.whl", "w" * 2000)
+    if key:
+        _write(isolated_home / "license", FAKE_LICENSE_KEY)
+    if settings:
+        _write(isolated_home / "launcher" / "config.json", "{}")
+    if feedback:
+        _write(feedback_home / "installation_id", "0" * 32)
+    code, out, _ = run_cli("remove", "--check")
+    assert code == 0
+    lines = out.splitlines()
+    software = [line for line in lines if line.startswith("To remove the software")]
+    assert len(software) == 1
+    assert software[0].startswith(closing + " (")
+    assert software[0].endswith("): s0ma-launch remove --yes")
+    assert ("License key:    saved" in lines) is key
+    if not key:
+        assert "key" not in out.replace(isolated_home.parent.as_posix(), "<tmp>").lower()
+
+
+def test_no_line_names_a_key_when_none_is_saved(
+    launcher: ModuleType,
+    run_cli: Any,
+    tmp_path: Path,
+    isolated_home: Path,
+    feedback_home: Path,
+    person: Path,
+) -> None:
+    populate(launcher, isolated_home, feedback_home, person)
+    (isolated_home / "license").unlink()
+    said: list[str] = []
+    for args in (
+        ["--check"],
+        [],
+        ["--yes"],
+        ["--yes"],
+        ["--all", "--yes"],
+        ["--all", "--yes"],
+    ):
+        _, out, err = run_cli("remove", *args)
+        said += [out, err]
+    # The test's own folder name is not something remove said.
+    joined = "\n".join(said).replace(tmp_path.as_posix(), "<tmp>")
+    assert "Nothing was deleted." in joined
+    assert "s0ma is not installed on this machine" in joined
+    assert "key" not in joined.lower()
