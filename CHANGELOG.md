@@ -34,11 +34,13 @@ Historical entries describe artifacts as they were named at the time.
   your projects.
 - **On Windows, removing s0ma also takes away the Python it ran on.**
   `s0ma-launch remove` cannot delete the Python it runs on while it runs, so
-  it leaves it in s0ma's folder and the plugin finishes the job: it goes when
-  the command ends if nothing else is using it, and otherwise the next time
-  Claude starts s0ma. Only what uv put in s0ma's `python` folder is deleted,
-  never through a link, and nothing at all when s0ma's folder is one `remove`
-  would refuse or s0ma has been installed there again. `remove --check` says
+  it leaves it in s0ma's folder and the plugin finishes the job: the Python
+  goes once nothing runs on it, at the latest the next time Claude starts
+  s0ma. The plugin deletes only the entries uv put in s0ma's `python` folder,
+  by the exact names the launcher lists for it, real folders before links
+  and files, and never through a link. It deletes nothing at all when s0ma's
+  folder is one `remove` would refuse, s0ma has been installed there again,
+  or an earlier removal is still waiting to finish. `remove --check` says
   which way it will go, and `--check --format json` has a new key for it,
   `launcher_python_removed_later`.
 

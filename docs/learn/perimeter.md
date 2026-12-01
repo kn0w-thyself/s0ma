@@ -63,4 +63,4 @@ Do not use it for the conversion work inside it: a file joins the self-model by 
 
 - Topic id: `concept:perimeter`
 - Release: `0.23.1 (preview)`
-- Documentation snapshot: `sha256:0f37f6b296b0c438`
+- Documentation snapshot: `sha256:531e7cebe12daf16`
