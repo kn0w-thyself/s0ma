@@ -36,7 +36,7 @@ while *files* ending in `.s0ma` are the source you wrote and are not.
 | [3](#3-take-the-s0ma-server-out-of-any-other-coding-agent) | The s0ma server's registration in some other agent | You never registered it |
 | [4](#4-remove-the-installed-software) | The s0ma packages installed into a project or an environment | s0ma only ever arrived through Claude |
 | [5](#5-remove-what-s0ma-left-in-a-project) | Scratch state, generated code, and the project's own s0ma settings | You deleted the whole project in step 4 |
-| [6](#6-remove-the-folder-in-your-home-directory) | The toolchain, your settings, and feedback drafts | — |
+| [6](#6-remove-the-folder-in-your-home-directory) | The toolchain, your settings, and feedback drafts | You want to keep your settings |
 
 Steps 1 to 4 take s0ma off. Steps 5 and 6 are tidying, and both are optional if
 you are simply putting s0ma aside for a while — except for one part of step 5,

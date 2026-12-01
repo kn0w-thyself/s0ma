@@ -58,7 +58,7 @@ MCP_HINT = "claude mcp add s0ma -- s0ma-mcp"
 #: block in ``cli/main.py`` — one wording for one door).
 STUDI0_HINT = "s0ma studi0 <project_root>"
 
-#: FR-COM placeholder (PRD §7.5) — offline, clearly labeled (D-2).
+#: FR-COM placeholder (PRD §7.5): offline, clearly labeled (D-2).
 UPDATE_CHECK_PLACEHOLDER = "offline in this version — see PRD §7.5 (FR-COM-4)"
 
 #: Where a person standing in front of a health report goes to learn what

@@ -198,7 +198,7 @@ for this installation of s0ma, and never your name, your source code, your
 files, or your conversations. Nothing is ever sent without your approval.
 
 Unsent drafts and the record of what you have sent are stored in ~/.s0ma
-(%USERPROFILE%\\.s0ma on Windows) — outside every project, and never in a
+(%USERPROFILE%\\.s0ma on Windows), outside every project, and never in a
 repository.
 
 What a feedback report may and may not carry is written down in

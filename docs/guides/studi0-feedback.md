@@ -159,7 +159,7 @@ path by which they get in.
 if the line you typed happens to contain a secret such as an API key or a token,
 an email address, a web address, an absolute file path, your user name, a
 machine identifier or an error trace, s0ma replaces it before the report is
-shown to you — and the report tells you what it removed, under *What was
+shown to you, and the report tells you what it removed, under *What was
 removed*. You approve the redacted report, because that is the one that
 travels.
 

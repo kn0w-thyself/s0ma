@@ -593,7 +593,7 @@ UNREGISTERED_HANDLERS: tuple[str, ...] = (
 #: The most surfaces this composition may leave reaching no component.
 #:
 #: One hundred and seventy-three today, in four groups of two kinds. The
-#: thirty-five that are *decisions* — the six above and core's
+#: thirty-five that are *decisions*: the six above and core's
 #: twenty-nine MCP and Python surfaces — are enumerated by id in
 #: ``test_docs_binding_policy.py``, so any change to them fails a test
 #: that names them. The remaining hundred and thirty-eight are *rulings
