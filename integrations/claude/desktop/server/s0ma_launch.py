@@ -1365,7 +1365,8 @@ def status_lines(report: Mapping[str, Any]) -> list[str]:
             where_from = "saved on this machine"
         key_line = f"present ({shown}), {where_from}"
     else:
-        key_line = "not set"
+        # Most machines have no key, and a line about one only puzzles them.
+        key_line = None
 
     keyless = report.get("install_route") == INSTALL_ROUTE_INDEX
     if keyless:
@@ -1384,7 +1385,7 @@ def status_lines(report: Mapping[str, Any]) -> list[str]:
             ),
         }[report["update"]]
         source = (
-            f"the package index, no key needed (this launcher brings "
+            f"the package index (this launcher brings "
             f"{report.get('launcher_version') or LAUNCHER_VERSION})"
         )
     else:
@@ -1400,9 +1401,16 @@ def status_lines(report: Mapping[str, Any]) -> list[str]:
         f"Why:          {resolved['reason']}",
         f"Project:      {report['project']} ({pinned})",
         f"Installed:    {installed}",
-        f"License key:  {key_line}",
-        f"Fetched from: {source}",
-        f"Subscription: {ENTITLEMENT_WORDS.get(report['entitlement'], 'not checked yet')}",
+    ]
+    if key_line is not None:
+        lines.append(f"License key:  {key_line}")
+    lines.append(f"Fetched from: {source}")
+    if key_line is not None:
+        lines.append(
+            "Subscription: "
+            + ENTITLEMENT_WORDS.get(report["entitlement"], "not checked yet")
+        )
+    lines += [
         f"Updates:      {updates}",
         f"uv:           {report['uv'] or 'not found on this machine'}",
         f"Next step:    {report['next_step']}",
@@ -1687,7 +1695,7 @@ def stub_instructions(resolution: Resolution) -> str:
     return (
         f"{reason}, so none of s0ma's own tools are available in this session "
         "and this server can only report on that. When the person wants s0ma, "
-        f"the {START_SKILL} skill installs it (no license key is needed) and "
+        f"the {START_SKILL} skill installs it and "
         "carries on with the s0ma command; s0ma's own tools arrive when this "
         "server restarts - starting a new session is enough."
     )
@@ -3064,8 +3072,7 @@ def install_from_index(
         )
 
     progress(
-        f"s0ma {resolved}: there is no license key on this machine, so uv fetches "
-        "it from the package index it is set up to use."
+        f"s0ma {resolved}: uv fetches it from the package index it is set up to use."
     )
     toolchains_dir(home).mkdir(parents=True, exist_ok=True)
     _chmod_best_effort(toolchains_dir(home), DIR_MODE)
@@ -3560,9 +3567,8 @@ def update_check_lines(
 #: How a keyless machine learns about a newer s0ma: it does not ask, it is
 #: brought one. Said wherever a keyless ``update`` has nothing to do.
 KEYLESS_NEWER_SENTENCE = (
-    "There is no license key on this machine, so s0ma does not look for newer "
-    "versions; a newer s0ma arrives when the s0ma plugin (or the Claude Desktop "
-    "extension) is updated."
+    "s0ma does not look for newer versions by itself. A newer s0ma arrives when "
+    "the s0ma plugin (or the Claude Desktop extension) is updated."
 )
 
 
@@ -3723,8 +3729,8 @@ def run_background_update(
         if not has_license_key(values, home):
             # No key: nothing is fetched unless a person asks for it.
             say(
-                "There is no license key on this machine, so nothing is fetched "
-                f"on its own; run `{PROG} update` to install a newer s0ma."
+                "Nothing is fetched on its own here. Run "
+                f"`{PROG} update` to install a newer s0ma."
             )
             return EXIT_OK
         with UpdateLock(home) as taken:
@@ -3853,12 +3859,13 @@ def version_exists(
     Returns ``(True, None)``, ``(False, None)`` or ``(None, why_not_known)``.
     Not knowing is not a refusal: a machine with no key, or no network, can
     still pin a version it is sure about, and is told that the check did not
-    happen rather than being stopped.
+    happen rather than being stopped. With no key *why_not_known* is ``None``:
+    most machines have no key, and a reason that names one only puzzles them.
     """
     values = environ(env)
     key, _ = license_key(values, home)
     if not key:
-        return None, "there is no license key on this machine"
+        return None, None
     config = load_config(home)
     try:
         base = cp_base_url(cp_host(values, config))
@@ -3898,6 +3905,8 @@ def cmd_pin(args: argparse.Namespace) -> int:
             return EXIT_USAGE
         if exists is None and unknown:
             say(f"s0ma could not check whether {version} exists ({unknown}).")
+        elif exists is None:
+            say(f"s0ma could not check whether {version} exists.")
     path = write_pin(project, version)
     say(f"This project now stays on s0ma {version} until someone unpins it.")
     say(f"  Written to: {fwd(path)}")
@@ -6488,8 +6497,7 @@ def build_parser() -> argparse.ArgumentParser:
         metavar="V",
         default=None,
         help=(
-            "a version to install (default: the newest, or with no license key "
-            "the version this plugin brings)"
+            "a version to install (default: the version this plugin brings)"
         ),
     )
     install.set_defaults(handler=cmd_install)
@@ -6534,9 +6542,10 @@ def build_parser() -> argparse.ArgumentParser:
     )
     prefs.set_defaults(handler=cmd_prefs)
 
-    activate = subcommands.add_parser(
-        "activate", help="save your license key on this machine (hidden prompt)"
-    )
+    # Not in the command list on purpose: most machines have no key, and a
+    # command about one only puzzles them. It works exactly the same, and
+    # `activate --help` still answers. With no `help` argparse lists nothing.
+    activate = subcommands.add_parser("activate")
     activate.set_defaults(handler=cmd_activate)
 
     hint = subcommands.add_parser(

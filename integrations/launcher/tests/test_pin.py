@@ -95,8 +95,8 @@ def test_pin_without_a_key_still_pins_and_says_it_could_not_check(
     code, _, err = run_cli("pin", "0.18.0")
 
     assert code == 0
-    assert "could not check whether 0.18.0 exists" in err
-    assert "no license key" in err
+    assert "s0ma could not check whether 0.18.0 exists." in err
+    assert "license" not in err.lower()
     assert (project / ".s0ma-version").read_text(encoding="utf-8") == "0.18.0\n"
 
 

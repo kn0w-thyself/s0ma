@@ -315,7 +315,8 @@ def test_install_on_the_command_line_routes_by_key(
     assert out == ""
     assert fake_uv.installs()[-1][-2:] == ["s0ma-lang==0.21.0", launcher.PYTEST_REQUIREMENT]
     assert "s0ma 0.21.0 is installed." in err
-    assert "no license key on this machine" in err
+    assert "uv fetches it from the package index it is set up to use" in err
+    assert "license" not in err.lower()
     assert launcher.installed_versions(isolated_home) == ["0.21.0"]
 
     code, _, err = run_cli("install")
@@ -587,8 +588,8 @@ def test_update_with_the_same_version_says_so_and_installs_nothing(
     assert out == ""
     assert fake_uv.calls == []
     assert "which is the version this plugin brings" in err
-    assert "a newer s0ma arrives when the s0ma plugin" in err
-    assert "license key" in err
+    assert "A newer s0ma arrives when the s0ma plugin" in err
+    assert "license" not in err.lower()
 
 
 def test_update_with_a_newer_copy_already_here_installs_nothing(
@@ -678,7 +679,8 @@ def test_update_check_says_what_the_plugin_brings_and_installs_nothing(
     assert err == ""
     assert f"Plugin brings:   {launcher.LAUNCHER_VERSION}" in out
     assert expected in out
-    assert "a newer s0ma arrives when the s0ma plugin" in out
+    assert "A newer s0ma arrives when the s0ma plugin" in out
+    assert "license" not in out.lower()
     assert fake_uv.calls == []
 
 
@@ -743,7 +745,8 @@ def test_the_background_run_installs_nothing_with_no_key(
 
     assert code == 0
     assert out == ""
-    assert "nothing is fetched on its own" in err
+    assert "Nothing is fetched on its own" in err
+    assert "license" not in err.lower()
     assert "s0ma-launch update" in err
     assert fake_uv.calls == []
     assert launcher.installed_versions(isolated_home) == before
@@ -779,8 +782,12 @@ def test_status_says_where_an_install_comes_from(
 
     _, out, _ = run_cli("status")
 
-    assert "Fetched from: the package index, no key needed" in out
-    assert "License key:  not set" in out
+    assert (
+        f"Fetched from: the package index (this launcher brings "
+        f"{launcher.LAUNCHER_VERSION})"
+    ) in out
+    assert "License key:" not in out
+    assert "Subscription:" not in out
     assert (
         f"Next step:    Nothing urgent. s0ma {launcher.LAUNCHER_VERSION} came with the "
         "s0ma plugin; run `s0ma-launch update` to move to it now."
@@ -819,7 +826,7 @@ def test_status_with_a_key_says_the_control_plane(
     assert json.loads(out)["install_route"] == "control_plane"
 
 
-def test_the_stub_says_no_key_is_needed(launcher: ModuleType) -> None:
+def test_the_stub_names_the_start_skill_and_no_key(launcher: ModuleType) -> None:
     resolution = launcher.Resolution(
         kind=launcher.KIND_NONE, path=None, version=None, reason="s0ma is not installed."
     )
@@ -827,8 +834,8 @@ def test_the_stub_says_no_key_is_needed(launcher: ModuleType) -> None:
     instructions = launcher.stub_instructions(resolution)
 
     assert "/s0ma:start" in instructions
-    assert "no license key is needed" in instructions
-    assert "where their license key goes" not in instructions
+    assert "skill installs it and carries on" in instructions
+    assert "license" not in instructions.lower()
 
 
 HINT_PLUGIN_BRINGS = (
@@ -902,3 +909,96 @@ def test_the_hint_is_silent_otherwise(
     monkeypatch.setenv("S0MA_UPDATE", mode)
 
     quiet_for_the_person(run_cli("session-hint"))
+
+
+# ---------------------------------------------------------------------------
+# A machine with no key never reads about one.
+# ---------------------------------------------------------------------------
+
+#: "license", or "key" as a word of its own. "keyless" and "keys" in a path
+#: are not what a person reads, and the paths are masked first anyway.
+KEY_WORDS = re.compile(r"license|\bkey\b", re.IGNORECASE)
+
+
+def _help_text(run_cli: Any, *args: str) -> str:
+    """What ``--help`` prints for *args*. The launcher returns argparse's 0."""
+    code, out, err = run_cli(*args, "--help")
+    assert code == 0, err
+    return out + err
+
+
+def test_nothing_a_keyless_machine_prints_names_a_key(
+    run_cli: Any,
+    launcher: ModuleType,
+    fake_uv: FakeUv,
+    isolated_home: Path,
+    project: Path,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """status, a keyless install, update --check, pin, the command list and
+    the line Claude is given at session start all leave a key unmentioned."""
+    home = tmp_path / "home"
+    home.mkdir()
+    monkeypatch.setenv("HOME", str(home))
+    monkeypatch.setenv("USERPROFILE", str(home))
+    assert launcher.license_key(None, isolated_home) == (None, None)
+
+    said: list[str] = []
+
+    def collect(result: tuple[int, str, str]) -> None:
+        code, out, err = result
+        assert code == 0, err
+        said.append(out + err)
+
+    # The line Claude is given at session start when s0ma is not installed.
+    resolution = launcher.resolve_toolchain()
+    assert not resolution.found
+    said.append(launcher.stub_instructions(resolution))
+    collect(run_cli("status"))
+    collect(run_cli("install", "--version", "0.18.0"))
+    collect(run_cli("status"))
+    collect(run_cli("update", "--check"))
+    collect(run_cli("pin", "0.18.0"))
+    collect(run_cli("unpin"))
+    collect(run_cli("session-hint"))
+    said.append(_help_text(run_cli))
+    said.append(_help_text(run_cli, "install"))
+
+    text = "\n".join(said)
+    for where in (tmp_path, isolated_home, project, home):
+        for form in (str(where), str(where).replace("\\", "/")):
+            text = text.replace(form, "<path>")
+    # Each of them did say something.
+    assert "skill installs it" in text
+    assert "Fetched from: the package index" in text
+    assert "uv fetches it from the package index" in text
+    assert "s0ma does not look for newer versions by itself" in text
+    assert "s0ma could not check whether 0.18.0 exists." in text
+    assert "(default: the version this plugin brings)" in text
+    assert "came with the s0ma plugin" in text
+    assert KEY_WORDS.search(text) is None, KEY_WORDS.findall(text)
+
+
+def test_activate_is_left_out_of_the_command_list_and_still_runs(
+    run_cli: Any,
+    launcher: ModuleType,
+    isolated_home: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Most machines have no key, so the command list does not offer one. The
+    command itself is unchanged: it parses, has its own help, and runs."""
+    listed = _help_text(run_cli)
+    assert "activate" not in listed
+    assert "status" in listed
+
+    own = _help_text(run_cli, "activate")
+    assert "usage: s0ma-launch activate" in own
+
+    # It still runs: with nothing typed at the prompt, nothing is saved.
+    monkeypatch.setattr(launcher, "_stdin_is_a_terminal", lambda: True)
+    monkeypatch.setattr(launcher, "_ask_for_key", lambda _prompt: "")
+    code, out, err = run_cli("activate")
+    assert code == launcher.EXIT_USAGE
+    assert "Nothing was typed, so nothing was saved." in out + err
+    assert not launcher.license_path(isolated_home).exists()
