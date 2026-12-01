@@ -3292,13 +3292,25 @@ class UpdateLock:
         return self.taken
 
     def _still_the_locked_file(self) -> bool:
-        """Whether the lock's path still names the file this run locked."""
+        """Whether the lock's path still names the file this run locked.
+
+        No when the path is gone. Otherwise no only when the device and inode
+        differ and the modification time does too: some network and FUSE file
+        systems give a new inode on every look, and they must still lock.
+        """
+        try:
+            named = os.stat(self.path)
+        except FileNotFoundError:
+            return False
+        except OSError:
+            return True
         try:
             held = os.fstat(self.fileno)
-            named = os.stat(self.path)
         except OSError:
-            return False
-        return (held.st_dev, held.st_ino) == (named.st_dev, named.st_ino)
+            return True
+        if (held.st_dev, held.st_ino) == (named.st_dev, named.st_ino):
+            return True
+        return held.st_mtime_ns == named.st_mtime_ns
 
     def __exit__(self, *_exc: Any) -> None:
         if self.fileno == -1:
@@ -4361,16 +4373,11 @@ FEEDBACK_DRAFT_PATTERN = re.compile(r"\Afbd_[0-9a-f]{8}\.json\Z")
 #: nothing here deletes it: it is outside s0ma's folders.
 TELEMETRY_PARTS = (".cache", "s0ma-mcp", "telemetry.jsonl")
 
-#: Files only the launcher writes in its ``launcher`` folder. A folder named
-#: with ``S0MA_HOME`` that holds none of them was never s0ma's, so a removal
-#: refuses to touch it.
-LAUNCHER_MARKER_FILENAMES = (
-    CONFIG_FILENAME,
-    STATE_FILENAME,
-    UPDATE_LOCK_FILENAME,
-    UPDATE_LOG_FILENAME,
-    REMOVE_PENDING_FILENAME,
-)
+#: The file that says a folder is s0ma's own. ``remove`` writes it into
+#: ``launcher/`` before a software-only removal deletes ``state.json``, so a
+#: later ``remove --all`` still knows the folder. ``--all`` deletes it.
+HOME_MARKER_FILENAME = "s0ma-launch-home"
+HOME_MARKER_TEXT = "This folder holds s0ma, and s0ma-launch put it here.\n"
 
 #: A wheel being downloaded: ``tempfile.mkstemp`` in :func:`download_wheel`
 #: names it ``<wheel>.<random>.part``.
@@ -4467,14 +4474,14 @@ REMOVABLE: tuple[Removable, ...] = (
     ),
     Removable(PLACE_HOME, (LICENSE_FILENAME,), REMOVE_ALL),
     Removable(PLACE_HOME, (LAUNCHER_DIRNAME, CONFIG_FILENAME), REMOVE_ALL),
+    Removable(PLACE_HOME, (LAUNCHER_DIRNAME, HOME_MARKER_FILENAME), REMOVE_ALL),
     Removable(PLACE_FEEDBACK, (FEEDBACK_TOKEN_FILENAME,), REMOVE_ALL),
     Removable(PLACE_FEEDBACK, (FEEDBACK_INSTALLATION_ID_FILENAME,), REMOVE_ALL),
     Removable(PLACE_FEEDBACK, (FEEDBACK_DRAFTS_DIRNAME,), REMOVE_ALL),
     Removable(PLACE_FEEDBACK, (FEEDBACK_RECEIPTS_FILENAME,), REMOVE_ALL),
     Removable(PLACE_HOME, (LAUNCHER_DIRNAME, REMOVE_PENDING_FILENAME), REMOVE_SOFTWARE, HOW_LAST),
-    # Kept by a software removal, so the folder stays one the launcher wrote.
-    Removable(PLACE_HOME, (LAUNCHER_DIRNAME, UPDATE_LOCK_FILENAME), REMOVE_ALL, HOW_LAST),
-    Removable(PLACE_HOME, (LAUNCHER_DIRNAME,), REMOVE_ALL, HOW_IF_EMPTY),
+    Removable(PLACE_HOME, (LAUNCHER_DIRNAME, UPDATE_LOCK_FILENAME), REMOVE_SOFTWARE, HOW_LAST),
+    Removable(PLACE_HOME, (LAUNCHER_DIRNAME,), REMOVE_SOFTWARE, HOW_IF_EMPTY),
     Removable(PLACE_HOME, (), REMOVE_ALL, HOW_IF_EMPTY),
     Removable(PLACE_FEEDBACK, (), REMOVE_ALL, HOW_IF_EMPTY),
 )
@@ -4514,6 +4521,8 @@ class RemovePlaces:
     home: Path
     feedback: Path
     user: Path
+    #: s0ma's folder must prove it is s0ma's: it was named with S0MA_HOME, or
+    #: it is ``~/.s0ma`` but that is a link to somewhere else.
     custom: bool = False
 
     @property
@@ -4538,7 +4547,7 @@ def remove_places(env: Mapping[str, str] | None = None, home: Path | None = None
         home=chosen,
         feedback=default,
         user=person,
-        custom=not _same_path(chosen, default),
+        custom=not _same_path(chosen, default) or _is_link(chosen),
     )
 
 
@@ -4552,8 +4561,23 @@ def _same_path(first: Path, second: Path) -> bool:
 
 
 def _shown(path: Path | str) -> str:
-    """A path for a person to read: forward slashes, ASCII, never an error."""
-    return fwd(path).encode("ascii", "backslashreplace").decode("ascii")
+    """A path for a person to read, with forward slashes, as ``status`` prints one."""
+    return fwd(path)
+
+
+def _write_line(line: str, stream: Any) -> None:
+    """Write one line, escaping only what *stream* cannot encode. Never raises for that.
+
+    A name with bytes that are not text, or a console that is not UTF-8, gets
+    a backslash escape for the characters it cannot show, and the rest of the
+    line as it is.
+    """
+    encoding = getattr(stream, "encoding", None) or "utf-8"
+    try:
+        safe = line.encode(encoding, "backslashreplace").decode(encoding)
+    except LookupError:
+        safe = line.encode("ascii", "backslashreplace").decode("ascii")
+    print(safe, file=stream)
 
 
 def _is_link(path: Path) -> bool:
@@ -4640,11 +4664,26 @@ def _too_wide(places: RemovePlaces) -> bool:
     return False
 
 
-def _recognized(places: RemovePlaces) -> bool:
-    """Whether s0ma's folder is one the launcher wrote to.
+def _read_small(path: Path) -> str | None:
+    """The text of a small plain file, or ``None``. Never raises."""
+    if not _is_plain_file(path):
+        return None
+    try:
+        with open(path, encoding="utf-8") as handle:
+            return handle.read(MAX_JSON_BYTES)
+    except (OSError, ValueError):
+        return None
 
-    ``~/.s0ma`` always is. A folder named with ``S0MA_HOME`` is when its
-    ``launcher`` folder holds one of :data:`LAUNCHER_MARKER_FILENAMES`.
+
+def _recognized(places: RemovePlaces) -> bool:
+    """Whether s0ma's folder is one the launcher wrote to, judged by content.
+
+    ``~/.s0ma`` is, unless it is a link. Any other folder is when its
+    ``launcher`` folder holds one of these, as the launcher writes them:
+    ``state.json`` with every key :func:`default_state` has, a
+    ``remove-pending`` file with the launcher's schema, or the
+    :data:`HOME_MARKER_FILENAME` file with its exact text. A file's name alone
+    proves nothing: other programs use the same names.
     """
     if not places.custom:
         return True
@@ -4652,10 +4691,38 @@ def _recognized(places: RemovePlaces) -> bool:
     if launcher is None or not _is_real_dir(launcher):
         return False
     names = _names(launcher) or set()
-    return any(
-        name in names and _is_plain_file(launcher / name)
-        for name in LAUNCHER_MARKER_FILENAMES
-    )
+    if HOME_MARKER_FILENAME in names:
+        if _read_small(launcher / HOME_MARKER_FILENAME) == HOME_MARKER_TEXT:
+            return True
+    for name in (STATE_FILENAME, REMOVE_PENDING_FILENAME):
+        if name not in names:
+            continue
+        text = _read_small(launcher / name)
+        try:
+            parsed = json.loads(text) if text is not None else None
+        except ValueError:
+            parsed = None
+        if not isinstance(parsed, dict):
+            continue
+        if name == STATE_FILENAME and set(default_state()) <= set(parsed):
+            return True
+        if name == REMOVE_PENDING_FILENAME and parsed.get("schema") == REMOVE_PENDING_SCHEMA:
+            return True
+    return False
+
+
+def _write_home_marker(places: RemovePlaces) -> None:
+    """Leave the file that keeps a custom folder known as s0ma's. Never raises."""
+    if not places.custom:
+        return
+    launcher = _find(places.home, (LAUNCHER_DIRNAME,))
+    if launcher is None or not _is_real_dir(launcher):
+        return
+    try:
+        with open(launcher / HOME_MARKER_FILENAME, "w", encoding="utf-8", newline="\n") as handle:
+            handle.write(HOME_MARKER_TEXT)
+    except OSError:
+        pass
 
 
 def remove_refusal(places: RemovePlaces) -> str | None:
@@ -5185,7 +5252,7 @@ def _drop_pending(places: RemovePlaces) -> None:
 
 
 def _lock_file_goes(lock: UpdateLock, places: RemovePlaces, *, held: bool) -> None:
-    """Delete the update lock's file at the end of a removal of everything.
+    """Delete the update lock's file at the end of a removal.
 
     On POSIX it goes while the lock is still held, and every other run checks
     that the file it locked is still the one at that path. Windows will not
@@ -5203,10 +5270,18 @@ def _lock_file_goes(lock: UpdateLock, places: RemovePlaces, *, held: bool) -> No
         pass
 
 
-def _empty_folders_go(places: RemovePlaces, mode: str) -> None:
+def _empty_folders_go(places: RemovePlaces, mode: str, *, ours: bool) -> None:
+    """Remove s0ma's folders that are left empty, never a folder it cannot vouch for.
+
+    *ours* is :func:`_recognized`, worked out before anything was deleted,
+    since a removal deletes the very files that prove it.
+    """
     for item in REMOVABLE:
-        if item.how == HOW_IF_EMPTY and _selected(item, mode):
-            _remove_if_empty(places.path(item))
+        if item.how != HOW_IF_EMPTY or not _selected(item, mode):
+            continue
+        if item.place == PLACE_HOME and not ours:
+            continue
+        _remove_if_empty(places.path(item))
 
 
 class _NoLock:
@@ -5229,10 +5304,14 @@ def remove_now(places: RemovePlaces, mode: str) -> RemoveOutcome:
     left: list[Path] = []
     carried: list[Path] = []
     failed: list[Path] = []
+    ours = False
     with lock as taken:
         if not taken:
             outcome.busy = True
             return outcome
+        ours = _recognized(places)
+        if mode == REMOVE_SOFTWARE and ours:
+            _write_home_marker(places)
         plan = plan_removal(places, mode)
         unreadable = list(plan.unreadable)
         outcome.left_alone = tuple(unknown_paths(places, unreadable) + plan.unknown)
@@ -5265,6 +5344,8 @@ def remove_now(places: RemovePlaces, mode: str) -> RemoveOutcome:
                 if not _selected(item, mode):
                     carried.append(path)
                     continue
+                if item.parts == (PYTHON_DIRNAME,) and _runs_launcher(path):
+                    continue  # the launcher runs on it: never deleted from under it
                 rest = _delete_target(path, version=item.parts == (TOOLCHAINS_DIRNAME,))
                 if rest is not None:
                     left.append(rest)
@@ -5286,17 +5367,16 @@ def remove_now(places: RemovePlaces, mode: str) -> RemoveOutcome:
             outcome.pending_written = _write_pending(places, pending_mode, left + carried)
         elif pending_exists:
             _drop_pending(places)
-        if isinstance(lock, UpdateLock) and mode == REMOVE_ALL and not left and not carried:
+        if isinstance(lock, UpdateLock) and not left and not carried:
             _lock_file_goes(lock, places, held=True)
-    if isinstance(lock, UpdateLock) and mode == REMOVE_ALL and not left and not carried:
+    if isinstance(lock, UpdateLock) and not left and not carried:
         _lock_file_goes(lock, places, held=False)
     toolchains = _find(places.home, (TOOLCHAINS_DIRNAME,))
     remaining = _names(toolchains) if toolchains is not None else None
     outcome.versions = tuple(v for v in versions if not remaining or v not in remaining)
     outcome.left = tuple(left)
     outcome.failed = tuple(failed)
-    if mode == REMOVE_ALL:
-        _empty_folders_go(places, mode)
+    _empty_folders_go(places, mode, ours=ours)
     return outcome
 
 
@@ -5430,6 +5510,7 @@ def finish_pending_removal(
         with lock as taken:
             if not taken:
                 return False
+            ours = _recognized(places)
             pending = _read_pending(places)
             if pending is None:
                 return False
@@ -5440,8 +5521,10 @@ def finish_pending_removal(
                 return False
             left: list[Path] = []
             for item, path in listed:
-                if _is_plain_file(path) and os.lstat(path).st_mtime_ns > listed_at:
-                    continue  # written since: the person's again
+                if _is_plain_file(path) and os.lstat(path).st_mtime_ns >= listed_at:
+                    continue  # written since, or at the same moment: the person's again
+                if item.parts == (PYTHON_DIRNAME,) and _runs_launcher(path):
+                    continue  # the launcher runs on it: never deleted from under it
                 rest = _delete_target(path, version=item.parts == (TOOLCHAINS_DIRNAME,))
                 if rest is not None:
                     left.append(rest)
@@ -5452,14 +5535,18 @@ def finish_pending_removal(
                 return False
             _drop_pending(places)
             finished = True
-            if mode == REMOVE_ALL:
-                _lock_file_goes(lock, places, held=True)
-        if finished and mode == REMOVE_ALL:
+            _lock_file_goes(lock, places, held=True)
+        if finished:
             _lock_file_goes(lock, places, held=False)
-            _empty_folders_go(places, mode)
+            _empty_folders_go(places, mode, ours=ours)
         return finished
     except Exception:  # noqa: BLE001  (finishing up must never stop a start)
         return False
+
+
+def _say(line: str) -> None:
+    """:func:`say` for ``remove``: stderr, escaping only what it cannot encode."""
+    _write_line(line, sys.stderr)
 
 
 def cmd_remove(args: argparse.Namespace) -> int:
@@ -5472,17 +5559,17 @@ def cmd_remove(args: argparse.Namespace) -> int:
             print(json.dumps(report, indent=2, sort_keys=True))
             return EXIT_OK
         for line in remove_check_lines(report, places):
-            print(line)
+            _write_line(line, sys.stdout)
         return EXIT_OK
     if json_out:
-        say(f"--format json goes with --check. Run `{PROG} remove --check --format json`.")
+        _say(f"--format json goes with --check. Run `{PROG} remove --check --format json`.")
         return EXIT_USAGE
     if not args.yes:
-        say(REMOVE_NO_YES_MESSAGE)
+        _say(REMOVE_NO_YES_MESSAGE)
         return EXIT_USAGE
     refusal = remove_refusal(places)
     if refusal is not None:
-        say(refusal)
+        _say(refusal)
         return EXIT_USAGE
     mode = REMOVE_ALL if args.all else REMOVE_SOFTWARE
     plan = plan_removal(places, mode)
@@ -5490,26 +5577,26 @@ def cmd_remove(args: argparse.Namespace) -> int:
     if not plan.targets and not pending:
         rest = plan_removal(places, REMOVE_ALL).targets
         if mode == REMOVE_SOFTWARE and rest:
-            say("s0ma is not installed on this machine, so nothing was deleted.")
-            say(
+            _say("s0ma is not installed on this machine, so nothing was deleted.")
+            _say(
                 f"Run `{PROG} remove --all --yes` to remove the rest too: "
                 + _and_list([_shown(path) for _, path in rest])
                 + "."
             )
         else:
-            say(REMOVE_NOTHING_MESSAGE)
+            _say(REMOVE_NOTHING_MESSAGE)
             if mode == REMOVE_ALL:
                 for path in unknown_paths(places) + plan.unknown:
-                    say(f"Left alone, because s0ma did not put it there: {_shown(path)}")
+                    _say(f"Left alone, because s0ma did not put it there: {_shown(path)}")
                 for line in _outside_lines(places):
-                    say(line)
+                    _say(line)
                 if plan.own_python is not None and _keeps_own_python():
-                    say(REMOVE_OWN_PYTHON_LINE.format(path=_shown(plan.own_python)))
-                _empty_folders_go(places, mode)
+                    _say(REMOVE_OWN_PYTHON_LINE.format(path=_shown(plan.own_python)))
+                _empty_folders_go(places, mode, ours=_recognized(places))
         return EXIT_OK
     outcome = remove_now(places, mode)
     for line in remove_outcome_lines(outcome, places):
-        say(line)
+        _say(line)
     return EXIT_OK
 
 
