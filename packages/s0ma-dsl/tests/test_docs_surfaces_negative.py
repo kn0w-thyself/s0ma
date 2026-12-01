@@ -1435,7 +1435,9 @@ class TestCliParity:
 
     The parser is built here and walked here. A parity test that called
     ``providers_cli``'s own walker would compare the provider with itself
-    and pass on the day the walker started missing a subcommand.
+    and pass on the day the walker started missing a subcommand. A choice
+    added without ``help`` (``feedback enroll``) is one ``--help`` does not
+    list, so it is not served to a reader and is not walked.
     """
 
     @staticmethod
@@ -1448,7 +1450,10 @@ class TestCliParity:
             for action in node._actions:
                 if not isinstance(action, argparse._SubParsersAction):
                     continue
+                listed = {pseudo.dest for pseudo in action._choices_actions}
                 for name, sub in action.choices.items():
+                    if name not in listed:
+                        continue
                     path = (*prefix, str(name))
                     found.add(path)
                     walk(sub, path)

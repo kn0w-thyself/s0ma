@@ -26,7 +26,7 @@ the new exception should exist, and then recording the decision.
    registered, and its exception names the method. That is one honest
    description of a real binding, not an unbound surface with a note —
    ``TestTheCliLedger``.
-2. *Seven handlers stay unregistered, and the list is the artifact.*
+2. *Six handlers stay unregistered, and the list is the artifact.*
    Registering them changes what the framework says about itself, which
    is a product decision. D5b declines to take it and hands over the list
    — ``TestTheUnregisteredHandlers``.
@@ -134,7 +134,7 @@ class TestTheCliLedger:
     def test_the_three_classes_are_counted_exactly(self, ledger: dict[str, int]) -> None:
         """The ledger as of D5b. Any movement is a decision, so it fails here.
 
-        Twenty-eight, nine and seven. A command added or removed changes
+        Twenty-eight, nine and six. A command added or removed changes
         one of these numbers and this test names which — which is the whole
         point of writing them down rather than asserting a total.
 
@@ -144,14 +144,17 @@ class TestTheCliLedger:
         twenty-sixth and twenty-seventh, and `adopt status` (E3) the
         twenty-eighth: each handler is a method of ``S0maCLI`` written as
         a one-line delegation for exactly this reason, so the product grew
-        six commands without the unbound ledger moving at all.
+        six commands without the unbound ledger moving at all. The
+        feedback family's ``enroll`` left the unbound count when it was
+        hidden from ``--help`` (owner ruling 2026-11-30): a command the
+        program does not list is not one the reading documents.
         """
         assert ledger == {
             BOUND_TO_OWNING_CLASS: 28,
             BOUND_DIRECTLY: 9,
-            UNBOUND_MACHINERY: 7,
+            UNBOUND_MACHINERY: 6,
         }
-        assert sum(ledger.values()) == 44
+        assert sum(ledger.values()) == 43
 
     def test_class_granular_counts_as_bound(self) -> None:
         """Ruling 1, stated where the constant that carries it lives."""
@@ -203,20 +206,19 @@ class TestTheCliLedger:
 
 
 # ---------------------------------------------------------------------------
-# Ruling 2 — the seven nobody registers
+# Ruling 2 — the six nobody registers
 # ---------------------------------------------------------------------------
 
 
 class TestTheUnregisteredHandlers:
     """The D5-inherited decision list, enumerated and handed on."""
 
-    def test_the_seven_are_exactly_these(self) -> None:
-        """Enumerated by id. An eighth is a decision, and this is where it lands."""
+    def test_the_six_are_exactly_these(self) -> None:
+        """Enumerated by id. A seventh is a decision, and this is where it lands."""
         assert UNREGISTERED_HANDLERS == (
             "cli:s0ma/adopt/file",
             "cli:s0ma/feedback/delete",
             "cli:s0ma/feedback/drafts",
-            "cli:s0ma/feedback/enroll",
             "cli:s0ma/feedback/list",
             "cli:s0ma/feedback/submit",
             "cli:s0ma/migrate/grammar",
@@ -239,16 +241,16 @@ class TestTheUnregisteredHandlers:
         )
         assert found == UNREGISTERED_HANDLERS
 
-    def test_five_of_the_seven_are_the_feedback_family(self) -> None:
+    def test_four_of_the_six_are_the_feedback_family(self) -> None:
         """Why this is a product decision rather than a documentation one.
 
-        The shape of the list is the argument. Five of seven are one
+        The shape of the list is the argument. Four of six are one
         family of commands written as plain functions; registering them
         changes what the framework says about itself, which is not a call
         the documentation build gets to make on the product's behalf.
         """
         family = [name for name in UNREGISTERED_HANDLERS if "feedback" in name]
-        assert len(family) == 5
+        assert len(family) == 4
 
     def test_each_one_says_in_writing_what_it_reaches(
         self, surfaces: tuple[SurfaceRecord, ...]
@@ -354,7 +356,7 @@ class TestCoresUnboundSurfaces:
 
 
 class TestTheCountedCeiling:
-    """One hundred and seventy-four unbound today, and a stated ceiling of 175."""
+    """One hundred and seventy-three unbound today, and a stated ceiling of 175."""
 
     @requires_checkout
     def test_the_ledger_is_within_its_ceiling(
@@ -372,7 +374,7 @@ class TestTheCountedCeiling:
     ) -> None:
         """The shape, which is what the ceiling is a backstop for.
 
-        Thirty-six of these are decisions about particular surfaces and
+        Thirty-five of these are decisions about particular surfaces and
         are enumerated by id above. The other hundred and thirty-eight are
         one ruling each about a whole source: a diagnostic code is a label
         on a report and a configuration key is a value in a table, and
@@ -394,12 +396,12 @@ class TestTheCountedCeiling:
             surface.provenance.adapter_id for surface in _unbound(surfaces)
         )
         assert dict(counted) == {
-            "cli": 7,
+            "cli": 6,
             "config": 19,
             "core": 29,
             "diagnostics": 119,
         }
-        assert sum(counted.values()) == 174
+        assert sum(counted.values()) == 173
 
     @requires_checkout
     def test_no_surface_is_unbound_and_silent(
@@ -407,7 +409,7 @@ class TestTheCountedCeiling:
     ) -> None:
         """§6.3's actual requirement, which the ceiling exists to bound.
 
-        Zero silent unbounds. Every one of the hundred and seventy-four
+        Zero silent unbounds. Every one of the hundred and seventy-three
         says, in writing, why it reaches nothing — that is what makes it
         an entry in a ledger rather than a gap.
         """
@@ -553,9 +555,11 @@ class TestTheHandClassifiedEffects:
         host = by_id["mcp:tool/verify_host"]
         assert set(host.side_effects) == {"approval", "subprocess", "write"}
 
-        enroll = by_id["cli:s0ma/feedback/enroll"]
-        assert "credential" in enroll.side_effects
-        assert "network" in enroll.side_effects
+        cli_submit = by_id["cli:s0ma/feedback/submit"]
+        assert {"approval", "network"} <= set(cli_submit.side_effects)
+
+        # Hidden from `--help` (owner ruling 2026-11-30), so not on record.
+        assert "cli:s0ma/feedback/enroll" not in by_id
 
 
 # ---------------------------------------------------------------------------
@@ -573,11 +577,11 @@ class TestTheSideEffectConvention:
         """The convention, stated over the whole composition.
 
         ``()`` is the unanswered question and ``('none',)`` is the answer
-        "nothing". Two hundred and sixty-six surfaces, twenty-nine of them
+        "nothing". Two hundred and sixty-five surfaces, twenty-nine of them
         allowed to be silent, and no third case.
         """
         silent = [surface for surface in surfaces if not surface.side_effects]
-        assert len(surfaces) == 266
+        assert len(surfaces) == 265
         assert len(silent) == 29
         for surface in silent:
             key = (surface.provenance.adapter_id, surface.channel)
@@ -655,7 +659,7 @@ class TestTheLedgerDescribesTheRealComposition:
     def test_the_surface_count_is_what_the_d_phase_added(
         self, surfaces: tuple[SurfaceRecord, ...]
     ) -> None:
-        """Forty-three before D5b, two hundred and sixty-six today.
+        """Forty-three before D5b, two hundred and sixty-five today.
 
         The C phase composed forty-three surfaces, all of them core's.
         Wiring the five D-phase readings added a hundred and ninety-nine:
@@ -672,15 +676,17 @@ class TestTheLedgerDescribesTheRealComposition:
         sixty-fourth, and the diagnostics ``UNBOUND_NAME_AT_LOAD`` and
         ``UNBOUND_NAME_IN_BODY``, which arrived with the name check over
         each emitted module, the two hundred and sixty-fifth and two
-        hundred and sixty-sixth. A number that moves without a change
+        hundred and sixty-sixth. Hiding ``s0ma feedback enroll`` from
+        ``--help`` (owner ruling 2026-11-30) took the command line from
+        forty-four to forty-three. A number that moves without a change
         behind it is a reading that changed shape.
         """
-        assert len(surfaces) == 266
+        assert len(surfaces) == 265
         by_adapter = collections.Counter(
             surface.provenance.adapter_id for surface in surfaces
         )
         assert dict(by_adapter) == {
-            "cli": 44,
+            "cli": 43,
             "config": 19,
             "core": 43,
             "diagnostics": 119,

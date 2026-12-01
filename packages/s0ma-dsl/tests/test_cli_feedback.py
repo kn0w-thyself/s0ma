@@ -309,8 +309,26 @@ def test_help_names_the_state_directory_and_the_contract(
 
 def test_help_lists_every_subcommand(cli: S0maCLI, capsys: pytest.CaptureFixture[str]) -> None:
     text = feedback_help(cli, capsys)
-    for name in ("drafts", "submit", "list", "delete", "enroll"):
+    for name in ("drafts", "submit", "list", "delete"):
         assert name in text
+
+
+def test_help_never_mentions_enroll_or_a_key(
+    cli: S0maCLI, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """`enroll` is hidden infrastructure: it works, and the help lists none of it."""
+    text = feedback_help(cli, capsys).lower()
+    for word in ("enroll", "license", "key", "account", "subscription", "entitle"):
+        assert word not in text, word
+
+
+def test_enroll_still_answers_its_own_help(
+    cli: S0maCLI, capsys: pytest.CaptureFixture[str]
+) -> None:
+    with pytest.raises(SystemExit) as stopped:
+        cli.run(["feedback", "enroll", "--help"])
+    assert stopped.value.code == 0
+    assert "--key" in capsys.readouterr().out
 
 
 def test_no_yes_flag_exists(cli: S0maCLI, capsys: pytest.CaptureFixture[str]) -> None:
@@ -1009,22 +1027,28 @@ def test_a_replay_of_a_deleted_report_is_not_called_received(
     assert read_receipts() == ()
 
 
-def test_an_auth_failure_exits_four_and_names_enroll(
+@pytest.mark.parametrize("auth_code", ["INVALID_TOKEN", "NOT_ENTITLED"])
+def test_an_auth_failure_exits_four_keeps_the_draft_and_names_the_tracker(
     cli: S0maCLI,
     service: _Service,
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
+    auth_code: str,
 ) -> None:
     service.submit_results = [
-        failure("INVALID_TOKEN", remediation="The service says: no."),
+        failure(auth_code, remediation="The service says: no."),
     ]
     terminal(monkeypatch, [*COMPOSE_MINIMAL, "", "y"])
     code, output = run(cli, ["feedback"], capsys)
 
     assert code == fb.EXIT_AUTH
     assert "The service says: no." in output  # the server's own words survive
-    assert "s0ma feedback enroll" in output
-    assert "Code: INVALID_TOKEN" in output
+    assert "Sending a report from s0ma is not available yet." in output
+    assert "https://github.com/kn0w-thyself/s0ma/issues" in output
+    assert "where an issue is public" in output
+    assert "Your report is kept here as draft fbd_" in output
+    assert f"Code: {auth_code}" in output
+    assert "enroll" not in output
 
 
 def test_a_refused_report_exits_five(
@@ -1171,7 +1195,8 @@ def test_list_does_not_pretend_an_auth_failure_is_offline(
 
     assert code == fb.EXIT_AUTH
     assert "recorded on this machine" not in output
-    assert "s0ma feedback enroll" in output
+    assert "https://github.com/kn0w-thyself/s0ma/issues" in output
+    assert "enroll" not in output
 
 
 # ---------------------------------------------------------------------------
@@ -1411,6 +1436,24 @@ def test_enroll_reports_a_refused_account(
 
     assert code == fb.EXIT_AUTH
     assert "Code: NOT_ENTITLED" in output
+
+
+def test_enroll_keeps_its_own_line_when_the_exchange_is_refused(
+    cli: S0maCLI, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Only someone running enroll sees its output, and that output is unchanged."""
+    monkeypatch.setattr(
+        feedback_tokens,
+        "exchange",
+        lambda key, **kwargs: failure(  # noqa: ARG005 - signature match
+            "INVALID_TOKEN", remediation="The service says: no."
+        ),
+    )
+    code, output = run(cli, ["feedback", "enroll", "--key", "s0ma_lic_test"], capsys)
+
+    assert code == fb.EXIT_AUTH
+    assert "Run `s0ma feedback enroll` to set this machine up again." in output
+    assert "not available yet" not in output
 
 
 def test_enroll_is_the_real_engine_call_by_default(

@@ -116,7 +116,7 @@ _WINDOWS_PATH = re.compile(r"(?<![A-Za-z0-9_])[A-Za-z]:[\\/]")
 #: command with many flags, one nested command under a group, and one
 #: nested command whose only flag is its own. Three shapes, not three
 #: samples of one shape.
-HELP_CANARY = ("cli:s0ma/transpile", "cli:s0ma/docs/render", "cli:s0ma/feedback/enroll")
+HELP_CANARY = ("cli:s0ma/transpile", "cli:s0ma/docs/render", "cli:s0ma/feedback/delete")
 
 
 # ---------------------------------------------------------------------------
@@ -136,7 +136,8 @@ def _live_command_paths(parser: argparse.ArgumentParser | None = None) -> set[tu
 
     Written independently of ``providers_cli._walk`` on purpose: a parity
     test that called the provider's own walker would compare the provider
-    with itself.
+    with itself. A choice added without ``help`` is one ``--help`` does
+    not list, so it is not served to a reader and is not counted here.
     """
     found: set[tuple[str, ...]] = set()
 
@@ -144,7 +145,10 @@ def _live_command_paths(parser: argparse.ArgumentParser | None = None) -> set[tu
         for action in node._actions:
             if not isinstance(action, argparse._SubParsersAction):
                 continue
+            listed = {pseudo.dest for pseudo in action._choices_actions}
             for name, sub in action.choices.items():
+                if name not in listed:
+                    continue
                 path = (*prefix, str(name))
                 found.add(path)
                 walk(sub, path)
@@ -291,6 +295,29 @@ class TestCommandInventory:
             )
             rendered = "".join(parent.format_help().split())
             assert "".join(interface.intent.split()) in rendered, record.id
+
+    def test_a_command_argparse_does_not_list_is_not_read(self) -> None:
+        """A subcommand added without ``help`` is off the surface, with its children."""
+        built = argparse.ArgumentParser(prog="s0ma")
+        subparsers = built.add_subparsers(dest="command")
+        group = subparsers.add_parser("feedback", help="the listed group")
+        nested = group.add_subparsers(dest="feedback_command")
+        nested.add_parser("list", help="a listed command")
+        hidden = nested.add_parser("enroll")
+        hidden.add_subparsers(dest="deeper").add_parser("below", help="under a hidden one")
+
+        assert [item.path for item in _walk(built)] == [
+            ("feedback",),
+            ("feedback", "list"),
+        ]
+
+    def test_the_live_parser_hides_enroll_and_still_serves_it(self) -> None:
+        """Hidden is not deleted: argparse still parses it, and no record names it."""
+        assert ("feedback", "enroll") not in _live_command_paths()
+        assert "feedback/enroll" not in _HANDLERS
+        assert "feedback/enroll" not in _SIDE_EFFECTS
+        parsed = _live_parser().parse_args(["feedback", "enroll", "--key", "x"])
+        assert parsed.feedback_command == "enroll"
 
     def test_a_parser_with_no_commands_is_a_failed_reading(self) -> None:
         empty = argparse.ArgumentParser(prog="s0ma")
@@ -570,11 +597,12 @@ class TestSideEffectClassification:
         for command in ("feedback", "feedback/submit"):
             assert "approval" in _SIDE_EFFECTS[command][0], command
 
-    def test_the_one_command_that_takes_a_key_says_credential(self) -> None:
+    def test_no_documented_command_takes_a_secret(self) -> None:
+        """``credential`` stays in the vocabulary; no listed command uses it today."""
         credentialed = sorted(
             command for command, (effects, _) in _SIDE_EFFECTS.items() if "credential" in effects
         )
-        assert credentialed == ["feedback/enroll"]
+        assert credentialed == []
 
     def test_the_commands_that_start_a_process_say_subprocess(self) -> None:
         starts = sorted(
