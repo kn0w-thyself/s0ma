@@ -13,36 +13,52 @@ Historical entries describe artifacts as they were named at the time.
 
 ### Added
 
-- **`s0ma-launch remove` takes s0ma off a machine, by name, when you say
-  yes.** `remove --check` says what is there and deletes nothing: each
+- **`/s0ma:uninstall` takes s0ma off your machine from inside Claude.** Type
+  it, or say "uninstall s0ma". Claude tells you which versions of s0ma are
+  installed and how much space they take, then asks you one question: keep
+  your settings, or remove everything. Nothing is deleted before you answer,
+  and your projects and your `.s0ma` files are never touched. If you wrote
+  feedback reports and did not send them, the question says so, since
+  removing everything deletes them. When it is done, Claude says what was
+  removed, what was kept, and the one step left, which is Claude's: taking
+  the s0ma plugin itself off, in a terminal with `/plugin` and in the Claude
+  Desktop app by removing the two entries you added to your settings file. It
+  works through the terminal, so it works even when the s0ma server could
+  not start.
+- **`s0ma-launch uninstall` takes s0ma off a machine, by name, when you say
+  yes.** `uninstall --check` says what is there and deletes nothing: each
   installed version and its size, the downloads, the Python fetched for s0ma,
-  whether a key and settings are saved, and how many feedback reports were
-  written and not sent. `--format json` gives the same as data. `remove --yes`
-  deletes the installed versions, what they were installed from, that Python,
-  and the launcher's state and logs, and keeps your key, your settings and
-  your feedback files. `remove --all --yes` deletes those too, and the folder
-  when nothing else is in it. Without `--yes` nothing is deleted. It deletes
-  only what s0ma or uv put there, one entry at a time, even inside its own
-  folders. Anything else is left alone and named, and a link is removed as a
-  link. It refuses, and deletes nothing, when `S0MA_HOME` points at your home
-  folder, a folder above it, or a folder `s0ma-launch` never wrote to. A
-  folder in use, as on Windows while s0ma runs, is left whole and removed the
-  next time s0ma starts, unless s0ma has written it again or been installed
-  again since. A read-only file is made writable and deleted. Nothing outside
-  s0ma's folders is deleted: a tool-call log from s0ma-mcp's telemetry is
-  named and left in place. It never uses the network, and it never touches
-  your projects.
+  whether settings are saved, how many feedback reports were written and not
+  sent, and whether there is a tool-call log for `--all` to delete.
+  `--format json` gives the same as data. `uninstall --yes` deletes the
+  installed versions, what they were installed from, that Python, and the
+  launcher's state and logs, and keeps your settings and your feedback files.
+  `uninstall --all --yes` deletes those too, and the folder when nothing else
+  is in it. Without `--yes` nothing is deleted. It deletes only what s0ma or
+  uv put there, one entry at a time, even inside its own folders. Anything
+  else is left alone and named, and a link is removed as a link. It refuses,
+  and deletes nothing, when `S0MA_HOME` points at your home folder, a folder
+  above it, or a folder `s0ma-launch` never wrote to. A folder in use, as on
+  Windows while s0ma runs, is left whole and removed the next time s0ma
+  starts, unless s0ma has written it again or been installed again since. A
+  read-only file is made writable and deleted. Outside s0ma's folders,
+  `--all --yes` deletes one file: the tool-call log s0ma-mcp's telemetry
+  writes to `~/.cache/s0ma-mcp/telemetry.jsonl`, and that folder when nothing
+  else is in it. The log goes only as a plain file, and when `.cache`, its
+  `s0ma-mcp` folder or the log is a link, nothing there is deleted and the
+  link is named. It never uses the network, and it never touches your
+  projects.
 - **On Windows, removing s0ma also takes away the Python it ran on.**
-  `s0ma-launch remove` cannot delete the Python it runs on while it runs, so
+  `s0ma-launch uninstall` cannot delete the Python it runs on while it runs, so
   it leaves it in s0ma's folder and the plugin finishes the job: the Python
   goes once nothing runs on it, at the latest the next time Claude starts
   s0ma. The plugin deletes only the entries uv put in s0ma's `python` folder,
   by the exact names the launcher lists for it, real folders before links
   and files (a leftover `.removing` link or file goes first, so it cannot
   block a rename), and never through a link. It deletes nothing at all when s0ma's
-  folder is one `remove` would refuse, s0ma has been installed there again,
-  or an earlier removal is still waiting to finish. `remove --check` says
-  which way it will go, and `--check --format json` has a new key for it,
+  folder is one `uninstall` would refuse, s0ma has been installed there again,
+  or an earlier removal is still waiting to finish. `uninstall --check` says
+  which way it will go, and `--check --format json` has a new field for it,
   `launcher_python_removed_later`.
 
 ### Changed

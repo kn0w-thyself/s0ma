@@ -60,4 +60,4 @@ Do not use self-knowledge where one faculty is meant; the specific words exist a
 
 - Topic id: `concept:self-knowledge`
 - Release: `0.23.1 (preview)`
-- Documentation snapshot: `sha256:1e8577fb5445713d`
+- Documentation snapshot: `sha256:ad1c316965412362`
