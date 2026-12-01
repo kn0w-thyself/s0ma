@@ -4585,7 +4585,11 @@ REMOVAL_PENDING_WORDS = "not finished. What is left goes the next time s0ma star
 #: What ``uninstall`` says about the tool-call log, by what it found there.
 TELEMETRY_GOES_CHECK_LINE = "Tool-call log:  {path} (removed only with --all)"
 TELEMETRY_REMOVED_LINE = "Removed the tool-call log: {path}"
-TELEMETRY_LINK_LINE = "Left alone, because it is a link: {path}"
+#: A folder on the way to the log is a link, or the log itself is one.
+TELEMETRY_LINK_LINE = "The tool-call log was left alone, because {link} is a link: {log}"
+TELEMETRY_FILE_LINK_LINE = "The tool-call log was left alone, because it is a link: {log}"
+TELEMETRY_LINK_CHECK_LINE = "Tool-call log:  left alone, because {link} is a link: {log}"
+TELEMETRY_FILE_LINK_CHECK_LINE = "Tool-call log:  left alone, because it is a link: {log}"
 TELEMETRY_NOT_A_FILE_LINE = "Left alone, because it is not a plain file: {path}"
 REMOVE_FAILED_LINE = "Still there, because it could not be removed: {path}"
 REMOVE_TOO_WIDE_LINE = (
@@ -5280,8 +5284,15 @@ def _telemetry_left_lines(log: TelemetryLog) -> list[str]:
     if not log.there or log.goes:
         return []
     if log.link is not None:
-        return [TELEMETRY_LINK_LINE.format(path=_shown(log.link))]
+        return [_telemetry_link_line(log, TELEMETRY_LINK_LINE, TELEMETRY_FILE_LINK_LINE)]
     return [TELEMETRY_NOT_A_FILE_LINE.format(path=_shown(log.path))]
+
+
+def _telemetry_link_line(log: TelemetryLog, folder: str, itself: str) -> str:
+    """Name the link that keeps the log where it is, and the log, as they are named."""
+    if log.link is None or log.link == log.path:
+        return itself.format(log=_shown(log.path))
+    return folder.format(link=_shown(log.link), log=_shown(log.path))
 
 
 def remove_report(places: RemovePlaces) -> dict[str, Any]:
@@ -5361,6 +5372,10 @@ def _telemetry_check_lines(log: TelemetryLog) -> list[str]:
     """What ``uninstall --check`` says about the tool-call log."""
     if log.goes:
         return [TELEMETRY_GOES_CHECK_LINE.format(path=_shown(log.path))]
+    if log.there and log.link is not None:
+        return [
+            _telemetry_link_line(log, TELEMETRY_LINK_CHECK_LINE, TELEMETRY_FILE_LINK_CHECK_LINE)
+        ]
     return [f"Tool-call log:  {line[0].lower()}{line[1:]}" for line in _telemetry_left_lines(log)]
 
 

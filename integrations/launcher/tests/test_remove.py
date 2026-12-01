@@ -938,14 +938,16 @@ def test_a_link_on_the_way_to_the_log_is_named_and_nothing_there_is_deleted(
     report = json.loads(out)
     assert report["telemetry_file"] == _log(person).as_posix()
     assert report["telemetry_file_goes_with_all"] is False
+    log = _log(person).as_posix()
+    named = "it" if where == "file" else link.as_posix()
     _, out, _ = run_cli("uninstall", "--check")
-    assert f"Tool-call log:  left alone, because it is a link: {link.as_posix()}" in out
+    assert f"Tool-call log:  left alone, because {named} is a link: {log}" in out
     code, _, err = run_cli("uninstall", "--all", "--yes")
     assert code == 0, err
     assert tree(victim) == before
     assert os.path.islink(link)
     assert os.path.lexists(_log(person))
-    assert f"Left alone, because it is a link: {link.as_posix()}" in err
+    assert f"The tool-call log was left alone, because {named} is a link: {log}" in err
     assert "Removed the tool-call log" not in err
 
 
