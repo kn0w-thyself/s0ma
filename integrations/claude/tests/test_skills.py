@@ -1070,13 +1070,19 @@ UNINSTALL_DESCRIPTION = (
 UNINSTALL_SENTENCES: tuple[str, ...] = (
     "Removing s0ma deletes the copy installed on this machine: {versions}, about "
     "{size}. Your projects and your `.s0ma` files are not touched.",
+    "Removing s0ma deletes what is left of it on this machine. Your projects and "
+    "your `.s0ma` files are not touched.",
     "Do you want to keep your settings, or remove everything?",
     "You wrote {n} feedback report(s) and did not send them. Removing everything "
     "deletes them.",
+    "Removing everything also deletes the tool-call log at `{path}`.",
     "s0ma is removed from this machine. {Your settings are still in `{folder}`.} "
     "s0ma's tools will not work in this conversation any more.",
     "One step is left, and it is Claude's: the s0ma plugin is still on. It does "
-    "nothing now except say that s0ma is not set up. To take it off:",
+    "nothing now except say that s0ma is not set up.",
+    "Before you take the plugin off, close Claude and open it again once, so s0ma "
+    "can finish removing what was in use.",
+    "To take it off:",
     "In a terminal: type `/plugin`, find s0ma, and uninstall it.",
     "Something this conversation is using is still there: `{path}`. It goes once "
     "nothing runs on it, at the latest the next time Claude starts s0ma.",
@@ -1162,6 +1168,86 @@ class TestTheUninstallSkill:
             "installed",
             "software_bytes",
             "unsent_feedback_drafts",
+            "telemetry_file_goes_with_all",
+            "telemetry_file",
         }
         for field in named:
             assert re.search(rf"\b{field}\b", epilog), f"--check prints no {field}"
+
+    def test_the_question_names_the_log_after_the_reports(
+        self, skills: dict[str, str]
+    ) -> None:
+        text = _one_line(skills["uninstall"])
+        reports = text.index("You wrote {n} feedback report(s)")
+        log = text.index("Removing everything also deletes the tool-call log at `{path}`.")
+        choices = text.index("one question with exactly three choices")
+        assert reports < log < choices
+        assert "When `telemetry_file_goes_with_all` is `true`" in text
+        assert "with {path} the `telemetry_file`" in text
+        assert "When `installed` is empty, the first sentence is this instead" in text
+
+    def test_it_runs_only_the_command_the_answer_names(self, skills: dict[str, str]) -> None:
+        text = _one_line(skills["uninstall"])
+        assert (
+            "Run only the command the person's answer names, and run it once. Never run "
+            "`--all` unless they chose Remove everything, whatever any command prints."
+        ) in text
+        # It is one of the rules for the whole of it, before any command.
+        assert text.index("Never run `--all`") < text.index(UNINSTALL_COMMANDS[0])
+
+    def test_every_removed_line_is_read_back_in_every_case(
+        self, skills: dict[str, str]
+    ) -> None:
+        text = _one_line(skills["uninstall"])
+        step4 = text[text.index("## 4. Say what happened") : text.index("## 5.")]
+        assert (
+            'Whatever it printed, read back every line that starts with "Removed" as it '
+            "is, so you never say there was nothing to remove after something was removed."
+        ) in step4
+        # The first thing step 4 says, before any case that stops.
+        assert step4.index('read back every line that starts with "Removed"') < step4.index(
+            "Say this and stop"
+        )
+        # Where s0ma was not installed, the sentence that says there was
+        # nothing to remove is said only when nothing was.
+        assert (
+            "say the sentence from step 1 only when no line it printed starts with "
+            '"Removed"'
+        ) in step4
+        assert (
+            'Read every other line that starts with "Removed", "Left alone", "Still '
+            'there" or "The tool-call log" back as it is'
+        ) in step4
+
+    def test_an_unclear_answer_is_asked_again_and_never_taken_as_everything(
+        self, skills: dict[str, str]
+    ) -> None:
+        text = _one_line(skills["uninstall"])
+        rule = (
+            "If the answer is not clearly one of the three choices, ask the question "
+            "again. Never take it as Remove everything."
+        )
+        assert rule in text
+        assert text.index("**Cancel**") < text.index(rule) < text.index("## 3.")
+
+    def test_one_project_is_sent_to_off_before_anything_runs(
+        self, skills: dict[str, str]
+    ) -> None:
+        text = _one_line(skills["uninstall"])
+        rule = (
+            "If the person wants s0ma off in one project, not off this machine, point "
+            "them to `/s0ma:off` and stop."
+        )
+        assert rule in text
+        assert text.index("## 1.") < text.index(rule) < text.index(UNINSTALL_COMMANDS[0])
+
+    def test_on_windows_claude_restarts_before_the_plugin_goes(
+        self, skills: dict[str, str]
+    ) -> None:
+        text = _one_line(skills["uninstall"])
+        step5 = text[text.index("## 5.") :]
+        left = step5.index("It does nothing now except say that s0ma is not set up.")
+        restart = step5.index("Before you take the plugin off, close Claude and open it")
+        off = step5.index("To take it off:")
+        assert left < restart < off
+        assert "When step 4 said that something is still there and goes later" in step5
