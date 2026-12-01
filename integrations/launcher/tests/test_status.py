@@ -133,6 +133,35 @@ def test_no_key_means_no_key_lines(run_cli: Any) -> None:
     assert "Fetched from: the package index (this launcher brings" in out
 
 
+#: The fields ``status --json`` carries only when a key is on the machine.
+KEY_FIELDS = ("license_key", "entitlement", "cp_host")
+
+
+def test_no_key_means_no_key_fields_in_the_json_either(
+    run_cli: Any, make_toolchain: Any
+) -> None:
+    """The JSON leaves the key's fields out the way the text leaves its lines out."""
+    for setup in ("empty", "installed"):
+        if setup == "installed":
+            make_toolchain("0.18.0")
+        _, out, _ = run_cli("status", "--json")
+        report = json.loads(out)
+        assert [field for field in KEY_FIELDS if field in report] == [], setup
+        assert report["install_route"] == "package_index"
+        assert "license" not in out.lower()
+        assert "entitlement" not in out
+
+
+def test_the_text_needs_no_key_fields_in_the_report(
+    launcher: ModuleType, isolated_home: Path, project: Path
+) -> None:
+    """A keyless report has no key fields, and the text is written from it alone."""
+    report = launcher.status_report(env={}, home=isolated_home, project=project)
+    assert [field for field in KEY_FIELDS if field in report] == []
+    lines = launcher.status_lines(report)
+    assert not any(line.startswith(("License key:", "Subscription:")) for line in lines)
+
+
 def test_a_saved_key_still_gets_its_key_and_subscription_lines(
     run_cli: Any, launcher: ModuleType, isolated_home: Path, fake_key: str
 ) -> None:
@@ -162,6 +191,9 @@ def test_the_json_report_carries_no_key_either(
         "last4": "wxyz",
         "source": "environment",
     }
+    assert report["entitlement"] == "unknown"
+    assert report["cp_host"] == "account.kn0wthyself.ai"
+    assert report["install_route"] == "control_plane"
 
 
 # ---------------------------------------------------------------------------
@@ -294,8 +326,7 @@ def test_the_json_report_has_the_fields_the_next_pieces_read(
     assert report["installed"] == ["0.18.0"]
     assert report["pin"] == {"present": True, "version": "0.18.0", "problem": None}
     assert report["update"] == "auto"
-    assert report["cp_host"] == "account.kn0wthyself.ai"
-    assert report["entitlement"] == "unknown"
+    assert report["install_route"] == "package_index"
     assert report["plugin_data"].endswith("/plugin-data")
     assert report["next_step"]
 

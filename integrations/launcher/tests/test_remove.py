@@ -1501,6 +1501,13 @@ def test_the_closing_line_names_only_what_is_kept(
     assert ("License key:    saved" in lines) is key
     if not key:
         assert "key" not in out.replace(isolated_home.parent.as_posix(), "<tmp>").lower()
+    _, out, _ = run_cli("remove", "--check", "--format", "json")
+    report = json.loads(out)
+    if key:
+        assert report["key_saved"] is True
+    else:
+        assert "key_saved" not in report
+        assert "key" not in out.replace(isolated_home.parent.as_posix(), "<tmp>").lower()
 
 
 def test_no_line_names_a_key_when_none_is_saved(
@@ -1513,6 +1520,8 @@ def test_no_line_names_a_key_when_none_is_saved(
 ) -> None:
     populate(launcher, isolated_home, feedback_home, person)
     (isolated_home / "license").unlink()
+    _, out, _ = run_cli("remove", "--check", "--format", "json")
+    assert "key_saved" not in json.loads(out)
     said: list[str] = []
     for args in (
         ["--check"],

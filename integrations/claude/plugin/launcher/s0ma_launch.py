@@ -1313,7 +1313,7 @@ def status_report(
     plugin_data = values.get(ENV_PLUGIN_DATA, "").strip()
     override = values.get(ENV_TOOLCHAIN, "").strip()
 
-    return {
+    report: dict[str, Any] = {
         "schema": STATUS_SCHEMA,
         "home": fwd(base),
         "project": fwd(where),
@@ -1330,16 +1330,9 @@ def status_report(
             "reason": resolution.reason,
         },
         "installed": installed_versions(base),
-        "license_key": {
-            "present": key is not None,
-            "last4": key_last4(key) if key else None,
-            "source": key_source,
-        },
-        "entitlement": state.get("entitlement", "unknown"),
         "install_route": INSTALL_ROUTE_CONTROL_PLANE if key else INSTALL_ROUTE_INDEX,
         "launcher_version": LAUNCHER_VERSION,
         "update": update_mode(values, config),
-        "cp_host": cp_host(values, config),
         "uv": fwd(uv) if uv else None,
         "toolchain_override": fwd(Path(override)) if override else None,
         "plugin_data": fwd(Path(plugin_data)) if plugin_data else None,
@@ -1350,6 +1343,21 @@ def status_report(
         "next_step": next_step(resolution, values, base, where),
         "removal_pending": removal_pending(base),
     }
+    if key:
+        # Most machines have no key, and a field about one only puzzles them,
+        # so the key's three fields are there only when a key is.
+        report.update(
+            {
+                "license_key": {
+                    "present": True,
+                    "last4": key_last4(key),
+                    "source": key_source,
+                },
+                "entitlement": state.get("entitlement", "unknown"),
+                "cp_host": cp_host(values, config),
+            }
+        )
+    return report
 
 
 def status_lines(report: Mapping[str, Any]) -> list[str]:
@@ -1370,10 +1378,11 @@ def status_lines(report: Mapping[str, Any]) -> list[str]:
 
     installed = ", ".join(report["installed"]) if report["installed"] else "none yet"
 
-    key = report["license_key"]
-    if key["present"]:
-        shown = "s0ma_..." + (key["last4"] or "")
-        if key["source"] == "environment":
+    # A report from a machine with no key has no `license_key` field at all.
+    key = report.get("license_key") or {}
+    if key.get("present"):
+        shown = "s0ma_..." + (key.get("last4") or "")
+        if key.get("source") == "environment":
             where_from = (
                 "from S0MA_LICENSE_KEY, which the Desktop extension's settings set"
             )
@@ -1424,7 +1433,7 @@ def status_lines(report: Mapping[str, Any]) -> list[str]:
     if key_line is not None:
         lines.append(
             "Subscription: "
-            + ENTITLEMENT_WORDS.get(report["entitlement"], "not checked yet")
+            + ENTITLEMENT_WORDS.get(report.get("entitlement", "unknown"), "not checked yet")
         )
     lines += [
         f"Updates:      {updates}",
@@ -5910,7 +5919,10 @@ def remove_report(places: RemovePlaces) -> dict[str, Any]:
     """Everything ``remove --check`` knows. Reads only, and never the network.
 
     The JSON shape is stable, because a skill reads it: the keys below keep
-    their names and meanings, and a new fact gets a new key.
+    their names and meanings, and a new fact gets a new key. ``key_saved`` is
+    the one key that is not always there: it appears, as ``true``, only when a
+    key is saved, because most machines have none and a field about one only
+    puzzles them.
     """
     telemetry = places.user.joinpath(*TELEMETRY_PARTS)
     report: dict[str, Any] = {
@@ -5924,7 +5936,6 @@ def remove_report(places: RemovePlaces) -> dict[str, Any]:
         "python_bytes": 0,
         "software_bytes": 0,
         "total_bytes": 0,
-        "key_saved": False,
         "settings_saved": False,
         "unsent_feedback_drafts": 0,
         "telemetry_file": fwd(telemetry) if os.path.lexists(telemetry) else None,
@@ -5950,7 +5961,6 @@ def remove_report(places: RemovePlaces) -> dict[str, Any]:
             "python_bytes": _bytes_of(software, (PYTHON_DIRNAME,)),
             "software_bytes": _bytes_of(software),
             "total_bytes": _bytes_of(everything),
-            "key_saved": _find(places.home, (LICENSE_FILENAME,)) is not None,
             "settings_saved": _find(places.home, (LAUNCHER_DIRNAME, CONFIG_FILENAME))
             is not None,
             "unsent_feedback_drafts": _unsent_drafts(places.feedback),
@@ -5962,6 +5972,8 @@ def remove_report(places: RemovePlaces) -> dict[str, Any]:
             "nothing_to_remove": not everything.targets and not pending,
         }
     )
+    if _find(places.home, (LICENSE_FILENAME,)) is not None:
+        report["key_saved"] = True
     return report
 
 
@@ -5996,7 +6008,7 @@ def remove_check_lines(report: Mapping[str, Any], places: RemovePlaces) -> list[
         f"Downloads:      {_size_or_none(report['downloads_bytes'])}",
         f"Python:         {_size_or_none(report['python_bytes'])} (the Python fetched for s0ma)",
     ]
-    if report["key_saved"]:
+    if report.get("key_saved"):
         # Most machines have no key, and a line about one only puzzles them.
         lines.append("License key:    saved")
     lines += [
@@ -6017,7 +6029,7 @@ def remove_check_lines(report: Mapping[str, Any], places: RemovePlaces) -> list[
     if report["launcher_python"]:
         lines.append(REMOVE_OWN_PYTHON_CHECK_LINE.format(path=_shown(report["launcher_python"])))
     kept = []
-    if report["key_saved"]:
+    if report.get("key_saved"):
         kept.append("key")
     if report["settings_saved"]:
         kept.append("settings")
@@ -7539,7 +7551,7 @@ def build_parser() -> argparse.ArgumentParser:
             f"--check --format json prints one object (schema {REMOVE_CHECK_SCHEMA}) "
             "with these keys: home, home_exists, feedback_home, installed (a list "
             "of version and bytes), downloads_bytes, python_bytes, software_bytes, "
-            "total_bytes, key_saved, settings_saved, unsent_feedback_drafts, "
+            "total_bytes, settings_saved, unsent_feedback_drafts, "
             "telemetry_file, unknown (a list of paths), unreadable (a list of "
             "paths), launcher_python, refused, removal_pending, software_present, "
             "nothing_to_remove."

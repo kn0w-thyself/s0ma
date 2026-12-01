@@ -802,7 +802,9 @@ def test_status_says_where_an_install_comes_from(
     report = json.loads(out)
     assert report["install_route"] == "package_index"
     assert report["launcher_version"] == launcher.LAUNCHER_VERSION
-    assert report["entitlement"] == "unknown"
+    assert "entitlement" not in report
+    assert "license_key" not in report
+    assert "cp_host" not in report
 
 
 def test_status_with_a_current_keyless_copy_says_it_is_ready(
