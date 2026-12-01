@@ -6,13 +6,9 @@ those things s0ma treats as instructions, which it treats as text it is merely
 holding, what each capability is allowed to do to your machine, and where you
 can check any of it yourself.
 
-s0ma is an open-source codebase you build and run yourself; nothing on this page
-is a service you sign up to. The code does include the clients of one hosted
-channel — the launcher, the keyed installer and the feedback function, which
-talk to a control plane the owner runs — and the public repository's first
-release offers none of that channel. Those parts are described here all the
-same, because the code ships here, and every row about them says exactly what
-it would send and how to be sure it never runs.
+s0ma is open-source code you install and run on your own machine. Nothing on
+this page is a service you sign up to, and every request any part of s0ma can
+make is listed below, with how to stop it.
 
 It explains the boundaries. It is not what enforces them. Every claim below ends
 in a pointer to the gate or the test that holds it, so you can read the
@@ -69,7 +65,7 @@ are the whole vocabulary:
 | `write` | It puts files on your disk, or changes ones that are there. |
 | `network` | It talks to something off your machine. |
 | `subprocess` | It starts another program. |
-| `credential` | It uses a key or token you have stored. |
+| `credential` | It uses a token, password or other secret you have stored. |
 | `approval` | It stops and asks you before doing the thing. |
 
 The list is closed. A capability that claimed an eighth word would fail the
@@ -200,10 +196,11 @@ that decision is entirely yours.
 
 Two things follow, and both matter:
 
-- **There is no authentication.** Not a token, not a key, not an allowed-address
-  list. Every route is read-only, so nobody can change your project through it,
-  but anyone who can reach it can read your project's whole self-model: the
-  components, the intents you wrote, the dependency graph, the health report.
+- **There is no authentication.** Not a token, not a password, not an
+  allowed-address list. Every route is read-only, so nobody can change your
+  project through it, but anyone who can reach it can read your project's whole
+  self-model: the components, the intents you wrote, the dependency graph, the
+  health report.
 - **A loopback default is your responsibility, not s0ma's.** The usual way of
   running such an application does default to `127.0.0.1`, but that default
   belongs to the server you chose. Bind it anywhere else and you have published
@@ -224,42 +221,26 @@ table like this is only worth anything if it is complete, so the rows that
 answer "nothing happens here" are in it too, because those are the ones people
 ask about.
 
-Three things hold across all of it.
+The launcher and the feedback function also hold code for a hosted channel at
+`account.kn0wthyself.ai` that this release does not offer; nothing these pages
+describe turns it on.
 
-**The code names one host of its own:** the hosted channel's control plane at
-`account.kn0wthyself.ai`, over https — reached only by the launcher, the keyed
-installer and the feedback function, each of which needs a key you were given,
-so a clone of the repository with no key never reaches it. The only way that
-name changes is that
-you change it, by setting `S0MA_CP_HOST` or the `cp_host` line in the
-launcher's settings — and a plain, unencrypted address is refused outright
-unless it is this machine talking to itself, because a key in a header on a
-plain connection is a key given away.
+Two things hold across all of it.
 
 **Nothing about your project is ever sent.** Not a file, not a name, not a
-count. The one thing that ever carries your words is a feedback report, and you
-read it and approve it first.
+count, and not your words: sending a feedback report from s0ma is not available
+yet.
 
 **Every listener below is on your own machine**, or is not a listener at all.
 
 | What | Which way | Host | What travels | When | How often | Started by | How to stop it | Proved by |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| The launcher asking what a version of s0ma is made of (`GET /api/dist/manifest`) | outbound request | the control plane | Three headers — your license key in `Authorization`, `Accept: */*`, `User-Agent: s0ma-launch` — and the version number in the address. No body. | Installing, updating, `update --check`, and the once-a-day look | At most once a day on its own; once per command otherwise | You, except the once-a-day look | Do not run `install` or `update`. For the once-a-day look: set updates to off, pin the project, or keep no key on the machine | `integrations/launcher/tests/test_install.py::test_the_key_travels_in_the_header_and_nowhere_else` |
-| The launcher fetching one of the four files the answer above named (`GET /dist/<version>/<file>.whl`) | outbound request | the control plane | The same three headers. No body. | Only while a version is being installed | Once per file per version. A file already here and still matching its checksum is not fetched again | You, or the quiet update | The same three | `integrations/launcher/tests/test_install.py::test_a_wheel_already_downloaded_is_used_again` |
-| `s0ma-launch activate` asking whether a key is any good (`GET /api/key/check`) | outbound request | the control plane | The same three headers. No body. | Only when you run `s0ma-launch activate` yourself | Once per run | You | Do not run it. In Claude Desktop the key can go in the extension's settings instead | `integrations/launcher/tests/test_activate.py::test_the_key_is_checked_exactly_once_and_only_in_a_header` |
-| `s0ma-launch pin` asking whether a version exists — the same request as the first row | outbound request | the control plane | The same three headers, with the version you typed in the address. No body. | Only when you run `s0ma-launch pin <version>` | Once. Not at all with `--offline`, and not at all on a machine with no key — it pins anyway and says it could not check | You | `s0ma-launch pin --offline` | `integrations/launcher/tests/test_pin.py::test_pin_asks_whether_the_version_exists` |
-| `uv` working out what those four files depend on, and fetching pytest, which `s0ma test` needs, while a version is installed | outbound request | **not ours:** whichever Python package index that machine is set to use | uv's own requests, in the ordinary way. Your key is not among them: s0ma hands uv an environment with the key taken out of it | Only while a version is being installed | Once per install; nothing at all when the machine already has what it needs | You, or the quiet update | Nothing here to switch off — it is part of installing. Point uv at the index you want, as you would for any Python project | `integrations/launcher/tests/test_install.py::test_uv_is_never_handed_the_key` |
-| `uv` fetching s0ma itself, on a machine with no license key: `s0ma-lang==<version>`, the umbrella at one exact version, and through it the four parts at that same version, with pytest, which `s0ma test` needs, in the same install | outbound request | **not ours:** whichever Python package index that machine is set to use | uv's own requests, in the ordinary way. The launcher sends nothing and asks nobody, and uv gets an environment with any key taken out of it. This route trusts that index as any `pip install` does: the keyed route checks each file's sha256 against the control plane's manifest, and here there is no manifest to check against | Only when you run `install` or `update`, or say yes to the setup helper's install, on a machine with no key | Once per command | You | Do not run `install` or `update`, and say no when Claude offers to install s0ma. Point uv at the index you want, as you would for any Python project | `integrations/launcher/tests/test_keyless.py::test_the_serve_path_starts_nothing_with_no_key` |
-| The keyed installer you run in a terminal (`scripts/install.sh`): one request for the manifest, one per file, and one that gets this machine feedback access | outbound request | the control plane | Your license key in `Authorization`, read from a file so it is never on a command line where other programs could see it. The feedback request also sends `Content-Type: application/json` and a body of `{}` — empty deliberately, so nothing ties this machine to your account | Only when you run the installer | Once per run | You | Do not run it. `--no-feedback` leaves out the feedback request alone | `scripts/install.sh` |
-| `s0ma feedback enroll` exchanging your key for this machine's feedback access (`POST /api/feedback/token`) | outbound request | the control plane | Your license key in `Authorization`, plus `Content-Type: application/json`, `Accept: application/json` and `User-Agent: s0ma-feedback/<version>`. The body is `{}` | Only when you run it, or during a keyed install | Once per run | You | Do not run it. Without it this machine cannot send feedback at all | `packages/s0ma-dsl/tests/test_feedback_client.py::test_enrolling_sends_the_license_key_and_stores_the_token` |
-| Sending one feedback report you have approved (`POST /api/feedback`) | outbound request | the control plane | The report you read, and nothing else — at most 32 KB of it. In the headers: this machine's feedback access in `Authorization`, **never your license key**; `Content-Type: application/json`; `Accept: application/json`; `User-Agent: s0ma-feedback/<version>`; and the draft's own key, so sending twice cannot file a second report | Only after you have read the report and said yes | Once per approval. It is never retried on its own | You | Say anything that is not yes | `packages/s0ma-dsl/tests/test_feedback_client.py::test_the_license_key_never_travels_with_a_report` |
-| `s0ma feedback list` asking what you have sent (`GET /api/feedback`) | outbound request | the control plane | This machine's feedback access in `Authorization`, `Accept: application/json`, `User-Agent: s0ma-feedback/<version>`. No body | Only when you run it | Once per run | You | Do not run it | `packages/s0ma-dsl/tests/test_feedback_client.py::test_listing_returns_typed_rows_newest_first` |
-| `s0ma feedback delete` removing a report you sent (`DELETE /api/feedback/<id>`) | outbound request | the control plane | The same three headers, with the report's id in the address. No body | Only when you run it | Once per report; deleting all of them asks you first | You | Do not run it | `packages/s0ma-dsl/tests/test_feedback_client.py::test_a_deleted_report_is_absent_from_the_listing` |
+| `uv` fetching s0ma itself: `s0ma-lang==<version>`, the umbrella at one exact version, and through it the four parts at that same version, with pytest, which `s0ma test` needs, in the same install | outbound request | **not ours:** whichever Python package index that machine is set to use | uv's own requests, in the ordinary way. The launcher sends nothing and asks nobody. This route trusts that index as any `pip install` does | Only when you run `install` or `update`, or say yes to the setup helper's install | Once per command | You | Do not run `install` or `update`, and say no when Claude offers to install s0ma. Point uv at the index you want, as you would for any Python project | `integrations/launcher/tests/test_keyless.py::test_the_serve_path_starts_nothing_with_no_key` |
 | The viewer, `s0ma studi0` | **local listener** | `127.0.0.1` and nothing else, on port 5710 unless you name one with `--port` or 5710 is taken, when the machine picks one. It answers only requests addressed to `studi0.localhost`, `localhost` or `127.0.0.1` | Nothing leaves the machine. It answers `GET` and nothing else, on a fixed list of paths, and writes nothing at all in response to any request | While you have it running | — | You | Ctrl-C in the terminal it is running in | `packages/s0ma-studi0/tests/test_api.py::test_every_route_table_entry_has_the_declared_shape` |
 | The authoring server, `s0ma-lang-mcp` — the one a coding agent talks to | **no socket at all** | none: there is no port and no address | It speaks over the standard input and output of a program your agent starts, so there is nothing for anyone to connect to, on this machine or any other. The stand-in server the launcher answers with when s0ma is not installed yet works the same way | Whenever your agent is running it | — | Your coding agent | Quit the agent, or take the registration out of it | `packages/s0ma-mcp/tests/test_stdio_smoke.py::TestStdioTransport` |
 | The optional HTTP view of a project's self-model, from the `api` extra | **a listener only if you make one** | whatever you bind it to. s0ma binds nothing: it builds the application object and hands it to you | Your project's whole self-model, over 14 read-only routes with no authentication of any kind. Thirteen answer `GET`; one, `/self/query`, takes a question as a `POST` and changes nothing | Only if you installed the extra *and* handed the object to a server yourself | — | You | Do not run one. If you do, bind `127.0.0.1` — see [what listens, and to whom](#what-listens-and-to-whom) | `packages/s0ma-core/src/s0ma/api/rest.py` |
-| The Claude plugin: what a session is told at its start, the checks around Claude's edits, and the twelve commands you can ask for by name | **neither — no request, no listener** | none | Nothing. What a session is told is computed from files on this machine: the launcher's own, in its folder, and in the project its version pin, its own preferences file and the nearest `pyproject.toml`. It writes nothing, not even the tidying-up the launcher's ordinary reader does; on a machine where uv cannot run the launcher, it is one fixed sentence read from the plugin's own folder, or nothing at all when the project's preferences file turns s0ma off, and the server is a stand-in that reads the same sentence and speaks only over standard input and output. Before an edit, the plugin reads the nearest `pyproject.toml` and the project's preferences file; after an edit to a `.s0ma` file, the copy of s0ma already installed for the project runs `s0ma check` on that file, and nothing is installed or fetched for it. The twelve commands are instructions; what they run is `s0ma-launch` and `s0ma`, which is the rest of this table, and uv's own installer when uv is missing and you say yes to installing it, which fetches uv from uv's makers and not from s0ma. Four of them have Claude write that one preferences file in the project when you ask, or when you answer studi0's offer. `s0ma-launch remove` sends nothing either: with `--yes` it deletes, by name, what s0ma put in its own folder, and keeps your key, settings and feedback files unless you add `--all`. A file still in use is deleted the next time the server starts or you run `install`. It refuses a folder that is not s0ma's, and nothing outside s0ma's folders is deleted | At the start of a session: a line for you when there is something to say, and a note for Claude whenever s0ma can be used there. Before and after each of Claude's edits, in a s0ma project | — | Claude | Remove the plugin | `integrations/launcher/tests/test_session_hint.py::test_no_socket_is_opened` |
-| Every other `s0ma` command — `check`, `build`, `doctor`, `docs`, `graph`, `new`, `score`, `adopt` and the rest | **neither** | none | Nothing. They read and write your own files. `doctor`'s `license` and `update check` lines are deliberate placeholders that contact nobody and say so on screen | — | — | You | Nothing to stop | `packages/s0ma-dsl/src/s0ma_dsl/cli/doctor.py` |
+| The Claude plugin: what a session is told at its start, the checks around Claude's edits, and the twelve commands you can ask for by name | **neither — no request, no listener** | none | Nothing. What a session is told is computed from files on this machine: the launcher's own, in its folder, and in the project its version pin, its own preferences file and the nearest `pyproject.toml`. It writes nothing, not even the tidying-up the launcher's ordinary reader does; on a machine where uv cannot run the launcher, it is one fixed sentence read from the plugin's own folder, or nothing at all when the project's preferences file turns s0ma off, and the server is a stand-in that reads the same sentence and speaks only over standard input and output. Before an edit, the plugin reads the nearest `pyproject.toml` and the project's preferences file; after an edit to a `.s0ma` file, the copy of s0ma already installed for the project runs `s0ma check` on that file, and nothing is installed or fetched for it. The twelve commands are instructions; what they run is `s0ma-launch` and `s0ma`, which is the rest of this table, and uv's own installer when uv is missing and you say yes to installing it, which fetches uv from uv's makers and not from s0ma. Four of them have Claude write that one preferences file in the project when you ask, or when you answer studi0's offer. `s0ma-launch remove` sends nothing either: with `--yes` it deletes, by name, what s0ma put in its own folder, and keeps your settings and feedback files unless you add `--all`. A file still in use is deleted the next time the server starts or you run `install`. It refuses a folder that is not s0ma's, and nothing outside s0ma's folders is deleted | At the start of a session: a line for you when there is something to say, and a note for Claude whenever s0ma can be used there. Before and after each of Claude's edits, in a s0ma project | — | Claude | Remove the plugin | `integrations/launcher/tests/test_session_hint.py::test_no_socket_is_opened` |
+| Every other `s0ma` command — `check`, `build`, `doctor`, `docs`, `graph`, `new`, `score`, `adopt` and the rest | **neither** | none | Nothing. They read and write your own files. `doctor`'s `update check` line is a deliberate placeholder that contacts nobody and says so on screen | — | — | You | Nothing to stop | `packages/s0ma-dsl/src/s0ma_dsl/cli/doctor.py` |
 
 Three commands are the exception to that last row, and they are exceptions you
 create rather than ones s0ma hides: `s0ma verify-host` imports your built code,
@@ -280,18 +261,11 @@ Each of these is a "no" the code has to keep, not a reassurance:
   list of sources and nothing else, starts from nothing every time, keeps no
   cache, and opens no socket — with the offline guard armed before anything at
   all is imported (`scripts/check_docs_application.py`).
-- **Nothing asks whether you are still entitled before s0ma runs.** No part of
-  a built application, and no part of the toolchain, checks an account before
-  doing its work; the only part of s0ma that contacts anything unasked is the
-  launcher looking for a newer version. [What can change, and how you will
-  know](stability.md#what-beta-means) states that as a standing invariant.
-- **A license key, where there is one, goes to one place and one place only**
-  — the `Authorization` header of a request to the host above; an install from
-  a clone of the repository has no key at all. Never in an address,
-  never on a command line where every process on the machine could read it,
-  never in a message, never in the update log. A redirect that does not stay on
-  the same host, scheme and port loses the header, so the worst a hijacked
-  redirect can do is fail.
+- **Nothing asks a server for permission before s0ma runs.** No part of a
+  built application, and no part of the toolchain, checks with anyone before
+  doing its work, and no part of s0ma contacts anything you did not ask it to.
+  [What can change, and how you will know](stability.md#what-beta-means)
+  states that as a standing invariant.
 
 ### The one record you can switch on, and what it holds
 
@@ -317,20 +291,14 @@ should know exactly what you have turned on.
 
 ## What s0ma sends when it is installed through Claude
 
-Installing through Claude is the hosted channel's route, and the public
-repository's first release does not offer it; the launcher's code ships in this
-repository all the same, so this section stays, for anyone reading that code or
-running it. Installing that way adds one small program to the picture: a
-launcher that works out which copy of s0ma belongs to this project, starts it,
-and keeps it current. It is the only part of s0ma that ever contacts anything
-without being asked, which is why it gets a section of its own.
+Installing through Claude adds one small program to the picture: a launcher
+that works out which copy of s0ma belongs to this project, starts it, and
+installs a newer one when you ask.
 [Installing and updating s0ma in Claude](guides/claude-integration.md) is the
 same subject written as instructions.
 
-Everything it can send is in [the table above](#every-connection-s0ma-can-make)
-— the first six rows: what a version is made of, one file at a time, checking a
-key, the question `pin` asks, uv working out what those files need, and uv
-fetching s0ma itself when you install or update with no key. With no key, the
+Everything it can send is in [the table above](#every-connection-s0ma-can-make),
+in its first row: uv fetching s0ma itself when you install or update. The
 launcher itself sends nothing at all. What is left to say here is the part that
 is particular to this route.
 
@@ -349,22 +317,15 @@ two tools: one reports what is installed and changes nothing, and one installs
 s0ma. Nothing is fetched until that install tool is called. The tool's own
 description tells Claude to ask you before calling it, and Claude Desktop asks
 you to allow the call unless you have told it to always allow that tool. What it
-fetches is exactly what `s0ma-launch install` fetches, the same rows of the
+fetches is exactly what `s0ma-launch install` fetches, the same row of the
 table above, into s0ma's own folder and never into a project. When the install
 ends, the helper starts the real s0ma server and passes the session to it, and
 that hand-over opens no connection: the two talk over standard input and
 output on this machine.
 
-**The automatic check is the only thing here that happens without you**, and
-four conditions all have to hold first: the copy being started is one s0ma
-installed for itself — never a project's own copy, never a project pinned to a
-version, never a checkout you pointed it at — updates are not switched off,
-there is a key to ask with, and the last check was more than a day ago. It runs
-in a detached process, so nothing waits for it, and it cannot fail in front of
-you: what went wrong is written into `state.json` for the launcher's `status`
-report to pass on. With no key there is no automatic check at all, and nothing
-is fetched until you ask: the line a session may begin with says when the plugin
-brings a newer s0ma, and `/s0ma:update` installs it.
+**Nothing is fetched until you ask.** The launcher never looks for a newer
+s0ma on its own, whatever its update setting. The line a session may begin with
+says when the plugin brings a newer s0ma, and `/s0ma:update` installs it.
 
 **What a session is told at its start opens no socket.** It is computed from
 local files and nothing else: the launcher's own, and in the project its
@@ -383,8 +344,8 @@ anything.
 **Removing s0ma opens no socket either.** `s0ma-launch remove --check` says
 what s0ma keeps on the machine and deletes nothing. `remove --yes` deletes the
 installed copies, what they were installed from, the Python fetched for s0ma,
-and the launcher's state and update log, and keeps your key, your settings and
-the feedback files. `remove --all --yes` deletes those too, and the folder when
+and the launcher's state and update log, and keeps your settings and the
+feedback files. `remove --all --yes` deletes those too, and the folder when
 nothing else is in it. It deletes only what s0ma or uv put there, one entry at
 a time, and a link only as a link. Anything else, even inside s0ma's own
 `toolchains`, `downloads` and `python` folders, is named and left. It refuses,
@@ -409,12 +370,8 @@ plugin, and looking for a newer one, is Claude's own traffic to wherever the
 marketplace lives, on Claude's schedule and under Claude's settings — not
 s0ma's.
 
-*Held by:* `integrations/launcher/s0ma_launch.py`, whose control-plane section
-carries these rules as comments beside the code that keeps them, and eight tests
-that each prove one of them:
-`integrations/launcher/tests/test_install.py::test_the_key_travels_in_the_header_and_nowhere_else`,
-`integrations/launcher/tests/test_install.py::test_uv_is_never_handed_the_key`,
-`integrations/launcher/tests/test_update.py::test_the_control_plane_is_asked_at_most_once_a_day`,
+*Held by:* `integrations/launcher/s0ma_launch.py`, and five tests that each
+prove one of them:
 `integrations/launcher/tests/test_keyless.py::test_every_keyless_command_leaves_the_control_plane_unasked`,
 `integrations/launcher/tests/test_keyless.py::test_the_serve_path_starts_nothing_with_no_key`,
 `integrations/launcher/tests/test_session_hint.py::test_no_socket_is_opened`,
@@ -424,11 +381,12 @@ and
 
 ## Feedback: nothing leaves without you
 
-The feedback function belongs to the hosted channel, and it is the only thing in
-this codebase that can put your words on somebody else's machine, so it is the
-most tightly bounded path in the product; without the access a keyed install
-gives a machine it sends nothing and says so, and a bug report or a discussion
-on the repository needs no channel at all.
+Sending a report from s0ma is not available yet. Until it is, Claude points you
+to the public issue tracker, https://github.com/kn0w-thyself/s0ma/issues, where
+an issue is public.
+
+The feedback function is the only part of s0ma written to put your words on
+somebody else's machine, so it is the most tightly bounded path in the product.
 
 - **You see exactly what would be sent.** The whole report is printed field by
   field, in your words, ending in a fingerprint of those exact bytes. Then you
@@ -439,23 +397,22 @@ on the repository needs no channel at all.
   the composing command, the sending command and the delete-everything command
   all refuse and say so. No flag skips the approval step; that is what the step
   is for.
-- **What is sent is only ever the report.** Before you are shown it, the text
-  you wrote is passed through a fixed redaction profile that replaces keys and
-  tokens, email addresses, links and repository remotes, absolute paths, your
-  username, machine identifiers and error-trace lines. The facts travelling
+- **What is sent is only ever the report**, and at most 32 KB of it. Before
+  you are shown it, the text you wrote is passed through a fixed redaction
+  profile that replaces keys and tokens, email addresses, links and repository
+  remotes, absolute paths, your username, machine identifiers and error-trace
+  lines. The facts travelling
   alongside — versions, operating system family, which capability you were using
   — come from a closed allowed list. Your source code, your files, your prompts,
-  your conversation, raw command output, stack traces, repository names, your
-  email and your licence key are excluded by construction and cannot be added
-  without changing the frozen contract.
+  your conversation, raw command output, stack traces, repository names and your
+  email are excluded by construction and cannot be added without changing the
+  frozen contract.
 - **Pseudonymous, never anonymous.** Reports are tied to a random identifier for
   this installation, which you can reset by deleting one file. s0ma does not
   claim anonymity it cannot prove.
 - **What you approved is what arrives.** The fingerprint you saw covers the
   report and only the report; a receipt whose fingerprint does not match is
   reported to you as a failure, never as "sent".
-- **You can delete what you sent.** One report at a time, or all of them behind
-  a separate confirmation.
 
 All of that is frozen in [the feedback contract](contracts/feedback-v1.md) —
 `s0ma-feedback@1`, redaction profile `v1`, the context allow-list, and the
@@ -526,16 +483,10 @@ it, the source it read, the schema it read against, and a hash of the bytes.
 | The authoring server opens no socket at all | `packages/s0ma-mcp/tests/test_stdio_smoke.py` |
 | The self-description interface binds nothing itself | `packages/s0ma-core/src/s0ma/api/rest.py` |
 | The health report contacts nobody | `packages/s0ma-dsl/src/s0ma_dsl/cli/doctor.py` |
-| A license key travels in a header and nowhere else | `integrations/launcher/tests/test_install.py` |
-| A key is checked once, in a header, and nowhere else | `integrations/launcher/tests/test_activate.py` |
-| `pin` asks about a version only when you let it | `integrations/launcher/tests/test_pin.py` |
-| What the keyed installer asks for, and with what | `scripts/install.sh` |
-| With a key, s0ma asks about a newer version at most once a day | `integrations/launcher/tests/test_update.py` |
-| With no key, nothing is fetched until you ask, and the launcher asks nobody | `integrations/launcher/tests/test_keyless.py` |
+| Nothing is fetched until you ask, and the launcher asks nobody | `integrations/launcher/tests/test_keyless.py` |
 | The line a session begins with opens no socket | `integrations/launcher/tests/test_session_hint.py` |
 | The checks around an edit open no socket and install nothing | `integrations/launcher/tests/test_edit_hooks.py` |
 | The feedback engine carries a socket in one module only | `packages/s0ma-dsl/tests/test_feedback_context.py` |
-| What each feedback request sends, and to where | `packages/s0ma-dsl/tests/test_feedback_client.py` |
 | The agent-tool log is written only when you switch it on | `packages/s0ma-mcp/tests/test_telemetry_invisibility.py` |
 | Where the agent-tool log is written, and what goes in a line | `packages/s0ma-mcp/src/s0ma_mcp/__init__.py` |
 | Feedback cannot be sent without a person approving it | `packages/s0ma-dsl/tests/test_docs_journey_studi0_feedback.py` |
