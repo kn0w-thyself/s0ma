@@ -9105,9 +9105,8 @@ class S0maCLI:
                 "  - Install `s0ma-lang-studi0` next to the other s0ma "
                 "packages, the way they arrived: from PyPI, "
                 "`pip install s0ma-lang-studi0` (or `uv add "
-                "s0ma-lang-studi0` in a uv project); from the s0ma "
-                "installer, run it again; from a source checkout, build "
-                "and install the studi0 wheel.\n"
+                "s0ma-lang-studi0` in a uv project); from a source "
+                "checkout, build and install the studi0 wheel.\n"
                 f"  - Then re-run `s0ma studi0 {project_root}`.",
                 file=sys.stderr,
             )
