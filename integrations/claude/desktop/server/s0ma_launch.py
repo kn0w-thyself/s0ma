@@ -3204,6 +3204,7 @@ def cmd_install(args: argparse.Namespace) -> int:
                     "one left it to finish."
                 )
                 return EXIT_OK
+            _drop_python_trigger(home)
             installed = install_version(home, env=values, version=wanted)
     except LauncherError as failure:
         record_failure(home, failure)
@@ -3675,6 +3676,7 @@ def perform_update(
                 "left it to finish."
             )
             return EXIT_OK
+        _drop_python_trigger(home)
         previous = newest_installed(home)
         if not has_license_key(values, home):
             # No key, so nobody to ask: the newest s0ma this machine can know
@@ -3767,6 +3769,7 @@ def run_background_update(
             if not taken:
                 say("Another run is already looking after this; nothing to do.")
                 return EXIT_OK
+            _drop_python_trigger(home)
             previous = newest_installed(home)
             manifest = look_for_newer(home, env=values, opener=opener, timeout=timeout)
             if not is_newer(manifest.version, previous):
@@ -4911,9 +4914,13 @@ def _python_goes_later(places: RemovePlaces, own: Path | None) -> bool:
 
     *own* is the Python the launcher runs on, as :func:`plan_removal` found it.
     Only on Windows, only for an entry uv made directly inside s0ma's own
-    ``python`` folder, and only when no link is in the way.
+    ``python`` folder, only when no link is in the way, and only when s0ma's
+    folder has no ``%`` in it, since :func:`finish_removal_answer` says no to
+    such a folder.
     """
     if own is None or not _keeps_own_python() or _link_in_the_way(places):
+        return False
+    if "%" in str(places.home):
         return False
     python = places.home / PYTHON_DIRNAME
     return (
@@ -4995,6 +5002,10 @@ def _drop_python_trigger(home: Path) -> None:
     """Take ``launcher/remove-python`` and its list of names away. Never raises.
 
     Each goes as a file or a link, and only from a real ``launcher`` folder.
+    ``install`` and ``update`` call this as soon as they hold the update lock,
+    whether or not they then succeed: the plugin's Windows commands look for
+    the file again before each folder they rename, so they stop before uv
+    starts on a Python they would delete.
     """
     _drop_launcher_file(home, REMOVE_PYTHON_FILENAME)
     _drop_launcher_file(home, REMOVE_PYTHON_NAMES_FILENAME)
@@ -5511,19 +5522,18 @@ def _read_pending(places: RemovePlaces) -> tuple[str, list[tuple[Removable, Path
 
 
 def _write_pending(places: RemovePlaces, mode: str, paths: Sequence[Path]) -> bool:
-    """Write what is left, for ``serve`` and ``install`` to finish. Never raises."""
-    try:
-        write_json_file(
-            remove_pending_path(places.home),
-            {
-                "schema": REMOVE_PENDING_SCHEMA,
-                "mode": mode,
-                "paths": [fwd(path) for path in paths],
-            },
-        )
-    except OSError:
-        return False
-    return True
+    """Write what is left, for ``serve`` and ``install`` to finish. Never raises.
+
+    Only in a real ``launcher`` folder, as a new file, so nothing is written
+    through a link.
+    """
+    record = {
+        "schema": REMOVE_PENDING_SCHEMA,
+        "mode": mode,
+        "paths": [fwd(path) for path in paths],
+    }
+    text = json.dumps(record, indent=2, sort_keys=True) + "\n"
+    return _write_launcher_file_new(places.home, REMOVE_PENDING_FILENAME, text.encode("utf-8"))
 
 
 def _drop_pending(places: RemovePlaces) -> None:
@@ -5874,6 +5884,24 @@ def _names_the_same_folder(named: str, places: RemovePlaces) -> bool:
         return False
 
 
+def _read_alike_by_the_commands(named: str, places: RemovePlaces) -> bool:
+    """Whether cmd.exe reads *named* and s0ma's folder just as the launcher does.
+
+    *named* is the folder the Windows commands worked out, after they took
+    one trailing backslash off it and every ``"`` out of it. No when either
+    it or s0ma's folder holds a ``%``, since cmd.exe expands one inside the
+    commands' loops and they would then delete in another folder. No when
+    *named* holds a ``"``, when its last part ends in ``.`` or a space, which
+    Windows drops, or when it still ends in a separator. Never raises.
+    """
+    if not named or "%" in named or "%" in str(places.home) or '"' in named:
+        return False
+    if named.endswith(("\\", "/")):
+        return False
+    last = re.split(r"[\\/]", named)[-1]
+    return not last.endswith((".", " "))
+
+
 def finish_removal_answer(
     env: Mapping[str, str] | None = None, home: Path | None = None
 ) -> int:
@@ -5882,9 +5910,11 @@ def finish_removal_answer(
     They run ``finish-removal`` first and delete only on :data:`EXIT_OK`. That
     answer comes only when ``launcher/remove-python`` is a plain file, the
     folder they name in :data:`ENV_FINISH_FOLDER` is s0ma's folder here,
-    s0ma's folder passes every check ``remove`` makes before it deletes
-    anything, neither it nor its ``launcher`` or ``python`` folder is a link,
-    and no version of s0ma is installed there again. Before answering it takes
+    spelled so cmd.exe reads it as the launcher does
+    (:func:`_read_alike_by_the_commands`), s0ma's folder passes every check
+    ``remove`` makes before it deletes anything, neither it nor its
+    ``launcher`` or ``python`` folder is a link, and no version of s0ma is
+    installed there again. Before answering it takes
     the update lock and finishes a pending removal, as ``serve`` does when it
     starts; when something on that list is still in use, the answer is
     :data:`EXIT_REMOVAL_BUSY`, so the Python stays for a run that can finish
@@ -5898,7 +5928,10 @@ def finish_removal_answer(
     trigger = remove_python_path(places.home)
     if not os.path.lexists(trigger):
         return EXIT_NO_REMOVAL_TO_FINISH  # the everyday case: nothing is created
-    if not _names_the_same_folder(values.get(ENV_FINISH_FOLDER, ""), places):
+    named = values.get(ENV_FINISH_FOLDER, "")
+    if not _read_alike_by_the_commands(named, places):
+        return EXIT_REMOVAL_REFUSED
+    if not _names_the_same_folder(named, places):
         return EXIT_REMOVAL_REFUSED
 
     def refused() -> int | None:
