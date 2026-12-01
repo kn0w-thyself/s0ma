@@ -71,6 +71,15 @@ with the runner's own Python and nothing else.
     fresh project, and no request to the stand-in control plane. Every
     installed distribution is printed with its version. No Claude step runs.
 
+Each leg that installs s0ma (``uv-present``, ``python-download`` and
+``real-index``) ends by taking it off again with ``s0ma-launch remove --all
+--yes``. Before that, the person's home folder is moved into the leg's own
+scratch folder, and the leg stops with nothing removed unless ``HOME``,
+``USERPROFILE`` and ``S0MA_HOME`` are all inside it. Then the leg's s0ma folder
+must not exist, and ``s0ma-launch status`` must say nothing is installed. On
+Windows the ``python-download`` leg removes s0ma the way Claude meets it: the
+launcher leaves the Python it runs on, and ``s0ma-serve.cmd`` deletes it.
+
 The real Claude Code (``claude plugin validate --strict``, ``claude plugin
 validate --profile directory``, each of which must exit 0 and is printed in
 full, and ``claude --plugin-dir <dir> mcp list``) runs only when ``--claude
@@ -1598,6 +1607,8 @@ def leg_uv_present(opts: argparse.Namespace, work: Path, results: Results) -> No
             plane.requests == [], f"something asked the control plane: {plane.requests}"
         )
         results.add("control plane", "no request from anything in this leg")
+        moved = remove_through_the_plugin("uv-present", PLUGIN_DIR, env, work, project, results)
+        check_status_through_the_plugin(PLUGIN_DIR, moved, project, launcher, results)
     finally:
         plane.stop()
 
@@ -2040,6 +2051,8 @@ def leg_real_index(opts: argparse.Namespace, work: Path, results: Results) -> No
             plane.requests == [], f"something asked the control plane: {plane.requests}"
         )
         results.add("control plane", "running and configured; no request from anything in this leg")
+        moved = remove_through_the_plugin("real-index", exported, env, work, project, results)
+        check_status_through_the_plugin(exported, moved, project, launcher, results)
     finally:
         plane.stop()
 
@@ -2298,8 +2311,189 @@ def leg_python_download(work: Path, results: Results) -> None:
             plane.requests == [], f"something asked the control plane: {plane.requests}"
         )
         results.add("control plane", "no request from anything in this leg")
+        if WINDOWS:
+            moved = remove_leaving_the_python(
+                "python-download", plugin, uv, env, work, project, launcher, results
+            )
+        else:
+            moved = remove_through_the_plugin("python-download", plugin, env, work, project, results)
+        check_status_with_this_python(plugin, moved, project, launcher, results)
     finally:
         plane.stop()
+
+
+# ---------------------------------------------------------------------------
+# The end of every leg that installs s0ma: taking it off again.
+#
+# `remove --all` also deletes the feedback files in the person's own ~/.s0ma,
+# whatever S0MA_HOME says, so before it runs the person's home folder is moved
+# into the leg's scratch folder, and the leg stops, with nothing removed, unless
+# HOME, USERPROFILE and S0MA_HOME are all inside that folder.
+# ---------------------------------------------------------------------------
+
+#: The leg's stand-in for the person's home folder, inside its scratch folder.
+PERSON_DIRNAME = "person"
+
+#: What must point inside the leg's scratch folder before anything is removed.
+REMOVAL_HOMES = ("HOME", "USERPROFILE", "S0MA_HOME")
+
+
+def check_removal_env(env: dict[str, str], work: Path) -> None:
+    """Stop, before anything is removed, unless every one of :data:`REMOVAL_HOMES` is in *work*."""
+    for name in REMOVAL_HOMES:
+        value = env.get(name, "").strip()
+        expect(
+            bool(value) and is_under(Path(value), work),
+            f"{name} is {value or 'not set'}, which is not inside {work}, so nothing was removed",
+        )
+
+
+def removal_env(env: dict[str, str], work: Path) -> dict[str, str]:
+    """*env* with the person's home folder moved into *work*, checked."""
+    person = work / PERSON_DIRNAME
+    person.mkdir(exist_ok=True)
+    moved = dict(env)
+    moved["HOME"] = str(person)
+    moved["USERPROFILE"] = str(person)
+    check_removal_env(moved, work)
+    return moved
+
+
+def everything_under(folder: Path) -> list[str]:
+    """Every path under *folder*, for a failure message. Never raises."""
+    try:
+        return sorted(path.relative_to(folder).as_posix() for path in folder.rglob("*"))
+    except OSError as error:
+        return [f"(could not be listed: {error})"]
+
+
+def check_folder_gone(home: Path, leg: str, results: Results) -> None:
+    expect(
+        not os.path.lexists(home),
+        f"s0ma's folder {home} is still there after the removal, holding {everything_under(home)}",
+    )
+    results.add(
+        "s0ma's folder after the removal",
+        f"{home} does not exist, on {sys.platform}, in the {leg} leg",
+    )
+
+
+def remove_through_the_plugin(
+    leg: str, plugin_dir: Path, env: dict[str, str], work: Path, cwd: Path, results: Results
+) -> dict[str, str]:
+    """``remove --all --yes`` through the plugin's own ``s0ma-launch``; then the folder is gone.
+
+    Returns the environment it ran with, the person's home folder moved.
+    """
+    banner(f"{leg}: remove --all --yes, then s0ma's folder must be gone")
+    home = Path(env["S0MA_HOME"])
+    moved = removal_env(env, work)
+    ran = run(launch_command(plugin_dir, "remove", "--all", "--yes"), moved, cwd)
+    expect(ran.code == 0, f"s0ma-launch remove --all --yes exited {ran.code}")
+    results.add("remove --all --yes", "exit 0, through the plugin's s0ma-launch")
+    check_folder_gone(home, leg, results)
+    return moved
+
+
+def remove_leaving_the_python(
+    leg: str,
+    plugin_dir: Path,
+    uv: str,
+    env: dict[str, str],
+    work: Path,
+    cwd: Path,
+    launcher: ModuleType,
+    results: Results,
+) -> dict[str, str]:
+    """Windows, with the Python uv fetched: the removal Claude's own server finishes.
+
+    Run through ``s0ma-launch.cmd``, the removal is finished by that file the
+    moment the launcher returns, and the other way a person meets, removing
+    s0ma while Claude is open, would go unchecked: there the Python stays in
+    use, and ``s0ma-serve.cmd`` deletes it the next time Claude starts s0ma.
+    So the launcher is run through uv directly, on the Python in s0ma's
+    folder, which leaves that Python and ``launcher/remove-python``. Then
+    ``s0ma-serve.cmd``, the file Claude starts s0ma with, runs once with no
+    input, and only then must the folder be gone.
+    """
+    banner(f"{leg}: remove --all --yes through uv, then s0ma-serve.cmd finishes it")
+    home = Path(env["S0MA_HOME"])
+    moved = removal_env(env, work)
+    direct = dict(moved)
+    pythons = launcher.python_install_dir(home)
+    direct["UV_PYTHON_INSTALL_DIR"] = str(pythons)
+    script = plugin_dir / "launcher" / "s0ma_launch.py"
+    ran = run(
+        [uv, "run", "--frozen", "--offline", "--no-python-downloads", "--script", str(script),
+         "remove", "--all", "--yes"],
+        direct,
+        cwd,
+    )
+    expect(ran.code == 0, f"remove --all --yes through uv exited {ran.code}")
+    trigger = launcher.remove_python_path(home)
+    expect(trigger.is_file(), f"the removal left no {trigger}")
+    left = entry_names(pythons)
+    expect(
+        any(launcher.is_uv_python_entry(name) for name in left),
+        f"the Python the launcher ran on is not in {pythons}: {left}",
+    )
+    results.add(
+        "remove --all --yes, through uv",
+        f"exit 0; the Python it ran on is left in {pythons} ({', '.join(left)}), "
+        f"with {trigger.name} beside it",
+    )
+    ran = run(server_command(plugin_dir), moved, cwd)
+    expect(ran.code == 0, f"s0ma-serve.cmd exited {ran.code}")
+    expect(ran.stdout == "", f"s0ma-serve.cmd wrote to stdout with no input: {ran.stdout!r}")
+    results.add("s0ma-serve.cmd, once, with no input", "exit 0, nothing on stdout")
+    check_folder_gone(home, leg, results)
+    return moved
+
+
+def check_nothing_installed(ran: Ran, launcher: ModuleType) -> str:
+    """``status --json`` says nothing is installed and nothing runs here."""
+    expect(ran.code == 0, f"s0ma-launch status exited {ran.code}")
+    try:
+        report = json.loads(ran.stdout)
+    except ValueError as error:
+        raise CheckFailed(f"s0ma-launch status --json printed no JSON: {error}") from error
+    installed = report.get("installed")
+    kind = (report.get("resolved") or {}).get("kind")
+    expect(installed == [], f"s0ma-launch status says {installed!r} is installed")
+    expect(kind == launcher.KIND_NONE, f"s0ma-launch status says {kind!r} runs here")
+    return "exit 0, installed: none, runs here: nothing"
+
+
+def check_status_through_the_plugin(
+    plugin_dir: Path, env: dict[str, str], cwd: Path, launcher: ModuleType, results: Results
+) -> None:
+    """``s0ma-launch status`` through the plugin's own command, with uv told to fetch nothing."""
+    quiet = dict(env)
+    quiet["UV_PYTHON_DOWNLOADS"] = "never"
+    ran = run(launch_command(plugin_dir, "status", "--json"), quiet, cwd)
+    results.add("s0ma-launch status after the removal", check_nothing_installed(ran, launcher))
+
+
+def check_status_with_this_python(
+    plugin_dir: Path, env: dict[str, str], cwd: Path, launcher: ModuleType, results: Results
+) -> None:
+    """``status`` from the plugin's launcher, run by this check's own Python.
+
+    In this leg the only Python uv may use is one it fetches into s0ma's
+    folder, so the plugin's own command would fetch one there again. The
+    launcher is standard library only, so this Python runs it as it is.
+    """
+    reason = (
+        "run with this check's own Python, not through uv: uv would fetch a "
+        "Python into s0ma's folder again"
+    )
+    say(f"s0ma-launch status is {reason}")
+    script = plugin_dir / "launcher" / "s0ma_launch.py"
+    ran = run([sys.executable, str(script), "status", "--json"], env, cwd)
+    results.add(
+        "s0ma-launch status after the removal",
+        f"{check_nothing_installed(ran, launcher)} ({reason})",
+    )
 
 
 def leg_e2e(work: Path, results: Results) -> None:

@@ -10,7 +10,11 @@ JSON, it takes Git's shell off a Windows ``PATH`` while keeping ``Git\\cmd``,
 and it reads the hook's line once s0ma is installed: the standing note for
 Claude and nothing for the person, or the one off line and nothing else. It
 reads the edit hooks' answers too: silence, the refusal with the build folder
-named, and a finding between the lead-in and the closing line.
+named, and a finding between the lead-in and the closing line. And the
+removal each install leg ends with: it stops before anything is removed
+unless ``HOME``, ``USERPROFILE`` and ``S0MA_HOME`` are inside the leg's folder,
+a folder left behind fails the leg, on Windows the server finishes what the
+launcher left, and ``status`` must then say nothing is installed.
 
 Nothing here runs Claude: no test passes ``--claude``.
 """
@@ -840,3 +844,272 @@ def test_a_folders_entries_are_listed_by_name_only(driver: ModuleType, tmp_path:
     assert driver.entry_names(tmp_path) == ["a", "b"]
     assert driver.is_under(tmp_path / "b", tmp_path)
     assert not driver.is_under(tmp_path, tmp_path / "b")
+
+
+# ---------------------------------------------------------------------------
+# The end of every leg that installs s0ma: remove --all --yes, then nothing left.
+# ---------------------------------------------------------------------------
+
+
+def no_command(*args: object, **kwargs: object) -> None:
+    raise AssertionError(f"a command ran: {args!r}")
+
+
+def leg_env(tmp_path: Path, home: Path) -> dict[str, str]:
+    """A leg's environment: its own s0ma folder, and the runner's real home folders."""
+    return {"S0MA_HOME": str(home), "HOME": "/the/runners/home", "USERPROFILE": r"C:\Users\runner"}
+
+
+@pytest.mark.parametrize("name", ["HOME", "USERPROFILE", "S0MA_HOME"])
+def test_a_home_outside_the_legs_folder_stops_the_removal(
+    driver: ModuleType, tmp_path: Path, name: str
+) -> None:
+    work = tmp_path / "work"
+    work.mkdir()
+    env = {"HOME": str(work / "p"), "USERPROFILE": str(work / "p"), "S0MA_HOME": str(work / "h")}
+    env[name] = str(tmp_path / "elsewhere")
+    with pytest.raises(driver.CheckFailed, match=f"{name} is .* not inside .* nothing was removed"):
+        driver.check_removal_env(env, work)
+    del env[name]
+    with pytest.raises(driver.CheckFailed, match=f"{name} is not set"):
+        driver.check_removal_env(env, work)
+
+
+def test_the_person_is_moved_into_the_legs_folder_before_the_removal(
+    driver: ModuleType, tmp_path: Path
+) -> None:
+    home = tmp_path / "s0ma-home"
+    env = leg_env(tmp_path, home)
+    moved = driver.removal_env(env, tmp_path)
+    assert moved["HOME"] == moved["USERPROFILE"] == str(tmp_path / "person")
+    assert (tmp_path / "person").is_dir()
+    assert moved["S0MA_HOME"] == str(home)
+    assert env["HOME"] == "/the/runners/home", "the leg's own environment is left as it was"
+
+
+def test_an_s0ma_folder_outside_the_leg_removes_nothing(
+    driver: ModuleType, launcher: ModuleType, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(driver, "run", no_command)
+    env = leg_env(tmp_path, tmp_path.parent / "somewhere-else")
+    with pytest.raises(driver.CheckFailed, match="S0MA_HOME is"):
+        driver.remove_through_the_plugin(
+            "uv-present", driver.PLUGIN_DIR, env, tmp_path, tmp_path, driver.Results("uv-present")
+        )
+    monkeypatch.setattr(driver, "WINDOWS", True)
+    with pytest.raises(driver.CheckFailed, match="S0MA_HOME is"):
+        driver.remove_leaving_the_python(
+            "python-download", driver.PLUGIN_DIR, "uv", env, tmp_path, tmp_path,
+            launcher, driver.Results("python-download"),
+        )
+
+
+class Recorder:
+    """A stand-in for ``run``: it records each command and does what the test says."""
+
+    def __init__(self, driver: ModuleType, *steps: object) -> None:
+        self.driver = driver
+        self.steps = list(steps)
+        self.calls: list[tuple[object, dict[str, str]]] = []
+
+    def __call__(self, command: object, env: dict[str, str], cwd: object, **_kwargs: object) -> object:
+        self.calls.append((command, dict(env)))
+        step = self.steps.pop(0)
+        result = step() if callable(step) else step
+        return result if result is not None else self.driver.Ran(0, "", "")
+
+
+def test_the_removal_goes_through_the_plugin_and_the_folder_must_be_gone(
+    driver: ModuleType,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    home = tmp_path / "s0ma-home"
+    (home / "launcher").mkdir(parents=True)
+    recorder = Recorder(driver, lambda: driver.shutil.rmtree(home))
+    monkeypatch.setattr(driver, "run", recorder)
+    results = driver.Results("uv-present")
+    moved = driver.remove_through_the_plugin(
+        "uv-present", driver.PLUGIN_DIR, leg_env(tmp_path, home), tmp_path, tmp_path, results
+    )
+    [(command, env)] = recorder.calls
+    assert command == driver.launch_command(driver.PLUGIN_DIR, "remove", "--all", "--yes")
+    assert env == moved
+    assert env["HOME"] == env["USERPROFILE"] == str(tmp_path / "person")
+    gone = [line for line in results.lines if "does not exist" in line]
+    assert gone == [
+        f"RESULT | uv-present | {sys.platform} | s0ma's folder after the removal | "
+        f"{home} does not exist, on {sys.platform}, in the uv-present leg"
+    ]
+    assert gone[0] in capsys.readouterr().out
+
+
+def test_a_folder_left_behind_fails_the_leg_and_says_what_is_in_it(
+    driver: ModuleType, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    home = tmp_path / "s0ma-home"
+    (home / "python" / "cpython-3.12.12-windows-x86_64-none").mkdir(parents=True)
+    monkeypatch.setattr(driver, "run", Recorder(driver, None))
+    with pytest.raises(driver.CheckFailed, match="still there .*cpython-3.12.12"):
+        driver.remove_through_the_plugin(
+            "real-index", driver.PLUGIN_DIR, leg_env(tmp_path, home), tmp_path, tmp_path,
+            driver.Results("real-index"),
+        )
+    monkeypatch.setattr(driver, "run", Recorder(driver, driver.Ran(1, "", "refused")))
+    with pytest.raises(driver.CheckFailed, match="exited 1"):
+        driver.remove_through_the_plugin(
+            "real-index", driver.PLUGIN_DIR, leg_env(tmp_path, home), tmp_path, tmp_path,
+            driver.Results("real-index"),
+        )
+
+
+PY_WIN = "cpython-3.12.12-windows-x86_64-none"
+
+
+def test_on_windows_the_python_is_left_and_the_server_finishes_it(
+    driver: ModuleType, launcher: ModuleType, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    home = tmp_path / "s0ma home"
+    plugin = tmp_path / "plugin"
+
+    def removal_leaves_the_python() -> None:
+        (home / "python" / PY_WIN).mkdir(parents=True)
+        (home / "launcher").mkdir(parents=True)
+        launcher.remove_python_path(home).write_text(launcher.REMOVE_PYTHON_TEXT, encoding="utf-8")
+
+    recorder = Recorder(driver, removal_leaves_the_python, lambda: driver.shutil.rmtree(home))
+    monkeypatch.setattr(driver, "run", recorder)
+    monkeypatch.setattr(driver, "server_command", lambda plugin_dir: ["serve", str(plugin_dir)])
+    results = driver.Results("python-download")
+    moved = driver.remove_leaving_the_python(
+        "python-download", plugin, "uv", leg_env(tmp_path, home), tmp_path, tmp_path, launcher, results
+    )
+    (removal, removal_env), (serve, serve_env) = recorder.calls
+    assert removal == [
+        "uv", "run", "--frozen", "--offline", "--no-python-downloads", "--script",
+        str(plugin / "launcher" / "s0ma_launch.py"), "remove", "--all", "--yes",
+    ]
+    assert removal_env["UV_PYTHON_INSTALL_DIR"] == str(home / "python")
+    assert removal_env["HOME"] == str(tmp_path / "person")
+    assert serve == ["serve", str(plugin)]
+    assert serve_env == moved
+    assert "UV_PYTHON_INSTALL_DIR" not in serve_env, "the server works the folder out itself"
+    said = "\n".join(results.lines)
+    assert f"left in {home / 'python'} ({PY_WIN}), with remove-python beside it" in said
+    assert "s0ma-serve.cmd, once, with no input | exit 0, nothing on stdout" in said
+    assert f"{home} does not exist, on {sys.platform}, in the python-download leg" in said
+
+
+@pytest.mark.parametrize("what", ["no file", "no python", "server writes", "folder stays"])
+def test_on_windows_each_step_is_checked_before_the_next(
+    driver: ModuleType, launcher: ModuleType, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, what: str
+) -> None:
+    home = tmp_path / "s0ma home"
+
+    def removal() -> None:
+        if what != "no python":
+            (home / "python" / PY_WIN).mkdir(parents=True)
+        if what != "no file":
+            (home / "launcher").mkdir(parents=True)
+            launcher.remove_python_path(home).write_text("x", encoding="utf-8")
+
+    def serve() -> object:
+        if what == "server writes":
+            driver.shutil.rmtree(home)
+            return driver.Ran(0, '{"jsonrpc": "2.0"}\n', "")
+        return None
+
+    recorder = Recorder(driver, removal, serve)
+    monkeypatch.setattr(driver, "run", recorder)
+    monkeypatch.setattr(driver, "server_command", lambda plugin_dir: ["serve"])
+    expected = {
+        "no file": "left no",
+        "no python": "is not in",
+        "server writes": "wrote to stdout",
+        "folder stays": "still there",
+    }[what]
+    with pytest.raises(driver.CheckFailed, match=expected):
+        driver.remove_leaving_the_python(
+            "python-download", tmp_path / "plugin", "uv", leg_env(tmp_path, home), tmp_path,
+            tmp_path, launcher, driver.Results("python-download"),
+        )
+    assert len(recorder.calls) == (1 if what in ("no file", "no python") else 2)
+
+
+def status_json(installed: list[str], kind: str) -> str:
+    return json.dumps({"installed": installed, "resolved": {"kind": kind}})
+
+
+def test_status_must_say_nothing_is_installed(driver: ModuleType, launcher: ModuleType) -> None:
+    assert driver.check_nothing_installed(driver.Ran(0, status_json([], "none"), ""), launcher) == (
+        "exit 0, installed: none, runs here: nothing"
+    )
+    for ran, said in (
+        (driver.Ran(0, status_json(["0.23.1"], "none"), ""), "is installed"),
+        (driver.Ran(0, status_json([], "managed"), ""), "runs here"),
+        (driver.Ran(0, "Installed:    none yet\n", ""), "no JSON"),
+        (driver.Ran(3, status_json([], "none"), ""), "exited 3"),
+    ):
+        with pytest.raises(driver.CheckFailed, match=said):
+            driver.check_nothing_installed(ran, launcher)
+
+
+def test_status_through_the_plugin_may_fetch_nothing(
+    driver: ModuleType, launcher: ModuleType, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    recorder = Recorder(driver, driver.Ran(0, status_json([], "none"), ""))
+    monkeypatch.setattr(driver, "run", recorder)
+    results = driver.Results("uv-present")
+    driver.check_status_through_the_plugin(
+        driver.PLUGIN_DIR, {"S0MA_HOME": "x"}, tmp_path, launcher, results
+    )
+    [(command, env)] = recorder.calls
+    assert command == driver.launch_command(driver.PLUGIN_DIR, "status", "--json")
+    assert env["UV_PYTHON_DOWNLOADS"] == "never"
+    assert results.lines[-1].endswith("| s0ma-launch status after the removal | exit 0, installed: none, runs here: nothing")
+
+
+def test_status_in_the_python_download_leg_runs_on_this_python_and_says_why(
+    driver: ModuleType, launcher: ModuleType, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """For real: the plugin's launcher, run by this Python, on a folder that is gone."""
+    env = {
+        key: value for key, value in os.environ.items()
+        if not key.upper().startswith(("S0MA_", "UV_")) and key.upper() != "CLAUDE_PROJECT_DIR"
+    }
+    env["S0MA_HOME"] = str(tmp_path / "gone")
+    env["HOME"] = env["USERPROFILE"] = str(tmp_path / "person")
+    project = tmp_path / "project"
+    project.mkdir()
+    results = driver.Results("python-download")
+    driver.check_status_with_this_python(driver.PLUGIN_DIR, env, project, launcher, results)
+    assert results.lines[-1].endswith(
+        "exit 0, installed: none, runs here: nothing (run with this check's own Python, "
+        "not through uv: uv would fetch a Python into s0ma's folder again)"
+    )
+    assert not (tmp_path / "gone").exists()
+    recorder = Recorder(driver, driver.Ran(0, status_json([], "none"), ""))
+    monkeypatch.setattr(driver, "run", recorder)
+    driver.check_status_with_this_python(driver.PLUGIN_DIR, env, project, launcher, results)
+    [(command, _)] = recorder.calls
+    assert command == [sys.executable, str(driver.PLUGIN_DIR / "launcher" / "s0ma_launch.py"), "status", "--json"]
+
+
+@pytest.mark.parametrize(
+    ("leg", "removal"),
+    [
+        ("leg_uv_present", "remove_through_the_plugin("),
+        ("leg_real_index", "remove_through_the_plugin("),
+        ("leg_python_download", "remove_leaving_the_python("),
+        ("leg_python_download", "remove_through_the_plugin("),
+    ],
+)
+def test_every_leg_that_installs_ends_with_the_removal(
+    driver: ModuleType, leg: str, removal: str
+) -> None:
+    source = inspect.getsource(getattr(driver, leg))
+    assert source.count(removal) == 1
+    last_check = source.rindex('results.add("control plane"')
+    assert last_check < source.index(removal) < source.rindex("finally:")
+    assert source.index(removal) < source.index("check_status_")
