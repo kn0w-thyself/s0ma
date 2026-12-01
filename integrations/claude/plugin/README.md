@@ -2,7 +2,7 @@
 
 s0ma gives Claude a living model of the software you are building: what each
 part is for, what it depends on, and why it is there. This folder is the s0ma
-plugin for Claude Code. It adds twelve named commands, three hooks, the s0ma
+plugin for Claude Code. It adds thirteen named commands, three hooks, the s0ma
 server, and the small launcher that installs s0ma and starts the right copy of
 it for each project.
 
@@ -57,11 +57,14 @@ they never fetch anything.
 for Windows. Claude Code puts `bin/` on the path of the terminal Claude uses.
 Both find uv and hand everything to the launcher: `s0ma` runs the copy of s0ma
 that belongs to the project, and `s0ma-launch` is the launcher's own command
-line. `s0ma-launch remove` takes s0ma off the machine again when you ask; the
-next section says what it deletes.
+line. `s0ma-launch uninstall` takes s0ma off the machine again when you ask;
+the next section says what it deletes.
 
-**Twelve skills** in `skills/`. They are instructions for Claude, and what they
-run is `s0ma-launch` and `s0ma`.
+**Thirteen skills** in `skills/`. They are instructions for Claude, and what
+they run is `s0ma-launch` and `s0ma`. `/s0ma:uninstall` runs
+`s0ma-launch uninstall --check` first, says what will go, asks you to keep
+your settings or remove everything, and only then runs `--yes` or
+`--all --yes`.
 
 ## What it fetches, and when
 
@@ -143,15 +146,18 @@ project, your files or your conversation leaves the machine.
   one small file, `.s0ma/preferences.json`. While studi0 runs, it writes
   `.s0ma/studi0/active.json`.
 
-**What `s0ma-launch remove` deletes, and when.** Nothing, until you add
-`--yes`. `remove --check` says what is there and deletes nothing, and
-`--check --format json` gives the same as data. `s0ma-launch remove --help`
-lists its keys. `remove --yes` deletes the installed copies of s0ma, the files
-they were installed from, the Python in `python`, and the launcher's state and
-update log. It keeps your key, your settings and the feedback files.
-`remove --all --yes` deletes those too, and s0ma's folder when nothing else is
-in it. It names the tool-call log in `~/.cache/s0ma-mcp`, if s0ma's telemetry
-wrote one, and leaves it, because it is outside s0ma's folder.
+**What `s0ma-launch uninstall` deletes, and when.** Nothing, until you add
+`--yes`. `uninstall --check` says what is there and deletes nothing, and
+`--check --format json` gives the same as data. `s0ma-launch uninstall --help`
+lists its fields. `uninstall --yes` deletes the installed copies of s0ma, the
+files they were installed from, the Python in `python`, and the launcher's
+state and update log. It keeps your settings and the feedback files.
+`uninstall --all --yes` deletes those too, and s0ma's folder when nothing else
+is in it. It also deletes the tool-call log s0ma's telemetry writes to
+`~/.cache/s0ma-mcp/telemetry.jsonl`, when there is one, and that folder when
+nothing else is in it. The log goes only as a plain file: when `.cache`,
+`.cache/s0ma-mcp` or the log is a link, nothing there is deleted and the link
+is named. Nothing else in `~/.cache` is touched.
 
 It deletes only what s0ma or uv put there, one entry at a time, even inside
 `toolchains`, `downloads` and `python`. Anything else is left where it is and
@@ -165,11 +171,11 @@ A folder in use, as on Windows while s0ma runs, is left whole and listed in
 else. A file the launcher writes again before then, such as a key you save,
 comes off that list, and a successful install or update drops the list. On
 Windows the Python `s0ma-launch` itself runs on cannot be deleted while it
-runs, so `remove` leaves it and writes `launcher/remove-python`.
+runs, so `uninstall` leaves it and writes `launcher/remove-python`.
 
 The hooks write nothing, and neither does the stand-in server. The two
 Windows commands, `bin/s0ma-launch.cmd` and `scripts/s0ma-serve.cmd`, delete
-one thing, and only after `remove` asked for it: the Python it had to leave,
+one thing, and only after `uninstall` asked for it: the Python it had to leave,
 which goes once nothing runs on it, at the latest the next time Claude starts
 s0ma. They take only the entries uv made in s0ma's `python` folder, by the
 names the launcher writes to `launcher/remove-python-names` just before it
@@ -182,6 +188,9 @@ to do it.
 - **For one project:** `/s0ma:off`, or say "turn s0ma off here". `/s0ma:on`
   turns it back on.
 - **Everywhere:** disable the s0ma plugin in Claude Code's `/plugin` manager.
+- **Gone:** `/s0ma:uninstall`, or say "uninstall s0ma". It takes s0ma off
+  this machine, then tells you the one step left: taking the plugin off with
+  `/plugin`.
 
 [Removing s0ma](https://github.com/kn0w-thyself/s0ma/blob/main/docs/uninstall.md)
 has the complete uninstall steps, and

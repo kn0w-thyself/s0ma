@@ -395,7 +395,7 @@ are in keeps the version it loaded.
 These `/plugin` commands are for Claude Code in a terminal. The Code tab of the
 Claude Desktop app has no `/plugin` command.
 
-The plugin is deliberately thin: twelve named commands, a start-up line, the
+The plugin is deliberately thin: thirteen named commands, a start-up line, the
 script that starts the server and the small program that starts s0ma. So it
 changes rarely, and a slightly old one is not a problem.
 
@@ -502,8 +502,8 @@ There are three ways to have less s0ma:
   `/s0ma:on`, to undo it.
 - **Off everywhere, for now.** Disable the s0ma plugin in Claude's plugin
   manager. Enable it again whenever you like.
-- **Gone.** Remove it, as [Taking it off again](#taking-it-off-again) below
-  describes.
+- **Gone.** Type `/s0ma:uninstall`, then take the plugin off, as
+  [Taking it off again](#taking-it-off-again) below describes.
 
 ### How studi0 is shown
 
@@ -522,9 +522,9 @@ address, `http://studi0.localhost:5710`. The entry starts nothing: it reaches a
 studi0 that is already running on that port, and not one that had to take
 another.
 
-## The twelve things you can ask for by name
+## The thirteen things you can ask for by name
 
-The plugin adds twelve commands. Type the name, or just say what you want.
+The plugin adds thirteen commands. Type the name, or just say what you want.
 
 | Command | What it does |
 |---|---|
@@ -540,25 +540,32 @@ The plugin adds twelve commands. Type the name, or just say what you want.
 | `/s0ma:preferences` | Sets or reads how s0ma and studi0 are used, on this machine or in one project. |
 | `/s0ma:off` | Turns s0ma off in this project only. |
 | `/s0ma:on` | Turns it back on in this project. |
+| `/s0ma:uninstall` | Takes s0ma off this machine. Says what it will delete and asks first. Your projects and your `.s0ma` files are not touched. |
 
 Every one of them works through the terminal, so they all still work when the
 s0ma server itself could not start.
 
 ## Taking it off again
 
-Remove the plugin with `/plugin`, or the extension through Claude Desktop's
-Extensions settings; each is Claude's own uninstall and takes the wrapper away,
-not the toolchain.
+Type `/s0ma:uninstall`. It says what it will delete, then asks one question:
+keep your settings, or remove everything. Only after your answer does it run
+`s0ma-launch uninstall`, which deletes, by name, what s0ma put on this machine:
+the toolchain, everything s0ma downloaded, and the Python uv downloaded for it
+if it needed one, all in one folder in your home directory, `~/.s0ma` on macOS
+and Linux and `%USERPROFILE%\.s0ma` on Windows, which is never inside a
+project. "Remove everything" also takes your settings and feedback files, and
+the tool-call log s0ma's server writes to `~/.cache/s0ma-mcp` when you switch
+that log on. Your projects and your `.s0ma` files are not touched.
+
+That leaves one step, and it is Claude's: the plugin is still on. Remove it
+with `/plugin`, or the extension through Claude Desktop's Extensions settings;
+each is Claude's own uninstall and takes the wrapper away. `/s0ma:uninstall`
+says so at the end, and does not take this step for you.
 
 `/plugin` is for Claude Code in a terminal. If you loaded the plugin in the
 Code tab of the Claude Desktop app, remove the two entries you added to your
 settings file, then close the app and open it again.
 
-The toolchain, everything s0ma downloaded, the Python uv downloaded for it if
-it needed one, and your key if you saved it with `s0ma-launch activate`, all
-live in one folder in your home directory —
-`~/.s0ma` on macOS and Linux, `%USERPROFILE%\.s0ma` on Windows — which is never
-inside a project.
 [Removing s0ma](../uninstall.md) is the complete account: what to stop first,
 what each thing is, and what deleting it costs you.
 

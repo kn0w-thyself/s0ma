@@ -515,7 +515,7 @@ def test_every_skill_the_claude_plugin_ships_is_a_living_doc() -> None:
         for entry in folder.iterdir()
         if (entry / "SKILL.md").is_file()
     )
-    assert len(on_disk) == 12, f"twelve skills are expected, found {on_disk}"
+    assert len(on_disk) == 13, f"thirteen skills are expected, found {on_disk}"
     living = set(checker.LIVING_DOCS)
     assert [rel for rel in on_disk if rel not in living] == []
     scanned = sorted(rel for rel in living if rel.startswith(checker.PLUGIN_SKILLS_DIR + "/"))

@@ -1,10 +1,14 @@
-"""``s0ma-launch remove``: taking s0ma off a machine, by name, on a yes.
+"""``s0ma-launch uninstall``: taking s0ma off a machine, by name, on a yes.
 
 This command deletes files, so every test here runs with the person's home
 folder moved as well as ``S0MA_HOME``. The feedback files live in the home
-folder's ``.s0ma`` whatever ``S0MA_HOME`` says, and ``remove --all`` deletes
-them there. The guard below checks the move before anything else happens, so a
-mistake fails the test and deletes nothing real.
+folder's ``.s0ma`` whatever ``S0MA_HOME`` says, and ``uninstall --all``
+deletes them there, and the tool-call log in the home folder's ``.cache``. The
+guard below checks the move before anything else happens, so a mistake fails
+the test and deletes nothing real.
+
+The command was called ``remove`` before any release had it, and this file
+keeps that name, as the launcher's own files on disk do.
 """
 
 from __future__ import annotations
@@ -167,23 +171,24 @@ def test_check_changes_nothing_and_its_json_holds_the_facts(
     populate(launcher, isolated_home, feedback_home, person)
     _write(isolated_home / "notes.txt")
     before = tree(tmp_path)
-    code, out, _ = run_cli("remove", "--check", "--format", "json")
+    code, out, _ = run_cli("uninstall", "--check", "--format", "json")
     assert code == 0
     assert tree(tmp_path) == before
     report = json.loads(out)
-    assert report["schema"] == "s0ma-launch-remove-check@1"
+    assert report["schema"] == "s0ma-launch-uninstall-check@1"
     assert report["home"] == isolated_home.as_posix()
     assert report["feedback_home"] == feedback_home.as_posix()
     assert [entry["version"] for entry in report["installed"]] == ["0.23.0", "0.23.1"]
     assert all(entry["bytes"] > 0 for entry in report["installed"])
     assert report["downloads_bytes"] == 2000
     assert report["python_bytes"] == 3000
-    assert report["key_saved"] is True
+    assert "key_saved" not in report
     assert report["settings_saved"] is True
     assert report["unsent_feedback_drafts"] == 2
     assert report["removal_pending"] is False
     assert report["unknown"] == [(isolated_home / "notes.txt").as_posix()]
     assert report["telemetry_file"] == (person / ".cache/s0ma-mcp/telemetry.jsonl").as_posix()
+    assert report["telemetry_file_goes_with_all"] is True
     assert report["total_bytes"] > report["software_bytes"] > 5000
     assert report["nothing_to_remove"] is False
     assert report["software_present"] is True
@@ -200,15 +205,18 @@ def test_check_in_words_names_everything_and_deletes_nothing(
 ) -> None:
     populate(launcher, isolated_home, feedback_home, person)
     before = tree(tmp_path)
-    code, out, _ = run_cli("remove", "--check")
+    code, out, _ = run_cli("uninstall", "--check")
     assert code == 0
     assert tree(tmp_path) == before
     assert "0.23.0 (" in out and "0.23.1 (" in out
-    assert "License key:    saved" in out
+    assert "Settings:       saved" in out
     assert "2 written and not sent" in out
+    telemetry = (person / ".cache/s0ma-mcp/telemetry.jsonl").as_posix()
+    assert f"Tool-call log:  {telemetry} (removed only with --all)" in out
+    assert "key" not in out.replace(tmp_path.as_posix(), "<tmp>").lower()
     assert "Nothing was deleted." in out
-    assert "s0ma-launch remove --yes" in out
-    assert "s0ma-launch remove --all --yes" in out
+    assert "s0ma-launch uninstall --yes" in out
+    assert "s0ma-launch uninstall --all --yes" in out
 
 
 @pytest.mark.parametrize("extra", ([], ["--all"]))
@@ -223,24 +231,24 @@ def test_without_yes_nothing_is_deleted(
 ) -> None:
     populate(launcher, isolated_home, feedback_home, person)
     before = tree(tmp_path)
-    code, _, err = run_cli("remove", *extra)
+    code, _, err = run_cli("uninstall", *extra)
     assert code == launcher.EXIT_USAGE
     assert tree(tmp_path) == before
     assert err.strip() == (
-        "Nothing was deleted. Run `s0ma-launch remove --check` to see what "
+        "Nothing was deleted. Run `s0ma-launch uninstall --check` to see what "
         "would go, then add --yes."
     )
 
 
 def test_json_goes_only_with_check(run_cli: Any, launcher: ModuleType) -> None:
-    code, out, _ = run_cli("remove", "--yes", "--format", "json")
+    code, out, _ = run_cli("uninstall", "--yes", "--format", "json")
     assert code == launcher.EXIT_USAGE
     assert out == ""
 
 
 def test_nothing_there_says_so(run_cli: Any, isolated_home: Path) -> None:
     for args in (["--yes"], ["--all", "--yes"]):
-        code, _, err = run_cli("remove", *args)
+        code, _, err = run_cli("uninstall", *args)
         assert code == 0
         assert err.strip() == (
             "s0ma is not installed on this machine. There is nothing to remove."
@@ -252,7 +260,7 @@ def test_nothing_there_says_so(run_cli: Any, isolated_home: Path) -> None:
 
 def test_an_empty_default_folder_goes_with_all(run_cli: Any, one_folder: Path) -> None:
     one_folder.mkdir()
-    code, _, _ = run_cli("remove", "--all", "--yes")
+    code, _, _ = run_cli("uninstall", "--all", "--yes")
     assert code == 0
     assert not one_folder.exists()
 
@@ -262,7 +270,7 @@ def test_an_empty_default_folder_goes_with_all(run_cli: Any, one_folder: Path) -
 # ---------------------------------------------------------------------------
 
 
-def test_software_goes_and_key_settings_and_feedback_stay(
+def test_software_goes_and_settings_and_feedback_stay(
     launcher: ModuleType,
     run_cli: Any,
     isolated_home: Path,
@@ -270,7 +278,7 @@ def test_software_goes_and_key_settings_and_feedback_stay(
     person: Path,
 ) -> None:
     populate(launcher, isolated_home, feedback_home, person)
-    code, _, err = run_cli("remove", "--yes")
+    code, _, err = run_cli("uninstall", "--yes")
     assert code == 0, err
     for name in SOFTWARE_GONE:
         assert not os.path.lexists(isolated_home / name), name
@@ -288,7 +296,8 @@ def test_software_goes_and_key_settings_and_feedback_stay(
     assert lines[0].startswith(
         "Removed s0ma 0.23.0 and 0.23.1 and what it was installed from ("
     )
-    assert lines[1] == f"Your key and settings are still in {isolated_home.as_posix()}."
+    assert lines[1] == f"Your settings are still in {isolated_home.as_posix()}."
+    assert "key" not in err.replace(isolated_home.parent.as_posix(), "<tmp>").lower()
 
 
 def test_everything_goes_from_both_folders(
@@ -299,15 +308,15 @@ def test_everything_goes_from_both_folders(
     person: Path,
 ) -> None:
     populate(launcher, isolated_home, feedback_home, person)
-    code, _, err = run_cli("remove", "--all", "--yes")
+    code, _, err = run_cli("uninstall", "--all", "--yes")
     assert code == 0, err
     assert not isolated_home.exists()
     assert not feedback_home.exists()
     telemetry = person / ".cache/s0ma-mcp/telemetry.jsonl"
-    assert telemetry.read_text(encoding="utf-8") == "{}\n"
-    assert (
-        f"Not removed, because it is outside s0ma's folder: {telemetry.as_posix()}" in err
-    )
+    assert not os.path.lexists(telemetry)
+    assert not os.path.lexists(telemetry.parent)
+    assert (person / ".cache").is_dir(), "the cache folder itself is never touched"
+    assert f"Removed the tool-call log: {telemetry.as_posix()}" in err
     assert err.strip().startswith("Removed everything s0ma kept on this machine (")
     assert (
         f"The folders {isolated_home.as_posix()} and {feedback_home.as_posix()} are gone."
@@ -319,7 +328,7 @@ def test_everything_goes_from_one_folder(
     launcher: ModuleType, run_cli: Any, one_folder: Path, person: Path
 ) -> None:
     populate(launcher, one_folder, one_folder, person)
-    code, _, err = run_cli("remove", "--all", "--yes")
+    code, _, err = run_cli("uninstall", "--all", "--yes")
     assert code == 0, err
     assert not one_folder.exists()
     assert f"The folder {one_folder.as_posix()} is gone." in err
@@ -329,7 +338,7 @@ def test_software_from_one_folder_keeps_the_feedback_files(
     launcher: ModuleType, run_cli: Any, one_folder: Path, person: Path
 ) -> None:
     populate(launcher, one_folder, one_folder, person)
-    code, _, err = run_cli("remove", "--yes")
+    code, _, err = run_cli("uninstall", "--yes")
     assert code == 0, err
     for name in SOFTWARE_GONE:
         assert not os.path.lexists(one_folder / name), name
@@ -347,7 +356,7 @@ def test_an_unknown_file_is_left_and_named(
     populate(launcher, isolated_home, feedback_home, person)
     mine = _write(isolated_home / "my-notes.txt", "keep me")
     also = _write(isolated_home / "launcher" / "something-else", "keep me too")
-    code, _, err = run_cli("remove", "--all", "--yes")
+    code, _, err = run_cli("uninstall", "--all", "--yes")
     assert code == 0, err
     assert mine.read_text(encoding="utf-8") == "keep me"
     assert also.read_text(encoding="utf-8") == "keep me too"
@@ -381,7 +390,7 @@ def test_the_folder_itself_is_never_deleted_whole(
         real(path, *args, **kwargs)
 
     monkeypatch.setattr(launcher.shutil, "rmtree", recording)
-    run_cli("remove", "--all", "--yes")
+    run_cli("uninstall", "--all", "--yes")
     assert asked
     never = {
         os.path.realpath(folder)
@@ -405,7 +414,7 @@ def test_the_lock_is_taken_and_nothing_goes(
     populate(launcher, isolated_home, feedback_home, person)
     before = tree(tmp_path)
     monkeypatch.setattr(launcher, "take_file_lock", lambda *_a, **_k: False)
-    code, _, err = run_cli("remove", "--all", "--yes")
+    code, _, err = run_cli("uninstall", "--all", "--yes")
     assert code == 0
     assert err.strip() == "s0ma is updating itself right now. Try again in a minute."
     after = tree(tmp_path)
@@ -433,7 +442,7 @@ def test_a_link_goes_as_a_link_and_its_target_stays(
         os.symlink(target_dir, isolated_home / "toolchains" / "9.9.9", target_is_directory=True)
     except (OSError, NotImplementedError):
         pytest.skip("this machine cannot make symbolic links")
-    code, _, err = run_cli("remove", "--all", "--yes")
+    code, _, err = run_cli("uninstall", "--all", "--yes")
     assert code == 0, err
     assert not os.path.lexists(isolated_home / "python")
     assert not os.path.lexists(isolated_home / "toolchains")
@@ -456,7 +465,7 @@ def test_a_linked_launcher_folder_is_left_alone(
         os.symlink(elsewhere, isolated_home / "launcher", target_is_directory=True)
     except (OSError, NotImplementedError):
         pytest.skip("this machine cannot make symbolic links")
-    code, _, err = run_cli("remove", "--all", "--yes")
+    code, _, err = run_cli("uninstall", "--all", "--yes")
     assert code == 0, err
     assert state.exists()
     assert os.path.lexists(isolated_home / "launcher")
@@ -501,7 +510,7 @@ def test_a_path_in_use_does_not_stop_the_rest(
     populate(launcher, isolated_home, feedback_home, person)
     held = isolated_home / "toolchains" / "0.23.1"
     _refuse(launcher, monkeypatch, held)
-    code, _, err = run_cli("remove", "--yes")
+    code, _, err = run_cli("uninstall", "--yes")
     assert code == 0, err
     assert held.exists()
     assert not (held / launcher.COMPLETE_MARKER).exists()
@@ -533,7 +542,7 @@ def test_serve_finishes_the_removal_first(
     held = isolated_home / "toolchains" / "0.23.1"
     with monkeypatch.context() as patch:
         _refuse(launcher, patch, held)
-        run_cli("remove", "--yes")
+        run_cli("uninstall", "--yes")
     assert _pending(isolated_home)["paths"] == [held.as_posix()]
     newer = _write(isolated_home / "toolchains" / "0.30.0" / "bin" / "s0ma-mcp")
     monkeypatch.setattr(launcher, "_serve_without_toolchain", lambda _r: 0)
@@ -559,7 +568,7 @@ def test_install_finishes_the_removal_first_and_a_new_key_survives(
     held = isolated_home / "python" / PY
     with monkeypatch.context() as patch:
         _refuse(launcher, patch, held)
-        code, _, err = run_cli("remove", "--all", "--yes")
+        code, _, err = run_cli("uninstall", "--all", "--yes")
     assert code == 0, err
     assert _pending(isolated_home) == {
         "schema": "s0ma-launch-remove-pending@1",
@@ -595,7 +604,7 @@ def test_finishing_keeps_the_file_while_a_path_still_refuses(
     populate(launcher, isolated_home, feedback_home, person)
     held = isolated_home / "python" / PY
     _refuse(launcher, monkeypatch, held)
-    run_cli("remove", "--yes")
+    run_cli("uninstall", "--yes")
     assert launcher.finish_pending_removal() is False
     assert held.exists()
     assert _pending(isolated_home)["paths"] == [held.as_posix()]
@@ -684,7 +693,620 @@ def test_every_removable_path_is_named_once(launcher: ModuleType) -> None:
 
 
 def test_the_telemetry_log_is_never_in_the_list(launcher: ModuleType) -> None:
+    """The tool-call log is outside s0ma's folders, and has its own rules below."""
     assert all(item.place != launcher.PLACE_USER for item in launcher.REMOVABLE)
+    assert all(item.parts != launcher.TELEMETRY_PARTS for item in launcher.REMOVABLE)
+
+
+# ---------------------------------------------------------------------------
+# The tool-call log: only with --all --yes, and only the one plain file
+# ---------------------------------------------------------------------------
+#
+# Every test here deletes, or tries to delete, in the person's home folder, so
+# each one checks first, again, that every home the launcher reads is inside
+# its own folder.
+
+
+def _homes_are_scratch(tmp_path: Path) -> None:
+    """Fail, before anything is removed, unless every home the launcher reads is in *tmp_path*."""
+    for name in ("HOME", "USERPROFILE", "S0MA_HOME"):
+        value = os.environ.get(name, "")
+        if not value or not _inside(Path(value), tmp_path):
+            pytest.fail(f"{name} is {value or 'not set'}, outside the test folder")
+    if not _inside(Path.home(), tmp_path):
+        pytest.fail(f"Path.home() is {Path.home()}, outside the test folder")
+
+
+def _log(person: Path) -> Path:
+    return person / ".cache" / "s0ma-mcp" / "telemetry.jsonl"
+
+
+def _link_or_skip(link: Path, target: Path) -> None:
+    try:
+        os.symlink(target, link, target_is_directory=target.is_dir())
+    except (OSError, NotImplementedError):
+        pytest.skip("this machine cannot make symbolic links")
+
+
+def test_the_log_is_where_s0ma_mcp_writes_it(
+    launcher: ModuleType,
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    person: Path,
+) -> None:
+    _homes_are_scratch(tmp_path)
+    monkeypatch.delenv("S0MA_MCP_TELEMETRY_SINK", raising=False)
+    mcp = importlib.import_module("s0ma_mcp")
+    assert mcp._telemetry_sink_path() == _log(person)
+    assert person.joinpath(*launcher.TELEMETRY_PARTS) == _log(person)
+    assert launcher.telemetry_log(launcher.remove_places()).path == _log(person)
+
+
+def test_on_windows_the_log_is_looked_for_under_userprofile(
+    launcher: ModuleType,
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    person: Path,
+) -> None:
+    _homes_are_scratch(tmp_path)
+    elsewhere = tmp_path / "not-the-profile"
+    monkeypatch.setenv("HOME", str(elsewhere))
+    monkeypatch.setattr(launcher, "is_windows", lambda: True)
+    assert launcher.telemetry_log(launcher.remove_places()).path == _log(person)
+
+
+def test_check_says_the_log_goes_with_all_and_deletes_nothing(
+    launcher: ModuleType,
+    run_cli: Any,
+    tmp_path: Path,
+    isolated_home: Path,
+    feedback_home: Path,
+    person: Path,
+) -> None:
+    _homes_are_scratch(tmp_path)
+    populate(launcher, isolated_home, feedback_home, person)
+    before = tree(tmp_path)
+    code, out, _ = run_cli("uninstall", "--check", "--format", "json")
+    assert code == 0
+    report = json.loads(out)
+    assert report["telemetry_file"] == _log(person).as_posix()
+    assert report["telemetry_file_goes_with_all"] is True
+    software = report["software_bytes"]
+    code, out, _ = run_cli("uninstall", "--check")
+    assert code == 0
+    assert f"Tool-call log:  {_log(person).as_posix()} (removed only with --all)" in out
+    assert tree(tmp_path) == before
+    # The log's size on disk, since text mode writes "\n" as "\r\n" on Windows.
+    log_bytes = _log(person).stat().st_size
+    _log(person).unlink()
+    _, out, _ = run_cli("uninstall", "--check", "--format", "json")
+    after = json.loads(out)
+    assert after["telemetry_file"] is None
+    assert after["telemetry_file_goes_with_all"] is False
+    assert after["software_bytes"] == software
+    assert after["total_bytes"] == report["total_bytes"] - log_bytes
+
+
+def test_yes_without_all_leaves_the_log(
+    launcher: ModuleType,
+    run_cli: Any,
+    tmp_path: Path,
+    isolated_home: Path,
+    feedback_home: Path,
+    person: Path,
+) -> None:
+    _homes_are_scratch(tmp_path)
+    populate(launcher, isolated_home, feedback_home, person)
+    for _ in range(2):  # the second run finds nothing installed
+        code, _, err = run_cli("uninstall", "--yes")
+        assert code == 0, err
+        assert _log(person).read_text(encoding="utf-8") == "{}\n"
+    assert f"the tool-call log {_log(person).as_posix()}" in err
+    assert "uninstall --all --yes" in err
+
+
+def test_all_deletes_the_log_and_its_empty_folder_and_nothing_else_in_the_cache(
+    launcher: ModuleType,
+    run_cli: Any,
+    tmp_path: Path,
+    isolated_home: Path,
+    feedback_home: Path,
+    person: Path,
+) -> None:
+    _homes_are_scratch(tmp_path)
+    populate(launcher, isolated_home, feedback_home, person)
+    theirs = _write(person / ".cache" / "another-tool" / "cache.bin", "theirs")
+    beside = _write(person / ".cache" / "a-file", "theirs too")
+    code, _, err = run_cli("uninstall", "--all", "--yes")
+    assert code == 0, err
+    assert not os.path.lexists(_log(person))
+    assert not os.path.lexists(_log(person).parent)
+    assert (person / ".cache").is_dir()
+    assert theirs.read_text(encoding="utf-8") == "theirs"
+    assert beside.read_text(encoding="utf-8") == "theirs too"
+    assert f"Removed the tool-call log: {_log(person).as_posix()}" in err
+
+
+def test_the_log_folder_stays_when_anything_else_is_in_it(
+    launcher: ModuleType,
+    run_cli: Any,
+    tmp_path: Path,
+    isolated_home: Path,
+    feedback_home: Path,
+    person: Path,
+) -> None:
+    _homes_are_scratch(tmp_path)
+    populate(launcher, isolated_home, feedback_home, person)
+    mine = _write(_log(person).parent / "notes.txt", "mine")
+    old = _write(_log(person).parent / "telemetry.jsonl.1", "an older log")
+    code, _, err = run_cli("uninstall", "--all", "--yes")
+    assert code == 0, err
+    assert not os.path.lexists(_log(person))
+    assert mine.read_text(encoding="utf-8") == "mine"
+    assert old.read_text(encoding="utf-8") == "an older log"
+
+
+def test_the_log_alone_goes_with_all_when_nothing_else_is_installed(
+    launcher: ModuleType,
+    run_cli: Any,
+    tmp_path: Path,
+    isolated_home: Path,
+    person: Path,
+) -> None:
+    _homes_are_scratch(tmp_path)
+    _write(_log(person), "{}\n")
+    _, out, _ = run_cli("uninstall", "--check", "--format", "json")
+    assert json.loads(out)["nothing_to_remove"] is False
+    code, _, err = run_cli("uninstall", "--yes")
+    assert code == 0, err
+    assert _log(person).exists()
+    assert err.splitlines() == [
+        "s0ma is not installed on this machine, so nothing was deleted.",
+        "Run `s0ma-launch uninstall --all --yes` to remove the rest too: the tool-call "
+        f"log {_log(person).as_posix()}.",
+    ]
+    code, _, err = run_cli("uninstall", "--all", "--yes")
+    assert code == 0, err
+    assert not os.path.lexists(_log(person).parent)
+    assert (person / ".cache").is_dir()
+    assert err.splitlines() == [
+        "s0ma is not installed on this machine.",
+        f"Removed the tool-call log: {_log(person).as_posix()}",
+    ]
+    assert list(isolated_home.iterdir()) == [], "nothing was written into s0ma's folder"
+
+
+@pytest.mark.parametrize("refusal", ["not-ours", "too-wide", "busy"])
+def test_a_refused_removal_leaves_the_log(
+    launcher: ModuleType,
+    run_cli: Any,
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    isolated_home: Path,
+    feedback_home: Path,
+    person: Path,
+    refusal: str,
+) -> None:
+    _homes_are_scratch(tmp_path)
+    populate(launcher, isolated_home, feedback_home, person)
+    if refusal == "not-ours":
+        project = tmp_path / "project-z"
+        _write(project / "launcher" / "state.json", "{}")
+        monkeypatch.setenv("S0MA_HOME", str(project))
+    elif refusal == "too-wide":
+        monkeypatch.setenv("S0MA_HOME", str(person))
+    else:
+        monkeypatch.setattr(launcher, "take_file_lock", lambda *_a, **_k: False)
+    _homes_are_scratch(tmp_path)
+    _, out, _ = run_cli("uninstall", "--check", "--format", "json")
+    assert json.loads(out)["telemetry_file_goes_with_all"] is (refusal == "busy")
+    code, _, err = run_cli("uninstall", "--all", "--yes")
+    assert code == (0 if refusal == "busy" else launcher.EXIT_USAGE), err
+    assert _log(person).read_text(encoding="utf-8") == "{}\n"
+    assert "tool-call log" not in err
+
+
+@pytest.mark.parametrize("where", ["cache", "folder", "file"])
+def test_a_link_on_the_way_to_the_log_is_named_and_nothing_there_is_deleted(
+    launcher: ModuleType,
+    run_cli: Any,
+    tmp_path: Path,
+    isolated_home: Path,
+    feedback_home: Path,
+    person: Path,
+    where: str,
+) -> None:
+    _homes_are_scratch(tmp_path)
+    populate(launcher, isolated_home, feedback_home, person)
+    cache = person / ".cache"
+    shutil.rmtree(cache)
+    victim = tmp_path / "victim"
+    if where == "cache":
+        _write(victim / "s0ma-mcp" / "telemetry.jsonl", "not s0ma's to delete")
+        link = cache
+        _link_or_skip(link, victim)
+    elif where == "folder":
+        _write(victim / "telemetry.jsonl", "not s0ma's to delete")
+        cache.mkdir()
+        link = cache / "s0ma-mcp"
+        _link_or_skip(link, victim)
+    else:
+        target = _write(victim / "precious.txt", "not s0ma's to delete")
+        (cache / "s0ma-mcp").mkdir(parents=True)
+        link = _log(person)
+        _link_or_skip(link, target)
+    before = tree(victim)
+    _, out, _ = run_cli("uninstall", "--check", "--format", "json")
+    report = json.loads(out)
+    assert report["telemetry_file"] == _log(person).as_posix()
+    assert report["telemetry_file_goes_with_all"] is False
+    log = _log(person).as_posix()
+    named = "it" if where == "file" else link.as_posix()
+    _, out, _ = run_cli("uninstall", "--check")
+    assert f"Tool-call log:  left alone, because {named} is a link: {log}" in out
+    code, _, err = run_cli("uninstall", "--all", "--yes")
+    assert code == 0, err
+    assert tree(victim) == before
+    assert os.path.islink(link)
+    assert os.path.lexists(_log(person))
+    assert f"The tool-call log was left alone, because {named} is a link: {log}" in err
+    assert "Removed the tool-call log" not in err
+
+
+def test_a_linked_cache_folder_with_no_log_behind_it_is_not_named(
+    launcher: ModuleType,
+    run_cli: Any,
+    tmp_path: Path,
+    isolated_home: Path,
+    feedback_home: Path,
+    person: Path,
+) -> None:
+    _homes_are_scratch(tmp_path)
+    populate(launcher, isolated_home, feedback_home, person)
+    shutil.rmtree(person / ".cache")
+    victim = tmp_path / "victim"
+    _write(victim / "another-tool" / "cache.bin", "theirs")
+    _link_or_skip(person / ".cache", victim)
+    before = tree(victim)
+    code, _, err = run_cli("uninstall", "--all", "--yes")
+    assert code == 0, err
+    assert tree(victim) == before
+    assert os.path.islink(person / ".cache")
+    assert ".cache" not in err
+
+
+def test_a_log_that_is_not_a_plain_file_is_named_and_left(
+    launcher: ModuleType,
+    run_cli: Any,
+    tmp_path: Path,
+    isolated_home: Path,
+    feedback_home: Path,
+    person: Path,
+) -> None:
+    _homes_are_scratch(tmp_path)
+    populate(launcher, isolated_home, feedback_home, person)
+    _log(person).unlink()
+    inside = _write(_log(person) / "something.txt", "not a log")
+    _, out, _ = run_cli("uninstall", "--check", "--format", "json")
+    assert json.loads(out)["telemetry_file_goes_with_all"] is False
+    code, _, err = run_cli("uninstall", "--all", "--yes")
+    assert code == 0, err
+    assert inside.read_text(encoding="utf-8") == "not a log"
+    assert f"Left alone, because it is not a plain file: {_log(person).as_posix()}" in err
+
+
+def test_a_log_that_will_not_go_is_named_and_never_put_on_the_pending_list(
+    launcher: ModuleType,
+    run_cli: Any,
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    isolated_home: Path,
+    feedback_home: Path,
+    person: Path,
+) -> None:
+    _homes_are_scratch(tmp_path)
+    populate(launcher, isolated_home, feedback_home, person)
+    held = isolated_home / "toolchains" / "0.23.1"
+    log = _log(person)
+    real_unlink = os.unlink
+
+    def refusing(path: Any, *args: Any, **kwargs: Any) -> None:
+        # By its name alone: inside a folder opened as a handle, that is all
+        # the launcher passes.
+        if Path(path).name == log.name:
+            raise PermissionError(13, "in use", str(path))
+        real_unlink(path, *args, **kwargs)
+
+    with monkeypatch.context() as patch:
+        _refuse(launcher, patch, held)
+        patch.setattr(os, "unlink", refusing)
+        code, _, err = run_cli("uninstall", "--all", "--yes")
+    assert code == 0, err
+    assert log.read_text(encoding="utf-8") == "{}\n"
+    assert f"Still there, because it could not be removed: {log.as_posix()}" in err
+    pending = _pending(isolated_home)
+    assert pending["paths"] == [held.as_posix()]
+    assert launcher.finish_pending_removal() is True
+    assert log.read_text(encoding="utf-8") == "{}\n"
+
+
+#: The two ways the log is deleted: through handles on its folders, as every
+#: system but Windows does, and by comparing its folders before and after the
+#: check, as Windows does. Both run on any machine that can open a folder as a
+#: handle; a machine that cannot runs the second only.
+LOG_WAYS = ("handle", "identity")
+
+
+def _log_way(launcher: ModuleType, monkeypatch: pytest.MonkeyPatch, way: str) -> None:
+    if way == "handle":
+        if not launcher._DELETES_BY_FOLDER_HANDLE:
+            pytest.skip("this system cannot delete inside a folder opened as a handle")
+    else:
+        monkeypatch.setattr(launcher, "_deletes_by_folder_handle", lambda: False)
+
+
+def _named(path: Any, name: str) -> bool:
+    """Whether *path*, as a launcher call passes it, ends in *name*."""
+    return isinstance(path, (str, os.PathLike)) and Path(path).name == name
+
+
+@pytest.mark.parametrize("way", LOG_WAYS)
+def test_each_way_deletes_the_log_and_its_empty_folder_and_nothing_else(
+    launcher: ModuleType,
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    person: Path,
+    way: str,
+) -> None:
+    _homes_are_scratch(tmp_path)
+    _log_way(launcher, monkeypatch, way)
+    log = _write(_log(person), "{}\n")
+    theirs = _write(person / ".cache" / "another-tool" / "cache.bin", "theirs")
+    found, removed = launcher._delete_telemetry_log(launcher.remove_places())
+    assert removed is True
+    assert found.path == log
+    assert not os.path.lexists(log)
+    assert not os.path.lexists(log.parent)
+    assert theirs.read_text(encoding="utf-8") == "theirs"
+
+
+@pytest.mark.parametrize("moment", ["after the check", "while the file is checked"])
+@pytest.mark.parametrize("swapped", [".cache", "s0ma-mcp"])
+@pytest.mark.parametrize("way", LOG_WAYS)
+def test_a_folder_swapped_for_a_link_leaves_what_is_behind_the_link_alone(
+    launcher: ModuleType,
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    person: Path,
+    way: str,
+    swapped: str,
+    moment: str,
+) -> None:
+    """A folder on the way to the log becomes a link once the log was checked.
+
+    Through handles, a swap after the folders were opened changes nothing:
+    the log in the folder that was opened goes, and the file behind the link
+    stays. A swap before that, and any swap on Windows, deletes nothing.
+    """
+    _homes_are_scratch(tmp_path)
+    _log_way(launcher, monkeypatch, way)
+    _link_or_skip(tmp_path / "link-probe", _write(tmp_path / "link-probe-target"))
+    log = _write(_log(person), "s0ma's log\n")
+    folder = person / ".cache" if swapped == ".cache" else log.parent
+    inside = log.relative_to(folder)
+    victim = tmp_path / "victim"
+    _write(victim / inside, "not s0ma's to delete")
+    _write(victim / "keep.txt", "theirs")
+    before = tree(victim)
+    moved = folder.with_name(folder.name + ".moved")
+    swaps: list[Path] = []
+
+    def swap() -> None:
+        if not swaps:
+            swaps.append(folder)
+            os.rename(folder, moved)
+            os.symlink(victim, folder, target_is_directory=True)
+
+    places = launcher.remove_places()
+    with monkeypatch.context() as patch:
+        if moment == "after the check":
+            real_look = launcher.telemetry_log
+
+            def look_then_swap(where: Any) -> Any:
+                found = real_look(where)
+                swap()
+                return found
+
+            patch.setattr(launcher, "telemetry_log", look_then_swap)
+        else:
+            real_stat = os.stat
+
+            def swap_then_stat(path: Any, *args: Any, **kwargs: Any) -> Any:
+                if _named(path, log.name):
+                    swap()
+                return real_stat(path, *args, **kwargs)
+
+            patch.setattr(os, "stat", swap_then_stat)
+        found, removed = launcher._delete_telemetry_log(places)
+    assert swaps, "the folder was never swapped"
+    assert tree(victim) == before
+    assert os.path.islink(folder)
+    through_handles = way == "handle" and moment == "while the file is checked"
+    assert removed is through_handles
+    assert (moved / inside).exists() is not through_handles
+    lines = launcher._telemetry_outcome_lines(found, removed=removed)
+    if through_handles:
+        assert lines == [f"Removed the tool-call log: {log.as_posix()}"]
+    else:
+        assert lines == [
+            f"The tool-call log was left alone, because {folder.as_posix()} is a link: "
+            f"{log.as_posix()}"
+        ]
+
+
+@pytest.mark.parametrize("way", LOG_WAYS)
+def test_off_windows_a_log_that_will_not_go_keeps_its_mode(
+    launcher: ModuleType,
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    person: Path,
+    way: str,
+) -> None:
+    _homes_are_scratch(tmp_path)
+    _log_way(launcher, monkeypatch, way)
+    monkeypatch.setattr(launcher, "is_windows", lambda: False)
+    log = _write(_log(person), "{}\n")
+    os.chmod(log, 0o444)
+    mode = stat.S_IMODE(os.lstat(log).st_mode)
+    real_unlink = os.unlink
+    changed: list[str] = []
+
+    def refusing(path: Any, *args: Any, **kwargs: Any) -> None:
+        if _named(path, log.name):
+            raise PermissionError(13, "refused", str(path))
+        real_unlink(path, *args, **kwargs)
+
+    def recording_chmod(path: Any, *args: Any, **kwargs: Any) -> None:
+        changed.append(str(path))
+
+    with monkeypatch.context() as patch:
+        patch.setattr(os, "unlink", refusing)
+        patch.setattr(os, "chmod", recording_chmod)
+        found, removed = launcher._delete_telemetry_log(launcher.remove_places())
+    assert removed is False
+    assert changed == []
+    assert stat.S_IMODE(os.lstat(log).st_mode) == mode
+    assert launcher._telemetry_outcome_lines(found, removed=removed) == [
+        f"Still there, because it could not be removed: {log.as_posix()}"
+    ]
+    os.chmod(log, 0o644)
+
+
+def test_on_windows_a_read_only_log_is_made_writable_and_goes(
+    launcher: ModuleType,
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    person: Path,
+) -> None:
+    _homes_are_scratch(tmp_path)
+    monkeypatch.setattr(launcher, "_deletes_by_folder_handle", lambda: False)
+    monkeypatch.setattr(launcher, "is_windows", lambda: True)
+    log = _write(_log(person), "{}\n")
+    os.chmod(log, 0o444)
+    real_unlink = os.unlink
+    modes: list[int] = []
+
+    def read_only_once(path: Any, *args: Any, **kwargs: Any) -> None:
+        if _named(path, log.name):
+            modes.append(stat.S_IMODE(os.lstat(path).st_mode))
+            if len(modes) == 1:
+                raise PermissionError(13, "read-only", str(path))
+        real_unlink(path, *args, **kwargs)
+
+    with monkeypatch.context() as patch:
+        patch.setattr(os, "unlink", read_only_once)
+        _, removed = launcher._delete_telemetry_log(launcher.remove_places())
+    assert removed is True
+    assert not os.path.lexists(log)
+    assert len(modes) == 2
+    assert modes[1] & stat.S_IWRITE
+
+
+@pytest.mark.parametrize("moment", ["while it is checked", "while it is deleted"])
+@pytest.mark.parametrize("way", LOG_WAYS)
+def test_a_log_another_run_took_counts_as_removed(
+    launcher: ModuleType,
+    run_cli: Any,
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    isolated_home: Path,
+    feedback_home: Path,
+    person: Path,
+    way: str,
+    moment: str,
+) -> None:
+    _homes_are_scratch(tmp_path)
+    _log_way(launcher, monkeypatch, way)
+    populate(launcher, isolated_home, feedback_home, person)
+    log = _log(person)
+    real_unlink = os.unlink
+    real_stat = os.stat
+
+    def taken_while_checked(path: Any, *args: Any, **kwargs: Any) -> Any:
+        if _named(path, log.name) and os.path.lexists(log):
+            real_unlink(log)  # the other run
+        return real_stat(path, *args, **kwargs)
+
+    def taken_while_deleted(path: Any, *args: Any, **kwargs: Any) -> None:
+        if _named(path, log.name):
+            real_unlink(log)  # the other run
+            raise FileNotFoundError(2, "No such file or directory", str(path))
+        real_unlink(path, *args, **kwargs)
+
+    with monkeypatch.context() as patch:
+        if moment == "while it is checked":
+            patch.setattr(os, "stat", taken_while_checked)
+        else:
+            patch.setattr(os, "unlink", taken_while_deleted)
+        code, _, err = run_cli("uninstall", "--all", "--yes")
+    assert code == 0, err
+    assert not os.path.lexists(log)
+    assert f"Removed the tool-call log: {log.as_posix()}" in err
+    assert "Still there" not in err
+
+
+@pytest.mark.parametrize("value", ["", "relative/home"])
+@pytest.mark.parametrize("variable", ["HOME", "USERPROFILE"])
+def test_a_home_folder_that_is_not_a_full_path_is_never_searched_for_the_log(
+    launcher: ModuleType,
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    isolated_home: Path,
+    person: Path,
+    variable: str,
+    value: str,
+) -> None:
+    """Only the launcher's reading of the variable is empty or relative.
+
+    The process keeps its home folder inside the test's folder, and a
+    relative one is read from the test's working folder, so every path here
+    stays inside the test's folder.
+    """
+    _homes_are_scratch(tmp_path)
+    monkeypatch.setattr(launcher, "is_windows", lambda: variable == "USERPROFILE")
+    env = {
+        "HOME": str(person),
+        "USERPROFILE": str(person),
+        "S0MA_HOME": str(isolated_home),
+        variable: value,
+    }
+    places = launcher.remove_places(env)
+    assert places.user_is_full_path is False
+    assert _inside(places.user, tmp_path)
+    log = _write(places.user.joinpath(*launcher.TELEMETRY_PARTS), "{}\n")
+    found = launcher.telemetry_log(places)
+    assert (found.there, found.goes, found.link) == (False, False, None)
+    report = launcher.remove_report(places)
+    assert report["telemetry_file"] is None
+    assert report["telemetry_file_goes_with_all"] is False
+    lines = launcher.remove_check_lines(report, places)
+    assert not any("tool-call log" in line.lower() for line in lines)
+    found, removed = launcher._delete_telemetry_log(places)
+    assert removed is False
+    assert launcher._telemetry_outcome_lines(found, removed=removed) == []
+    assert log.read_text(encoding="utf-8") == "{}\n"
+
+
+def test_a_full_home_path_is_searched_for_the_log(
+    launcher: ModuleType, tmp_path: Path, isolated_home: Path, person: Path
+) -> None:
+    _homes_are_scratch(tmp_path)
+    _write(_log(person), "{}\n")
+    places = launcher.remove_places(
+        {"HOME": str(person), "USERPROFILE": str(person), "S0MA_HOME": str(isolated_home)}
+    )
+    assert places.user_is_full_path is True
+    assert launcher.telemetry_log(places).goes is True
 
 
 # ---------------------------------------------------------------------------
@@ -758,7 +1380,7 @@ def test_a_key_saved_after_a_pending_removal_stays(
 
     with monkeypatch.context() as patch:
         patch.setattr(launcher, "_delete_target", refusing)
-        code, _, err = run_cli("remove", "--all", "--yes")
+        code, _, err = run_cli("uninstall", "--all", "--yes")
     assert code == 0, err
     assert _pending(isolated_home)["paths"] == [held.as_posix(), key.as_posix()]
 
@@ -773,7 +1395,7 @@ def test_a_key_saved_after_a_pending_removal_stays(
     run_cli("serve")
     assert not held.exists()
     assert not (isolated_home / "launcher" / "remove-pending").exists()
-    run_cli("remove", "--yes")
+    run_cli("uninstall", "--yes")
     assert key.read_text(encoding="utf-8").strip() == "s0ma_test_new_key_abcd"
 
 
@@ -791,7 +1413,7 @@ def test_settings_saved_after_a_pending_removal_stay(
     assert not (isolated_home / "launcher" / "remove-pending").exists()
     _serve_quietly(launcher, monkeypatch)
     run_cli("serve")
-    run_cli("remove", "--yes")
+    run_cli("uninstall", "--yes")
     assert json.loads(config.read_text(encoding="utf-8"))["update"] == "notify"
 
 
@@ -803,7 +1425,7 @@ def test_a_software_removal_never_deletes_what_an_earlier_all_listed(
     key = _write(isolated_home / "license", FAKE_LICENSE_KEY)
     downloads = _write(isolated_home / "downloads" / "a.whl")
     _write_pending_list(isolated_home, "all", key, downloads)
-    code, _, err = run_cli("remove", "--yes")
+    code, _, err = run_cli("uninstall", "--yes")
     assert code == 0, err
     assert key.exists()
     assert not downloads.exists()
@@ -936,11 +1558,11 @@ def test_a_folder_that_is_not_s0mas_is_refused(
     monkeypatch.setenv("S0MA_HOME", str(chosen))
     before = tree(tmp_path)
     for args in (["--yes"], ["--all", "--yes"]):
-        code, _, err = run_cli("remove", *args)
+        code, _, err = run_cli("uninstall", *args)
         assert code == launcher.EXIT_USAGE
         assert err.strip().startswith("Nothing was deleted, because ")
         assert tree(tmp_path) == before
-    code, out, _ = run_cli("remove", "--check", "--format", "json")
+    code, out, _ = run_cli("uninstall", "--check", "--format", "json")
     assert code == 0
     assert json.loads(out)["refused"].startswith("Nothing was deleted, because ")
     if where == "unknown":
@@ -980,12 +1602,12 @@ def test_only_names_s0ma_or_uv_make_go_from_its_three_folders(
     _write(isolated_home / "python" / ".gitignore", "*")
     _write(isolated_home / "python" / ".temp" / "t", "")
     _write(isolated_home / "downloads" / "s0ma_lang_dsl-0.23.1-py3-none-any.whl.k2j_x9.part")
-    code, out, _ = run_cli("remove", "--check", "--format", "json")
+    code, out, _ = run_cli("uninstall", "--check", "--format", "json")
     report = json.loads(out)
     for path in extras:
         top = path if path.parent.name in ("downloads", "python") else path.parent
         assert top.as_posix() in report["unknown"]
-    code, _, err = run_cli("remove", "--yes")
+    code, _, err = run_cli("uninstall", "--yes")
     assert code == 0, err
     for path in extras:
         assert path.exists(), path
@@ -1006,7 +1628,7 @@ def test_names_match_with_exact_case(
 ) -> None:
     _write(one_folder / "launcher" / "state.json", LAUNCHER_STATE)
     theirs = _write(one_folder / "Downloads" / "s0ma_lang_core-0.23.1-py3-none-any.whl")
-    code, _, err = run_cli("remove", "--all", "--yes")
+    code, _, err = run_cli("uninstall", "--all", "--yes")
     assert code == 0, err
     assert theirs.exists()
     assert [p.name for p in one_folder.iterdir()] == ["Downloads"]
@@ -1103,7 +1725,7 @@ def test_a_folder_that_will_not_rename_stays_whole(
     held = isolated_home / "python" / PY
     before = tree(held)
     _refuse(launcher, monkeypatch, held)
-    code, _, err = run_cli("remove", "--yes")
+    code, _, err = run_cli("uninstall", "--yes")
     assert code == 0, err
     assert tree(held) == before
     assert _pending(isolated_home)["paths"] == [held.as_posix()]
@@ -1124,10 +1746,10 @@ def test_the_launchers_own_python_stays_on_windows(
         launcher, "_own_interpreter_paths", lambda: [os.path.normcase(os.path.realpath(own / "bin" / "python3"))]
     )
     monkeypatch.setattr(launcher, "_keeps_own_python", lambda: True)
-    code, out, _ = run_cli("remove", "--check", "--format", "json")
+    code, out, _ = run_cli("uninstall", "--check", "--format", "json")
     assert json.loads(out)["launcher_python"] == own.as_posix()
     assert json.loads(out)["launcher_python_removed_later"] is True
-    code, _, err = run_cli("remove", "--all", "--yes")
+    code, _, err = run_cli("uninstall", "--all", "--yes")
     assert code == 0, err
     assert tree(own) == before
     assert not (isolated_home / "launcher" / "remove-pending").exists()
@@ -1161,7 +1783,7 @@ def test_the_launchers_own_python_goes_last_elsewhere(
         return real(path, **kwargs)
 
     monkeypatch.setattr(launcher, "_delete_target", recording)
-    code, _, err = run_cli("remove", "--all", "--yes")
+    code, _, err = run_cli("uninstall", "--all", "--yes")
     assert code == 0, err
     assert order[-1] == own
     assert not own.exists()
@@ -1188,7 +1810,7 @@ def test_a_stuck_feedback_file_is_never_listed(
         "_delete_target",
         lambda path, **kwargs: path if path == stuck else real(path, **kwargs),
     )
-    code, _, err = run_cli("remove", "--all", "--yes")
+    code, _, err = run_cli("uninstall", "--all", "--yes")
     assert code == 0, err
     assert stuck.exists()
     assert not (isolated_home / "launcher" / "remove-pending").exists()
@@ -1272,13 +1894,13 @@ def test_check_on_a_folder_it_cannot_read_does_not_fail(
     os.chmod(locked, 0)
     os.chmod(folder, 0)
     try:
-        code, out, _ = run_cli("remove", "--check", "--format", "json")
+        code, out, _ = run_cli("uninstall", "--check", "--format", "json")
         assert code == 0
         assert folder.as_posix() in json.loads(out)["unreadable"]
-        code, out, _ = run_cli("remove", "--check")
+        code, out, _ = run_cli("uninstall", "--check")
         assert code == 0
         assert f"Not readable:   {folder.as_posix()} (left alone)" in out
-        code, _, err = run_cli("remove", "--yes")
+        code, _, err = run_cli("uninstall", "--yes")
         assert code == 0
         assert f"Left alone, because it could not be read: {folder.as_posix()}" in err
     finally:
@@ -1293,7 +1915,7 @@ def test_a_name_that_cannot_be_printed_does_not_fail(
 ) -> None:
     populate(launcher, isolated_home, feedback_home, person)
     name = _write(isolated_home / "café-日本.txt")
-    code, out, _ = run_cli("remove", "--check")
+    code, out, _ = run_cli("uninstall", "--check")
     assert code == 0
     assert f"Not s0ma's:     {name.as_posix()} (left alone)" in out
 
@@ -1312,15 +1934,15 @@ def test_a_name_prints_as_itself_and_never_fails_on_an_ascii_console(
     for encoding, shown in (("utf-8", "José"), ("ascii", "Jos\\xe9")):
         out = io.TextIOWrapper(io.BytesIO(), encoding=encoding)
         monkeypatch.setattr(sys, "stdout", out)
-        assert launcher.main(["remove", "--check"]) == 0
+        assert launcher.main(["uninstall", "--check"]) == 0
         out.flush()
         text = out.buffer.getvalue().decode(encoding)  # type: ignore[attr-defined]
         assert f"s0ma's folder:  {person.as_posix()}/{shown}/.s0ma" in text
     err = io.TextIOWrapper(io.BytesIO(), encoding="ascii")
     monkeypatch.setattr(sys, "stderr", err)
-    assert launcher.main(["remove", "--yes"]) == 0
+    assert launcher.main(["uninstall", "--yes"]) == 0
     err.flush()
-    assert f"Your key is still in {person.as_posix()}/Jos\\xe9/.s0ma." in err.buffer.getvalue().decode(  # type: ignore[attr-defined]
+    assert f"Your settings are still in {person.as_posix()}/Jos\\xe9/.s0ma." in err.buffer.getvalue().decode(  # type: ignore[attr-defined]
         "ascii"
     )
 
@@ -1332,11 +1954,11 @@ def test_a_spoiled_pending_file_is_no_pending_removal(
     spoiled = _write(isolated_home / "launcher" / "remove-pending", "not json")
     _, out, _ = run_cli("status", "--json")
     assert json.loads(out)["removal_pending"] is False
-    _, out, _ = run_cli("remove", "--check", "--format", "json")
+    _, out, _ = run_cli("uninstall", "--check", "--format", "json")
     assert json.loads(out)["removal_pending"] is False
     assert launcher.finish_pending_removal() is False
     assert spoiled.exists()
-    code, _, err = run_cli("remove", "--yes")
+    code, _, err = run_cli("uninstall", "--yes")
     assert code == 0, err
     assert not spoiled.exists()
 
@@ -1363,7 +1985,7 @@ def test_everything_leaves_a_neighbouring_project_alone_and_opens_no_socket(
 
     monkeypatch.setattr(socket, "socket", no_socket)
     monkeypatch.setattr(socket, "create_connection", no_socket)
-    code, _, err = run_cli("remove", "--all", "--yes")
+    code, _, err = run_cli("uninstall", "--all", "--yes")
     assert code == 0, err
     assert tree(neighbour) == before
 
@@ -1393,7 +2015,7 @@ def test_another_programs_launcher_files_do_not_make_a_folder_s0mas(
     monkeypatch.setenv("S0MA_HOME", str(project))
     before = tree(project)
     for args in (["--yes"], ["--all", "--yes"]):
-        code, _, err = run_cli("remove", *args)
+        code, _, err = run_cli("uninstall", *args)
         assert code == launcher.EXIT_USAGE
         assert err.strip() == (
             f"Nothing was deleted, because nothing in {project.as_posix()} was put "
@@ -1410,10 +2032,10 @@ def test_software_then_all_in_a_custom_folder(
     person: Path,
 ) -> None:
     populate(launcher, isolated_home, feedback_home, person)
-    code, _, err = run_cli("remove", "--yes")
+    code, _, err = run_cli("uninstall", "--yes")
     assert code == 0, err
     assert not (isolated_home / "launcher" / "state.json").exists()
-    code, _, err = run_cli("remove", "--all", "--yes")
+    code, _, err = run_cli("uninstall", "--all", "--yes")
     assert code == 0, err
     assert not isolated_home.exists()
     assert not feedback_home.exists()
@@ -1434,7 +2056,7 @@ def test_a_default_folder_that_links_to_a_project_is_refused(
     except (OSError, NotImplementedError):
         pytest.skip("this machine cannot make symbolic links")
     before = tree(project)
-    code, _, err = run_cli("remove", "--all", "--yes")
+    code, _, err = run_cli("uninstall", "--all", "--yes")
     assert code == launcher.EXIT_USAGE
     assert "was put there by s0ma-launch" in err
     assert tree(project) == before
@@ -1460,19 +2082,19 @@ def test_finishing_never_deletes_the_python_the_launcher_runs_on(
 
 
 # ---------------------------------------------------------------------------
-# A key is named only on a machine that has one saved
+# No line names a key: a saved key is one of "your settings"
 # ---------------------------------------------------------------------------
 
 
 @pytest.mark.parametrize(
     ("key", "settings", "feedback", "closing"),
     (
-        (True, True, False, "To remove the software and keep your key and settings"),
+        (True, True, False, "To remove the software and keep your settings"),
         (False, True, False, "To remove the software and keep your settings"),
-        (True, False, False, "To remove the software and keep your key"),
+        (True, False, False, "To remove the software and keep your settings"),
         (False, False, False, "To remove the software"),
         (False, True, True, "To remove the software and keep your settings and feedback files"),
-        (True, True, True, "To remove the software and keep your key, settings and feedback files"),
+        (True, True, True, "To remove the software and keep your settings and feedback files"),
         (False, False, True, "To remove the software and keep your feedback files"),
     ),
 )
@@ -1494,44 +2116,54 @@ def test_the_closing_line_names_only_what_is_kept(
         _write(isolated_home / "launcher" / "config.json", "{}")
     if feedback:
         _write(feedback_home / "installation_id", "0" * 32)
-    code, out, _ = run_cli("remove", "--check")
+    code, out, _ = run_cli("uninstall", "--check")
     assert code == 0
     lines = out.splitlines()
     software = [line for line in lines if line.startswith("To remove the software")]
     assert len(software) == 1
     assert software[0].startswith(closing + " (")
-    assert software[0].endswith("): s0ma-launch remove --yes")
-    assert ("License key:    saved" in lines) is key
-    if not key:
-        assert "key" not in out.replace(isolated_home.parent.as_posix(), "<tmp>").lower()
+    assert software[0].endswith("): s0ma-launch uninstall --yes")
+    assert ("Settings:       saved" in lines) is (key or settings)
+    assert "key" not in out.replace(isolated_home.parent.as_posix(), "<tmp>").lower()
+    _, out, _ = run_cli("uninstall", "--check", "--format", "json")
+    report = json.loads(out)
+    assert report["settings_saved"] is (key or settings)
+    assert not [name for name in report if "key" in name]
 
 
-def test_no_line_names_a_key_when_none_is_saved(
+@pytest.mark.parametrize("saved", [True, False])
+def test_no_line_names_a_key_whether_or_not_one_is_saved(
     launcher: ModuleType,
     run_cli: Any,
     tmp_path: Path,
     isolated_home: Path,
     feedback_home: Path,
     person: Path,
+    saved: bool,
 ) -> None:
     populate(launcher, isolated_home, feedback_home, person)
-    (isolated_home / "license").unlink()
+    if not saved:
+        (isolated_home / "license").unlink()
     said: list[str] = []
     for args in (
         ["--check"],
+        ["--check", "--format", "json"],
         [],
         ["--yes"],
         ["--yes"],
         ["--all", "--yes"],
         ["--all", "--yes"],
+        ["--help"],
     ):
-        _, out, err = run_cli("remove", *args)
+        _, out, err = run_cli("uninstall", *args)
         said += [out, err]
-    # The test's own folder name is not something remove said.
+    # The test's own folder name is not something uninstall said.
     joined = "\n".join(said).replace(tmp_path.as_posix(), "<tmp>")
     assert "Nothing was deleted." in joined
+    assert "Your settings are still in" in joined
     assert "s0ma is not installed on this machine" in joined
     assert "key" not in joined.lower()
+    assert "licen" not in joined.lower(), [line for line in joined.splitlines() if "licen" in line.lower()]
 
 
 # ---------------------------------------------------------------------------
@@ -1601,11 +2233,11 @@ def test_on_windows_the_python_it_runs_on_is_left_with_the_file_that_asks_for_it
     populate(launcher, isolated_home, feedback_home, person)
     own = isolated_home / "python" / PY
     _runs_on(launcher, monkeypatch, own)
-    code, out, _ = run_cli("remove", "--check")
+    code, out, _ = run_cli("uninstall", "--check")
     assert code == 0
     assert LATER_CHECK_LINE.format(path=own.as_posix()) in out.splitlines()
     assert not _trigger(isolated_home).exists(), "--check writes nothing"
-    code, _, err = run_cli("remove", *args)
+    code, _, err = run_cli("uninstall", *args)
     assert code == 0, err
     trigger = _trigger(isolated_home)
     assert trigger.is_file() and not trigger.is_symlink()
@@ -1635,11 +2267,11 @@ def test_elsewhere_the_python_it_runs_on_goes_and_no_file_is_written(
     populate(launcher, isolated_home, feedback_home, person)
     own = isolated_home / "python" / PY
     _runs_on(launcher, monkeypatch, own, windows=False)
-    code, out, _ = run_cli("remove", "--check", "--format", "json")
+    code, out, _ = run_cli("uninstall", "--check", "--format", "json")
     report = json.loads(out)
     assert report["launcher_python"] is None
     assert report["launcher_python_removed_later"] is False
-    code, _, err = run_cli("remove", "--all", "--yes")
+    code, _, err = run_cli("uninstall", "--all", "--yes")
     assert code == 0, err
     assert not own.exists()
     assert not isolated_home.exists()
@@ -1658,7 +2290,7 @@ def test_a_python_outside_s0mas_folder_gets_no_file(
     populate(launcher, isolated_home, feedback_home, person)
     elsewhere = _write(tmp_path / "elsewhere" / PY / "bin" / "python3").parents[1]
     _runs_on(launcher, monkeypatch, elsewhere)
-    code, _, err = run_cli("remove", "--all", "--yes")
+    code, _, err = run_cli("uninstall", "--all", "--yes")
     assert code == 0, err
     assert not isolated_home.exists(), "nothing of s0ma's is left, the Python included"
     assert (elsewhere / "bin" / "python3").exists()
@@ -1680,11 +2312,11 @@ def test_no_file_is_written_after_a_refusal(
     _runs_on(launcher, monkeypatch, own)
     monkeypatch.setenv("S0MA_HOME", str(chosen))
     for args in (["--yes"], ["--all", "--yes"]):
-        code, _, err = run_cli("remove", *args)
+        code, _, err = run_cli("uninstall", *args)
         assert code == launcher.EXIT_USAGE
         assert err.strip().startswith("Nothing was deleted, because ")
         assert not _trigger(chosen).exists()
-    code, out, _ = run_cli("remove", "--check", "--format", "json")
+    code, out, _ = run_cli("uninstall", "--check", "--format", "json")
     assert json.loads(out)["launcher_python_removed_later"] is False
 
 
@@ -1704,9 +2336,9 @@ def test_a_linked_folder_keeps_the_old_line_and_gets_no_file(
     monkeypatch.setenv("S0MA_HOME", str(linked))
     own = linked / "python" / PY
     _runs_on(launcher, monkeypatch, real / "python" / PY)
-    code, out, _ = run_cli("remove", "--check", "--format", "json")
+    code, out, _ = run_cli("uninstall", "--check", "--format", "json")
     assert json.loads(out)["launcher_python_removed_later"] is False
-    code, _, err = run_cli("remove", "--yes")
+    code, _, err = run_cli("uninstall", "--yes")
     assert code == 0, err
     assert STAYS_LINE.format(path=own.as_posix()) in err.splitlines()
     assert not _trigger(real).exists()
@@ -1724,21 +2356,21 @@ def test_a_second_removal_keeps_the_file_and_says_so(
     populate(launcher, isolated_home, feedback_home, person)
     own = isolated_home / "python" / PY
     _runs_on(launcher, monkeypatch, own)
-    code, _, err = run_cli("remove", "--all", "--yes")
+    code, _, err = run_cli("uninstall", "--all", "--yes")
     assert code == 0, err
-    code, out, _ = run_cli("remove", "--check")
+    code, out, _ = run_cli("uninstall", "--check")
     assert out.splitlines() == [
         "s0ma is not installed on this machine. There is nothing to remove.",
         LATER_CHECK_LINE.format(path=own.as_posix()),
     ]
-    code, out, _ = run_cli("remove", "--check", "--format", "json")
+    code, out, _ = run_cli("uninstall", "--check", "--format", "json")
     report = json.loads(out)
     assert report["nothing_to_remove"] is True
     assert report["launcher_python"] == own.as_posix()
     assert report["launcher_python_removed_later"] is True
     assert report["unknown"] == []
     for args in (["--yes"], ["--all", "--yes"]):
-        code, _, err = run_cli("remove", *args)
+        code, _, err = run_cli("uninstall", *args)
         assert code == 0, err
         assert err.splitlines()[-1] == LATER_LINE.format(path=own.as_posix())
         assert _trigger(isolated_home).read_text(encoding="utf-8") == launcher.REMOVE_PYTHON_TEXT
@@ -1759,7 +2391,7 @@ def test_the_file_is_made_again_when_an_earlier_one_is_missing_or_a_link(
     except (OSError, NotImplementedError):
         pytest.skip("this machine cannot make symbolic links")
     _runs_on(launcher, monkeypatch, own)
-    code, _, err = run_cli("remove", "--yes")
+    code, _, err = run_cli("uninstall", "--yes")
     assert code == 0, err
     assert victim.read_text(encoding="utf-8") == "theirs", "nothing is written through a link"
     assert not _trigger(isolated_home).is_symlink()
@@ -1776,9 +2408,9 @@ def test_a_stale_file_goes_when_the_launcher_runs_elsewhere(
     _write(_trigger(isolated_home), launcher.REMOVE_PYTHON_TEXT)
     elsewhere = _write(tmp_path / "elsewhere" / PY / "bin" / "python3").parents[1]
     _runs_on(launcher, monkeypatch, elsewhere)
-    code, out, _ = run_cli("remove", "--check", "--format", "json")
+    code, out, _ = run_cli("uninstall", "--check", "--format", "json")
     assert json.loads(out)["unknown"] == [], "the file is s0ma's own"
-    code, _, err = run_cli("remove", "--all", "--yes")
+    code, _, err = run_cli("uninstall", "--all", "--yes")
     assert code == 0, err
     assert not isolated_home.exists()
 
@@ -1791,15 +2423,42 @@ def test_the_file_keeps_a_custom_folder_known_as_s0mas(
     feedback_home: Path,
     person: Path,
 ) -> None:
-    """After ``remove --all`` only the Python and the file are left to prove it."""
+    """After ``uninstall --all`` only the Python and the file are left to prove it."""
     populate(launcher, isolated_home, feedback_home, person)
     _runs_on(launcher, monkeypatch, isolated_home / "python" / PY)
-    code, _, err = run_cli("remove", "--all", "--yes")
+    code, _, err = run_cli("uninstall", "--all", "--yes")
     assert code == 0, err
     places = launcher.remove_places()
     assert places.custom is True
     assert launcher.remove_refusal(places) is None
     _trigger(isolated_home).write_text("written by something else\n", encoding="utf-8")
+    assert launcher.remove_refusal(places) is not None
+
+
+#: ``launcher/remove-python`` as the launcher wrote it while the command was
+#: called ``remove``, byte for byte.
+OLD_TRIGGER_TEXT = (
+    "s0ma-launch remove left the Python it runs on in this folder's python folder.\n"
+    "The s0ma plugin deletes it once nothing runs on it.\n"
+)
+
+
+def test_the_file_with_its_old_text_still_keeps_a_custom_folder_known_as_s0mas(
+    launcher: ModuleType,
+    run_cli: Any,
+    tmp_path: Path,
+    isolated_home: Path,
+) -> None:
+    """A folder an earlier launcher left with only its Python and the old file."""
+    _homes_are_scratch(tmp_path)
+    _write(isolated_home / "python" / PY / "bin" / "python3", "p")
+    trigger = _write(_trigger(isolated_home), OLD_TRIGGER_TEXT)
+    places = launcher.remove_places()
+    assert places.custom is True
+    assert launcher.remove_refusal(places) is None
+    _, out, _ = run_cli("uninstall", "--check", "--format", "json")
+    assert json.loads(out)["refused"] is None
+    trigger.write_text(OLD_TRIGGER_TEXT.replace("remove", "delete"), encoding="utf-8")
     assert launcher.remove_refusal(places) is not None
 
 
@@ -1894,7 +2553,7 @@ def test_install_and_update_leave_the_file_while_another_run_holds_the_lock(
 
 
 def _left_for_the_commands(launcher: ModuleType, home: Path) -> Path:
-    """What ``remove --all`` leaves on Windows: the Python, and the file asking for it."""
+    """What ``uninstall --all`` leaves on Windows: the Python, and the file asking for it."""
     _write(home / "python" / PY / "bin" / "python3", "p")
     _write(home / "python" / ".lock", "")
     return _write(_trigger(home), launcher.REMOVE_PYTHON_TEXT)
@@ -2122,7 +2781,27 @@ def test_finish_removal_is_not_in_the_command_list(run_cli: Any) -> None:
     code, out, err = run_cli("--help")
     assert code == 0, err
     assert "finish-removal" not in out + err
-    assert "remove" in out
+    assert "uninstall" in out
+    assert "remove" not in out
+
+
+def test_remove_is_an_unknown_command_and_deletes_nothing(
+    launcher: ModuleType,
+    run_cli: Any,
+    tmp_path: Path,
+    isolated_home: Path,
+    feedback_home: Path,
+    person: Path,
+) -> None:
+    """The command's name before any release had it is not kept as a second name."""
+    _homes_are_scratch(tmp_path)
+    populate(launcher, isolated_home, feedback_home, person)
+    before = tree(tmp_path)
+    code, out, err = run_cli("remove", "--all", "--yes")
+    assert code == launcher.EXIT_USAGE
+    assert out == ""
+    assert "invalid choice" in err and "remove" in err
+    assert tree(tmp_path) == before
 
 
 def test_the_answers_have_names_and_only_one_is_yes(launcher: ModuleType) -> None:
@@ -2305,9 +2984,9 @@ def test_remove_promises_no_later_deletion_in_a_folder_with_a_percent_sign(
     _runs_on(launcher, monkeypatch, own)
     places = launcher.remove_places()
     assert launcher._python_goes_later(places, own) is False
-    code, out, _ = run_cli("remove", "--check", "--format", "json")
+    code, out, _ = run_cli("uninstall", "--check", "--format", "json")
     assert json.loads(out)["launcher_python_removed_later"] is False
-    code, _, err = run_cli("remove", "--all", "--yes")
+    code, _, err = run_cli("uninstall", "--all", "--yes")
     assert code == 0, err
     assert STAYS_LINE.format(path=own.as_posix()) in err.splitlines()
     assert "It goes once nothing runs on it" not in err
@@ -2481,7 +3160,7 @@ def test_the_names_file_is_launcher_bookkeeping(
     assert launcher.remove_python_names_path(Path("h")) == Path("h") / "launcher" / "remove-python-names"
     _write(isolated_home / "launcher" / "state.json", LAUNCHER_STATE)
     _write(_names_file(isolated_home), "")
-    code, out, _ = run_cli("remove", "--check", "--format", "json")
+    code, out, _ = run_cli("uninstall", "--check", "--format", "json")
     assert json.loads(out)["unknown"] == []
 
 
@@ -2500,7 +3179,7 @@ def test_an_install_or_a_removal_elsewhere_deletes_the_names_file(
     _write(_trigger(isolated_home), launcher.REMOVE_PYTHON_TEXT)
     elsewhere = _write(tmp_path / "elsewhere" / PY / "bin" / "python3").parents[1]
     _runs_on(launcher, monkeypatch, elsewhere)
-    code, _, err = run_cli("remove", "--all", "--yes")
+    code, _, err = run_cli("uninstall", "--all", "--yes")
     assert code == 0, err
     assert not isolated_home.exists()
 
