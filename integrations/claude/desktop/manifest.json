@@ -43,7 +43,6 @@
       ],
       "command": "uv",
       "env": {
-        "S0MA_LICENSE_KEY": "${user_config.license_key}",
         "S0MA_UPDATE": "${user_config.update}"
       }
     },
@@ -122,16 +121,9 @@
   ],
   "tools_generated": true,
   "user_config": {
-    "license_key": {
-      "description": "Your key from account.kn0wthyself.ai. It is kept in this computer's secure storage, never written into a settings file, and never shown in a conversation. Leave it empty if you run s0ma from its source code.",
-      "required": false,
-      "sensitive": true,
-      "title": "s0ma license key",
-      "type": "string"
-    },
     "update": {
       "default": "auto",
-      "description": "auto: fetch a newer s0ma in the background and start using it next time. notify: say when a newer one exists and leave the choice to you. off: never look.",
+      "description": "auto (the default) and notify behave the same: when a newer version of this extension brings a newer s0ma, s0ma says so, and s0ma-launch update installs it. Nothing is fetched on its own. off: s0ma never says so, and you can still update by hand.",
       "title": "How s0ma keeps itself current",
       "type": "string"
     }
