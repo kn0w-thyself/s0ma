@@ -1,6 +1,6 @@
 ---
 name: setup
-description: Get s0ma working here — check uv, install the toolchain, say where the license key goes, and finish with a health check. Use when s0ma is missing, its tools are absent, or it was just installed.
+description: Get s0ma working here: check uv, install the toolchain, and finish with a health check. Use when s0ma is missing, its tools are absent, or it was just installed.
 ---
 
 # Set s0ma up
@@ -37,9 +37,9 @@ Run `command -v uv`.
 
 ## 2. What does s0ma think is going on?
 
-Run `s0ma-launch status`. It reads local files only, contacts nothing, and
-never prints a license key. Read its "Runs here", "Why" and "Next step" lines
-back to the person in your own words.
+Run `s0ma-launch status`. It reads local files only and contacts nothing. Read
+its "Runs here", "Why" and "Next step" lines back to the person in your own
+words.
 
 If `s0ma-launch` is not found, the plugin's own programs are not on the path:
 check that `/plugin` lists s0ma as enabled, then restart Claude.
@@ -53,43 +53,17 @@ session. There is no setting to fill in for it.
 ## 3. Install s0ma when nothing is installed
 
 Ask first. Say what it does: it downloads the s0ma toolchain into s0ma's own
-directory in their home folder. With no license key on the machine, uv fetches
-it from the package index it is set up to use; with one, it comes from the s0ma
-service. Nothing in their project changes.
+directory in their home folder. Nothing in their project changes.
 
 Then run `s0ma-launch install` and let its progress show. A first install takes
-a few minutes on a slow connection. It works with no license key.
+a few minutes on a slow connection.
 
-## 4. A license key is optional
+## 4. Keep it current
 
-Nobody needs a license key to install or use s0ma. A key changes where s0ma
-comes from: with one, it is fetched from the s0ma service and every file is
-checked against what the service says it should be; without one, uv fetches it
-from the package index, at the version this plugin brings.
-
-Never ask anyone to type, paste or read out a license key here, and never print
-one. The plugin has no key setting. For someone who has a key, the right place
-for it is `s0ma-launch activate`, run by the person in their own terminal. It
-prompts without echoing and saves the answer for them. It needs a real
-terminal, so you cannot run it for them, and the plugin only puts
-`s0ma-launch` on the path of the terminal Claude uses, not on theirs. So run
-`command -v s0ma-launch` yourself, show them the full path it prints, and tell
-them to type that path followed by `activate` in a terminal of their own.
-
-In Claude Desktop the s0ma extension has a license key field of its own in its
-settings, which masks what is typed; that is the other right place.
-
-Someone without a key skips this step. Someone running s0ma from a source
-checkout needs none either.
-
-## 5. Keep it current
-
-With a license key, the s0ma toolchain looks after itself: it fetches newer
-versions quietly and uses them the next time a session starts. Without one,
-nothing is fetched unless someone asks: each version of the plugin brings its
-own version of s0ma, and when the plugin is updated, the line a session begins
-with says a newer s0ma came with it, and `/s0ma:update` installs it.
-`/s0ma:update` also covers checking, updating by hand and pinning a project.
+Each version of the plugin brings its own version of s0ma. When the plugin is
+updated, the line a session begins with says a newer s0ma came with it, and
+`/s0ma:update` installs it. `/s0ma:update` also covers checking, updating by
+hand and pinning a project.
 
 To change how s0ma keeps itself current, the person asks you, and you run
 `s0ma-launch set update auto`, `s0ma-launch set update notify` or
@@ -99,7 +73,7 @@ The plugin is separate, and Claude only auto-updates marketplaces that are
 Anthropic's own. Tell the person how to turn it on for ours — `/plugin`,
 Marketplaces, kn0wthyself, Enable auto-update — and leave them to do it.
 
-## 6. Prove it works
+## 5. Prove it works
 
 Run `s0ma doctor`. Report its findings plainly, worst first, and say what each
 one means for what they were trying to do. If it ends in `ok`, tell them s0ma
