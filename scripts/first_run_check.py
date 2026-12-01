@@ -1439,7 +1439,7 @@ def leg_uv_present(opts: argparse.Namespace, work: Path, results: Results) -> No
                 f"serverInfo {info!r}, not the setup helper",
             )
             tools = session.request("tools/list").get("result", {}).get("tools")
-            expect(tools == [launcher.stub_tool()], f"tools/list gave {tools}")
+            expect(tools == launcher.stub_tools(), f"tools/list gave {tools}")
             expect(session.close() == 0, "the setup helper did not exit 0")
         finally:
             session.kill()
