@@ -6,7 +6,7 @@ This is the map of record: every document this repository keeps, what it is, who
 
 A row here is wrong, or a document is missing? The place to fix it is the catalog this page is rendered from — [`docs/s0ma_src/catalog.json`](s0ma_src/catalog.json) — and the next build writes the page again.
 
-There are 190 documents. 148 of them describe s0ma as it is now and are grouped below by what you would be trying to do; the rest are copies that ship inside the wheels, records of the past, and working notes, each behind its own heading further down. 4 more tracked files are listed at the end as what they are: test data rather than documentation.
+There are 192 documents. 150 of them describe s0ma as it is now and are grouped below by what you would be trying to do; the rest are copies that ship inside the wheels, records of the past, and working notes, each behind its own heading further down. 4 more tracked files are listed at the end as what they are: test data rather than documentation.
 
 ## Contents
 
@@ -101,8 +101,10 @@ Getting a project running and writing your first declarations, then checking, bu
 | [Coding Agent Handbook — s0ma DSL Transpiler](../packages/s0ma-dsl/docs/coding_agent_handbook.md) | `packages/s0ma-dsl/docs/coding_agent_handbook.md` | agents | maintained | links checked |
 | [Getting started: prove the self-model is useful](getting-started.md) | `docs/getting-started.md` | users | maintained | links checked, version checked |
 | [Migrating from s0ma Python to .s0ma DSL](../packages/s0ma-dsl/docs/migration_guide.md) | `packages/s0ma-dsl/docs/migration_guide.md` | agents | maintained | links checked |
+| [Quick start: ask Claude to set s0ma up](quick-start.md) | `docs/quick-start.md` | users | maintained | links checked |
 | [s0ma User Guide](../packages/s0ma-core/docs/s0ma_user_guide.md) | `packages/s0ma-core/docs/s0ma_user_guide.md` | agents | maintained | links checked |
 | [s0ma — getting started as a free tester](hosting-getting-started.md) | `docs/hosting-getting-started.md` | users | maintained | links checked, version checked |
+| [Set up s0ma in Claude: steps for the agent](setup.md) | `docs/setup.md` | agents | maintained | links checked |
 | [The /s0ma:build skill - work on a s0ma project](../integrations/claude/plugin/skills/build/SKILL.md) | `integrations/claude/plugin/skills/build/SKILL.md` | agents | maintained | version checked |
 | [The /s0ma:doctor skill — diagnose s0ma](../integrations/claude/plugin/skills/doctor/SKILL.md) | `integrations/claude/plugin/skills/doctor/SKILL.md` | agents | maintained | version checked |
 | [The /s0ma:feedback skill — send feedback about s0ma](../integrations/claude/plugin/skills/feedback/SKILL.md) | `integrations/claude/plugin/skills/feedback/SKILL.md` | agents | maintained | version checked |
