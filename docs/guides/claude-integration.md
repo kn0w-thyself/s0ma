@@ -28,6 +28,10 @@ behave, how to hold a project still, and how to take it all off again.
   `s0ma-launch unpin` lets it follow along again.
 - **A project that already carries its own s0ma** is never moved by any of this.
 
+[The quick start](../quick-start.md) is the same route with Claude doing the
+installing: you paste one line into Claude Code, and Claude installs uv and the
+plugin after one question.
+
 ## What the next release holds
 
 **The public repository's first release does not offer this route; the next

@@ -493,6 +493,12 @@
     },
     {
       "audience": "user",
+      "disposition": "living-authored",
+      "note": "The quick start for the Claude route: the one line a person pastes into Claude Code, what Claude then does, and the two steps left to the person (a new session, then /s0ma:start). It holds the address of docs/setup.md, which Claude reads from GitHub. Bound by test_docs_quick_start.py.",
+      "path": "docs/quick-start.md"
+    },
+    {
+      "audience": "user",
       "disposition": "generated",
       "note": "Generated reference to every command s0ma serves (F3): each one's help line, arguments, options and defaults, taken from the argparse tree the CLI really builds. Rendered by the documentation application from the composed snapshot and byte-gated by `s0ma docs check`; hand-edits are lost at the next compose.",
       "path": "docs/reference/cli.md"
@@ -556,6 +562,12 @@
       "disposition": "working-plan",
       "note": "The human summary of this ledger. Moved out of plans/notes/ to docs/s0ma_src/ at beta-prep-5-front-door, because the ledger is a gate input — step 3 of adding a document, and three test modules read it — and a gate input must not live in a directory the public export withholds. Still a working record rather than shipped prose: the disposition enum, the audit's eight locations and the archive ledger.",
       "path": "docs/s0ma_src/doc-classification.md"
+    },
+    {
+      "audience": "agent",
+      "disposition": "living-authored",
+      "note": "The setup file the quick start's pasted line sends an agent to, served from GitHub by its raw address on main: the steps an agent follows to install uv and the Claude Code plugin after one question, then hand over to the person. Bound by test_docs_quick_start.py, which holds its catalog, plugin and installer lines to the Claude guide and the marketplace file.",
+      "path": "docs/setup.md"
     },
     {
       "audience": "user",

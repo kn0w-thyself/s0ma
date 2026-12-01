@@ -1703,6 +1703,20 @@
         "user"
       ],
       "authority": "",
+      "canonical_source": "docs/quick-start.md",
+      "covers": [],
+      "governed_by": [],
+      "id": "doc:guide/quick-start",
+      "kind": "tutorial",
+      "prose_locator": "docs/quick-start.md",
+      "status": "living",
+      "title": "Quick start: ask Claude to set s0ma up"
+    },
+    {
+      "audiences": [
+        "user"
+      ],
+      "authority": "",
       "canonical_source": "README.md",
       "covers": [],
       "governed_by": [],
@@ -1994,6 +2008,20 @@
       "prose_locator": "SECURITY.md",
       "status": "living",
       "title": "Reporting a security problem"
+    },
+    {
+      "audiences": [
+        "agent"
+      ],
+      "authority": "",
+      "canonical_source": "docs/setup.md",
+      "covers": [],
+      "governed_by": [],
+      "id": "doc:guide/setup",
+      "kind": "guide",
+      "prose_locator": "docs/setup.md",
+      "status": "living",
+      "title": "Set up s0ma in Claude: steps for the agent"
     },
     {
       "audiences": [

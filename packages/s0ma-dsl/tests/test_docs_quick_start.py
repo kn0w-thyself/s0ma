@@ -1,0 +1,200 @@
+"""Gates for the quick start and the setup file it sends an agent to.
+
+``docs/quick-start.md`` is the page for a person. It holds one line to paste
+into Claude Code, and that line sends Claude to ``docs/setup.md`` by its raw
+address on GitHub. ``docs/setup.md`` is the page for the agent: the steps that
+install uv and the Claude Code plugin after one question, then hand over to
+the person.
+
+Both pages restate facts that live elsewhere, so this suite holds each one to
+its home, the way :mod:`test_docs_guide_bindings` holds the guides:
+
+* the raw address names this repository, its ``main`` branch, and a file that
+  exists here;
+* the pasted line is on the quick start exactly once, so there is one line to
+  copy and not two that could drift apart;
+* the catalog repository and the plugin id are the Claude guide's, and the
+  plugin id is the one the marketplace file declares;
+* the uv installer lines are the Claude guide's, byte for byte;
+* the skill the person is told to type is the launcher's ``START_SKILL``;
+* neither page says "license" or "key": nobody needs either to follow them;
+* both pages are in the document catalog and the classification ledger, so the
+  documentation build reads them and nothing points at a page it does not know.
+"""
+
+from __future__ import annotations
+
+import importlib.util
+import json
+import re
+import sys
+from pathlib import Path
+from typing import TYPE_CHECKING, Any
+
+import pytest
+
+if TYPE_CHECKING:
+    from types import ModuleType
+
+REPO_ROOT = Path(__file__).resolve().parents[3]
+
+QUICK_START = "docs/quick-start.md"
+SETUP = "docs/setup.md"
+GUIDE = "docs/guides/claude-integration.md"
+MARKETPLACE = "integrations/claude/.claude-plugin/marketplace.json"
+LAUNCHER = "integrations/launcher/s0ma_launch.py"
+
+#: The repository and branch the raw address must name.
+REPOSITORY = "kn0w-thyself/s0ma"
+BRANCH = "main"
+
+#: The raw address, taken apart: repository, branch, path in the repository.
+RAW_ADDRESS = re.compile(
+    r"https://raw\.githubusercontent\.com/(?P<repository>[\w.-]+/[\w.-]+)"
+    r"/refs/heads/(?P<branch>[\w.-]+)/(?P<path>[\w./-]+\.md)"
+)
+
+#: The words neither page may use. "keys" and "key" as words of their own.
+KEY_WORDS = re.compile(r"license|\bkeys?\b", re.IGNORECASE)
+
+#: The guide's uv installer lines, one per platform: each runs uv's own
+#: installer from astral.sh.
+INSTALLER_LINE = re.compile(
+    r"^(?:macOS, Linux|Windows):\s+\S.*astral\.sh/uv/install.*$", re.MULTILINE
+)
+
+
+def _is_checkout() -> bool:
+    return (REPO_ROOT / ".git").exists()
+
+
+pytestmark = pytest.mark.skipif(
+    not _is_checkout(), reason="not a git checkout (wheel-install context)"
+)
+
+
+def _read(relative: str) -> str:
+    return (REPO_ROOT / relative).read_text(encoding="utf-8")
+
+
+def _fenced_lines(text: str) -> list[str]:
+    """Every line inside a fenced block, in order."""
+    lines: list[str] = []
+    inside = False
+    for line in text.splitlines():
+        if line.startswith("```"):
+            inside = not inside
+            continue
+        if inside:
+            lines.append(line)
+    return lines
+
+
+@pytest.fixture(scope="module")
+def quick_start() -> str:
+    return _read(QUICK_START)
+
+
+@pytest.fixture(scope="module")
+def setup_page() -> str:
+    return _read(SETUP)
+
+
+@pytest.fixture(scope="module")
+def guide() -> str:
+    return _read(GUIDE)
+
+
+@pytest.fixture(scope="module")
+def pasted_line(quick_start: str) -> str:
+    """The one fenced line on the quick start that holds the raw address."""
+    found = [line for line in _fenced_lines(quick_start) if RAW_ADDRESS.search(line)]
+    assert len(found) == 1, found
+    return found[0]
+
+
+@pytest.fixture(scope="module")
+def launcher() -> ModuleType:
+    spec = importlib.util.spec_from_file_location("s0ma_launch_for_docs", REPO_ROOT / LAUNCHER)
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    # Registered first: its dataclasses look their module up while it loads.
+    sys.modules[spec.name] = module
+    try:
+        spec.loader.exec_module(module)
+    finally:
+        sys.modules.pop(spec.name, None)
+    return module
+
+
+class TestThePastedLine:
+    def test_the_address_names_this_repository_its_main_branch_and_a_real_file(
+        self, pasted_line: str
+    ) -> None:
+        match = RAW_ADDRESS.search(pasted_line)
+        assert match is not None
+        assert match["repository"] == REPOSITORY
+        assert match["branch"] == BRANCH
+        assert match["path"] == SETUP
+        assert (REPO_ROOT / match["path"]).is_file()
+
+    def test_the_line_is_on_the_quick_start_exactly_once(
+        self, quick_start: str, pasted_line: str
+    ) -> None:
+        assert quick_start.count(pasted_line) == 1
+
+    def test_the_line_asks_for_the_setup_instructions(self, pasted_line: str) -> None:
+        assert pasted_line.startswith("Set up s0ma for me.")
+
+
+class TestTheSetupFileAgreesWithTheGuide:
+    def test_the_catalog_repository_is_the_guides(self, setup_page: str, guide: str) -> None:
+        command = "marketplace add kn0w-thyself/claude-plugins"
+        assert f"/plugin {command}" in guide
+        assert f"claude plugin {command}" in setup_page
+
+    def test_the_plugin_id_is_the_guides_and_the_marketplace_files(
+        self, setup_page: str, guide: str
+    ) -> None:
+        marketplace: dict[str, Any] = json.loads(_read(MARKETPLACE))
+        names = [plugin["name"] for plugin in marketplace["plugins"]]
+        assert names == ["s0ma"]
+        plugin_id = f"{names[0]}@{marketplace['name']}"
+        assert plugin_id == "s0ma@kn0wthyself"
+        assert f"/plugin install {plugin_id}" in guide
+        assert f"claude plugin install {plugin_id}" in setup_page
+
+    def test_the_uv_installer_lines_are_the_guides(self, setup_page: str, guide: str) -> None:
+        in_guide = INSTALLER_LINE.findall("\n".join(_fenced_lines(guide)))
+        in_setup = INSTALLER_LINE.findall("\n".join(_fenced_lines(setup_page)))
+        assert len(in_guide) == 2, in_guide
+        assert in_setup == in_guide
+
+
+class TestTheSkillNamed:
+    def test_both_pages_name_the_launchers_start_skill(
+        self, quick_start: str, setup_page: str, launcher: ModuleType
+    ) -> None:
+        skill = launcher.START_SKILL
+        assert skill == "/s0ma:start"
+        assert f"`{skill}`" in quick_start
+        assert f"`{skill}`" in setup_page
+
+
+class TestNoKeyIsMentioned:
+    @pytest.mark.parametrize("relative", [QUICK_START, SETUP])
+    def test_the_page_never_says_license_or_key(self, relative: str) -> None:
+        found = KEY_WORDS.findall(_read(relative))
+        assert not found, f"{relative}: {found}"
+
+
+class TestBothPagesAreDocuments:
+    @pytest.mark.parametrize("relative", [QUICK_START, SETUP])
+    def test_the_page_is_catalogued_and_classified(self, relative: str) -> None:
+        catalog = json.loads(_read("docs/s0ma_src/catalog.json"))
+        owners = [row["id"] for row in catalog["documents"] if row["canonical_source"] == relative]
+        assert len(owners) == 1, owners
+        ledger = json.loads(_read("docs/s0ma_src/doc-classification.json"))
+        rows = [row for row in ledger["entries"] if row["path"] == relative]
+        assert len(rows) == 1, rows
+        assert rows[0]["disposition"] == "living-authored"

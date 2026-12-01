@@ -55,6 +55,18 @@ Historical entries describe artifacts as they were named at the time.
   version, nothing is installed and the answer says what would help. Nothing
   is installed or fetched until the tool is called, and `serve` still starts
   nothing on its own. In Claude Code, `/s0ma:start` is still the way in.
+- **A quick start where Claude installs s0ma, and the setup file it reads.**
+  `docs/quick-start.md` is the page for a person: it holds one line to paste
+  into Claude Code, "Set up s0ma for me. Follow the setup instructions at
+  https://raw.githubusercontent.com/kn0w-thyself/s0ma/refs/heads/main/docs/setup.md
+  and walk me through each step." `docs/setup.md` is the page that line sends
+  Claude to, written for the agent. Claude asks one question, installs uv if
+  it is missing and the s0ma plugin for Claude Code, says what it installed,
+  and hands over: the person starts a new session and types `/s0ma:start`.
+  Until the public plugin catalog opens, the catalog step stops with a plain
+  message saying so. Both pages are in the documentation build, and a test
+  holds the address, the catalog, the plugin id and the uv installer lines to
+  the Claude guide and the marketplace file.
 
 ### Changed
 
