@@ -307,8 +307,11 @@ def test_calling_the_tool_reports_the_same_facts_as_status(
     assert len(result["content"]) == 1
     assert result["content"][0]["type"] == "text"
     text = result["content"][0]["text"]
-    for expected in ("Runs here:", "Why:", "Installed:", "License key:", "Next step:"):
+    for expected in ("Runs here:", "Why:", "Installed:", "Fetched from:", "Next step:"):
         assert expected in text
+    # No key is saved here, so the facts carry no line about one.
+    assert "License key:" not in text
+    assert "Subscription:" not in text
     assert "/s0ma:start" in text
 
 

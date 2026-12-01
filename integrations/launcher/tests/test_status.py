@@ -125,9 +125,27 @@ def test_a_saved_key_says_where_it_lives(
     assert "present (s0ma_...wxyz), saved on this machine" in out
 
 
-def test_no_key_is_stated_plainly(run_cli: Any) -> None:
+def test_no_key_means_no_key_lines(run_cli: Any) -> None:
+    """Most machines have no key, and a line about one only puzzles them."""
     _, out, _ = run_cli("status")
-    assert "License key:  not set" in out
+    assert "License key:" not in out
+    assert "Subscription:" not in out
+    assert "Fetched from: the package index (this launcher brings" in out
+
+
+def test_a_saved_key_still_gets_its_key_and_subscription_lines(
+    run_cli: Any, launcher: ModuleType, isolated_home: Path, fake_key: str
+) -> None:
+    launcher.license_path(isolated_home).write_text(fake_key + "\n", encoding="utf-8")
+
+    _, out, _ = run_cli("status")
+
+    assert "License key:  present (s0ma_...wxyz), saved on this machine" in out
+    assert "Subscription: not checked yet" in out
+    assert "Fetched from: the s0ma control plane, with the license key" in out
+    assert out.index("License key:") < out.index("Fetched from:") < out.index(
+        "Subscription:"
+    )
 
 
 def test_the_json_report_carries_no_key_either(
@@ -230,8 +248,9 @@ def test_status_reports_the_update_setting_in_words(
 
 
 def test_status_reports_the_entitlement_it_last_saw(
-    run_cli: Any, launcher: ModuleType, isolated_home: Path
+    run_cli: Any, launcher: ModuleType, isolated_home: Path, fake_key: str
 ) -> None:
+    launcher.license_path(isolated_home).write_text(fake_key + "\n", encoding="utf-8")
     _, out, _ = run_cli("status")
     assert "Subscription: not checked yet" in out
 

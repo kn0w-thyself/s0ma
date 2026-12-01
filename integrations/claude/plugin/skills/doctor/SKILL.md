@@ -24,17 +24,15 @@ these lines:
 - **Project** — the directory s0ma treats as the project, and whether it is
   pinned. A pin that names a version nobody installed is a common cause of
   "s0ma stopped working": `/s0ma:update` covers pinning.
-- **License key** — present or not, and its last four characters. That is all
-  anyone ever sees of it, here or anywhere else.
-- **Subscription** — the last answer the account service gave.
-  `not checked yet` is normal on a machine that has never downloaded anything.
+- **License key** and **Subscription** appear only when a key is saved. They
+  show its last four characters and the account service's last answer.
 - **uv** — the path in use. Missing uv is the one failure that stops everything,
   including the s0ma server itself; `/s0ma:setup` step 1 fixes it.
 
 If a command exits non-zero, the number says what happened: 2 the command line
-was wrong, 3 s0ma is not installed, 4 no license key or it was refused, 5 the
-network could not be reached, 6 a download did not match its checksum, 7 uv is
-missing.
+was wrong, 3 s0ma is not installed, 4 the s0ma service turned the request down,
+5 the network could not be reached, 6 a download did not match its checksum, 7
+uv is missing.
 
 ## 2. Are the toolchain and the project healthy?
 

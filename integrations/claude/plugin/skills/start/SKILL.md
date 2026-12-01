@@ -60,8 +60,8 @@ stop politely, and say that `/s0ma:start` picks up again any time.
 1. **uv**, if it is missing, with its own installer for the system:
    - macOS or Linux: `curl -LsSf https://astral.sh/uv/install.sh | sh`
    - Windows: `powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"`
-2. **s0ma**, with `s0ma-launch install`. It needs no license key. A first
-   install can take a few minutes on a slow connection; let its progress show.
+2. **s0ma**, with `s0ma-launch install`. A first install can take a few
+   minutes on a slow connection; let its progress show.
 
 There is no restart between the two. The plugin's `s0ma` and `s0ma-launch`
 commands look for uv on the path and in the places uv's installers put it, so

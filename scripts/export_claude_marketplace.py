@@ -616,31 +616,14 @@ The plugin asks nothing when it is switched on. Then run `/s0ma:start`, which
 installs what this computer does not have yet, after one question, and builds
 a first project with you.
 
-## Where your key goes
-
-You need no key to install or use s0ma, and the plugin has no key setting. If
-you have a key from your account at account.kn0wthyself.ai, save it with
-`s0ma-launch activate` in a terminal of your own: it asks for the key without
-showing it and saves it for you.
-
-Never type a key into a conversation, and never ask Claude to read one back to
-you. If a key has been in a chat, treat it as spent and get a new one.
-
-The key is only used to download s0ma from the subscriber channel. If you run
-s0ma from a source checkout you need no key at all, and everything in this
-plugin still works.
-
 ## Keeping it current
 
 Two different things update here, and only one of them is ours.
 
-**The s0ma toolchain** starts the version you have. With a license key it
-fetches a newer one quietly in the background, and uses it the next time a
-session starts - never in the middle of your work. With no key nothing is
-fetched until you ask: a newer plugin brings a newer s0ma, the line a session
-begins with says so, and `/s0ma:update` installs it. `/s0ma:update` also checks
-by hand, and a project can hold itself on one version when a change would be
-unwelcome.
+**The s0ma toolchain** starts the version you have. A newer plugin brings a
+newer s0ma. The line a session begins with says so, and `/s0ma:update` installs
+it. `/s0ma:update` also checks by hand, and a project can hold itself on one
+version when a change would be unwelcome.
 
 **The plugin** is Claude's business, and Claude only updates marketplaces
 automatically when they are Anthropic's own. To switch it on for this one:
@@ -675,7 +658,6 @@ it off. The policy it all sits under is at kn0wthyself.ai/legal/privacy.
 - `/s0ma:doctor` in Claude, when something is not behaving
 - `/s0ma:feedback` in Claude, to tell us about it - you see and approve the
   report before any of it is sent
-- account.kn0wthyself.ai for your subscription and your key
 - kn0wthyself.ai for everything else
 
 ## About this repository

@@ -185,6 +185,15 @@ def test_identity_and_who_stands_behind_it() -> None:
     assert "s0ma" in data["keywords"]
 
 
+def test_the_install_screen_does_not_talk_about_a_key() -> None:
+    """Almost nobody has a key, so the description on the install screen leaves
+    one out. The settings field for a key is a separate thing and stays."""
+    text = manifest()["long_description"].lower()
+    assert "license" not in text
+    assert "key" not in text
+    assert "thin wrapper" in text
+
+
 def test_version_is_the_lockstep_version() -> None:
     """The extension moves with the rest of s0ma, not on a schedule of its own.
 

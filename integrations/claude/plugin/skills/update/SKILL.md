@@ -5,17 +5,17 @@ description: Check for a newer s0ma, move to it, or hold a project on the versio
 
 # Update s0ma, or hold it still
 
-s0ma normally updates itself: it starts the version that is installed, fetches
-a newer one quietly in the background, and uses it the next time a session
-starts. Nothing ever changes underneath a session in progress. The update
-setting decides that: `auto` is the default, `notify` only says when something
-is waiting, `off` never looks. To change it, the person asks you and you run
+How s0ma gets newer depends on how it was installed here, and
+`s0ma-launch status` says which applies. On most machines a newer s0ma comes
+with a newer version of the plugin. The line a session begins with then says
+so, and step 3 below is what installs it. Where s0ma is fetched from the s0ma
+service, it also fetches a newer version quietly in the background and uses it
+the next time a session starts, and the update setting decides that: `auto` is
+the default, `notify` only says when something is waiting, `off` never looks.
+To change it, the person asks you and you run
 `s0ma-launch set update <auto|notify|off>`, which saves it on this machine.
-This skill is for the times someone wants to do it deliberately.
-
-With no license key on the machine, nothing updates itself: a newer s0ma comes
-with a newer version of the plugin, the line a session begins with says so,
-and step 3 below is what installs it.
+Nothing ever changes underneath a session in progress. This skill is for the
+times someone wants to do it deliberately.
 
 If any command answers that it is not built yet, this is a preview build: say
 exactly what it printed and stop.
@@ -38,11 +38,8 @@ Read the "Runs here" and "Why" lines back. They decide everything below:
 s0ma-launch update --check
 ```
 
-With a license key this asks the s0ma service once and reports the answer;
-the only thing it writes is its own note of what it was told, which
-`s0ma-launch status` reads back. With no key it asks nobody and writes nothing,
-and reports the version this plugin brings instead. Either way it installs
-nothing and changes nothing about which version runs.
+It reports the newest version it knows of. It installs nothing and changes
+nothing about which version runs.
 
 ## 3. Move to it — after asking
 
@@ -67,11 +64,10 @@ a team decides when to take that diff.
 
 ## 5. A project that carries its own s0ma
 
-Some projects — every one installed with the keyed installer — have the
-toolchain inside their own environment. Those are pinned by construction: s0ma
-will not move them, and `s0ma-launch update` does not touch them. To move one,
-the project's own dependency has to be updated, in the project, by whoever owns
-it. Say that plainly rather than updating anything.
+Some projects have the toolchain inside their own environment. Those are
+pinned by construction: s0ma will not move them, and `s0ma-launch update` does
+not touch them. To move one, the project's own dependency has to be updated, in
+the project, by whoever owns it. Say that plainly rather than updating anything.
 
 ## 6. The plugin itself is a separate thing
 
