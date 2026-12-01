@@ -457,6 +457,7 @@ def test_every_frozen_sub_command_exists(launcher: ModuleType) -> None:
         "set",
         "prefs",
         "remove",
+        "finish-removal",
     }
 
 

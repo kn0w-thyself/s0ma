@@ -657,3 +657,364 @@ def test_the_server_scripts_probe_for_a_supported_python(launcher: ModuleType) -
     for path in (SERVER_SCRIPT, SERVER_CMD):
         probes = re.findall(r"python find [^\n]*?['\"]([^'\"]+)['\"]", path.read_text(encoding="utf-8"))
         assert probes == [launcher.SUPPORTED_PYTHON], f"{path.name}: {probes}"
+
+
+# ---------------------------------------------------------------------------
+# Finishing a removal on Windows: one block, in the two batch files that run it.
+# ---------------------------------------------------------------------------
+
+#: The batch files that delete the Python a removal left. ``bin/s0ma.cmd``
+#: runs a copy of s0ma, not the launcher, and stays out of it.
+FINISHERS = (SERVER_CMD, PLUGIN_DIR / "bin" / "s0ma-launch.cmd")
+
+
+def finish_block(text: str) -> str:
+    """The lines between ``rem BEGIN finish removal`` and its end, both markers in."""
+    begin = "rem BEGIN finish removal"
+    end = "rem END finish removal"
+    assert text.count(begin) == 1 and text.count(end) == 1, "one marked block"
+    start = text.index(begin)
+    return text[start : text.index(end) + len(end)]
+
+
+def test_the_finish_block_is_the_same_in_both_batch_files() -> None:
+    blocks = {p.name: finish_block(p.read_text(encoding="utf-8")) for p in FINISHERS}
+    assert blocks_differ(blocks) == [], "the batch files' finish blocks drifted apart"
+    assert "finish removal" not in (PLUGIN_DIR / "bin" / "s0ma.cmd").read_text(encoding="utf-8")
+
+
+def test_the_finish_sameness_check_catches_a_drift() -> None:
+    blocks = {p.name: finish_block(p.read_text(encoding="utf-8")) for p in FINISHERS}
+    blocks["s0ma-launch.cmd"] = blocks["s0ma-launch.cmd"].replace("rd /s /q", "rd /s")
+    assert blocks_differ(blocks) == ["s0ma-launch.cmd"]
+
+
+def test_the_finish_block_runs_where_it_must(launcher: ModuleType) -> None:
+    """Before the server asks uv for a Python, and after the shim's launcher returns."""
+    serve = SERVER_CMD.read_text(encoding="utf-8")
+    block = finish_block(serve)
+    assert serve.index(home_block(serve, "rem")) < serve.index(block)
+    assert serve.index(block) < serve.index('python find --offline --no-python-downloads')
+    shim_path = PLUGIN_DIR / "bin" / "s0ma-launch.cmd"
+    shim = shim_path.read_text(encoding="utf-8")
+    run_line = '"%uv%" run --frozen --script "%launcher%" %*\nset "s0ma_code=%ERRORLEVEL%"\n'
+    assert shim.count(run_line) == 1, "the launcher's exit code is kept before the block runs"
+    assert shim.index(run_line) < shim.index(finish_block(shim))
+    assert shim.rstrip("\n").endswith("rem END finish removal\n\nexit /b %s0ma_code%")
+
+
+def finish_commands(block: str) -> list[str]:
+    """The block's lines that are commands, not remarks."""
+    return [line for line in block.splitlines() if not line.startswith("rem")]
+
+
+def test_the_finish_block_asks_the_launcher_and_names_its_file(launcher: ModuleType) -> None:
+    block = finish_block(SERVER_CMD.read_text(encoding="utf-8"))
+    commands = finish_commands(block)
+    asks = [line for line in commands if "finish-removal" in line]
+    assert len(asks) == 1
+    for part in ("--frozen", "--offline", "--no-python-downloads", "<nul >nul 2>&1"):
+        assert part in asks[0], part
+    note = f"\\{launcher.LAUNCHER_DIRNAME}\\{launcher.REMOVE_PYTHON_FILENAME}"
+    names = f"\\{launcher.LAUNCHER_DIRNAME}\\{launcher.REMOVE_PYTHON_NAMES_FILENAME}"
+    assert f'set "s0ma_note=%s0ma_root%{note}"' in commands
+    assert f'set "s0ma_names=%s0ma_root%{names}"' in commands
+    assert f'set "s0ma_py=%s0ma_root%\\{launcher.PYTHON_DIRNAME}"' in commands
+    assert "UV_PYTHON_INSTALL_DIR" not in "\n".join(commands), "the person's own setting is never used"
+    assert "goto" not in block.lower()
+    assert not any(line.startswith(":") for line in block.splitlines())
+    finish = launcher.build_parser()
+    choices = next(a.choices for a in finish._actions if getattr(a, "choices", None))
+    assert "finish-removal" in choices
+
+
+def test_the_finish_block_tells_the_launcher_its_folder_and_takes_it_back(
+    launcher: ModuleType,
+) -> None:
+    commands = finish_commands(finish_block(SERVER_CMD.read_text(encoding="utf-8")))
+    variable = launcher.ENV_FINISH_FOLDER
+    assert variable == "S0MA_FINISH_FOLDER"
+    ask = next(i for i, line in enumerate(commands) if "finish-removal" in line)
+    assert commands[ask - 1] == f'if defined s0ma_ask set "{variable}=%s0ma_root%"'
+    assert commands[ask + 1] == f'set "{variable}="'
+    assert sum(variable in line for line in commands) == 2
+
+
+def test_the_finish_block_takes_one_trailing_backslash_off_the_folder() -> None:
+    commands = finish_commands(finish_block(SERVER_CMD.read_text(encoding="utf-8")))
+    cut = [line for line in commands if "s0ma_cut" in line]
+    assert cut == [
+        'set "s0ma_cut="',
+        'if defined s0ma_root if "%s0ma_root:~-1%"=="\\" set "s0ma_cut=1"',
+        'if defined s0ma_cut if "%s0ma_root:~1%"==":\\" set "s0ma_cut="',
+        'if defined s0ma_cut set "s0ma_root=%s0ma_root:~0,-1%"',
+    ]
+    first_use = next(i for i, line in enumerate(commands) if "s0ma_root%\\" in line)
+    assert commands.index(cut[-1]) < first_use
+
+
+def test_the_finish_block_takes_every_quote_out_of_the_folder_first() -> None:
+    """Right after the folder is worked out, before the backslash comes off."""
+    commands = finish_commands(finish_block(SERVER_CMD.read_text(encoding="utf-8")))
+    strip = 'if defined s0ma_root set "s0ma_root=%s0ma_root:"=%"'
+    assert commands.count(strip) == 1
+    at = commands.index(strip)
+    assert commands[at - 1] == 'if not defined s0ma_root if defined USERPROFILE set "s0ma_root=%USERPROFILE%\\.s0ma"'
+    assert commands[at + 1] == 'set "s0ma_cut="'
+    sets = [i for i, line in enumerate(commands) if 'set "s0ma_root=' in line]
+    assert sets[-2] == at, "only the backslash step changes the folder afterwards"
+
+
+#: The commands the finish block may run. Everything else is cmd.exe's own
+#: control flow; ``"%uv%"`` is uv by its full path.
+FINISH_BLOCK_COMMANDS = {"set", "rd", "del", "ren", "setlocal", "endlocal", '"%uv%"'}
+
+#: A leading ``if`` test, or a ``for ... do``, before the command it guards.
+_GUARD = re.compile(
+    r"""\A(?:
+        if\s+(?:not\s+)?defined\s+\S+\s+
+      | if\s+(?:not\s+)?exist\s+"[^"]*"\s+
+      | if\s+(?:not\s+)?"[^"]*"=="[^"]*"\s+
+      | for\s+(?:/f\s+"[^"]*"\s+)?%%[A-Za-z]\s+in\s+\((?:"[^"]*"\s*)+\)\s+do\s+
+    )""",
+    re.VERBOSE,
+)
+
+
+#: A redirection written before the command it applies to, such as ``>nul 2>&1 ``.
+_LEADING_REDIRECTION = re.compile(r"\A(?:\d?>>?|<)(?:&\d|[^\s&|<>()]+)\s+")
+
+
+def command_words(line: str) -> list[str]:
+    """The commands one line of the block runs, its guards and leading redirections taken off."""
+    words: list[str] = []
+    for part in re.split(r"\s*(?:&&|\)\s+else\s+\()\s*", line):
+        rest = part.lstrip("(")
+        while True:
+            guard = _GUARD.match(rest) or _LEADING_REDIRECTION.match(rest)
+            if guard is None:
+                break
+            rest = rest[guard.end() :].lstrip("(")
+        words.append(rest.split(" ", 1)[0])
+    return words
+
+
+def test_the_finish_block_runs_no_program_but_uv() -> None:
+    """No findstr, no dir, no child cmd from ``for /f ('...')``, no call, nothing by bare name."""
+    block = finish_block(SERVER_CMD.read_text(encoding="utf-8"))
+    commands = finish_commands(block)
+    used = {word for line in commands for word in command_words(line)}
+    assert used == FINISH_BLOCK_COMMANDS, used
+    text = "\n".join(commands).lower()
+    for gone in ("findstr", "dir ", "dir/", "('", "call ", "start ", "!", "where ", "type "):
+        assert gone not in text, gone
+    assert re.search(r"\bcmd\b", text) is None
+    assert commands[0] == "setlocal EnableExtensions DisableDelayedExpansion"
+    assert commands[1] == 'set "DIRCMD="'
+    assert commands[-1] == "endlocal"
+
+
+def test_the_command_reader_sees_a_bare_program() -> None:
+    """Anti-vacuity: a line that runs findstr by name is caught."""
+    assert command_words('if defined s0ma_go for %%G in ("x") do findstr /r "a" "b"') == ["findstr"]
+    assert command_words('if defined a if "%%H"=="x" (rd "p") else (del "p" <nul)') == ["rd", "del"]
+    assert command_words('ren "a" "b" >nul 2>&1 && rd /s /q "c"') == ["ren", "rd"]
+    assert command_words('if defined a >nul 2>&1 findstr x&& set "b="') == ["findstr", "set"]
+
+
+def test_the_finish_block_reads_names_only_from_its_own_file() -> None:
+    commands = finish_commands(finish_block(SERVER_CMD.read_text(encoding="utf-8")))
+    reads = [line for line in commands if "%%E in " in line]
+    assert len(reads) == 10
+    for line in reads:
+        assert 'for /f "usebackq eol=| delims=" %%E in ("%s0ma_names%") do ' in line, line
+        assert line.count("for /f \"usebackq") == 1, line
+
+
+def test_every_delete_in_the_finish_block_is_of_a_checked_name_in_the_python_folder() -> None:
+    """rd /s only on a real folder; a link only by plain rd or del; a file by del."""
+    commands = finish_commands(finish_block(SERVER_CMD.read_text(encoding="utf-8")))
+    real_folder = 'if "%%L"=="x%%~aG" for /f "delims=d" %%H in ("x%%~aG") do if "%%H"=="x" if not "%%~aG"=="" '
+    a_link = (
+        'if not "%%L"=="x%%~aG" for /f "delims=d" %%H in ("x%%~aG") do if "%%H"=="x" '
+        '(rd "%s0ma_py%\\%%E" >nul 2>&1) else (del /a "%s0ma_py%\\%%E" <nul >nul 2>&1)'
+    )
+    a_file = (
+        'if "%%L"=="x%%~aG" for /f "delims=d" %%H in ("x%%~aG") do if not "%%H"=="x" '
+        'del /f /a "%s0ma_py%\\%%E" <nul >nul 2>&1'
+    )
+    deletes = [line for line in commands if "%%E" in line and re.search(r"\b(?:rd|del|ren) ", line)]
+    assert len(deletes) == 6
+    for line in deletes:
+        assert "if defined s0ma.ok.%%E " in line, line
+        assert line.startswith("if defined s0ma_go "), line
+        for path in re.findall(r'(?:rd|del|ren)(?: /[a-z])* "([^"]*)"', line):
+            assert path in ('%s0ma_py%\\%%E', '%s0ma_py%\\%%E.removing'), line
+    gone_first, stray_links, stray_files, renamed, links, files = deletes
+    assert gone_first.endswith(real_folder + 'rd /s /q "%s0ma_py%\\%%E" >nul 2>&1')
+    assert stray_links.endswith(a_link)
+    assert stray_files.endswith(a_file)
+    for line in (gone_first, stray_links, stray_files):
+        assert 'if "%%~xE"==".removing"' in line, line
+    assert renamed.endswith(
+        real_folder
+        + 'if exist "%s0ma_note%" ren "%s0ma_py%\\%%E" "%%E.removing" >nul 2>&1'
+        + ' && rd /s /q "%s0ma_py%\\%%E.removing" >nul 2>&1'
+    )
+    assert 'if not "%%~xE"==".removing"' in renamed
+    assert links.endswith(a_link)
+    assert files.endswith(a_file)
+    for line in (links, files):
+        assert ".removing" not in line, line
+    assert sum("rd /s" in line for line in commands) == 2
+
+
+def test_the_finish_block_looks_for_the_note_again_right_before_each_rename() -> None:
+    """``install`` and ``update`` take it away as soon as they take the update lock."""
+    commands = finish_commands(finish_block(SERVER_CMD.read_text(encoding="utf-8")))
+    renames = [line for line in commands if re.search(r"\bren ", line)]
+    assert len(renames) == 1
+    assert renames[0].count(" ren ") == 1
+    assert ' if exist "%s0ma_note%" ren "' in renames[0]
+
+
+def test_every_del_in_the_finish_block_takes_hidden_and_system_files() -> None:
+    """``del /a`` for a link, ``del /f /a`` for a plain file."""
+    commands = finish_commands(finish_block(SERVER_CMD.read_text(encoding="utf-8")))
+    dels = [d for line in commands for d in re.findall(r"\bdel\b(?: /[a-z])*", line)]
+    assert len(dels) == 6
+    assert dels.count("del /a") == 2 and dels.count("del /f /a") == 4, dels
+    for target in ("%s0ma_note%", "%s0ma_names%"):
+        assert sum(f'del /f /a "{target}" <nul >nul 2>&1' in line for line in commands) == 1, target
+
+
+def test_an_inherited_mark_stops_the_block_before_any_name_is_marked() -> None:
+    """A ``s0ma.ok.`` variable from the parent would let a name skip its check."""
+    commands = finish_commands(finish_block(SERVER_CMD.read_text(encoding="utf-8")))
+    stop = 'if defined s0ma_go >nul 2>&1 set s0ma.ok.&& set "s0ma_go="'
+    assert commands.count(stop) == 1
+    marks = [i for i, line in enumerate(commands) if 'set "s0ma.ok.' in line]
+    assert marks == [commands.index(stop) + 1]
+    assert all("s0ma.ok." not in line for line in commands[: commands.index(stop)])
+
+
+#: A ``set`` given a bare name with no ``=``: it lists the variables whose
+#: names start with that name. *asked* runs to the next ``&``, ``|`` or
+#: parenthesis, a redirection included.
+_LISTING_SET = re.compile(r"(?:^|[\s(])set\s+(?!\")(?P<asked>[^&|()]*)")
+
+
+def listing_sets(line: str) -> list[str]:
+    """What each ``set`` on *line* that lists variables by prefix is given."""
+    return [found["asked"] for found in _LISTING_SET.finditer(line) if "=" not in found["asked"]]
+
+
+def test_no_set_that_lists_by_prefix_has_a_space_after_the_prefix() -> None:
+    """cmd.exe takes ``>nul`` out of a command but keeps the space before it.
+
+    So ``set s0ma.ok. >nul`` looks for names that start ``s0ma.ok.`` and a
+    space, finds none, and an inherited mark never stops the block. The name
+    has to end right at the operator, with any redirection written first.
+    """
+    for path in FINISHERS:
+        commands = finish_commands(finish_block(path.read_text(encoding="utf-8")))
+        asked = [prefix for line in commands for prefix in listing_sets(line)]
+        assert "s0ma.ok." in asked, path.name
+        for prefix in asked:
+            assert re.fullmatch(r'[^\s<>"]+', prefix), (path.name, prefix)
+
+
+def test_the_listing_set_reader_sees_a_space_before_a_redirection() -> None:
+    """Anti-vacuity: the line the block once had is caught, and its fix is not."""
+    assert listing_sets('if defined s0ma_go set s0ma.ok. >nul 2>&1 && set "s0ma_go="') == [
+        "s0ma.ok. >nul 2>"
+    ]
+    assert listing_sets('if defined s0ma_go set s0ma.ok. && set "s0ma_go="') == ["s0ma.ok. "]
+    assert listing_sets('if defined s0ma_go >nul 2>&1 set s0ma.ok.&& set "s0ma_go="') == [
+        "s0ma.ok."
+    ]
+    assert listing_sets('set "s0ma_go=1"') == []
+
+
+def test_a_names_file_gone_before_the_last_check_counts_as_something_left() -> None:
+    """A second run never deletes the note after the first one took the list away."""
+    commands = finish_commands(finish_block(SERVER_CMD.read_text(encoding="utf-8")))
+    left = commands.index('set "s0ma_left="')
+    assert commands[left + 1] == 'if defined s0ma_go if not exist "%s0ma_names%" set "s0ma_left=1"'
+    note = next(i for i, line in enumerate(commands) if 'del /f /a "%s0ma_note%"' in line)
+    assert left + 1 < note
+    assert commands[note].startswith("if defined s0ma_go if not defined s0ma_left ")
+    assert all("s0ma_left=" not in line for line in commands[note:])
+
+
+def test_links_and_files_go_only_after_every_real_folder() -> None:
+    """A stray ``.removing`` link or file goes before the renames; every other one after."""
+    commands = finish_commands(finish_block(SERVER_CMD.read_text(encoding="utf-8")))
+    stray_only = 'if "%%~xE"==".removing"'
+
+    def at(fragment: str, *, stray: bool | None = None) -> int:
+        found = [
+            i
+            for i, line in enumerate(commands)
+            if fragment in line and (stray is None or (stray_only in line) == stray)
+        ]
+        assert len(found) == 1, fragment
+        return found[0]
+
+    gone_first = at('rd /s /q "%s0ma_py%\\%%E" >nul')
+    stray_links = at("(rd ", stray=True)
+    stray_files = at('del /f /a "%s0ma_py%', stray=True)
+    renamed = at('ren "%s0ma_py%')
+    held = at('"%s0ma_py%\\%%E.removing") do ')
+    stop = at('if defined s0ma_held set "s0ma_go="')
+    links = at("(rd ", stray=False)
+    files = at('del /f /a "%s0ma_py%', stray=False)
+    left = at('if exist "%s0ma_py%\\%%E" set "s0ma_left=1"')
+    note = at('del /f /a "%s0ma_note%"')
+    names = at('del /f /a "%s0ma_names%"')
+    order = [gone_first, stray_links, stray_files, renamed, held, stop, links, files, left, note, names]
+    assert order == sorted(order), order
+    checks = [i for i, line in enumerate(commands) if line == 'if defined s0ma_go if not exist "%s0ma_note%" set "s0ma_go="']
+    assert len(checks) == 2
+    assert checks[0] < gone_first and stop < checks[1] < links
+    assert commands[names + 1 : -1] == [
+        'if defined s0ma_go rd "%s0ma_py%" >nul 2>&1',
+        'if defined s0ma_go rd "%s0ma_root%\\launcher" >nul 2>&1',
+        'if defined s0ma_go rd "%s0ma_root%" >nul 2>&1',
+    ]
+    assert commands[names].startswith("if defined s0ma_yes ")
+
+
+#: The letters cmd.exe reads as modifiers after ``%%~``. A ``for`` variable
+#: with one of these names can be read as a modifier of another variable.
+MODIFIER_LETTERS = set("adfnpstxz")
+
+
+def test_no_for_variable_in_the_finish_block_is_a_modifier_letter() -> None:
+    commands = finish_commands(finish_block(SERVER_CMD.read_text(encoding="utf-8")))
+    text = "\n".join(commands)
+    declared = set(re.findall(r"%%([A-Za-z]) in \(", text))
+    declared |= {"V"}  # the second of ``tokens=1*`` after %%U
+    assert declared == {"E", "G", "H", "K", "L", "U", "V"}
+    for letter in declared:
+        assert letter.lower() not in MODIFIER_LETTERS, letter
+    used = set(re.findall(r"%%~?[a-z]*([A-Z])(?![A-Za-z])", text))
+    assert used <= declared, used - declared
+    assert "tokens=1* " in text and "%%U in" in text
+
+
+def test_a_name_must_pass_every_check_before_it_is_used() -> None:
+    commands = finish_commands(finish_block(SERVER_CMD.read_text(encoding="utf-8")))
+    marks = [line for line in commands if 'set "s0ma.ok.%%E=1"' in line]
+    assert len(marks) == 1
+    for check in (
+        'for /f "eol=| tokens=1* delims=%s0ma_chars%" %%U in ("#%%E") do if "%%U"=="#" if "%%V"=="" ',
+        'if not "%%E"=="." if not "%%E"==".." ',
+        'for %%G in ("%s0ma_py%\\%%E") do if "%%~nxG"=="%%E" set "s0ma.ok.%%E=1"',
+    ):
+        assert check in marks[0], check
+    chars = next(line for line in commands if line.startswith('set "s0ma_chars='))
+    allowed = chars[len('set "s0ma_chars=') : -1]
+    assert sorted(allowed) == sorted(
+        "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789._+-"
+    )

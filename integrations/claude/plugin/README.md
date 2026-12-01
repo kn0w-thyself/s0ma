@@ -164,10 +164,18 @@ A folder in use, as on Windows while s0ma runs, is left whole and listed in
 `s0ma-launch install`, the launcher deletes what that file lists and nothing
 else. A file the launcher writes again before then, such as a key you save,
 comes off that list, and a successful install or update drops the list. On
-Windows the Python `s0ma-launch` itself runs on stays: close Claude, then
-delete that folder.
+Windows the Python `s0ma-launch` itself runs on cannot be deleted while it
+runs, so `remove` leaves it and writes `launcher/remove-python`.
 
-The hooks write nothing, and neither does the stand-in server.
+The hooks write nothing, and neither does the stand-in server. The two
+Windows commands, `bin/s0ma-launch.cmd` and `scripts/s0ma-serve.cmd`, delete
+one thing, and only after `remove` asked for it: the Python it had to leave,
+which goes once nothing runs on it, at the latest the next time Claude starts
+s0ma. They take only the entries uv made in s0ma's `python` folder, by the
+names the launcher writes to `launcher/remove-python-names` just before it
+says they may, then `launcher/remove-python`, that list, and any of s0ma's
+folders left empty, and nothing through a link. They run no program but uv
+to do it.
 
 ## Switching it off
 
