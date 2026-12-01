@@ -571,13 +571,17 @@ class QuietPlane:
 
 
 def test_the_real_index_leg_walks_the_sample_with_the_installed_s0ma(
-    driver: ModuleType, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    driver: ModuleType,
+    launcher: ModuleType,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """After the fresh project, the leg runs the show-me walk with the s0ma it
-    installed from the index, in a folder of its own."""
+    installed from the index, in a folder of its own, and then removes it."""
     version = driver.launcher_version_line(driver.LAUNCHER_FILE)
     work = tmp_path / "work"
     work.mkdir()
+    home = work / "s0ma-home"
     toolchain = tmp_path / "toolchain"
     cli = toolchain / "bin" / "s0ma"
     state = tmp_path / "state.json"
@@ -594,15 +598,37 @@ def test_the_real_index_leg_walks_the_sample_with_the_installed_s0ma(
     fake_launcher.venv_python = lambda tc: Path(sys.executable)
     fake_launcher.bin_dir_of = lambda tc: cli.parent
     fake_launcher.find_program = lambda bin_dir, name: cli
+    fake_launcher.KIND_NONE = launcher.KIND_NONE
+
+    remove = driver.launch_command(exported, "remove", "--all", "--yes")
+    status = driver.launch_command(exported, "status", "--json")
+    ran: list[tuple[object, dict[str, str]]] = []
+
+    def fake_run(command: object, env: dict[str, str], _cwd: object, **_kwargs: object) -> object:
+        """Each command answers as the real one would."""
+        ran.append((command, dict(env)))
+        if command == remove:
+            driver.check_removal_env(env, work)
+            driver.shutil.rmtree(env["S0MA_HOME"])
+            return driver.Ran(0, "", "")
+        if command == status:
+            return driver.Ran(0, status_json([], launcher.KIND_NONE), "")
+        return driver.Ran(0, "uv 0.0.0", "")
+
+    def fake_install(
+        _plugin: Path, _version: str, env: dict[str, str], _cwd: Path, **_kwargs: object
+    ) -> str:
+        (Path(env["S0MA_HOME"]) / "launcher").mkdir(parents=True)
+        return "installed"
 
     fake_plane = ModuleType("fake_control_plane")
     fake_plane.FakeControlPlane = QuietPlane
     monkeypatch.setitem(sys.modules, "fake_control_plane", fake_plane)
     monkeypatch.setattr(driver, "load_launcher", lambda: fake_launcher)
     monkeypatch.setattr(driver.shutil, "which", lambda name, path=None: "/fake/uv")
-    monkeypatch.setattr(driver, "run", lambda *args, **kwargs: driver.Ran(0, "uv 0.0.0", ""))
+    monkeypatch.setattr(driver, "run", fake_run)
     monkeypatch.setattr(driver, "export_tree", lambda *args, **kwargs: exported)
-    monkeypatch.setattr(driver, "install_from_real_index", lambda *args, **kwargs: "installed")
+    monkeypatch.setattr(driver, "install_from_real_index", fake_install)
     monkeypatch.setattr(driver, "installed_distributions", lambda *args: "listed")
     monkeypatch.setattr(driver, "check_doctor_versions", lambda output, v: "versions")
     monkeypatch.setattr(driver, "check_real_server", lambda *args, **kwargs: "served")
@@ -620,16 +646,26 @@ def test_the_real_index_leg_walks_the_sample_with_the_installed_s0ma(
     )
 
     opts = driver.argparse.Namespace(version=version)
-    driver.leg_real_index(opts, work, driver.Results("real-index"))
+    results = driver.Results("real-index")
+    driver.leg_real_index(opts, work, results)
 
     assert [name for name, *_ in called] == ["fresh", "walk"]
     (_, fresh_cli, fresh_env, fresh_parent), (_, walk_cli, walk_env, walk_parent) = called
     assert walk_cli == cli == fresh_cli
     assert walk_env is fresh_env
-    assert walk_env["S0MA_HOME"] == str(work / "s0ma-home")
+    assert walk_env["S0MA_HOME"] == str(home)
     assert walk_parent.parent == work
     assert walk_parent.is_dir()
     assert walk_parent != fresh_parent
+
+    # Then s0ma comes off through the plugin, and status says nothing is left.
+    assert [command for command, _ in ran][-2:] == [remove, status]
+    assert ran[-2][1]["HOME"] == ran[-2][1]["USERPROFILE"] == str(work / "person")
+    assert ran[-1][1]["UV_PYTHON_DOWNLOADS"] == "never"
+    assert not home.exists()
+    assert results.lines[-1].endswith(
+        "| s0ma-launch status after the removal | exit 0, installed: none, runs here: nothing"
+    )
 
 
 def test_doctor_versions_are_read(driver: ModuleType) -> None:
