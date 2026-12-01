@@ -350,7 +350,7 @@
     "build_channel": "preview",
     "model_schema": "s0ma-docs-model@1",
     "release_version": "0.23.1",
-    "snapshot_hash": "sha256:29e50f895a472f48"
+    "snapshot_hash": "sha256:84b2d0813de3339e"
   },
   "topics": [
     {
@@ -1716,11 +1716,6 @@
           "canonical_source": "docs/learn/glossary.md",
           "id": "doc:generated/learn-glossary",
           "title": "Glossary"
-        },
-        {
-          "canonical_source": "docs/hosting-getting-started.md",
-          "id": "doc:guide/hosting-getting-started",
-          "title": "s0ma — getting started as a free tester"
         },
         {
           "canonical_source": "docs/s0ma_src/concepts/product.json",

@@ -101,7 +101,7 @@
     }
   ],
   "exception_kinds": {
-    "binding": 174,
+    "binding": 173,
     "not a document": 4,
     "reference-only channel": 5,
     "reference-only surface": 25
@@ -130,7 +130,7 @@
       "ceilings": {
         "unbound": {
           "ceiling": 175,
-          "used": 174
+          "used": 173
         }
       },
       "complete": true,
@@ -139,7 +139,7 @@
         "validate.check_surface_binding",
         "application.check_surface_index"
       ],
-      "exception_count": 174,
+      "exception_count": 173,
       "exceptions": [
         {
           "kind": "binding",
@@ -155,11 +155,6 @@
           "kind": "binding",
           "ledger": "python:s0ma_dsl.cli.main.S0maCLI.build_parser",
           "member": "cli:s0ma/feedback/drafts"
-        },
-        {
-          "kind": "binding",
-          "ledger": "python:s0ma_dsl.cli.main.S0maCLI.build_parser",
-          "member": "cli:s0ma/feedback/enroll"
         },
         {
           "kind": "binding",
@@ -1018,7 +1013,7 @@
         "DOC_SURFACE_UNBOUND",
         "DOC_SURFACE_UNCOVERED"
       ],
-      "required": 266,
+      "required": 265,
       "set": "surfaces",
       "uncovered": []
     },
@@ -1219,7 +1214,7 @@
     {
       "ceilings": {},
       "complete": true,
-      "covered": 192,
+      "covered": 191,
       "enforced_by": [
         "providers_catalog.check_completeness"
       ],
@@ -1251,7 +1246,7 @@
       "reports": [
         "DOC_DOCUMENT_UNCATALOGED"
       ],
-      "required": 192,
+      "required": 191,
       "set": "catalog",
       "uncovered": []
     }
@@ -1260,12 +1255,12 @@
     "build_channel": "preview",
     "model_schema": "s0ma-docs-model@1",
     "release_version": "0.23.1",
-    "snapshot_hash": "sha256:29e50f895a472f48"
+    "snapshot_hash": "sha256:84b2d0813de3339e"
   },
   "totals": {
-    "covered": 355,
-    "exceptions": 208,
-    "required": 529,
+    "covered": 354,
+    "exceptions": 207,
+    "required": 527,
     "sets": 5,
     "uncovered": 0
   }
