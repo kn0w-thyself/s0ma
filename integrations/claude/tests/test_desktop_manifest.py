@@ -55,9 +55,10 @@ MCP_SURFACE = (
     REPO_ROOT / "packages" / "s0ma-mcp" / "tests" / "snapshots" / "mcp_surface.json"
 )
 
-#: The one tool the launcher's built-in stub offers when s0ma is not installed
-#: yet. It is in the manifest because it is the first tool many people will meet.
-STUB_TOOL = "s0ma_setup_status"
+#: The two tools the launcher's built-in stub offers when s0ma is not installed
+#: yet: one reports, one installs. They are in the manifest because they are the
+#: first tools many people will meet.
+STUB_TOOLS = ("s0ma_setup_status", "s0ma_install")
 
 #: The policy plan 5 will publish. Nothing may be submitted to Anthropic's
 #: directory until this URL answers: "Missing or incomplete privacy policies
@@ -387,22 +388,29 @@ def test_privacy_policy_url_must_be_live_before_submission() -> None:
 
 
 def test_tools_listed_are_the_tools_that_exist() -> None:
-    """Every real tool, plus the one the stub offers before s0ma is installed.
+    """Every real tool, plus the two the stub offers before s0ma is installed.
 
     The names come from the server's own recorded surface, so a tool added or
     removed there shows up here as a failure rather than as a bundle that
     promises something that is not real.
     """
     listed = sorted(tool["name"] for tool in manifest()["tools"])
-    expected = sorted([*real_server_tools(), STUB_TOOL])
+    expected = sorted([*real_server_tools(), *STUB_TOOLS])
     assert listed == expected
+
+
+def test_the_real_server_has_neither_of_the_stubs_tool_names() -> None:
+    """After the hand-over the launcher answers a call to either stub tool
+    itself and never passes it to the real server. That is only right while
+    the real server has no tool by either name."""
+    assert set(real_server_tools()).isdisjoint(STUB_TOOLS)
 
 
 def test_tools_are_generated_at_run_time_too() -> None:
     """The list is what people usually get, not a guarantee - and it says so.
 
     The launcher starts whichever copy of s0ma this computer has, and before
-    anything is installed it starts its own stub, which offers one tool. So the
+    anything is installed it starts its own stub, which offers two tools. So the
     set of tools really does change at run time, and ``tools_generated`` is the
     field the format has for saying that.
     """

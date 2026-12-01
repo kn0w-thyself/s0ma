@@ -59,6 +59,7 @@ import importlib
 import ipaddress
 import json
 import os
+import queue
 import re
 import shutil
 import signal
@@ -66,13 +67,15 @@ import stat
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 import tomllib
 import urllib.error
 import urllib.parse
 import urllib.request
+from collections import deque
 from collections.abc import Callable, Iterable, Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path, PurePath, PurePosixPath, PureWindowsPath
 from typing import Any
 
@@ -127,6 +130,10 @@ ENV_PLUGIN_DATA = "CLAUDE_PLUGIN_DATA"
 #: and every script the plugin runs point it at ``PYTHON_DIRNAME`` under s0ma's
 #: home, unless the person has set it themselves.
 ENV_UV_PYTHON_INSTALL_DIR = "UV_PYTHON_INSTALL_DIR"
+#: Set by uv itself, to its own executable, for every program it runs. The
+#: launcher is always started by ``uv run``, so this names a uv that certainly
+#: works even when it is on no ``PATH`` and in none of the usual places.
+ENV_UV = "UV"
 
 #: Default state directory, relative to the user's home.
 DEFAULT_HOME_DIRNAME = ".s0ma"
@@ -735,7 +742,13 @@ def uv_candidates(
 
 
 def find_uv(env: Mapping[str, str] | None = None, *, windows: bool | None = None) -> Path | None:
-    """Return the path to uv, or ``None`` when this machine has none."""
+    """Return the path to uv, or ``None`` when this machine has none.
+
+    ``PATH`` first, then the places uv installs itself, and last the uv that
+    started this launcher, which uv names in ``UV``. That uv certainly works,
+    and a host can start the launcher with a uv that is on no ``PATH`` and in
+    none of the usual places; without ``UV`` an install could not find it.
+    """
     values = environ(env)
     on_windows = is_windows() if windows is None else windows
     exe = "uv.exe" if on_windows else "uv"
@@ -745,6 +758,9 @@ def find_uv(env: Mapping[str, str] | None = None, *, windows: bool | None = None
     for candidate in uv_candidates(values, windows=on_windows):
         if candidate.is_file():
             return candidate
+    named = values.get(ENV_UV, "").strip()
+    if named and Path(named).is_file():
+        return Path(named)
     return None
 
 
@@ -1553,11 +1569,12 @@ def toolchain_program(resolution: Resolution, name: str) -> Path | None:
 def cmd_serve(args: argparse.Namespace) -> int:
     """Start the s0ma MCP server. This is what the plugin and the extension run.
 
-    Nothing here installs anything: an MCP server has thirty seconds to answer
-    its first message, and a cold install of s0ma can take longer than that
-    (plan section 4.4). When there is nothing to run, the built-in stub server
-    answers in the session instead, so Claude can explain the situation to the
-    person rather than showing them a server that would not start.
+    Nothing here installs anything on its own: an MCP server has thirty seconds
+    to answer its first message, and a cold install of s0ma can take longer than
+    that (plan section 4.4). When there is nothing to run, the built-in stub
+    server answers in the session instead, so Claude can explain the situation
+    to the person, and install s0ma through the stub's install tool once the
+    person has said yes, rather than showing them a server that would not start.
     """
     del args
     # A removal the person asked for, left unfinished because a file was in
@@ -1583,30 +1600,39 @@ def _serve_without_toolchain(resolution: Resolution) -> int:
     the host's server log sees plainly what happened. Then the built-in stub
     server (:func:`serve_stub`) takes the conversation: it completes the
     handshake at once and tells Claude, in the session, that s0ma is not
-    installed yet and that ``/s0ma:start`` fixes it.
+    installed yet and how it gets installed.
 
-    Nothing is installed and nothing is fetched on this path - see
-    :func:`cmd_serve` for why - and the run ends with :data:`EXIT_OK` when the
-    host closes the conversation.
+    Nothing is installed and nothing is fetched on this path until Claude calls
+    the stub's install tool - see :func:`cmd_serve` for why - and the run ends
+    with :data:`EXIT_OK` when the host closes the conversation.
     """
     say(resolution.reason)
     say(next_step(resolution))
-    return serve_stub(sys.stdin, sys.stdout, resolution=resolution)
+    return serve_stub(
+        sys.stdin,
+        sys.stdout,
+        resolution=resolution,
+        forward_signals=not is_windows(),
+    )
 
 
 # ---------------------------------------------------------------------------
 # The built-in stub server: what answers when there is no s0ma to start.
 #
-# This is the whole of section 4.4's second case. An MCP server has about thirty
-# seconds to answer its first message and a cold install of s0ma takes longer,
-# so installing on this path is out of the question. Instead the launcher
-# becomes the server for one session: it answers the handshake at once, says in
-# its `instructions` what is missing and how to fix it, and offers one read-only
-# tool that repeats those facts when Claude asks for them.
+# This is section 4.4's second case. An MCP server has about thirty seconds to
+# answer its first message and a cold install of s0ma takes longer, so `serve`
+# never installs on its own. Instead the launcher becomes the server: it answers
+# the handshake at once, says in its `instructions` what is missing, and offers
+# two tools - a read-only one that repeats those facts, and one that installs
+# s0ma once the person has said yes. Claude Desktop's chat has no skills and no
+# terminal, so that second tool is the only way s0ma can arrive there.
 #
-# It installs nothing, opens no socket, contacts nobody, and never says more
-# about a license key than `status` does: whether there is one, and its last four
-# characters.
+# When s0ma has arrived, the stub hands the same session over to the real
+# server (the hand-over part below), so nobody has to restart anything.
+#
+# Until the install tool is called it installs nothing, opens no socket,
+# contacts nobody, and it never says more about a license key than `status`
+# does: whether there is one, and its last four characters.
 # ---------------------------------------------------------------------------
 
 
@@ -1625,7 +1651,7 @@ STUB_SERVER_NAME = "s0ma"
 STUB_SERVER_TITLE = "s0ma (setup needed)"
 STUB_SERVER_VERSION = "0.0.0-setup-stub"
 
-#: The one tool the stub offers.
+#: The stub's read-only tool: what is installed, what would run, and why.
 STUB_TOOL_NAME = "s0ma_setup_status"
 STUB_TOOL_TITLE = "s0ma setup status"
 STUB_TOOL_DESCRIPTION = (
@@ -1633,6 +1659,54 @@ STUB_TOOL_DESCRIPTION = (
     "run in this project and why, and the one thing to do next. Reads a few "
     "files and changes nothing."
 )
+
+#: The stub's install tool, for a host that has no other way to install s0ma:
+#: Claude Desktop's chat has no skills and no terminal.
+STUB_INSTALL_TOOL_NAME = "s0ma_install"
+STUB_INSTALL_TOOL_TITLE = "Install s0ma"
+STUB_INSTALL_TOOL_DESCRIPTION = (
+    "Install s0ma on this machine, in s0ma's own folder in the home directory. "
+    "Nothing in any project changes. A first install can take a minute or "
+    "two. Ask the person before calling it."
+)
+
+#: How long one call to the install tool waits for the install to end before it
+#: answers that it is still going. Kept under the sixty seconds a host gives one
+#: request; the install carries on in the background either way. Read when a
+#: call is made, so a test can shorten it.
+STUB_INSTALL_WAIT_SECONDS = 45.0
+
+#: How many of the install's progress lines are kept for the tools to quote.
+STUB_PROGRESS_KEPT = 5
+
+#: How long the real server has to answer the hand-over's ``initialize``. Read
+#: when a hand-over is made, so a test can shorten it.
+STUB_HANDOVER_TIMEOUT_SECONDS = 20.0
+
+#: How long the real server has to stop once the host has closed the session,
+#: and again after it has been asked to terminate.
+STUB_CHILD_STOP_SECONDS = 5.0
+
+#: The id of the one request the stub itself sends: ``initialize``, to the real
+#: server, during the hand-over.
+STUB_HANDOVER_REQUEST_ID = "s0ma-launch-handover"
+
+#: The lists the real ``s0ma-lang-mcp`` server offers besides tools: it
+#: registers prompts and resources (``create_server`` in ``s0ma_mcp``). A host
+#: only asks for a list the server declared in its handshake, and that
+#: handshake happened with the stub, so the stub declares these too - empty
+#: until the hand-over, and announced as changed after it.
+STUB_HANDED_OVER_LISTS = ("prompts", "resources")
+
+#: What the person does when s0ma's tools could not come to this session.
+STUB_RESTART_WORDS = (
+    "start a new session, or in Claude Desktop turn the s0ma extension off and on"
+)
+
+#: Where a session stands with the hand-over to the real server.
+HANDOVER_PENDING = "pending"
+HANDOVER_DONE = "done"
+HANDOVER_FAILED = "failed"
 
 #: JSON-RPC 2.0 framing and the error codes that specification reserves.
 JSONRPC_VERSION = "2.0"
@@ -1645,20 +1719,106 @@ JSONRPC_INVALID_PARAMS = -32602
 _QUOTE_LIMIT = 60
 
 
+def say_quietly(message: str) -> None:
+    """:func:`say`, for a background thread: a stderr that is gone is not a failure.
+
+    The install thread and the pump outlive the host's interest. When the host
+    has closed this process's stderr, ``print`` raises, and an install that
+    stopped there would be left half done for nothing.
+    """
+    try:
+        say(message)
+    except (OSError, ValueError):
+        pass
+
+
+class StubInstall:
+    """One attempt at installing s0ma from the stub, and what came of it.
+
+    *done* is set when the attempt has ended, one way or another. Then one of
+    *version*, *failure* and *elsewhere* says how: installed, refused, or left
+    to another window that was already installing. *progress* keeps the last
+    few lines the install said, for the tools to quote.
+    """
+
+    def __init__(self) -> None:
+        self.done = threading.Event()
+        self.version: str | None = None
+        self.failure: LauncherError | None = None
+        self.elsewhere = False
+        self.progress: deque[str] = deque(maxlen=STUB_PROGRESS_KEPT)
+        self._lock = threading.Lock()
+
+    def note(self, message: str) -> None:
+        """Say one progress line on stderr, and keep it for the tools."""
+        say_quietly(message)
+        lines = [line.strip() for line in message.splitlines() if line.strip()]
+        if not lines:
+            return
+        with self._lock:
+            self.progress.append(lines[-1])
+
+    def last_step(self) -> str | None:
+        """The most recent progress line, or ``None`` before the first one."""
+        with self._lock:
+            return self.progress[-1] if self.progress else None
+
+    @property
+    def running(self) -> bool:
+        """Whether the attempt has not ended yet."""
+        return not self.done.is_set()
+
+
+class StubState:
+    """What one stub session learns as it goes, shared between its threads.
+
+    *lock* guards everything here except the output; *output_lock* is held for
+    every write to the host, so a line the stub writes and a line the real
+    server writes never interleave; *handover_lock* lets one hand-over run at a
+    time. *output* is the host's stream, and is ``None`` when the stub is used
+    without a session (a test calling one function), which also means there is
+    nothing to hand over. *real_instructions* is what the real server said
+    about itself at the hand-over, and *introduced* whether a tool result has
+    passed that on yet.
+    """
+
+    def __init__(self) -> None:
+        self.lock = threading.Lock()
+        self.output_lock = threading.Lock()
+        self.handover_lock = threading.Lock()
+        self.output: Any = None
+        self.initialize_params: dict[str, Any] | None = None
+        self.protocol_version: str | None = None
+        self.install: StubInstall | None = None
+        self.handover = HANDOVER_PENDING
+        self.child: Any = None
+        self.pump: threading.Thread | None = None
+        self.closing = False
+        self.real_instructions: str | None = None
+        self.introduced = False
+
+
 @dataclass
 class StubContext:
     """What the stub needs to answer, gathered once when the session starts.
 
     *resolution* is why there is nothing to run, and is what the ``instructions``
-    are built from. The rest are the seams the tests use: the same three
-    arguments :func:`status_report` takes, so a test can point the stub at a
-    throwaway state directory without touching the machine's real one.
+    are built from. *env*, *home* and *project* are the same three arguments
+    :func:`status_report` takes, so a test can point the stub at a throwaway
+    state directory without touching the machine's real one. *spawn* starts the
+    real server at the hand-over (``subprocess.Popen`` unless a test stands in),
+    and *exit_process* ends this process when the real server ends by itself
+    (:func:`_end_process` unless a test stands in). *state* is what the session
+    learns as it goes.
     """
 
     resolution: Resolution
     env: Mapping[str, str] | None = None
     home: Path | None = None
     project: Path | None = None
+    spawn: Callable[..., Any] | None = None
+    exit_process: Callable[[int], None] | None = None
+    state: StubState = field(default_factory=StubState)
 
 
 def _quote(text: str, limit: int = _QUOTE_LIMIT) -> str:
@@ -1681,23 +1841,26 @@ def negotiate_protocol_version(requested: object) -> str:
 
 
 def stub_instructions(resolution: Resolution) -> str:
-    """The two sentences Claude reads before anything else in the session.
+    """What Claude reads before anything else in the session.
 
     Tool search is on by default in Claude Code, so the tools themselves are not
     in the model's context at the start - this field is (plan section 1.2, fact
     10). It therefore has to carry the whole situation on its own: what is
-    missing, in the launcher's own words, and the one thing the person can do
-    about it.
+    missing, in the launcher's own words, that installing needs the person's
+    yes, which tool does it, and what happens after.
     """
     reason = resolution.reason.strip()
     if reason.endswith("."):
         reason = reason[:-1]
     return (
         f"{reason}, so none of s0ma's own tools are available in this session "
-        "and this server can only report on that. When the person wants s0ma, "
-        f"the {START_SKILL} skill installs it and "
-        "carries on with the s0ma command; s0ma's own tools arrive when this "
-        "server restarts - starting a new session is enough."
+        "yet. When the person wants s0ma, ask them whether to install it, and on "
+        f"a yes call {STUB_INSTALL_TOOL_NAME}: it goes "
+        "into s0ma's own folder in their home directory, nothing in their "
+        "projects changes, and it can take a minute or two. s0ma's own tools "
+        "then appear in this session; if they do not, starting a new session "
+        f"brings them. Where skills are available, the {START_SKILL} skill does "
+        "the same install and carries on to build something."
     )
 
 
@@ -1711,7 +1874,7 @@ def stub_server_info() -> dict[str, Any]:
 
 
 def stub_tool() -> dict[str, Any]:
-    """The one tool this server offers.
+    """The stub's read-only tool.
 
     The hints say what they mean: it reads and reports, it destroys nothing,
     asking twice gives the same answer, and it talks to nothing outside this
@@ -1739,25 +1902,196 @@ def stub_tool() -> dict[str, Any]:
     }
 
 
-def stub_status_text(report: Mapping[str, Any]) -> str:
-    """The tool's answer: the same facts ``status`` prints, plus what to do now.
+def stub_install_tool() -> dict[str, Any]:
+    """The stub's install tool.
 
-    The report is taken fresh on every call, so a person who runs ``/s0ma:start``
-    in the middle of a session and then asks again is told that s0ma has arrived
-    and that restarting is all that is left.
+    It writes (into s0ma's own folder, never a project), it destroys nothing,
+    calling it again once s0ma is there changes nothing more, and it reaches
+    outside this machine: uv fetches s0ma from a package index, or the launcher
+    from the control plane when there is a key.
     """
-    if report["resolved"]["path"]:
+    return {
+        "name": STUB_INSTALL_TOOL_NAME,
+        "title": STUB_INSTALL_TOOL_TITLE,
+        "description": STUB_INSTALL_TOOL_DESCRIPTION,
+        "inputSchema": {
+            "type": "object",
+            "properties": {},
+            "additionalProperties": False,
+        },
+        "annotations": {
+            "title": STUB_INSTALL_TOOL_TITLE,
+            "readOnlyHint": False,
+            "destructiveHint": False,
+            "idempotentHint": True,
+            "openWorldHint": True,
+        },
+    }
+
+
+def stub_tools() -> list[dict[str, Any]]:
+    """Every tool the stub offers, in the order ``tools/list`` gives them."""
+    return [stub_tool(), stub_install_tool()]
+
+
+def stub_installed_text(named: str, handed_over: bool, *, already: bool = False) -> str:
+    """Say that s0ma is here, and whether its own tools came to this session."""
+    if already:
+        lead = f"{named} is already installed on this machine, so there was nothing to install."
+    else:
+        lead = f"{named} is installed."
+    if handed_over:
+        # A host that does not refresh its list on the notice still shows the
+        # setup helper's two tools, so the person is told what to do then.
+        return (
+            lead + " Its own tools are now available in this session. If they are "
+            f"not listed yet, {STUB_RESTART_WORDS}."
+        )
+    return lead + f" Its own tools arrive when this server restarts: {STUB_RESTART_WORDS}."
+
+
+def stub_not_used_here_text(version: str, resolution: Resolution, after: str) -> str:
+    """Say that s0ma was installed but is not what runs here, why, and what now."""
+    return (
+        f"s0ma {version} is installed, but it is not what runs here. "
+        f"{resolution.reason} {after}"
+    )
+
+
+def stub_cannot_help_text(resolution: Resolution, after: str) -> str:
+    """Say why installing would not change what runs here, and what would."""
+    return (
+        f"{resolution.reason} Installing s0ma would not change that, so nothing "
+        f"was installed. {after}"
+    )
+
+
+#: The line that introduces the real server's own instructions in a tool result.
+STUB_INTRODUCTION_LEAD = "The s0ma server introduces itself this way:"
+
+
+def stub_introduction(context: StubContext, *, always: bool) -> str | None:
+    """The real server's own instructions, for a tool result to carry.
+
+    The host read the stub's instructions at the start of the session, so the
+    real server's never reached Claude. They are passed on once, with the first
+    tool result after the hand-over, and *always* with the status tool's.
+    """
+    state = context.state
+    with state.lock:
+        text = state.real_instructions
+        if not text or (state.introduced and not always):
+            return None
+        state.introduced = True
+    return f"{STUB_INTRODUCTION_LEAD}\n{text}"
+
+
+def _with_introduction(text: str, context: StubContext, *, always: bool = False) -> str:
+    """*text*, followed by the real server's introduction when it is due."""
+    introduction = stub_introduction(context, always=always)
+    return text if introduction is None else f"{text}\n\n{introduction}"
+
+
+def _installing_cannot_help(context: StubContext, resolution: Resolution) -> bool:
+    """Whether no install could change what runs here.
+
+    ``S0MA_TOOLCHAIN`` naming a folder with no s0ma in it, and a
+    ``.s0ma-version`` file that holds no version, both decide the answer
+    whatever is installed.
+    """
+    values = environ(context.env)
+    if values.get(ENV_TOOLCHAIN, "").strip():
+        return True
+    where = project_dir(values) if context.project is None else context.project
+    pin = read_pin(where)
+    return pin.present and pin.version is None
+
+
+def stub_still_installing_text(attempt: StubInstall) -> str:
+    """Say that the install is still going, with the last thing it said."""
+    last = attempt.last_step()
+    step = f"The last step was: {last}" if last else "It has only just started."
+    return "\n".join(
+        [
+            f"s0ma is still installing. {step}",
+            "A first install can take a few minutes. Call "
+            f"{STUB_TOOL_NAME} in a little while to see how it is going; when it "
+            "has finished, s0ma's own tools come to this session.",
+        ]
+    )
+
+
+def stub_elsewhere_text() -> str:
+    """Say that another window was installing, so this one left it alone."""
+    return (
+        "Another window on this machine is installing s0ma right now, so this one "
+        "left it to finish. A first install can take a few minutes. Call "
+        f"{STUB_TOOL_NAME} in a little while; once s0ma is there, its own tools "
+        "come to this session."
+    )
+
+
+def stub_failed_text(failure: LauncherError) -> str:
+    """Say that the install did not work, what went wrong, and what is next."""
+    return "\n".join(
+        [
+            failure.message,
+            "",
+            "Nothing that worked before has changed. Calling "
+            f"{STUB_INSTALL_TOOL_NAME} again tries again.",
+        ]
+    )
+
+
+def stub_install_lead(attempt: StubInstall | None) -> str | None:
+    """What the status tool says first about an install from this session."""
+    if attempt is None:
+        return None
+    if attempt.running:
+        return stub_still_installing_text(attempt)
+    if attempt.failure is not None:
+        return "The last try to install s0ma did not work.\n" + stub_failed_text(
+            attempt.failure
+        )
+    if attempt.elsewhere:
+        return (
+            "Another window on this machine was installing s0ma when this session "
+            "asked, so this one left it to finish. What can be seen now is below."
+        )
+    if attempt.version is not None:
+        return f"s0ma {attempt.version} was installed in this session."
+    return None
+
+
+def stub_status_text(
+    report: Mapping[str, Any],
+    *,
+    install_lead: str | None = None,
+    handed_over: bool = False,
+) -> str:
+    """The status tool's answer: the same facts ``status`` prints, plus what now.
+
+    The report is taken fresh on every call, so a person who installs s0ma in
+    the middle of a session and then asks again is told that s0ma has arrived.
+    *install_lead* is what an install started from this session has to say,
+    and goes first; *handed_over* is whether s0ma's own tools have come to this
+    session.
+    """
+    if handed_over:
+        lead = stub_installed_text(str(report["resolved"]["named"]), True)
+    elif report["resolved"]["path"]:
         lead = (
             "s0ma is installed on this machine now, but this session is still "
-            "running the setup helper. Start a new session, and the real s0ma "
-            "will answer instead."
+            f"running the setup helper. To get the real s0ma, {STUB_RESTART_WORDS}."
         )
     else:
         lead = (
             "s0ma is not running in this session. This is its setup helper "
-            "answering in its place, and here is everything it can see."
+            "answering in its place, and here is everything it can see. "
+            f"{STUB_INSTALL_TOOL_NAME} installs s0ma here once the person says yes."
         )
-    return "\n".join([lead, "", *status_lines(report)])
+    parts = [install_lead, ""] if install_lead else []
+    return "\n".join([*parts, lead, "", *status_lines(report)])
 
 
 def stub_text_result(text: str, *, is_error: bool = False) -> dict[str, Any]:
@@ -1783,18 +2117,163 @@ def jsonrpc_error(message_id: Any, code: int, message: str) -> dict[str, Any]:
     }
 
 
+def jsonrpc_notification(method: str) -> dict[str, Any]:
+    """A JSON-RPC notification with no params: nobody answers it."""
+    return {"jsonrpc": JSONRPC_VERSION, "method": method}
+
+
 def stub_initialize_result(
     params: Mapping[str, Any], resolution: Resolution
 ) -> dict[str, Any]:
     """Answer ``initialize``: the agreed version, what we offer, and who we are."""
+    # Tools, and the lists the real server also offers, each with listChanged:
+    # once s0ma is installed the stub hands this session to the real server
+    # and says that every list has changed, and a host only listens for that
+    # on a capability declared here. Nothing the real server lacks is declared
+    # - no logging, no completions - because a capability this server does not
+    # declare is one Claude will not ask for.
+    capabilities: dict[str, Any] = {"tools": {"listChanged": True}}
+    for name in STUB_HANDED_OVER_LISTS:
+        capabilities[name] = {"listChanged": True}
     return {
         "protocolVersion": negotiate_protocol_version(params.get("protocolVersion")),
-        # Only tools. No prompts, no resources, no logging, no completions - a
-        # capability this server does not declare is one Claude will not ask for.
-        "capabilities": {"tools": {}},
+        "capabilities": capabilities,
         "serverInfo": stub_server_info(),
         "instructions": stub_instructions(resolution),
     }
+
+
+def _stub_home(context: StubContext) -> Path:
+    """The state directory the stub works in."""
+    return s0ma_home(environ(context.env)) if context.home is None else context.home
+
+
+def _run_stub_install(context: StubContext, attempt: StubInstall, wanted: str | None) -> None:
+    """The install thread: install s0ma the way ``install`` does, then hand over.
+
+    It takes the update lock exactly as :func:`cmd_install` does, and with no
+    lock to be had - another window is installing - it leaves that one to
+    finish. A failure is written down for ``status``, as ``install`` does.
+    Every line of progress goes to stderr and into *attempt*, never to stdout.
+    """
+    home = _stub_home(context)
+    values = environ(context.env)
+    try:
+        with UpdateLock(home) as taken:
+            if not taken:
+                attempt.elsewhere = True
+                attempt.note(
+                    "s0ma is already installing itself in another window, so this "
+                    "one left it to finish."
+                )
+            else:
+                attempt.version = install_version(
+                    home, env=values, version=wanted, progress=attempt.note
+                )
+    except LauncherError as failure:
+        record_failure(home, failure)
+        attempt.failure = failure
+        say_quietly(failure.message)
+    except Exception as failure:  # noqa: BLE001 - a thread must always end its attempt
+        attempt.failure = LauncherError(
+            EXIT_NOT_INSTALLED,
+            f"s0ma could not be installed ({_reason_of(failure)}). Nothing has "
+            "been installed, and anything already installed keeps working.",
+        )
+        record_failure(home, attempt.failure)
+        say_quietly(attempt.failure.message)
+    finally:
+        attempt.done.set()
+    if attempt.version is not None:
+        say_quietly(f"s0ma {attempt.version} is installed.")
+        # So the real tools come even if Claude never calls again.
+        stub_hand_over(context)
+
+
+def stub_start_install(context: StubContext) -> StubInstall:
+    """Start one install in the background, or return the one already running.
+
+    The version asked for is the one a project's ``.s0ma-version`` names when
+    that pin is why nothing runs here, and otherwise the launcher's own choice.
+    The thread is not a daemon: an install that has begun is left to finish,
+    and to release the lock, even if the host closes the session meanwhile.
+    """
+    state = context.state
+    with state.lock:
+        attempt = state.install
+        if attempt is not None and attempt.running:
+            return attempt
+        attempt = StubInstall()
+        state.install = attempt
+    now = resolve_toolchain(context.env, context.home, context.project)
+    wanted = now.version if now.kind == KIND_NONE else None
+    thread = threading.Thread(
+        target=_run_stub_install,
+        args=(context, attempt, wanted),
+        name="s0ma-launch-install",
+        daemon=False,
+    )
+    thread.start()
+    return attempt
+
+
+def stub_install_result(context: StubContext) -> dict[str, Any]:
+    """Answer a call to the install tool.
+
+    s0ma that is here already is not installed again: the stub goes straight
+    to the hand-over. Where no install could change what runs here, nothing is
+    installed and the answer says what would help. Otherwise one install runs
+    (a second call while it runs starts nothing new), and the call waits up to
+    :data:`STUB_INSTALL_WAIT_SECONDS` for it before answering either way.
+    """
+    now = resolve_toolchain(context.env, context.home, context.project)
+    if toolchain_program(now, MCP_PROGRAM) is not None:
+        handed_over = stub_hand_over(context)
+        text = stub_installed_text(version_words(now), handed_over, already=True)
+        return stub_text_result(_with_introduction(text, context) if handed_over else text)
+    if _installing_cannot_help(context, now):
+        after = next_step(now, context.env, context.home, context.project)
+        return stub_text_result(stub_cannot_help_text(now, after), is_error=True)
+    attempt = stub_start_install(context)
+    attempt.done.wait(STUB_INSTALL_WAIT_SECONDS)
+    if attempt.running:
+        return stub_text_result(stub_still_installing_text(attempt))
+    if attempt.failure is not None:
+        return stub_text_result(stub_failed_text(attempt.failure), is_error=True)
+    if attempt.elsewhere or attempt.version is None:
+        return stub_text_result(stub_elsewhere_text())
+    handed_over = stub_hand_over(context)
+    if handed_over:
+        text = stub_installed_text(f"s0ma {attempt.version}", True)
+        return stub_text_result(_with_introduction(text, context))
+    after_install = resolve_toolchain(context.env, context.home, context.project)
+    if toolchain_program(after_install, MCP_PROGRAM) is None:
+        after = next_step(after_install, context.env, context.home, context.project)
+        return stub_text_result(
+            stub_not_used_here_text(attempt.version, after_install, after)
+        )
+    return stub_text_result(stub_installed_text(f"s0ma {attempt.version}", False))
+
+
+def stub_status_result(context: StubContext) -> dict[str, Any]:
+    """Answer a call to the status tool.
+
+    An install from this session leads the answer. When s0ma is here now - the
+    install finished, or someone installed it from a terminal - the stub tries
+    the hand-over first, so the answer can say whether the tools have come.
+    """
+    with context.state.lock:
+        attempt = context.state.install
+    lead = stub_install_lead(attempt)
+    report = status_report(context.env, context.home, context.project)
+    finished = attempt is not None and not attempt.running and attempt.version is not None
+    handed_over = False
+    if finished or report["resolved"]["path"]:
+        handed_over = stub_hand_over(context)
+    text = stub_status_text(report, install_lead=lead, handed_over=handed_over)
+    if handed_over:
+        text = _with_introduction(text, context, always=True)
+    return stub_text_result(text)
 
 
 def stub_call_tool(
@@ -1815,19 +2294,22 @@ def stub_call_tool(
             JSONRPC_INVALID_PARAMS,
             "A tool call has to say which tool to call.",
         )
-    if name != STUB_TOOL_NAME:
-        return jsonrpc_result(
-            message_id,
-            stub_text_result(
-                f"There is no tool called `{_quote(name)}` in this session. s0ma "
-                f"is not installed yet, so the only tool here is {STUB_TOOL_NAME}, "
-                f"which reports on that. Run {START_SKILL} to install s0ma, then "
-                "start a new session to get s0ma's own tools.",
-                is_error=True,
-            ),
-        )
-    report = status_report(context.env, context.home, context.project)
-    return jsonrpc_result(message_id, stub_text_result(stub_status_text(report)))
+    if name == STUB_TOOL_NAME:
+        return jsonrpc_result(message_id, stub_status_result(context))
+    if name == STUB_INSTALL_TOOL_NAME:
+        return jsonrpc_result(message_id, stub_install_result(context))
+    return jsonrpc_result(
+        message_id,
+        stub_text_result(
+            f"There is no tool called `{_quote(name)}` in this session. s0ma is "
+            "not installed yet, so the only tools here are "
+            f"{STUB_INSTALL_TOOL_NAME}, which installs it once the person says "
+            f"yes, and {STUB_TOOL_NAME}, which reports on it. Once s0ma is "
+            "installed its own tools appear in this session, or else in a new "
+            f"one. Where skills are available, {START_SKILL} installs it too.",
+            is_error=True,
+        ),
+    )
 
 
 def stub_answer(message: object, context: StubContext) -> dict[str, Any] | None:
@@ -1884,21 +2366,32 @@ def stub_answer(message: object, context: StubContext) -> dict[str, Any] | None:
         )
 
     if method == "initialize":
-        return jsonrpc_result(
-            message_id, stub_initialize_result(params, context.resolution)
-        )
+        result = stub_initialize_result(params, context.resolution)
+        # Kept for the hand-over, which opens the real server's session with
+        # the host's own words and must agree on the same protocol revision.
+        with context.state.lock:
+            context.state.initialize_params = dict(params)
+            context.state.protocol_version = str(result["protocolVersion"])
+        return jsonrpc_result(message_id, result)
     if method == "ping":
         return jsonrpc_result(message_id, {})
     if method == "tools/list":
-        return jsonrpc_result(message_id, {"tools": [stub_tool()]})
+        return jsonrpc_result(message_id, {"tools": stub_tools()})
     if method == "tools/call":
         return stub_call_tool(message_id, params, context)
+    if method == "prompts/list" and "prompts" in STUB_HANDED_OVER_LISTS:
+        return jsonrpc_result(message_id, {"prompts": []})
+    if method == "resources/list" and "resources" in STUB_HANDED_OVER_LISTS:
+        return jsonrpc_result(message_id, {"resources": []})
+    if method == "resources/templates/list" and "resources" in STUB_HANDED_OVER_LISTS:
+        return jsonrpc_result(message_id, {"resourceTemplates": []})
     return jsonrpc_error(
         message_id,
         JSONRPC_METHOD_NOT_FOUND,
         f"This server cannot do `{_quote(method)}`. s0ma is not installed yet, so "
         "the setup helper is answering, and it only knows initialize, ping, "
-        "tools/list and tools/call.",
+        "tools/list, tools/call, prompts/list, resources/list and "
+        "resources/templates/list.",
     )
 
 
@@ -1957,6 +2450,418 @@ def write_stub_message(stream: Any, message: Mapping[str, Any]) -> bool:
     return True
 
 
+def stub_send(context: StubContext, message: Mapping[str, Any]) -> bool:
+    """Write one message to the host under the session's output lock."""
+    state = context.state
+    with state.output_lock:
+        if state.output is None:
+            return False
+        return write_stub_message(state.output, message)
+
+
+def _send_line_to_host(context: StubContext, raw: bytes) -> bool:
+    """Copy one line the real server wrote to the host, under the output lock.
+
+    The line is passed on as it came, except that a Windows line ending becomes
+    the one ``\\n`` the transport uses.
+    """
+    text = raw.decode("utf-8", errors="replace").rstrip("\r\n") + "\n"
+    state = context.state
+    with state.output_lock:
+        if state.output is None:
+            return False
+        try:
+            state.output.write(text)
+            state.output.flush()
+        except (BrokenPipeError, OSError, ValueError):
+            return False
+    return True
+
+
+# ---------------------------------------------------------------------------
+# Handing the session over to the real server.
+#
+# When s0ma arrives during a stub session, the stub starts the real `s0ma-mcp`
+# as a child, opens the child's session with the host's own `initialize`, and
+# from then on is a pass-through: every line from the host goes to the child
+# unchanged, and every line from the child goes to the host unchanged. It then
+# tells the host that its tools, prompts and resources have changed, and the
+# host asks the real server for them. Nobody has to restart anything.
+#
+# One try per session. If the real server will not take the session - it does
+# not answer in time, answers with an error, stops, or agrees on a different
+# protocol revision than the stub did - it is stopped, the stub stays the stub,
+# and the texts say that a new session brings s0ma's tools.
+# ---------------------------------------------------------------------------
+
+
+def _end_process(code: int) -> None:
+    """End this whole process at once with *code*, from whichever thread.
+
+    Used when the real server ends by itself after the hand-over: the session
+    is over, as it is when :func:`_spawn_and_wait`'s child ends, and the host
+    is told so by this process ending with the same code. ``sys.exit`` would
+    only end the thread that calls it, so this flushes and uses ``os._exit``.
+    """
+    for stream in (sys.stdout, sys.stderr):
+        try:
+            stream.flush()
+        except (OSError, ValueError):
+            pass
+    os._exit(code)
+
+
+def _json_object_of(raw: bytes) -> dict[str, Any] | None:
+    """Parse one line from the real server, or ``None`` when it is not an object."""
+    try:
+        message = json.loads(raw.decode("utf-8", errors="replace"))
+    except ValueError:
+        return None
+    return message if isinstance(message, dict) else None
+
+
+def _write_to_child(child: Any, message: Mapping[str, Any]) -> bool:
+    """Send the real server one message of the stub's own; ``False`` if it is gone."""
+    text = json.dumps(message, ensure_ascii=True, separators=(",", ":")) + "\n"
+    try:
+        child.stdin.write(text.encode("utf-8"))
+        child.stdin.flush()
+    except (OSError, ValueError, AttributeError):
+        return False
+    return True
+
+
+def stub_own_tool_call(line: str, context: StubContext) -> dict[str, Any] | None:
+    """After the hand-over, answer a call to one of the stub's own tools.
+
+    A host that does not refresh its list on the notice still shows the setup
+    helper's two tools, and the real server has neither: a call to one of them
+    is answered here, and never reaches it. ``None`` means the line is the real
+    server's, which is every other line.
+    """
+    text = line.strip()
+    if not text or '"tools/call"' not in text:
+        return None
+    try:
+        message = json.loads(text)
+    except ValueError:
+        return None
+    if not isinstance(message, dict) or message.get("method") != "tools/call":
+        return None
+    params = message.get("params")
+    if not isinstance(params, dict):
+        return None
+    if params.get("name") not in (STUB_TOOL_NAME, STUB_INSTALL_TOOL_NAME):
+        return None
+    message_id = message.get("id")
+    if isinstance(message_id, bool) or not isinstance(message_id, (str, int)):
+        return None
+    return stub_call_tool(message_id, params, context)
+
+
+def _pass_to_child(child: Any, line: str) -> None:
+    """Pass one line from the host to the real server, unchanged.
+
+    A real server that has gone is noticed by the thread reading its output,
+    which ends the session; here there is nothing more to do.
+    """
+    text = line if line.endswith("\n") else line + "\n"
+    try:
+        child.stdin.write(text.encode("utf-8"))
+        child.stdin.flush()
+    except (OSError, ValueError, AttributeError):
+        pass
+
+
+def _stop_child(child: Any, *, gently: bool) -> None:
+    """Stop the real server, and wait for it to be gone.
+
+    *gently* closes its input first and gives it :data:`STUB_CHILD_STOP_SECONDS`
+    to finish on its own, the way a host ends a session; otherwise, and if
+    that is not enough, it is told to terminate, and then killed.
+    """
+    if gently:
+        try:
+            child.stdin.close()
+        except (OSError, ValueError, AttributeError):
+            pass
+        try:
+            child.wait(timeout=STUB_CHILD_STOP_SECONDS)
+            return
+        except subprocess.TimeoutExpired:
+            pass
+    for stop in ("terminate", "kill"):
+        try:
+            getattr(child, stop)()
+        except (OSError, AttributeError):
+            pass
+        try:
+            child.wait(timeout=STUB_CHILD_STOP_SECONDS)
+            return
+        except subprocess.TimeoutExpired:
+            continue
+
+
+class _ChildReader:
+    """Reads the real server's output from the moment it starts.
+
+    A blocking read on a pipe cannot be given a time limit on every platform,
+    so one thread does all the reading. Until the hand-over's ``initialize``
+    is answered, that answer goes to :attr:`answers` (or ``None`` if the real
+    server stops first) and anything else it says is held. Then the thread
+    waits to be told whether the hand-over happened: if it did, it passes on
+    what it held and becomes the pump that copies every line to the host; if
+    not, it stops.
+    """
+
+    def __init__(self, child: Any, context: StubContext) -> None:
+        self.child = child
+        self.context = context
+        self.answers: queue.Queue[dict[str, Any] | None] = queue.Queue()
+        self.decided = threading.Event()
+        self.forward = False
+        self.held: list[bytes] = []
+        self.thread = threading.Thread(
+            target=self.run, name="s0ma-launch-pump", daemon=True
+        )
+
+    def decide(self, forward: bool) -> None:
+        """Say whether the hand-over happened, which is what the pump waits for."""
+        self.forward = forward
+        self.decided.set()
+
+    def _read(self) -> bytes:
+        try:
+            line = self.child.stdout.readline()
+        except (OSError, ValueError, AttributeError):
+            return b""
+        return line if isinstance(line, bytes) else b""
+
+    def run(self) -> None:
+        """Read until the handshake is answered, then pump until the end."""
+        while True:
+            raw = self._read()
+            if not raw:
+                self.answers.put(None)
+                return
+            message = _json_object_of(raw)
+            if (
+                message is not None
+                and message.get("id") == STUB_HANDOVER_REQUEST_ID
+                and ("result" in message or "error" in message)
+            ):
+                self.answers.put(message)
+                break
+            self.held.append(raw)
+        self.decided.wait()
+        if not self.forward:
+            return
+        for raw in self.held:
+            _send_line_to_host(self.context, raw)
+        self.held = []
+        while True:
+            raw = self._read()
+            if not raw:
+                break
+            _send_line_to_host(self.context, raw)
+        self._ended()
+
+    def _ended(self) -> None:
+        """The real server's output has closed. Unless the host closed the
+        session first, the real server ended by itself, and so does this run."""
+        state = self.context.state
+        with state.lock:
+            closing = state.closing
+        if closing:
+            return
+        try:
+            code = int(self.child.wait())
+        except (OSError, ValueError):
+            code = EXIT_OK
+        say_quietly("The s0ma server has stopped, so this session has ended.")
+        ending = self.context.exit_process or _end_process
+        ending(code)
+
+
+def _instructions_of(answer: dict[str, Any] | None) -> str | None:
+    """The real server's own ``instructions``, when it gave a non-empty string."""
+    result = answer.get("result") if answer is not None else None
+    text = result.get("instructions") if isinstance(result, dict) else None
+    return text if isinstance(text, str) and text.strip() else None
+
+
+def _handshake_problem(answer: dict[str, Any] | None, agreed: str) -> str | None:
+    """What is wrong with the real server's answer to ``initialize``, if anything."""
+    if answer is None:
+        return "it stopped before it answered"
+    if "error" in answer:
+        return "it refused the session"
+    result = answer.get("result")
+    if not isinstance(result, dict):
+        return "its answer could not be read"
+    if result.get("protocolVersion") != agreed:
+        return "it speaks a different version of the protocol than this session"
+    return None
+
+
+def stub_hand_over(context: StubContext) -> bool:
+    """Hand this session to the real s0ma server; ``True`` once it has it.
+
+    Safe to call from any thread and as often as anyone likes: one hand-over
+    runs at a time, a session that has been handed over stays handed over, and
+    a session whose hand-over failed is not tried again. A session where the
+    host never sent ``initialize``, or where s0ma still does not resolve, is
+    simply not handed over yet.
+    """
+    state = context.state
+    with state.handover_lock:
+        with state.lock:
+            if state.handover == HANDOVER_DONE:
+                return True
+            if state.handover == HANDOVER_FAILED or state.closing:
+                return False
+            params = state.initialize_params
+            agreed = state.protocol_version
+        if params is None or agreed is None or state.output is None:
+            return False
+        resolution = resolve_toolchain(context.env, context.home, context.project)
+        program = toolchain_program(resolution, MCP_PROGRAM)
+        if program is None:
+            return False
+        problem = _start_real_server(context, program, params, agreed)
+        if problem is not None:
+            with state.lock:
+                state.handover = HANDOVER_FAILED
+            say_quietly(
+                "s0ma is installed, but this session could not be handed to it "
+                f"({problem}). Its tools arrive in a new session."
+            )
+            return False
+    say_quietly("s0ma is installed, and this session now runs it.")
+    for method in (
+        "notifications/tools/list_changed",
+        *(f"notifications/{name}/list_changed" for name in STUB_HANDED_OVER_LISTS),
+    ):
+        stub_send(context, jsonrpc_notification(method))
+    return True
+
+
+def _start_real_server(
+    context: StubContext, program: Path, params: dict[str, Any], agreed: str
+) -> str | None:
+    """Start the real server and give it the session; ``None`` when that worked.
+
+    Otherwise the answer is what went wrong, in words for a log, and the real
+    server has been stopped. The child gets the environment :func:`hand_off`
+    would give it, pipes for its input and output, and this process's stderr.
+    """
+    state = context.state
+    spawn = context.spawn if context.spawn is not None else subprocess.Popen
+    try:
+        child = spawn(
+            [str(program)],
+            stdin=subprocess.PIPE,
+            stdout=subprocess.PIPE,
+            env=dict(environ(context.env)),
+        )
+    except (OSError, ValueError) as failure:
+        return f"it could not be started: {_reason_of(failure)}"
+    reader = _ChildReader(child, context)
+    reader.thread.start()
+    problem: str | None = None
+    answer: dict[str, Any] | None = None
+    handed_over = False
+    try:
+        opening = {
+            "jsonrpc": JSONRPC_VERSION,
+            "id": STUB_HANDOVER_REQUEST_ID,
+            "method": "initialize",
+            "params": params,
+        }
+        if not _write_to_child(child, opening):
+            problem = "it stopped before it could be asked"
+        else:
+            try:
+                answer = reader.answers.get(timeout=STUB_HANDOVER_TIMEOUT_SECONDS)
+            except queue.Empty:
+                problem = "it did not answer in time"
+            else:
+                problem = _handshake_problem(answer, agreed)
+        if problem is None and not _write_to_child(
+            child, jsonrpc_notification("notifications/initialized")
+        ):
+            problem = "it stopped straight after it answered"
+        if problem is None:
+            with state.lock:
+                if state.closing:
+                    problem = "the session ended first"
+                else:
+                    state.child = child
+                    state.pump = reader.thread
+                    state.handover = HANDOVER_DONE
+                    state.real_instructions = _instructions_of(answer)
+                    handed_over = True
+    finally:
+        reader.decide(handed_over)
+        if not handed_over:
+            _stop_child(child, gently=False)
+    return problem
+
+
+def _end_stub_session(context: StubContext) -> int:
+    """The host has closed the session: stop the real server if there is one."""
+    state = context.state
+    with state.lock:
+        state.closing = True
+        child = state.child
+        pump = state.pump
+    if child is not None:
+        _stop_child(child, gently=True)
+    if pump is not None:
+        pump.join(STUB_CHILD_STOP_SECONDS)
+    return EXIT_OK
+
+
+def _forward_signals(
+    context: StubContext, set_handler: Callable[[int, Any], Any]
+) -> list[tuple[int, Any]]:
+    """Pass termination signals on to the real server once it has the session.
+
+    Before the hand-over a signal does what it would have done anyway. Returns
+    the handlers that were in place, for :func:`serve_stub` to put back.
+    """
+    originals: dict[int, Any] = {}
+
+    def forward(signum: int, frame: Any = None) -> None:
+        # No lock here: a handler runs in the main thread, which may hold it.
+        child = context.state.child
+        if child is not None:
+            try:
+                child.send_signal(signum)
+            except (ValueError, OSError, AttributeError):
+                try:
+                    child.terminate()
+                except (OSError, AttributeError):
+                    pass
+            return
+        previous = originals.get(signum)
+        if callable(previous):
+            previous(signum, frame)
+        elif previous != signal.SIG_IGN:
+            set_handler(signum, signal.SIG_DFL)
+            os.kill(os.getpid(), signum)
+
+    installed: list[tuple[int, Any]] = []
+    for signum in _forwarding_handlers():
+        try:
+            previous = set_handler(signum, forward)
+        except (ValueError, OSError, RuntimeError):
+            continue
+        originals[signum] = previous
+        installed.append((signum, previous))
+    return installed
+
+
 def serve_stub(
     input_stream: Any,
     output_stream: Any,
@@ -1965,6 +2870,10 @@ def serve_stub(
     env: Mapping[str, str] | None = None,
     home: Path | None = None,
     project: Path | None = None,
+    spawn: Callable[..., Any] | None = None,
+    exit_process: Callable[[int], None] | None = None,
+    forward_signals: bool = False,
+    set_handler: Callable[[int, Any], Any] | None = None,
 ) -> int:
     """Be the s0ma MCP server for one session, and return the exit code.
 
@@ -1986,10 +2895,19 @@ def serve_stub(
     answers ``server/discover`` with a plain method-not-found and is then spoken
     to in the older way.
 
-    Methods answered: ``initialize``, ``ping``, ``tools/list`` and
-    ``tools/call``. Notifications, ``notifications/initialized`` among them, are
-    taken and never answered. Anything else gets a method-not-found error that
-    says what this server is, in words a model can pass on to a person.
+    Methods answered: ``initialize``, ``ping``, ``tools/list``, ``tools/call``,
+    and the empty ``prompts/list``, ``resources/list`` and
+    ``resources/templates/list``. Notifications, ``notifications/initialized``
+    among them, are taken and never answered. Anything else gets a
+    method-not-found error that says what this server is, in words a model can
+    pass on to a person.
+
+    Once the session has been handed over to the real server
+    (:func:`stub_hand_over`), every later line goes to it unchanged; when the
+    input ends the real server is stopped and the answer is still
+    :data:`EXIT_OK`. *spawn* and *exit_process* are the seams described on
+    :class:`StubContext`; *forward_signals* passes termination signals on to
+    the real server, through *set_handler* (``signal.signal`` by default).
 
     The stub deliberately answers whatever arrives, in any order, rather than
     insisting on ``initialize`` first: its whole job is to be useful to a host
@@ -2002,23 +2920,45 @@ def serve_stub(
         env=env,
         home=home,
         project=project,
+        spawn=spawn,
+        exit_process=exit_process,
     )
+    state = context.state
     _prepare_stream(input_stream)
     _prepare_stream(output_stream, newline="\n")
-    while True:
-        try:
-            line = input_stream.readline()
-        except (OSError, ValueError):
-            # The input has gone away, or was never readable. There is nothing
-            # left to serve, and that is not an error.
-            return EXIT_OK
-        if not line:
-            return EXIT_OK
-        answer = stub_answer_line(line, context)
-        if answer is None:
-            continue
-        if not write_stub_message(output_stream, answer):
-            return EXIT_OK
+    state.output = output_stream
+    handler = set_handler if set_handler is not None else signal.signal
+    previous = _forward_signals(context, handler) if forward_signals else []
+    try:
+        while True:
+            try:
+                line = input_stream.readline()
+            except (OSError, ValueError):
+                # The input has gone away, or was never readable. There is
+                # nothing left to serve, and that is not an error.
+                return _end_stub_session(context)
+            if not line:
+                return _end_stub_session(context)
+            with state.lock:
+                child = state.child if state.handover == HANDOVER_DONE else None
+            if child is not None:
+                answer = stub_own_tool_call(line, context)
+                if answer is None:
+                    _pass_to_child(child, line)
+                elif not stub_send(context, answer):
+                    return _end_stub_session(context)
+                continue
+            answer = stub_answer_line(line, context)
+            if answer is None:
+                continue
+            if not stub_send(context, answer):
+                return _end_stub_session(context)
+    finally:
+        for signum, before in previous:
+            try:
+                handler(signum, before)
+            except (ValueError, OSError, RuntimeError, TypeError):
+                pass
 
 
 # ---------------------------------------------------------------------------

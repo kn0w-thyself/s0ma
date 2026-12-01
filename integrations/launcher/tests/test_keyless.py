@@ -834,7 +834,7 @@ def test_the_stub_names_the_start_skill_and_no_key(launcher: ModuleType) -> None
     instructions = launcher.stub_instructions(resolution)
 
     assert "/s0ma:start" in instructions
-    assert "skill installs it and carries on" in instructions
+    assert "skill does the same install and carries on" in instructions
     assert "license" not in instructions.lower()
 
 
@@ -970,7 +970,7 @@ def test_nothing_a_keyless_machine_prints_names_a_key(
         for form in (str(where), str(where).replace("\\", "/")):
             text = text.replace(form, "<path>")
     # Each of them did say something.
-    assert "skill installs it" in text
+    assert "skill does the same install" in text
     assert "Fetched from: the package index" in text
     assert "uv fetches it from the package index" in text
     assert "s0ma does not look for newer versions by itself" in text

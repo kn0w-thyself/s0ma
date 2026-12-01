@@ -164,10 +164,21 @@ def test_the_handshake_is_answered_at_once(launcher: ModuleType) -> None:
     assert result["instructions"]
 
 
-def test_only_tools_are_offered(launcher: ModuleType) -> None:
-    """A capability this server does not declare is one Claude will not ask for."""
+def test_tools_and_the_real_servers_lists_are_offered_and_may_change(
+    launcher: ModuleType,
+) -> None:
+    """A capability this server does not declare is one Claude will not ask for.
+
+    Tools, prompts and resources are what the real server offers, and each
+    says it can change, because the session is handed over to the real server
+    once s0ma is installed and the host is then told that every list changed.
+    """
     _, replies, _ = drive(launcher, [initialize()])
-    assert replies[0]["result"]["capabilities"] == {"tools": {}}
+    assert replies[0]["result"]["capabilities"] == {
+        "tools": {"listChanged": True},
+        "prompts": {"listChanged": True},
+        "resources": {"listChanged": True},
+    }
 
 
 def test_the_server_says_plainly_that_it_is_the_setup_stub(launcher: ModuleType) -> None:
@@ -214,9 +225,11 @@ def test_the_instructions_say_what_is_missing_and_what_fixes_it(
     instructions = replies[0]["result"]["instructions"]
 
     assert "not installed on this machine yet" in instructions
+    assert "none of s0ma's own tools are available" in instructions
+    assert "s0ma_install" in instructions
+    assert "ask them whether to install it" in instructions
+    assert "new session" in instructions
     assert "/s0ma:start" in instructions
-    assert "restart" in instructions
-    assert instructions.count(". ") == 1, "two sentences, no more"
     assert instructions.endswith(".")
 
 
@@ -233,7 +246,7 @@ def test_a_pin_that_is_not_installed_is_named_in_the_instructions(
     assert "0.19.0" in instructions
     assert launcher.PIN_FILENAME in instructions
     assert "/s0ma:start" in instructions
-    assert instructions.count(". ") == 1
+    assert "s0ma_install" in instructions
 
 
 def test_the_instructions_are_built_from_the_launchers_own_reason(
@@ -255,16 +268,15 @@ def test_the_instructions_are_built_from_the_launchers_own_reason(
 
 
 # ---------------------------------------------------------------------------
-# The one tool.
+# The status tool. The install tool has its own file, test_stub_install.py.
 # ---------------------------------------------------------------------------
 
 
-def test_exactly_one_tool_is_listed(launcher: ModuleType) -> None:
+def test_the_status_tool_and_the_install_tool_are_listed(launcher: ModuleType) -> None:
     _, replies, _ = drive(launcher, [initialize(), request("tools/list", 2)])
 
     tools = replies[1]["result"]["tools"]
-    assert len(tools) == 1
-    assert tools[0]["name"] == "s0ma_setup_status"
+    assert [tool["name"] for tool in tools] == ["s0ma_setup_status", "s0ma_install"]
 
 
 def test_the_tool_is_titled_described_and_takes_nothing(launcher: ModuleType) -> None:
@@ -386,12 +398,31 @@ def test_a_notification_is_never_answered(launcher: ModuleType) -> None:
 
 
 def test_an_unknown_method_gets_the_proper_error(launcher: ModuleType) -> None:
-    _, replies, _ = drive(launcher, [request("resources/list", 3)])
+    _, replies, _ = drive(launcher, [request("completion/complete", 3)])
 
     failure = replies[0]["error"]
     assert failure["code"] == -32601
-    assert "resources/list" in failure["message"]
+    assert "completion/complete" in failure["message"]
     assert replies[0]["id"] == 3
+
+
+def test_the_real_servers_lists_are_empty_until_the_hand_over(
+    launcher: ModuleType,
+) -> None:
+    _, replies, _ = drive(
+        launcher,
+        [
+            request("prompts/list", 1),
+            request("resources/list", 2),
+            request("resources/templates/list", 3),
+        ],
+    )
+
+    assert [reply["result"] for reply in replies] == [
+        {"prompts": []},
+        {"resources": []},
+        {"resourceTemplates": []},
+    ]
 
 
 def test_a_modern_clients_probe_is_answered_the_way_it_expects(

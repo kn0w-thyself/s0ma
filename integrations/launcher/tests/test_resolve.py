@@ -589,6 +589,58 @@ def test_uv_on_windows_is_looked_for_as_an_exe(launcher: ModuleType, tmp_path: P
     assert all(path.name == "uv.exe" for path in launcher.uv_candidates(env, windows=True))
 
 
+def test_the_uv_that_started_the_launcher_is_found_when_nothing_else_is(
+    launcher: ModuleType, tmp_path: Path
+) -> None:
+    """uv names itself in ``UV`` for every program it runs, and the launcher is
+    always run by uv: a uv on no path and in none of the usual places is found
+    that way."""
+    hosts_uv = tmp_path / "desktop" / "uv-of-its-own.exe"
+    hosts_uv.parent.mkdir(parents=True)
+    hosts_uv.write_text("", encoding="utf-8")
+    for windows in (False, True):
+        env = {
+            "PATH": "",
+            "HOME": str(tmp_path / "nobody"),
+            "USERPROFILE": str(tmp_path / "nobody"),
+            launcher.ENV_UV: str(hosts_uv),
+        }
+        if not windows and any(path.is_file() for path in launcher.uv_candidates(env)):
+            continue  # this machine has uv in a fixed place, which rightly wins
+        assert launcher.find_uv(env, windows=windows) == hosts_uv
+    assert launcher.ENV_UV == "UV"
+
+
+def test_the_path_and_the_known_places_come_before_the_uv_variable(
+    launcher: ModuleType, tmp_path: Path
+) -> None:
+    hosts_uv = tmp_path / "desktop" / "uv"
+    hosts_uv.parent.mkdir(parents=True)
+    hosts_uv.write_text("", encoding="utf-8")
+
+    on_path = tmp_path / "tools"
+    on_path.mkdir()
+    path_uv = on_path / ("uv.exe" if launcher.is_windows() else "uv")
+    path_uv.write_text("#!/bin/sh\n", encoding="utf-8")
+    path_uv.chmod(0o755)
+    assert launcher.find_uv({"PATH": str(on_path), launcher.ENV_UV: str(hosts_uv)}) == path_uv
+
+    profile = tmp_path / "Users" / "someone"
+    known = profile / ".local" / "bin" / "uv.exe"
+    known.parent.mkdir(parents=True)
+    known.write_text("", encoding="utf-8")
+    env = {"PATH": "", "USERPROFILE": str(profile), launcher.ENV_UV: str(hosts_uv)}
+    assert launcher.find_uv(env, windows=True) == known
+
+
+def test_a_uv_variable_that_names_nothing_is_not_uv(
+    launcher: ModuleType, tmp_path: Path
+) -> None:
+    for named in (str(tmp_path / "not-there"), str(tmp_path), "", "   "):
+        env = {"PATH": "", "USERPROFILE": str(tmp_path / "nobody"), launcher.ENV_UV: named}
+        assert launcher.find_uv(env, windows=True) is None
+
+
 def test_a_machine_without_uv_says_so_and_stops_with_code_seven(
     launcher: ModuleType, tmp_path: Path
 ) -> None:
