@@ -56,6 +56,7 @@ Do not describe a feedback report as anonymous; it is pseudonymous and locally r
 - [What s0ma answers an agent with](../reference/mcp.md)
 - [What the viewer shows you](../reference/studi0.md)
 - [Removing s0ma](../uninstall.md)
+- [s0ma — getting started as a free tester](../hosting-getting-started.md)
 - [Seeing your system, and telling the s0ma team what you found](../guides/studi0-feedback.md)
 - [What s0ma trusts](../trust-model.md)
 
@@ -65,4 +66,4 @@ Do not describe a feedback report as anonymous; it is pseudonymous and locally r
 
 - Topic id: `concept:feedback`
 - Release: `0.23.1 (preview)`
-- Documentation snapshot: `sha256:84b2d0813de3339e`
+- Documentation snapshot: `sha256:ad1c316965412362`

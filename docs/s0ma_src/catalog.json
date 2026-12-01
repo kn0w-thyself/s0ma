@@ -1279,6 +1279,20 @@
         "agent"
       ],
       "authority": "",
+      "canonical_source": "integrations/claude/plugin/skills/uninstall/SKILL.md",
+      "covers": [],
+      "governed_by": [],
+      "id": "doc:guide/claude-skill-uninstall",
+      "kind": "guide",
+      "prose_locator": "integrations/claude/plugin/skills/uninstall/SKILL.md",
+      "status": "living",
+      "title": "The /s0ma:uninstall skill - take s0ma off this machine"
+    },
+    {
+      "audiences": [
+        "agent"
+      ],
+      "authority": "",
       "canonical_source": "integrations/claude/plugin/skills/update/SKILL.md",
       "covers": [],
       "governed_by": [],

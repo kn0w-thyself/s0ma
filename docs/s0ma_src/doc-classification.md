@@ -769,6 +769,11 @@ nine: a model reads each in full when it is invoked, and
 `integrations/claude/tests/test_skills.py` holds the sentences they say and the
 commands they name.
 
+The skill that takes s0ma off a machine, `uninstall`, is living-authored agent
+instructions like the other twelve: a model reads it in full when it is
+invoked, and `integrations/claude/tests/test_skills.py` holds the sentences it
+says, its one question and the order of the commands it runs.
+
 The Claude Code plugin's own README, `integrations/claude/plugin/README.md`, is
 living-authored user guidance: it says what the plugin runs, fetches, sends and
 writes, for a person deciding whether to install it, and

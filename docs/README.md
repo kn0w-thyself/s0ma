@@ -115,6 +115,7 @@ Getting a project running and writing your first declarations, then checking, bu
 | [The /s0ma:setup skill — set s0ma up in Claude](../integrations/claude/plugin/skills/setup/SKILL.md) | `integrations/claude/plugin/skills/setup/SKILL.md` | agents | maintained | version checked |
 | [The /s0ma:start skill - the quick way in](../integrations/claude/plugin/skills/start/SKILL.md) | `integrations/claude/plugin/skills/start/SKILL.md` | agents | maintained | version checked |
 | [The /s0ma:studi0 skill - start studi0 and show it](../integrations/claude/plugin/skills/studi0/SKILL.md) | `integrations/claude/plugin/skills/studi0/SKILL.md` | agents | maintained | version checked |
+| [The /s0ma:uninstall skill - take s0ma off this machine](../integrations/claude/plugin/skills/uninstall/SKILL.md) | `integrations/claude/plugin/skills/uninstall/SKILL.md` | agents | maintained | version checked |
 | [The /s0ma:update skill — update or pin s0ma](../integrations/claude/plugin/skills/update/SKILL.md) | `integrations/claude/plugin/skills/update/SKILL.md` | agents | maintained | version checked |
 | [The server that describes itself](../packages/s0ma-mcp/src/s0ma_mcp/_built/docs/selfhost_walkthrough.md) | `packages/s0ma-mcp/src/s0ma_mcp/_built/docs/selfhost_walkthrough.md` | agents | generated | rebuilt and compared |
 | [Your first module: the anatomy of a .s0ma file](guides/first-module.md) | `docs/guides/first-module.md` | users | maintained | links checked, version checked |

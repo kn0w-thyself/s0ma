@@ -239,7 +239,7 @@ yet.
 | The viewer, `s0ma studi0` | **local listener** | `127.0.0.1` and nothing else, on port 5710 unless you name one with `--port` or 5710 is taken, when the machine picks one. It answers only requests addressed to `studi0.localhost`, `localhost` or `127.0.0.1` | Nothing leaves the machine. It answers `GET` and nothing else, on a fixed list of paths, and writes nothing at all in response to any request | While you have it running | — | You | Ctrl-C in the terminal it is running in | `packages/s0ma-studi0/tests/test_api.py::test_every_route_table_entry_has_the_declared_shape` |
 | The authoring server, `s0ma-lang-mcp` — the one a coding agent talks to | **no socket at all** | none: there is no port and no address | It speaks over the standard input and output of a program your agent starts, so there is nothing for anyone to connect to, on this machine or any other. The stand-in server the launcher answers with when s0ma is not installed yet works the same way | Whenever your agent is running it | — | Your coding agent | Quit the agent, or take the registration out of it | `packages/s0ma-mcp/tests/test_stdio_smoke.py::TestStdioTransport` |
 | The optional HTTP view of a project's self-model, from the `api` extra | **a listener only if you make one** | whatever you bind it to. s0ma binds nothing: it builds the application object and hands it to you | Your project's whole self-model, over 14 read-only routes with no authentication of any kind. Thirteen answer `GET`; one, `/self/query`, takes a question as a `POST` and changes nothing | Only if you installed the extra *and* handed the object to a server yourself | — | You | Do not run one. If you do, bind `127.0.0.1` — see [what listens, and to whom](#what-listens-and-to-whom) | `packages/s0ma-core/src/s0ma/api/rest.py` |
-| The Claude plugin: what a session is told at its start, the checks around Claude's edits, and the twelve commands you can ask for by name | **neither: no request, no listener** | none | Nothing. What a session is told is computed from files on this machine: the launcher's own, in its folder, and in the project its version pin, its own preferences file and the nearest `pyproject.toml`. It writes nothing, not even the tidying-up the launcher's ordinary reader does; on a machine where uv cannot run the launcher, it is one fixed sentence read from the plugin's own folder, or nothing at all when the project's preferences file turns s0ma off, and the server is a stand-in that reads the same sentence and speaks only over standard input and output. Before an edit, the plugin reads the nearest `pyproject.toml` and the project's preferences file; after an edit to a `.s0ma` file, the copy of s0ma already installed for the project runs `s0ma check` on that file, and nothing is installed or fetched for it. The twelve commands are instructions; what they run is `s0ma-launch` and `s0ma`, which is the rest of this table, and uv's own installer when uv is missing and you say yes to installing it, which fetches uv from uv's makers and not from s0ma. Four of them have Claude write that one preferences file in the project when you ask, or when you answer studi0's offer. `s0ma-launch remove` sends nothing either: with `--yes` it deletes, by name, what s0ma put in its own folder, and keeps your settings and feedback files unless you add `--all`. A file still in use is deleted the next time the server starts or you run `install`. It refuses a folder that is not s0ma's, and nothing outside s0ma's folders is deleted | At the start of a session: a line for you when there is something to say, and a note for Claude whenever s0ma can be used there. Before and after each of Claude's edits, in a s0ma project | — | Claude | Remove the plugin | `integrations/launcher/tests/test_session_hint.py::test_no_socket_is_opened` |
+| The Claude plugin: what a session is told at its start, the checks around Claude's edits, and the thirteen commands you can ask for by name | **neither: no request, no listener** | none | Nothing. What a session is told is computed from files on this machine: the launcher's own, in its folder, and in the project its version pin, its own preferences file and the nearest `pyproject.toml`. It writes nothing, not even the tidying-up the launcher's ordinary reader does; on a machine where uv cannot run the launcher, it is one fixed sentence read from the plugin's own folder, or nothing at all when the project's preferences file turns s0ma off, and the server is a stand-in that reads the same sentence and speaks only over standard input and output. Before an edit, the plugin reads the nearest `pyproject.toml` and the project's preferences file; after an edit to a `.s0ma` file, the copy of s0ma already installed for the project runs `s0ma check` on that file, and nothing is installed or fetched for it. The twelve commands are instructions; what they run is `s0ma-launch` and `s0ma`, which is the rest of this table, and uv's own installer when uv is missing and you say yes to installing it, which fetches uv from uv's makers and not from s0ma. Four of them have Claude write that one preferences file in the project when you ask, or when you answer studi0's offer. `s0ma-launch remove` sends nothing either: with `--yes` it deletes, by name, what s0ma put in its own folder, and keeps your settings and feedback files unless you add `--all`. A file still in use is deleted the next time the server starts or you run `install`. It refuses a folder that is not s0ma's, and nothing outside s0ma's folders is deleted | At the start of a session: a line for you when there is something to say, and a note for Claude whenever s0ma can be used there. Before and after each of Claude's edits, in a s0ma project | — | Claude | Remove the plugin | `integrations/launcher/tests/test_session_hint.py::test_no_socket_is_opened` |
 | Every other `s0ma` command: `check`, `build`, `doctor`, `docs`, `graph`, `new`, `score`, `adopt` and the rest | **neither** | none | Nothing. They read and write your own files. `doctor`'s `update check` line is a deliberate placeholder that contacts nobody and says so on screen | — | — | You | Nothing to stop | `packages/s0ma-dsl/src/s0ma_dsl/cli/doctor.py` |
 
 Three commands are the exception to that last row, and they are exceptions you
@@ -284,7 +284,9 @@ should know exactly what you have turned on.
   report goes through does not apply here. If you asked an agent to check a
   path, that path is in the file.
 - **Nothing prunes it.** It grows until you delete it, and deleting it is the
-  whole of switching it off after the fact.
+  whole of switching it off after the fact. `s0ma-launch uninstall --all --yes`
+  deletes it at its default place, and a log you moved with
+  `S0MA_MCP_TELEMETRY_SINK` stays where you put it.
 - **It changes nothing an agent sees.** The answers are the same bytes with the
   log on and off, which is what makes it safe to leave off and safe to turn on
   (`packages/s0ma-mcp/tests/test_telemetry_invisibility.py::test_sink_written_only_when_enabled`).
@@ -341,25 +343,42 @@ s0ma already installed for the project runs `s0ma check` on that one file.
 Nothing is installed, updated or fetched for either, and neither writes
 anything.
 
-**Removing s0ma opens no socket either.** `s0ma-launch remove --check` says
-what s0ma keeps on the machine and deletes nothing. `remove --yes` deletes the
-installed copies, what they were installed from, the Python fetched for s0ma,
-and the launcher's state and update log, and keeps your settings and the
-feedback files. `remove --all --yes` deletes those too, and the folder when
-nothing else is in it. It deletes only what s0ma or uv put there, one entry at
+**Removing s0ma opens no socket either.** `/s0ma:uninstall` runs
+`s0ma-launch uninstall`, and only after it has asked you. `s0ma-launch
+uninstall --check` says what s0ma keeps on the machine and deletes nothing.
+`uninstall --yes` deletes the installed copies, what they were installed from,
+the Python fetched for s0ma, and the launcher's state and update log, and keeps
+your settings and the feedback files. `uninstall --all --yes` deletes those
+too, and the folder when nothing else is in it. It deletes only what s0ma or uv put there, one entry at
 a time, and a link only as a link. Anything else, even inside s0ma's own
 `toolchains`, `downloads` and `python` folders, is named and left. It refuses,
 and deletes nothing, when `S0MA_HOME` points at your home folder, a folder
 above it, or a folder `s0ma-launch` never wrote to. On Windows the Python
-`s0ma-launch` itself runs on stays until you close Claude and delete it. It
-never deletes outside s0ma's folders: the tool-call log s0ma-mcp's
-telemetry may keep in `~/.cache/s0ma-mcp` is named and left in place. A file
+`s0ma-launch` itself runs on cannot be deleted while it runs, so `uninstall`
+leaves it with a note beside it, `launcher/remove-python`, and the plugin's
+two Windows commands, `s0ma-launch.cmd` and `s0ma-serve.cmd`, delete it once
+nothing runs on it, at the latest the next time Claude starts s0ma. They act
+only when that note is there and the launcher's own check says yes: they and
+the launcher name the same folder, that folder passes everything `uninstall`
+checks, and no earlier removal is still waiting to finish. Just before it says yes, the
+launcher writes the exact names of the entries uv made in s0ma's `python`
+folder to `launcher/remove-python-names`. The commands delete only those,
+real folders first and links and files only once every real folder has
+gone, except a leftover `.removing` link or file, which goes first so it
+cannot block a rename, then the note, the list and any of s0ma's folders left empty, never
+through a link, and they run no program but uv to do it. Outside s0ma's
+folders it deletes one file, and only with `--all --yes`: the tool-call log
+s0ma-mcp's telemetry keeps at `~/.cache/s0ma-mcp/telemetry.jsonl`, its default
+place, then that folder if nothing else is in it. The log goes only as a plain
+file, and when `.cache`, `.cache/s0ma-mcp` or the log is a link, nothing there
+is deleted and the link is named. The log is never put on the list of what is
+left to finish, since s0ma-mcp may write it again. A file
 still in use is listed in `launcher/remove-pending`, and the next `serve` or
 `install` deletes what that file lists and nothing else. A file the launcher
 writes again before then comes off that list, and a successful install or
 update drops it. Nothing is deleted without `--yes`.
 
-**The plugin itself sends nothing.** It is configuration, twelve skill files,
+**The plugin itself sends nothing.** It is configuration, thirteen skill files,
 three hooks and a copy of the launcher: one hook runs when a session starts,
 one before each of Claude's edits, and one after an edit to a `.s0ma` file.
 Four of the skills have Claude write

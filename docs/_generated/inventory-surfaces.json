@@ -2,10 +2,10 @@
   "counts": {
     "by_binding": {
       "bound": 92,
-      "exception": 173
+      "exception": 174
     },
     "by_channel": {
-      "cli": 43,
+      "cli": 44,
       "config": 19,
       "diagnostic": 119,
       "mcp_prompt": 5,
@@ -17,13 +17,14 @@
     },
     "by_side_effect": {
       "approval": 5,
-      "network": 6,
+      "credential": 1,
+      "network": 7,
       "none": 146,
-      "read": 81,
+      "read": 82,
       "subprocess": 6,
-      "write": 28
+      "write": 29
     },
-    "surfaces": 265,
+    "surfaces": 266,
     "undeclared_side_effects": 29
   },
   "entries": [
@@ -342,7 +343,7 @@
       "errors": [],
       "governed_by": [],
       "id": "cli:s0ma/doctor",
-      "intent": "Environment and project health report: package versions, project detection, build freshness, MCP registration hint. Diagnoses, does not gate — exit 0 with findings; non-zero only when the environment itself is broken. The update section is an offline placeholder in this version.",
+      "intent": "Environment and project health report: package versions, project detection, build freshness, MCP registration hint. Diagnoses, does not gate — exit 0 with findings; non-zero only when the environment itself is broken. License/update sections are offline placeholders in this version.",
       "public_name": "s0ma doctor",
       "side_effects": [
         "read"
@@ -423,6 +424,22 @@
       "intent": "List the reports written here but not yet sent",
       "public_name": "s0ma feedback drafts",
       "side_effects": [
+        "read",
+        "write"
+      ]
+    },
+    {
+      "binding": "exception",
+      "channel": "cli",
+      "component_refs": [],
+      "errors": [],
+      "governed_by": [],
+      "id": "cli:s0ma/feedback/enroll",
+      "intent": "Connect this machine to your s0ma account so it can send feedback",
+      "public_name": "s0ma feedback enroll",
+      "side_effects": [
+        "credential",
+        "network",
         "read",
         "write"
       ]
@@ -4391,6 +4408,6 @@
   "source": {
     "model_schema": "s0ma-docs-model@1",
     "release_version": "0.23.1",
-    "snapshot_hash": "sha256:84b2d0813de3339e"
+    "snapshot_hash": "sha256:ad1c316965412362"
   }
 }

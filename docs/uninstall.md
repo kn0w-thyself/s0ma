@@ -67,15 +67,33 @@ Ctrl-C ends it.)
 
 ## 2. Take s0ma out of Claude
 
-Skip this if you never added the plugin or the extension — if `/plugin` in
-Claude Code does not list s0ma, and Claude Desktop's Extensions settings do not
-either, there is nothing here to do.
+This step is for you if you added the s0ma plugin to Claude Code, in a terminal
+or in the Code tab of the Claude Desktop app, or the s0ma extension to Claude
+Desktop.
 
-Both of these are **wrappers**. Each one is a little configuration, twelve named
-commands, a start-up notice and a copy of the small program that starts s0ma.
-Neither holds the s0ma toolchain itself: that lives in one folder in your home
-directory, and [step 6](#6-remove-the-folder-in-your-home-directory) is where it
-goes. Removing the wrapper alone is enough to stop s0ma doing anything at all.
+**The short way, if you have the plugin: type `/s0ma:uninstall` in Claude.** It
+says what it will delete and asks you one question first: keep your settings,
+or remove everything. Then it deletes, by name, what s0ma put in its folder in
+your home directory, the folder of
+[step 6](#6-remove-the-folder-in-your-home-directory). With "remove everything"
+it also deletes your feedback files there, and the
+[tool-call log](trust-model.md#the-one-record-you-can-switch-on-and-what-it-holds)
+s0ma's server keeps in `~/.cache/s0ma-mcp` if you switched it on. Your projects
+and your `.s0ma` files are not touched. It ends by telling you the one step it
+leaves to you: taking the plugin itself off, as below.
+
+The command it runs is `s0ma-launch uninstall`. With `--check` it says what is
+there and deletes nothing, `--yes` removes the software and keeps your
+settings, and `--all --yes` removes everything.
+
+The plugin and the extension are both **wrappers**. The plugin is a little
+configuration, thirteen named commands, a start-up notice and a copy of the
+small program that starts s0ma. The extension is a little configuration and a
+copy of that same program. Neither holds the s0ma toolchain itself: that lives
+in one folder in your home directory, and
+[step 6](#6-remove-the-folder-in-your-home-directory) is where it goes, unless
+`/s0ma:uninstall` already took it. Removing the wrapper alone is enough to stop
+s0ma doing anything at all.
 
 **The Claude Code plugin.** Remove it the way you added it, with Claude's own
 uninstall:
@@ -86,6 +104,16 @@ uninstall:
 
 Find s0ma under installed plugins and uninstall it. In a terminal, the same
 thing is `claude plugin uninstall s0ma@kn0wthyself`.
+
+`/plugin` is for Claude Code in a terminal. If you loaded the plugin in the
+Code tab of the Claude Desktop app, remove the two entries you added to your
+Claude user settings file to load s0ma (`~/.claude/settings.json` on macOS and
+Linux, `%USERPROFILE%\.claude\settings.json` on Windows), then close the app
+and open it again.
+
+The plugin has no settings of its own. What you saved for s0ma is in s0ma's
+own folder, and [step 6](#6-remove-the-folder-in-your-home-directory) is where
+it goes.
 
 **The Claude Desktop extension.** Open **Settings → Extensions**, find s0ma, and
 remove it there.

@@ -38,6 +38,7 @@ LAUNCHER_ENV_VARS = (
     "CLAUDE_PROJECT_DIR",
     "CLAUDE_PLUGIN_DATA",
     "UV",
+    "S0MA_FINISH_FOLDER",
 )
 
 #: An obviously fake key. Never a real shape, never a real value. Its last four

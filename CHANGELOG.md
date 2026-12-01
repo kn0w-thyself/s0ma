@@ -13,26 +13,54 @@ Historical entries describe artifacts as they were named at the time.
 
 ### Added
 
-- **`s0ma-launch remove` takes s0ma off a machine, by name, when you say
-  yes.** `remove --check` says what is there and deletes nothing: each
+- **`/s0ma:uninstall` takes s0ma off your machine from inside Claude.** Type
+  it, or say "uninstall s0ma". Claude tells you which versions of s0ma are
+  installed and how much space they take, then asks you one question: keep
+  your settings, or remove everything. Nothing is deleted before you answer,
+  and your projects and your `.s0ma` files are never touched. If you wrote
+  feedback reports and did not send them, the question says so, since
+  removing everything deletes them. When it is done, Claude says what was
+  removed, what was kept, and the one step left, which is Claude's: taking
+  the s0ma plugin itself off, in a terminal with `/plugin` and in the Claude
+  Desktop app by removing the two entries you added to your settings file. It
+  works through the terminal, so it works even when the s0ma server could
+  not start.
+- **`s0ma-launch uninstall` takes s0ma off a machine, by name, when you say
+  yes.** `uninstall --check` says what is there and deletes nothing: each
   installed version and its size, the downloads, the Python fetched for s0ma,
-  whether settings are saved, and how many feedback reports were
-  written and not sent. `--format json` gives the same as data. `remove --yes`
-  deletes the installed versions, what they were installed from, that Python,
-  and the launcher's state and logs, and keeps your settings and your
-  feedback files. `remove --all --yes` deletes those too, and the folder
-  when nothing else is in it. Without `--yes` nothing is deleted. It deletes
-  only what s0ma or uv put there, one entry at a time, even inside its own
-  folders. Anything else is left alone and named, and a link is removed as a
-  link. It refuses, and deletes nothing, when `S0MA_HOME` points at your home
-  folder, a folder above it, or a folder `s0ma-launch` never wrote to. A
-  folder in use, as on Windows while s0ma runs, is left whole and removed the
-  next time s0ma starts, unless s0ma has written it again or been installed
-  again since. On Windows the Python `s0ma-launch` itself runs on stays, and
-  you delete it after closing Claude. A
-  read-only file is made writable and deleted. Nothing outside s0ma's folders
-  is deleted: a tool-call log from s0ma-mcp's telemetry is named and left in
-  place. It never uses the network, and it never touches your projects.
+  whether settings are saved, how many feedback reports were written and not
+  sent, and whether there is a tool-call log for `--all` to delete.
+  `--format json` gives the same as data. `uninstall --yes` deletes the
+  installed versions, what they were installed from, that Python, and the
+  launcher's state and logs, and keeps your settings and your feedback files.
+  `uninstall --all --yes` deletes those too, and the folder when nothing else
+  is in it. Without `--yes` nothing is deleted. It deletes only what s0ma or
+  uv put there, one entry at a time, even inside its own folders. Anything
+  else is left alone and named, and a link is removed as a link. It refuses,
+  and deletes nothing, when `S0MA_HOME` points at your home folder, a folder
+  above it, or a folder `s0ma-launch` never wrote to. A folder in use, as on
+  Windows while s0ma runs, is left whole and removed the next time s0ma
+  starts, unless s0ma has written it again or been installed again since. A
+  read-only file is made writable and deleted. Outside s0ma's folders,
+  `--all --yes` deletes one file: the tool-call log s0ma-mcp's telemetry
+  writes to `~/.cache/s0ma-mcp/telemetry.jsonl`, and that folder when nothing
+  else is in it. The log goes only as a plain file, and when `.cache`, its
+  `s0ma-mcp` folder or the log is a link, nothing there is deleted and the
+  link is named. It never uses the network, and it never touches your
+  projects.
+- **On Windows, removing s0ma also takes away the Python it ran on.**
+  `s0ma-launch uninstall` cannot delete the Python it runs on while it runs, so
+  it leaves it in s0ma's folder and the plugin finishes the job: the Python
+  goes once nothing runs on it, at the latest the next time Claude starts
+  s0ma. The plugin deletes only the entries uv put in s0ma's `python` folder,
+  by the exact names the launcher lists for it, real folders before links
+  and files (a leftover `.removing` link or file goes first, so it cannot
+  block a rename), and never through a link. It deletes nothing at all when s0ma's
+  folder is one `uninstall` would refuse, s0ma has been installed there again,
+  or an earlier removal is still waiting to finish. `uninstall --check` says
+  which way it will go, and `--check --format json` has a new field for it,
+  `launcher_python_removed_later`.
+
 - **Claude installs s0ma when you say yes, and s0ma's tools arrive in the
   same conversation.** A person who installed only the Claude Desktop
   extension had no way to install s0ma, because Claude Desktop's chat has no
@@ -81,14 +109,14 @@ Historical entries describe artifacts as they were named at the time.
   asks for one setting, how s0ma keeps itself current, and says what each
   answer does: under `auto` and `notify` alike, s0ma says when a newer
   extension brings a newer s0ma, and `s0ma-launch update` installs it.
-  `s0ma-launch status`, its `--json`, and `remove --check` show only what
-  applies to the machine they run on: their lines and fields about the
-  hosted channel appear only on a machine set up for it. The Claude guide, the troubleshooting, uninstall, trust
-  model, studi0 feedback and walkthrough pages, the plugin README, the setup,
-  start, update and doctor skills, and the public catalog's README and
-  privacy page describe what a machine set up this way meets, and the trust
-  model and both catalog pages name the hosted channel's host once, as code
-  this release does not offer. The page for the hosted channel's installer,
+  `s0ma-launch status` and its `--json` show only what applies to the
+  machine they run on: their lines and fields about the hosted channel
+  appear only on a machine set up for it. The Claude guide, the
+  troubleshooting, uninstall, trust model, studi0 feedback and walkthrough
+  pages, the plugin README, the setup, start, update and doctor skills, and
+  the public catalog's README and privacy page describe what a machine set
+  up this way meets, and the trust model and both catalog pages name the
+  hosted channel's host once, as code this release does not offer. The page for the hosted channel's installer,
   `docs/hosting-getting-started.md`, is removed from the documentation. A
   test holds every one of these surfaces, and this section of the changelog,
   to it.
@@ -105,7 +133,23 @@ Historical entries describe artifacts as they were named at the time.
   deployment and served-release checks live in the control plane's own
   operating manual, and the verify-served job still skips, with a notice,
   when it has nothing to check with.
-- **PRD v1.21: FR-COM-4 (b) is clarified, not changed.** *Never
+- **PRD v1.21: s0ma is easy to install, remove, and adjust (owner ruling
+  2026-11-30).** A new requirement, FR-X-6, says that on each surface where
+  s0ma is offered a person can install s0ma, remove it, and change how it
+  behaves from inside that surface, each as one step they ask for by name.
+  The surfaces are Claude Code and the Claude Desktop app, through the
+  plugin's commands, and the command line, through `s0ma` and `s0ma-launch`.
+  An integration with another agent host has to offer the same three before
+  it is described as supported. Removal says what it will delete before it
+  deletes anything, deletes only what s0ma put on the machine, and leaves a
+  project's files alone. Where the host owns a step, as with taking a plugin
+  off, s0ma says what that step is and does not take it. NFR-6's launcher
+  exception now lets the launcher, and on Windows the script that starts it,
+  delete by name what s0ma put in the user-scoped state directory once the
+  person says yes, and, when the person asks for everything to go, the
+  tool-call log s0ma-mcp writes when telemetry is on. No principle and no
+  invariant changes.
+- **PRD v1.22: FR-COM-4 (b) is clarified, not changed.** *Never
   mid-session* protects a session from having its toolchain changed
   underneath it, and a session that began with no toolchain has none to
   change. When you ask, in that session, for s0ma to be installed, the
@@ -113,7 +157,7 @@ Historical entries describe artifacts as they were named at the time.
   is what lets the setup helper hand the session to the real server with no
   restart. An update to a toolchain that is already running still waits for
   the next start. No principle and no invariant changes.
-- **PRD v1.22: the hosted channel is kept as infrastructure and offered by
+- **PRD v1.23: the hosted channel is kept as infrastructure and offered by
   no surface.** Section 7.5 gains a note recording the owner's ruling of
   2026-11-30, FR-COM-1's built list says the Desktop extension has no
   setting for the channel, FR-COM-4's closing note drops `doctor`'s license

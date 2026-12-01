@@ -5,7 +5,7 @@
 | **Product** | s0ma — software self-knowledge platform |
 | **Document** | `references/s0ma-prd.md` |
 | **Status** | Living document — canonical alignment reference for developers and coding agents |
-| **Version** | 1.22 (2026-11-30) |
+| **Version** | 1.23 (2026-11-30) |
 | **Owner** | Rob (kn0wthyself) |
 | **Applies to** | The consolidated `s0ma` monorepo: `s0ma-lang-core`, `s0ma-lang-dsl`, `s0ma-lang-mcp`, `s0ma-lang-studi0` |
 | **Related** | `plans/complete/s0ma-new-consolidation-1.md` (how we get here) · package docs under `packages/*/docs/` |
@@ -408,6 +408,16 @@ and **must be preserved** through the consolidation; items marked **[NEW]** are 
   version that has passed, kept for the people still on it and never presented as current. A
   page built from an untagged state MUST NOT be published as *release*, however finished the
   work feels, and *historical* is never a way to keep a page that is simply wrong.
+- **FR-X-6 [NEW v1.21]** s0ma MUST be easy to put on a machine, to take off it, and to adjust. On
+  each surface where s0ma is offered, a person MUST be able to do three things from inside that
+  surface, each as one step they can ask for by name: install s0ma, remove it, and change how it
+  behaves, on the machine or in one project. The surfaces are Claude Code and the Claude Desktop
+  app (the plugin's commands), and the command line (`s0ma` and `s0ma-launch`). An integration
+  with another agent host (Codex and Cursor are the expected ones) MUST offer the same three
+  before it is described as supported. Removal MUST say what it will delete before it deletes
+  anything, MUST delete only what s0ma put on the machine, and MUST NOT touch a project's files.
+  Where the host owns a step, as with taking a plugin or an extension off, s0ma MUST say what that
+  step is, and it does not take the step for the host.
 
 ### 7.5 Commercial access (FR-COM) **[NEW v1.1; restated v1.12]**
 
@@ -415,7 +425,7 @@ and **must be preserved** through the consolidation; items marked **[NEW]** are 
 > what is actually distributing software today. A requirement below that is not yet built says so
 > in its own words; nothing else here may be read as a description of shipped behavior.
 
-> **Not offered (v1.22, owner ruling 2026-11-30).** Nothing is being done with license keys at the
+> **Not offered (v1.23, owner ruling 2026-11-30).** Nothing is being done with license keys at the
 > moment. The machinery this section describes is kept and maintained as infrastructure, but no
 > part of the product's interface, its pages, its messages, its skills or the project's own
 > internal processes concerns a key: none of them offers the channel, asks for a key, or says where
@@ -453,7 +463,7 @@ commercial settings rather than requirements, and this document does not state t
   optional end date on an invited tester's access; and key delivery to the toolchain through the
   `S0MA_LICENSE_KEY` environment variable or an `activate` command that takes a key at a hidden
   prompt and stores it user-scoped on the machine. Neither the Claude plugin (amended v1.19) nor
-  the Desktop extension (amended v1.22) has a key setting, so installing either asks for no key,
+  the Desktop extension (amended v1.23) has a key setting, so installing either asks for no key,
   and `activate` is listed in no help and named on no page.
   **Not built, and named rather than left implied:** the browser device-code `login` flow, and
   organization accounts with seats. Both stay requirements; neither blocks the beta.
@@ -492,7 +502,7 @@ commercial settings rather than requirements, and this document does not state t
   actually sees — today the launcher's `status` report and one session-start line — and the notice
   MUST NOT block, retry or prompt. *(The server startup log, `doctor` output and
   `s0ma://meta/changelog` that v1.1 named as the notice channels remain unbuilt; `doctor`'s update
-  line is a labeled placeholder that contacts nobody, and its license line is removed, v1.22.)*
+  line is a labeled placeholder that contacts nobody, and its license line is removed, v1.23.)*
 - **FR-COM-5** Nothing in FR-COM may violate INV-9 or P-6: no entitlement check may enter the
   runtime path of a built application.
 
@@ -641,6 +651,12 @@ commercial settings rather than requirements, and this document does not state t
   environment with the license key removed. No such request may sit on the path that starts a
   session, and none may block, retry or prompt. `s0ma-lang-core` gains no launcher, credential or
   network code (INV-9, INV-6).
+  *(amended v1.21)* When a person asks it to remove s0ma and has said yes, the launcher, and on
+  Windows the script that starts it, MAY also delete, by name, what s0ma put in that directory:
+  its own files and the feedback state of the v1.9 exception. When the person asks for everything
+  to go, it MAY also delete the one tool-call log that s0ma-mcp writes under the user's cache
+  directory when telemetry is turned on. It MUST NOT delete anything else, MUST NOT follow a link
+  out of the directory, and MUST NOT make a network request to do it.
 - **NFR-7 — Platform (amended v1.2).** Python ≥ 3.11; macOS, Linux, and **Windows** are
   first-class, CI-enforced platforms (Windows added v1.2; native CPython, not WSL). `uv` is
   the development package manager of record; runtime deps stay minimal (`lark` is the DSL's
@@ -667,9 +683,9 @@ commercial settings rather than requirements, and this document does not state t
   described as a route beside the clone. The plugin asks for no license key. With none, it installs
   the toolchain from the public package index at its own version and never contacts the control
   plane. The Desktop extension carries the same launcher, likewise needs no key, and has no
-  setting for one (amended v1.22). The control plane, the keyed installer, and the feedback
+  setting for one (amended v1.23). The control plane, the keyed installer, and the feedback
   function's enrolment still depend on an account, and none of the three is offered or described
-  by any surface (amended v1.22, owner ruling 2026-11-30). Sending a feedback report needs that
+  by any surface (amended v1.23, owner ruling 2026-11-30). Sending a feedback report needs that
   enrolment today, so until sending has a way in that needs no account, the product drafts the
   report on the person's machine and points them to the public issue tracker.
   The paid convenience channel of §7.5 is built
@@ -810,5 +826,6 @@ commercial settings rather than requirements, and this document does not state t
 | 1.18 | 2026-11-18 | The umbrella distribution is built. v1.14 left two things to be decided when it was, where it lives and how it is versioned, and the change that built it decides them. It is the distribution `s0ma-lang`, built from `packages/s0ma-lang`, and it carries no code. **It is versioned in lockstep:** it is a fifth package of the monorepo under INV-4, and it requires each of `s0ma-lang-core`, `s0ma-lang-dsl`, `s0ma-lang-mcp` and `s0ma-lang-studi0` at exactly its own version, so that installing one version of it can only install the four as they were released together. The alternative was an umbrella versioned on its own with a floor on each of the four. It was not taken because INV-4 gives every package in the monorepo one version, and because a floor lets an installer pair an umbrella with parts from a later release, which is the mixed set an umbrella exists to rule out. It is published with the four from the first release cut of the public repository, and the paid convenience channel of §7.5 does not serve it: the keyed installer puts the four in place by file, so a fifth wheel that only names them would add nothing there. NFR-8's distribution paragraph is amended to say what was built. The name is still open until that first publication. No principle and no invariant changes. |
 | 1.19 | 2026-11-22 | Owner rulings of 2026-11-22, made with the approval of the Claude integration project. **The Claude plugin is offered with no account:** NFR-8's distribution paragraph keeps its sentence about the first release and adds that the plugin no longer depends on an account. From the release its public catalog is first cut from, the plugin and the catalog are offered to everyone and described as a route, and with no key the plugin installs from the public package index and never contacts the control plane. **The agent integration is no longer sold:** the sentence in §7.5 on what the subscription sells drops the agent integration, names the keyed installer for the one-step installation, and records that what a subscription buys beyond the channel is an open owner decision. **FR-COM-1's built list follows:** the plugin has no key setting, and a key reaches the toolchain through `S0MA_LICENSE_KEY`, `activate`, or the Desktop extension's setting. FR-COM-4 is unchanged and read as written: a keyless install makes no check of its own, and a newer version arrives with a newer plugin. The control plane, the keyed installer, and the feedback function's enrolment are unchanged. No principle and no invariant changes. |
 | 1.20 | 2026-11-24 | The graph renderer no longer has a name of its own: the name sh0w is removed from the studi0 description and the glossary, and no requirement changes. |
-| 1.21 | 2026-11-30 | Owner ruling of 2026-11-30, made while hand-testing the Claude Desktop extension. **FR-COM-4 (b) is clarified, not changed:** *never mid-session* protects a session from having its toolchain changed underneath it, and a session that began with none has none to change. When the person asks, in that session, for s0ma to be installed, the launcher MAY start the version just installed in that same session. This is what lets the setup helper install s0ma on a yes and hand the session to the real server with no restart. An update to a toolchain that is already running still waits for the next start. No principle and no invariant changes. |
-| 1.22 | 2026-11-30 | Owner ruling of 2026-11-30: "we aren't doing anything with license keys at the moment. It's OK to maintain them in the infrastructure, but no part of the UI, interface, or our internal processes should concern them at all." **§7.5 gains a note saying so:** the channel's machinery stays as infrastructure, and a requirement that names a key, `activate` or `S0MA_LICENSE_KEY` describes that infrastructure, not a surface. **FR-COM-1's built list follows:** the Desktop extension no longer has a key setting, and `activate` is listed in no help and named on no page. **FR-COM-4's closing parenthesis:** `doctor`'s license line is removed; its update line stays a placeholder. **NFR-8's distribution paragraph** records that the control plane, the keyed installer and the feedback function's enrolment are offered and described by no surface, and that until sending feedback has a way in that needs no account, the product drafts the report and points to the public issue tracker. The rest of FR-COM, NFR-6's launcher exception and FR-FB are unchanged. No principle and no invariant changes. |
+| 1.21 | 2026-11-30 | Owner ruling of 2026-11-30: s0ma is easy to install, to remove, and to adjust on every surface it is offered on. FR-X-6 is new and says so for Claude Code and the Claude Desktop app, the command line, and any integration added later. NFR-6's launcher exception gains deletion: on the person's yes, the launcher, and on Windows the script that starts it, may delete by name what s0ma put in the user-scoped state directory, and, when the person asks for everything to go, the tool-call log s0ma-mcp writes when telemetry is on. No principle or invariant changes. |
+| 1.22 | 2026-11-30 | Owner ruling of 2026-11-30, made while hand-testing the Claude Desktop extension. **FR-COM-4 (b) is clarified, not changed:** *never mid-session* protects a session from having its toolchain changed underneath it, and a session that began with none has none to change. When the person asks, in that session, for s0ma to be installed, the launcher MAY start the version just installed in that same session. This is what lets the setup helper install s0ma on a yes and hand the session to the real server with no restart. An update to a toolchain that is already running still waits for the next start. No principle and no invariant changes. |
+| 1.23 | 2026-11-30 | Owner ruling of 2026-11-30: "we aren't doing anything with license keys at the moment. It's OK to maintain them in the infrastructure, but no part of the UI, interface, or our internal processes should concern them at all." **§7.5 gains a note saying so:** the channel's machinery stays as infrastructure, and a requirement that names a key, `activate` or `S0MA_LICENSE_KEY` describes that infrastructure, not a surface. **FR-COM-1's built list follows:** the Desktop extension no longer has a key setting, and `activate` is listed in no help and named on no page. **FR-COM-4's closing parenthesis:** `doctor`'s license line is removed; its update line stays a placeholder. **NFR-8's distribution paragraph** records that the control plane, the keyed installer and the feedback function's enrolment are offered and described by no surface, and that until sending feedback has a way in that needs no account, the product drafts the report and points to the public issue tracker. The rest of FR-COM, NFR-6's launcher exception and FR-FB are unchanged. No principle and no invariant changes. |

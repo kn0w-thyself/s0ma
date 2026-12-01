@@ -46,8 +46,8 @@ machine's preferences, ``prefs`` reports both, and ``session-hint`` tells
 Claude what they add up to. ``before-edit`` and ``after-edit`` answer the
 plugin's two edit hooks: no edits under a s0ma project's build folder, and
 what ``s0ma check`` finds in a ``.s0ma`` file Claude has just edited.
-``remove`` takes s0ma off the machine again: by name, never the whole folder,
-and only on the person's yes.
+``uninstall`` takes s0ma off the machine again: by name, never the whole
+folder, and only on the person's yes.
 """
 
 from __future__ import annotations
@@ -118,6 +118,14 @@ EXIT_NETWORK = 5
 EXIT_VERIFY_FAILED = 6
 EXIT_NO_UV = 7
 
+#: What the hidden ``finish-removal`` answers the plugin's two Windows
+#: commands. Only :data:`EXIT_OK` lets them delete the Python ``uninstall`` left
+#: behind; any of these, or any other code, and they delete nothing.
+EXIT_NO_REMOVAL_TO_FINISH = 8  # no launcher/remove-python file
+EXIT_REMOVAL_REFUSED = 9  # s0ma's folder fails a check uninstall makes, or a link is in the way
+EXIT_REMOVAL_BUSY = 10  # another run holds the update lock, or a pending removal is not done
+EXIT_REMOVAL_FAILED = 11  # anything unexpected
+
 #: Environment variables this launcher reads. Nothing else is consulted.
 ENV_HOME = "S0MA_HOME"
 ENV_LICENSE_KEY = "S0MA_LICENSE_KEY"
@@ -126,6 +134,10 @@ ENV_TOOLCHAIN = "S0MA_TOOLCHAIN"
 ENV_CP_HOST = "S0MA_CP_HOST"
 ENV_PROJECT_DIR = "CLAUDE_PROJECT_DIR"
 ENV_PLUGIN_DATA = "CLAUDE_PLUGIN_DATA"
+#: Set only by the plugin's two Windows commands, for ``finish-removal``: the
+#: folder they take as s0ma's. It must name the folder the launcher takes as
+#: s0ma's, or ``finish-removal`` says no.
+ENV_FINISH_FOLDER = "S0MA_FINISH_FOLDER"
 #: uv's own setting for where the Pythons it downloads are kept. The launcher
 #: and every script the plugin runs point it at ``PYTHON_DIRNAME`` under s0ma's
 #: home, unless the person has set it themselves.
@@ -148,9 +160,17 @@ DOWNLOADS_DIRNAME = "downloads"
 UPDATE_LOCK_FILENAME = "update.lock"
 UPDATE_LOG_FILENAME = "update.log"
 PYTHON_DIRNAME = "python"
-#: Written by ``remove`` when something could not be deleted yet, and read by
+#: Written by ``uninstall`` when something could not be deleted yet, and read by
 #: ``serve`` and ``install`` to finish the job.
 REMOVE_PENDING_FILENAME = "remove-pending"
+#: Written by ``uninstall`` on Windows when it leaves the Python it runs on in
+#: s0ma's ``python`` folder. The plugin's Windows commands delete that Python
+#: once nothing runs on it. A test holds the name equal to the one they use.
+REMOVE_PYTHON_FILENAME = "remove-python"
+#: Written by ``finish-removal`` just before it lets the plugin's Windows
+#: commands delete that Python: the exact names, one a line, of the entries in
+#: s0ma's ``python`` folder they may delete. They read no other names.
+REMOVE_PYTHON_NAMES_FILENAME = "remove-python-names"
 #: The suffix :func:`_quarantine` gives a file it could not understand.
 CORRUPT_SUFFIX = ".corrupt"
 
@@ -405,7 +425,7 @@ def s0ma_home(env: Mapping[str, str] | None = None) -> Path:
 
     Nothing is created. The directory is shared with the feedback function,
     which owns ``feedback-token`` and ``feedback-receipts.jsonl`` there; the
-    launcher never reads or writes either. ``remove --all`` is the one command
+    launcher never reads or writes either. ``uninstall --all`` is the one command
     that deletes them, by name, when the person asks for everything to go.
     """
     values = environ(env)
@@ -468,8 +488,18 @@ def update_log_path(home: Path) -> Path:
 
 
 def remove_pending_path(home: Path) -> Path:
-    """Where ``remove`` lists what it could not delete yet."""
+    """Where ``uninstall`` lists what it could not delete yet."""
     return launcher_dir(home) / REMOVE_PENDING_FILENAME
+
+
+def remove_python_path(home: Path) -> Path:
+    """The file that asks the plugin's Windows commands to delete the Python left."""
+    return launcher_dir(home) / REMOVE_PYTHON_FILENAME
+
+
+def remove_python_names_path(home: Path) -> Path:
+    """The list of names the plugin's Windows commands may delete in s0ma's ``python`` folder."""
+    return launcher_dir(home) / REMOVE_PYTHON_NAMES_FILENAME
 
 
 def managed_toolchain_dir(home: Path, version: str) -> Path:
@@ -4123,6 +4153,7 @@ def cmd_install(args: argparse.Namespace) -> int:
                     "one left it to finish."
                 )
                 return EXIT_OK
+            _drop_python_trigger(home)
             installed = install_version(home, env=values, version=wanted)
     except LauncherError as failure:
         record_failure(home, failure)
@@ -4594,6 +4625,7 @@ def perform_update(
                 "left it to finish."
             )
             return EXIT_OK
+        _drop_python_trigger(home)
         previous = newest_installed(home)
         if not has_license_key(values, home):
             # No key, so nobody to ask: the newest s0ma this machine can know
@@ -4686,6 +4718,7 @@ def run_background_update(
             if not taken:
                 say("Another run is already looking after this; nothing to do.")
                 return EXIT_OK
+            _drop_python_trigger(home)
             previous = newest_installed(home)
             manifest = look_for_newer(home, env=values, opener=opener, timeout=timeout)
             if not is_newer(manifest.version, previous):
@@ -5275,9 +5308,15 @@ def cmd_activate(args: argparse.Namespace) -> int:
 
 
 # ---------------------------------------------------------------------------
-# remove: taking s0ma off this machine again, on the person's yes.
+# uninstall: taking s0ma off this machine again, on the person's yes.
 #
-# Six rules shape everything below:
+# The command was called ``remove`` before any release had it. The files it
+# keeps in ``launcher`` (``remove-pending``, ``remove-python`` and
+# ``remove-python-names``), the pending file's schema tag, and the hidden
+# ``finish-removal`` keep that name on purpose: nobody sees them, and renaming
+# files on disk would add risk and nothing else.
+#
+# Seven rules shape everything below:
 #
 # * **Only s0ma's own folder.** A removal refuses, and deletes nothing, when
 #   s0ma's folder is the top of a disk, the person's home folder or a folder
@@ -5296,21 +5335,34 @@ def cmd_activate(args: argparse.Namespace) -> int:
 #   before it is deleted. One that will not rename is in use: it stays whole,
 #   and ``serve`` and ``install`` finish the job from
 #   ``launcher/remove-pending``. The Python the launcher itself runs on is
-#   deleted last, and on Windows not at all.
+#   deleted last. Windows will not delete it while it runs, so there the
+#   launcher leaves it and writes ``launcher/remove-python``, and the plugin's
+#   two Windows commands delete it at a moment no Python of theirs is running.
+#   They ask the hidden ``finish-removal`` first, which says yes only when
+#   that file is there, they and the launcher name the same folder, no
+#   pending removal is left unfinished, and s0ma's folder passes every check
+#   below. Just before it says yes it writes ``launcher/remove-python-names``,
+#   the exact names of the entries uv made in ``python``, and the commands
+#   delete nothing else.
 # * **What is written again is the person's again.** A file the launcher
 #   writes after a removal comes off the pending list, and a successful
-#   install or update drops the list.
+#   install or update drops the list, ``launcher/remove-python`` and
+#   ``launcher/remove-python-names``.
+# * **Bookkeeping goes only from a real launcher folder.** The launcher's own
+#   files in ``launcher`` are deleted only when that folder is a real folder,
+#   never through a link or a junction in its place.
 #
 # ``status``, ``session-hint`` and the edit hooks never write or delete
 # anything here.
 # ---------------------------------------------------------------------------
 
-#: The two things ``remove --yes`` can mean: the software only, or everything.
+#: The two things ``uninstall --yes`` can mean: the software only, or everything.
 REMOVE_SOFTWARE = "software"
 REMOVE_ALL = "all"
 
-#: The schema tags on ``remove --check --format json`` and on the pending file.
-REMOVE_CHECK_SCHEMA = "s0ma-launch-remove-check@1"
+#: The schema tags on ``uninstall --check --format json`` and on the pending
+#: file. The pending file's tag keeps the command's first name, as the files do.
+REMOVE_CHECK_SCHEMA = "s0ma-launch-uninstall-check@1"
 REMOVE_PENDING_SCHEMA = "s0ma-launch-remove-pending@1"
 
 #: What a folder is renamed to just before it is deleted.
@@ -5327,15 +5379,37 @@ FEEDBACK_RECEIPTS_FILENAME = "feedback-receipts.jsonl"
 FEEDBACK_DRAFT_PATTERN = re.compile(r"\Afbd_[0-9a-f]{8}\.json\Z")
 
 #: The log s0ma-mcp keeps in the person's cache folder when its telemetry is
-#: switched on, relative to their home folder. ``remove --check`` names it, and
-#: nothing here deletes it: it is outside s0ma's folders.
+#: switched on, relative to their home folder. This is where s0ma-mcp writes it
+#: on every system when ``S0MA_MCP_TELEMETRY_SINK`` names no other place: its
+#: home folder is ``HOME``, or ``USERPROFILE`` on Windows, as :func:`user_home`
+#: reads them, and a test holds the two equal. ``uninstall --all --yes`` deletes
+#: the log here, and only here: a log that variable moved is never looked for.
+#: It is never in :data:`REMOVABLE` and never on the pending list, because
+#: s0ma-mcp may write it again at any moment. :func:`telemetry_log` says
+#: whether it may go.
 TELEMETRY_PARTS = (".cache", "s0ma-mcp", "telemetry.jsonl")
 
-#: The file that says a folder is s0ma's own. ``remove`` writes it into
+#: The file that says a folder is s0ma's own. ``uninstall`` writes it into
 #: ``launcher/`` before a software-only removal deletes ``state.json``, so a
-#: later ``remove --all`` still knows the folder. ``--all`` deletes it.
+#: later ``uninstall --all`` still knows the folder. ``--all`` deletes it.
 HOME_MARKER_FILENAME = "s0ma-launch-home"
 HOME_MARKER_TEXT = "This folder holds s0ma, and s0ma-launch put it here.\n"
+
+#: What ``launcher/remove-python`` holds, always. The Windows commands only
+#: ask whether the file is there. The launcher reads it for one thing: with
+#: this exact text it keeps a custom folder known as s0ma's after
+#: ``uninstall --all`` has deleted the files that proved it, as the home marker
+#: does after ``uninstall``. Nothing reads a path or a name from it.
+REMOVE_PYTHON_TEXT = (
+    "s0ma-launch uninstall left the Python it runs on in this folder's python "
+    "folder.\nThe s0ma plugin deletes it once nothing runs on it.\n"
+)
+#: The same file as the launcher wrote it while the command was called
+#: ``remove``. A folder holding it with this text is still s0ma's.
+REMOVE_PYTHON_OLD_TEXT = (
+    "s0ma-launch remove left the Python it runs on in this folder's python "
+    "folder.\nThe s0ma plugin deletes it once nothing runs on it.\n"
+)
 
 #: A wheel being downloaded: ``tempfile.mkstemp`` in :func:`download_wheel`
 #: names it ``<wheel>.<random>.part``.
@@ -5393,7 +5467,7 @@ def is_uv_python_entry(name: str) -> bool:
 
 @dataclass(frozen=True)
 class Removable:
-    """One path ``remove`` may delete: where it is, and when and how it goes.
+    """One path ``uninstall`` may delete: where it is, and when and how it goes.
 
     *mode* is :data:`REMOVE_SOFTWARE` for what goes on every removal and
     :data:`REMOVE_ALL` for what goes only with ``--all``. For a folder whose
@@ -5407,8 +5481,9 @@ class Removable:
     accepts: Callable[[str], bool] | None = None
 
 
-#: Every path ``remove`` may delete, in the order it goes. This is the only
-#: place such a path is named.
+#: Every path ``uninstall`` may delete inside s0ma's folders, in the order it
+#: goes. This is the only place such a path is named. The one path outside
+#: them, the tool-call log, is :data:`TELEMETRY_PARTS`, and is not on it.
 REMOVABLE: tuple[Removable, ...] = (
     Removable(
         PLACE_HOME, (TOOLCHAINS_DIRNAME,), REMOVE_SOFTWARE, HOW_EACH, is_toolchain_entry
@@ -5438,6 +5513,10 @@ REMOVABLE: tuple[Removable, ...] = (
     Removable(PLACE_FEEDBACK, (FEEDBACK_DRAFTS_DIRNAME,), REMOVE_ALL),
     Removable(PLACE_FEEDBACK, (FEEDBACK_RECEIPTS_FILENAME,), REMOVE_ALL),
     Removable(PLACE_HOME, (LAUNCHER_DIRNAME, REMOVE_PENDING_FILENAME), REMOVE_SOFTWARE, HOW_LAST),
+    Removable(PLACE_HOME, (LAUNCHER_DIRNAME, REMOVE_PYTHON_FILENAME), REMOVE_SOFTWARE, HOW_LAST),
+    Removable(
+        PLACE_HOME, (LAUNCHER_DIRNAME, REMOVE_PYTHON_NAMES_FILENAME), REMOVE_SOFTWARE, HOW_LAST
+    ),
     Removable(PLACE_HOME, (LAUNCHER_DIRNAME, UPDATE_LOCK_FILENAME), REMOVE_SOFTWARE, HOW_LAST),
     Removable(PLACE_HOME, (LAUNCHER_DIRNAME,), REMOVE_SOFTWARE, HOW_IF_EMPTY),
     Removable(PLACE_HOME, (), REMOVE_ALL, HOW_IF_EMPTY),
@@ -5445,15 +5524,23 @@ REMOVABLE: tuple[Removable, ...] = (
 )
 
 REMOVE_NO_YES_MESSAGE = (
-    f"Nothing was deleted. Run `{PROG} remove --check` to see what would go, "
+    f"Nothing was deleted. Run `{PROG} uninstall --check` to see what would go, "
     "then add --yes."
 )
 REMOVE_BUSY_MESSAGE = "s0ma is updating itself right now. Try again in a minute."
-REMOVE_NOTHING_MESSAGE = (
-    "s0ma is not installed on this machine. There is nothing to remove."
-)
+REMOVE_NOT_INSTALLED_LINE = "s0ma is not installed on this machine."
+REMOVE_NOTHING_MESSAGE = f"{REMOVE_NOT_INSTALLED_LINE} There is nothing to remove."
 REMOVAL_PENDING_WORDS = "not finished. What is left goes the next time s0ma starts."
-REMOVE_OUTSIDE_LINE = "Not removed, because it is outside s0ma's folder: {path}"
+#: What ``uninstall`` says about the tool-call log, by what it found there.
+TELEMETRY_GOES_CHECK_LINE = "Tool-call log:  {path} (removed only with --all)"
+TELEMETRY_REMOVED_LINE = "Removed the tool-call log: {path}"
+#: A folder on the way to the log is a link, or the log itself is one.
+TELEMETRY_LINK_LINE = "The tool-call log was left alone, because {link} is a link: {log}"
+TELEMETRY_FILE_LINK_LINE = "The tool-call log was left alone, because it is a link: {log}"
+TELEMETRY_LINK_CHECK_LINE = "Tool-call log:  left alone, because {link} is a link: {log}"
+TELEMETRY_FILE_LINK_CHECK_LINE = "Tool-call log:  left alone, because it is a link: {log}"
+TELEMETRY_NOT_A_FILE_LINE = "Left alone, because it is not a plain file: {path}"
+REMOVE_FAILED_LINE = "Still there, because it could not be removed: {path}"
 REMOVE_TOO_WIDE_LINE = (
     "Nothing was deleted, because s0ma's folder is set to {path}, and that is "
     "your home folder, a folder above it, or the top of a disk."
@@ -5470,6 +5557,15 @@ REMOVE_OWN_PYTHON_CHECK_LINE = (
     f"Will stay, because {PROG} itself runs on it: {{path}}. Close Claude, then "
     "delete that folder."
 )
+#: The two lines above, for the Python the plugin's Windows commands delete.
+REMOVE_OWN_PYTHON_LATER_LINE = (
+    f"Not removed yet, because {PROG} itself runs on it: {{path}}. It goes once "
+    "nothing runs on it, at the latest the next time Claude starts s0ma."
+)
+REMOVE_OWN_PYTHON_LATER_CHECK_LINE = (
+    f"Removed after the rest, because {PROG} itself runs on it: {{path}}. It goes "
+    "once nothing runs on it, at the latest the next time Claude starts s0ma."
+)
 
 
 @dataclass(frozen=True)
@@ -5482,6 +5578,9 @@ class RemovePlaces:
     #: s0ma's folder must prove it is s0ma's: it was named with S0MA_HOME, or
     #: it is ``~/.s0ma`` but that is a link to somewhere else.
     custom: bool = False
+    #: ``HOME``, or ``USERPROFILE`` on Windows, is set to a full path. When it
+    #: is not, the tool-call log is not looked for at all.
+    user_is_full_path: bool = True
 
     @property
     def separate(self) -> bool:
@@ -5499,6 +5598,7 @@ def remove_places(env: Mapping[str, str] | None = None, home: Path | None = None
     """Where this machine's s0ma lives. Reads the environment and touches nothing."""
     values = environ(env)
     person = user_home(values)
+    named = values.get("USERPROFILE") if is_windows() else values.get("HOME")
     default = person / DEFAULT_HOME_DIRNAME
     chosen = s0ma_home(values) if home is None else home
     return RemovePlaces(
@@ -5506,6 +5606,7 @@ def remove_places(env: Mapping[str, str] | None = None, home: Path | None = None
         feedback=default,
         user=person,
         custom=not _same_path(chosen, default) or _is_link(chosen),
+        user_is_full_path=bool(named and os.path.isabs(named)),
     )
 
 
@@ -5640,8 +5741,10 @@ def _recognized(places: RemovePlaces) -> bool:
     ``launcher`` folder holds one of these, as the launcher writes them:
     ``state.json`` with every key :func:`default_state` has, a
     ``remove-pending`` file with the launcher's schema, or the
-    :data:`HOME_MARKER_FILENAME` file with its exact text. A file's name alone
-    proves nothing: other programs use the same names.
+    :data:`HOME_MARKER_FILENAME` or :data:`REMOVE_PYTHON_FILENAME` file with
+    its exact text, or for the second its text from before the command was
+    renamed. A file's name alone proves nothing: other programs use the same
+    names.
     """
     if not places.custom:
         return True
@@ -5649,8 +5752,11 @@ def _recognized(places: RemovePlaces) -> bool:
     if launcher is None or not _is_real_dir(launcher):
         return False
     names = _names(launcher) or set()
-    if HOME_MARKER_FILENAME in names:
-        if _read_small(launcher / HOME_MARKER_FILENAME) == HOME_MARKER_TEXT:
+    for name, texts in (
+        (HOME_MARKER_FILENAME, (HOME_MARKER_TEXT,)),
+        (REMOVE_PYTHON_FILENAME, (REMOVE_PYTHON_TEXT, REMOVE_PYTHON_OLD_TEXT)),
+    ):
+        if name in names and _read_small(launcher / name) in texts:
             return True
     for name in (STATE_FILENAME, REMOVE_PENDING_FILENAME):
         if name not in names:
@@ -5768,6 +5874,173 @@ def _runs_launcher(entry: Path) -> bool:
     """Whether the launcher itself is running on the Python in *entry*."""
     real = os.path.normcase(os.path.realpath(entry))
     return any(_inside_or_same(own, real) for own in _own_interpreter_paths())
+
+
+def _link_in_the_way(places: RemovePlaces) -> bool:
+    """Whether s0ma's folder, or its ``launcher`` or ``python`` folder, is a link.
+
+    The plugin's Windows commands delete nothing through any of the three, so
+    nothing here asks them to.
+    """
+    return any(
+        _is_link(path)
+        for path in (
+            places.home,
+            places.home / LAUNCHER_DIRNAME,
+            places.home / PYTHON_DIRNAME,
+        )
+    )
+
+
+def _python_goes_later(places: RemovePlaces, own: Path | None) -> bool:
+    """Whether the plugin's Windows commands are to delete *own* once nothing runs on it.
+
+    *own* is the Python the launcher runs on, as :func:`plan_removal` found it.
+    Only on Windows, only for an entry uv made directly inside s0ma's own
+    ``python`` folder, only when no link is in the way, and only when s0ma's
+    folder has no ``%`` in it, since :func:`finish_removal_answer` says no to
+    such a folder.
+    """
+    if own is None or not _keeps_own_python() or _link_in_the_way(places):
+        return False
+    if "%" in str(places.home):
+        return False
+    python = places.home / PYTHON_DIRNAME
+    return (
+        _is_real_dir(python)
+        and _same_path(own.parent, python)
+        and is_uv_python_entry(own.name)
+    )
+
+
+def _real_launcher_dir(home: Path) -> Path | None:
+    """s0ma's ``launcher`` folder, found by listing, or ``None`` when it is missing or a link."""
+    launcher = _find(home, (LAUNCHER_DIRNAME,))
+    if launcher is None or not _is_real_dir(launcher):
+        return None
+    return launcher
+
+
+def _drop_launcher_file(home: Path, name: str) -> None:
+    """Delete ``launcher/<name>``, a file or a link, as itself. Never raises.
+
+    Nothing is deleted when the ``launcher`` folder is a link or a junction,
+    so a file of that name in the folder it points to is never touched.
+    """
+    launcher = _real_launcher_dir(home)
+    if launcher is None:
+        return
+    path = launcher / name
+    if _is_link(path) or _is_plain_file(path):
+        try:
+            os.unlink(path)
+        except OSError:
+            pass
+
+
+def _write_launcher_file_new(home: Path, name: str, data: bytes) -> bool:
+    """Write ``launcher/<name>`` as a new file holding *data*. Never raises.
+
+    Only in a real ``launcher`` folder. A file or a link already at that name
+    is removed as itself first, and the file is created with ``O_EXCL``, so
+    nothing is written through a link. A file left half written is removed.
+    """
+    launcher = _real_launcher_dir(home)
+    if launcher is None:
+        return False
+    path = launcher / name
+    try:
+        if _is_link(path) or _is_plain_file(path):
+            os.unlink(path)
+        flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_BINARY", 0)
+        descriptor = os.open(path, flags, FILE_MODE)
+    except (OSError, ValueError):
+        return False
+    try:
+        with os.fdopen(descriptor, "wb") as handle:
+            handle.write(data)
+    except (OSError, ValueError):
+        _drop_launcher_file(home, name)
+        return False
+    return True
+
+
+def _write_python_trigger(places: RemovePlaces) -> bool:
+    """Leave ``launcher/remove-python`` with its fixed text. Never raises.
+
+    A link already at that name is removed as a link first, and the file is
+    made new, so nothing is written through a link.
+    """
+    launcher = _real_launcher_dir(places.home)
+    if launcher is None:
+        return False
+    if _read_small(launcher / REMOVE_PYTHON_FILENAME) == REMOVE_PYTHON_TEXT:
+        return True
+    return _write_launcher_file_new(
+        places.home, REMOVE_PYTHON_FILENAME, REMOVE_PYTHON_TEXT.encode("utf-8")
+    )
+
+
+def _drop_python_trigger(home: Path) -> None:
+    """Take ``launcher/remove-python`` and its list of names away. Never raises.
+
+    Each goes as a file or a link, and only from a real ``launcher`` folder.
+    ``install`` and ``update`` call this as soon as they hold the update lock,
+    whether or not they then succeed: the plugin's Windows commands look for
+    the file again before each folder they rename, so they stop before uv
+    starts on a Python they would delete.
+    """
+    _drop_launcher_file(home, REMOVE_PYTHON_FILENAME)
+    _drop_launcher_file(home, REMOVE_PYTHON_NAMES_FILENAME)
+
+
+def python_names_to_finish(places: RemovePlaces) -> list[str] | None:
+    """The entries the plugin's Windows commands may delete in s0ma's ``python`` folder.
+
+    Exactly the names directly inside that folder which
+    :func:`is_uv_python_entry` accepts, ``.removing`` ones included, spelled
+    as the folder lists them, sorted. An empty list when there is no
+    ``python`` folder, or it is not a folder. ``None`` when it is a link,
+    cannot be listed, or is there only under another case, since then the
+    commands and the launcher could be looking at different things.
+    """
+    python = _find(places.home, (PYTHON_DIRNAME,))
+    if python is None:
+        there = os.path.lexists(places.home / PYTHON_DIRNAME)
+        return None if there else []
+    if _is_link(python):
+        return None
+    if not _is_real_dir(python):
+        return []
+    names = _names(python)
+    if names is None:
+        return None
+    return sorted(name for name in names if name.isascii() and is_uv_python_entry(name))
+
+
+def _write_python_names(places: RemovePlaces) -> bool:
+    """Write ``launcher/remove-python-names`` afresh, one name a line. Never raises.
+
+    The lines end in ``\\r\\n``, for the Windows commands that read them.
+    """
+    names = python_names_to_finish(places)
+    if names is None:
+        return False
+    data = "".join(name + "\r\n" for name in names).encode("ascii")
+    return _write_launcher_file_new(places.home, REMOVE_PYTHON_NAMES_FILENAME, data)
+
+
+def _settle_python_trigger(places: RemovePlaces, own: Path | None, *, allowed: bool) -> bool:
+    """Leave the file that asks for *own* to go, or take a stale one away.
+
+    *allowed* is whether the removal passed every refusal before it deleted
+    anything. Returns whether the file is there afterwards. Never raises.
+    """
+    if allowed and _python_goes_later(places, own):
+        return _write_python_trigger(places)
+    if own is None:
+        _drop_python_trigger(places.home)
+    return False
 
 
 @dataclass
@@ -5915,16 +6188,79 @@ def removal_pending(home: Path) -> bool:
     return _pending_record(home) is not None
 
 
+@dataclass(frozen=True)
+class TelemetryLog:
+    """The tool-call log at :data:`TELEMETRY_PARTS`, as ``uninstall`` finds it."""
+
+    path: Path
+    #: Something is at that path, seen through a linked folder on the way too.
+    there: bool = False
+    #: A plain file, reached through real folders, every name matched with
+    #: exact case: ``uninstall --all --yes`` may delete it.
+    goes: bool = False
+    #: The first of ``.cache``, ``.cache/s0ma-mcp`` and the log itself that is
+    #: a link or a junction. Nothing there is deleted.
+    link: Path | None = None
+
+
+def telemetry_log(places: RemovePlaces) -> TelemetryLog:
+    """Where the tool-call log is, and whether ``--all --yes`` may delete it. Reads only.
+
+    Each name is matched by listing its folder, with exact case, as every
+    other path ``uninstall`` deletes is. A folder that cannot be listed, or a
+    name that is there only under another case, means the log is not looked
+    at any further. When ``HOME``, or ``USERPROFILE`` on Windows, is empty or
+    not a full path, the log is not looked for at all, and nothing says
+    anything about it. Never raises.
+    """
+    path = places.user.joinpath(*TELEMETRY_PARTS)
+    if not places.user_is_full_path:
+        return TelemetryLog(path=path)
+    current = places.user
+    for part in TELEMETRY_PARTS:
+        names = _names(current)
+        if names is None or part not in names:
+            return TelemetryLog(path=path)
+        current = current / part
+        if _is_link(current):
+            return TelemetryLog(path=path, there=os.path.lexists(path), link=current)
+    return TelemetryLog(path=path, there=True, goes=_is_plain_file(current))
+
+
+def _telemetry_bytes(log: TelemetryLog) -> int:
+    """The log's size when it may go, else nothing. Never raises."""
+    if not log.goes:
+        return 0
+    try:
+        return os.lstat(log.path).st_size
+    except (OSError, ValueError):
+        return 0
+
+
+def _telemetry_left_lines(log: TelemetryLog) -> list[str]:
+    """Name a log that is there and that ``--all --yes`` leaves where it is."""
+    if not log.there or log.goes:
+        return []
+    if log.link is not None:
+        return [_telemetry_link_line(log, TELEMETRY_LINK_LINE, TELEMETRY_FILE_LINK_LINE)]
+    return [TELEMETRY_NOT_A_FILE_LINE.format(path=_shown(log.path))]
+
+
+def _telemetry_link_line(log: TelemetryLog, folder: str, itself: str) -> str:
+    """Name the link that keeps the log where it is, and the log, as they are named."""
+    if log.link is None or log.link == log.path:
+        return itself.format(log=_shown(log.path))
+    return folder.format(link=_shown(log.link), log=_shown(log.path))
+
+
 def remove_report(places: RemovePlaces) -> dict[str, Any]:
-    """Everything ``remove --check`` knows. Reads only, and never the network.
+    """Everything ``uninstall --check`` knows. Reads only, and never the network.
 
     The JSON shape is stable, because a skill reads it: the keys below keep
-    their names and meanings, and a new fact gets a new key. ``key_saved`` is
-    the one key that is not always there: it appears, as ``true``, only when a
-    key is saved, because most machines have none and a field about one only
-    puzzles them.
+    their names and meanings, and a new fact gets a new key. Whether a key is
+    saved is not one of them: a saved key counts as a setting.
     """
-    telemetry = places.user.joinpath(*TELEMETRY_PARTS)
+    log = telemetry_log(places)
     report: dict[str, Any] = {
         "schema": REMOVE_CHECK_SCHEMA,
         "home": fwd(places.home),
@@ -5938,10 +6274,12 @@ def remove_report(places: RemovePlaces) -> dict[str, Any]:
         "total_bytes": 0,
         "settings_saved": False,
         "unsent_feedback_drafts": 0,
-        "telemetry_file": fwd(telemetry) if os.path.lexists(telemetry) else None,
+        "telemetry_file": fwd(log.path) if log.there else None,
+        "telemetry_file_goes_with_all": False,
         "unknown": [],
         "unreadable": [],
         "launcher_python": None,
+        "launcher_python_removed_later": False,
         "removal_pending": False,
         "software_present": False,
         "nothing_to_remove": True,
@@ -5960,21 +6298,64 @@ def remove_report(places: RemovePlaces) -> dict[str, Any]:
             "downloads_bytes": _bytes_of(software, (DOWNLOADS_DIRNAME,)),
             "python_bytes": _bytes_of(software, (PYTHON_DIRNAME,)),
             "software_bytes": _bytes_of(software),
-            "total_bytes": _bytes_of(everything),
-            "settings_saved": _find(places.home, (LAUNCHER_DIRNAME, CONFIG_FILENAME))
-            is not None,
+            "total_bytes": _bytes_of(everything) + _telemetry_bytes(log),
+            "settings_saved": _settings_saved(places),
             "unsent_feedback_drafts": _unsent_drafts(places.feedback),
+            "telemetry_file_goes_with_all": log.goes,
             "unknown": [fwd(path) for path in unknown],
             "unreadable": [fwd(path) for path in unreadable],
             "launcher_python": fwd(own) if own is not None and _keeps_own_python() else None,
+            "launcher_python_removed_later": _python_goes_later(places, own),
             "removal_pending": pending,
             "software_present": bool(software.targets) or pending,
-            "nothing_to_remove": not everything.targets and not pending,
+            "nothing_to_remove": not everything.targets and not pending and not log.goes,
         }
     )
-    if _find(places.home, (LICENSE_FILENAME,)) is not None:
-        report["key_saved"] = True
     return report
+
+
+def _settings_saved(places: RemovePlaces) -> bool:
+    """Whether ``uninstall --yes`` keeps anything of the person's in s0ma's folder.
+
+    Both files it keeps there count: the launcher's settings, and a saved key.
+    Nothing ``uninstall`` prints or reports names a key.
+    """
+    return any(
+        _find(places.home, parts) is not None
+        for parts in ((LAUNCHER_DIRNAME, CONFIG_FILENAME), (LICENSE_FILENAME,))
+    )
+
+
+def _telemetry_check_lines(log: TelemetryLog) -> list[str]:
+    """What ``uninstall --check`` says about the tool-call log."""
+    if log.goes:
+        return [TELEMETRY_GOES_CHECK_LINE.format(path=_shown(log.path))]
+    if log.there and log.link is not None:
+        return [
+            _telemetry_link_line(log, TELEMETRY_LINK_CHECK_LINE, TELEMETRY_FILE_LINK_CHECK_LINE)
+        ]
+    return [f"Tool-call log:  {line[0].lower()}{line[1:]}" for line in _telemetry_left_lines(log)]
+
+
+def _own_python_line(path: Path | str, *, later: bool, check: bool) -> str:
+    """The line about the Python the launcher runs on, which it does not delete itself."""
+    if later:
+        template = REMOVE_OWN_PYTHON_LATER_CHECK_LINE if check else REMOVE_OWN_PYTHON_LATER_LINE
+    else:
+        template = REMOVE_OWN_PYTHON_CHECK_LINE if check else REMOVE_OWN_PYTHON_LINE
+    return template.format(path=_shown(path))
+
+
+def _own_python_lines(report: Mapping[str, Any], *, check: bool) -> list[str]:
+    if not report["launcher_python"]:
+        return []
+    return [
+        _own_python_line(
+            report["launcher_python"],
+            later=bool(report["launcher_python_removed_later"]),
+            check=check,
+        )
+    ]
 
 
 def _feedback_files_saved(places: RemovePlaces) -> bool:
@@ -5990,8 +6371,13 @@ def remove_check_lines(report: Mapping[str, Any], places: RemovePlaces) -> list[
     """Render *report* for a person to read."""
     if report["refused"] is not None:
         return [report["refused"]]
+    log = telemetry_log(places)
     if report["nothing_to_remove"] and not report["unknown"] and not report["unreadable"]:
-        return [REMOVE_NOTHING_MESSAGE]
+        return [
+            REMOVE_NOTHING_MESSAGE,
+            *_telemetry_check_lines(log),
+            *_own_python_lines(report, check=True),
+        ]
     installed = report["installed"]
     if installed:
         versions = ", ".join(
@@ -6008,29 +6394,19 @@ def remove_check_lines(report: Mapping[str, Any], places: RemovePlaces) -> list[
         f"Downloads:      {_size_or_none(report['downloads_bytes'])}",
         f"Python:         {_size_or_none(report['python_bytes'])} (the Python fetched for s0ma)",
     ]
-    if report.get("key_saved"):
-        # Most machines have no key, and a line about one only puzzles them.
-        lines.append("License key:    saved")
     lines += [
         f"Settings:       {'saved' if report['settings_saved'] else 'not saved'}",
         f"Reports:        {drafts} written and not sent",
     ]
-    if report["telemetry_file"]:
-        lines.append(
-            f"Tool-call log:  {_shown(report['telemetry_file'])} (outside s0ma's folder, "
-            "so it is not removed)"
-        )
+    lines += _telemetry_check_lines(log)
     if report["removal_pending"]:
         lines.append(f"Removal:        {REMOVAL_PENDING_WORDS}")
     for path in report["unknown"]:
         lines.append(f"Not s0ma's:     {_shown(path)} (left alone)")
     for path in report["unreadable"]:
         lines.append(f"Not readable:   {_shown(path)} (left alone)")
-    if report["launcher_python"]:
-        lines.append(REMOVE_OWN_PYTHON_CHECK_LINE.format(path=_shown(report["launcher_python"])))
+    lines += _own_python_lines(report, check=True)
     kept = []
-    if report.get("key_saved"):
-        kept.append("key")
     if report["settings_saved"]:
         kept.append("settings")
     if _feedback_files_saved(places):
@@ -6039,9 +6415,9 @@ def remove_check_lines(report: Mapping[str, Any], places: RemovePlaces) -> list[
     lines += [
         "Nothing was deleted.",
         f"To remove the software{keeping} "
-        f"({size_words(report['software_bytes'])}): {PROG} remove --yes",
+        f"({size_words(report['software_bytes'])}): {PROG} uninstall --yes",
         f"To remove everything ({size_words(report['total_bytes'])}): "
-        f"{PROG} remove --all --yes",
+        f"{PROG} uninstall --all --yes",
     ]
     return lines
 
@@ -6147,6 +6523,184 @@ def _remove_if_empty(path: Path) -> None:
         pass
 
 
+#: Whether this system can open a folder and look up, check and delete names
+#: inside the folder it opened. Read once, when the launcher starts, so it
+#: says what the system offers and nothing a test stands in for.
+_DELETES_BY_FOLDER_HANDLE = (
+    os.open in os.supports_dir_fd
+    and os.stat in os.supports_dir_fd
+    and os.unlink in os.supports_dir_fd
+    and os.rmdir in os.supports_dir_fd
+    and os.stat in os.supports_follow_symlinks
+    and hasattr(os, "O_DIRECTORY")
+    and hasattr(os, "O_NOFOLLOW")
+)
+
+
+def _deletes_by_folder_handle() -> bool:
+    """Whether the tool-call log is deleted through handles on its folders.
+
+    Every system but Windows can. Windows compares its folders instead, in
+    :func:`_delete_log_by_identity`.
+    """
+    return _DELETES_BY_FOLDER_HANDLE
+
+
+def _close_handles(handles: list[int]) -> None:
+    """Close every handle, the last opened first, without ever raising."""
+    for handle in reversed(handles):
+        try:
+            os.close(handle)
+        except OSError:
+            pass
+
+
+def _delete_log_by_handle(user: Path) -> bool:
+    """Delete the tool-call log inside folders opened one by one. Never raises.
+
+    The home folder is opened as it is named, since the person may have made
+    it a link. ``.cache`` is opened inside it, and ``s0ma-mcp`` inside that,
+    and each open refuses a link and anything that is not a folder. The log
+    is checked to be a plain file, and deleted, inside the folder opened
+    last, so a folder swapped for a link after :func:`telemetry_log` looked
+    cannot send the delete anywhere else. Its mode is never changed: on
+    these systems a read-only file does not block a delete. Then
+    ``s0ma-mcp`` is removed from inside ``.cache`` when it is still the
+    folder opened and nothing is left in it. Every handle is closed.
+
+    Returns whether the log is gone: deleted here, or already gone when it
+    was looked for, because another run took it.
+    """
+    cache_name, folder_name, file_name = TELEMETRY_PARTS
+    as_folder = os.O_RDONLY | getattr(os, "O_DIRECTORY", 0) | getattr(os, "O_CLOEXEC", 0)
+    no_link = as_folder | getattr(os, "O_NOFOLLOW", 0)
+    handles: list[int] = []
+    try:
+        try:
+            handles.append(os.open(user, as_folder))
+            handles.append(os.open(cache_name, no_link, dir_fd=handles[-1]))
+            handles.append(os.open(folder_name, no_link, dir_fd=handles[-1]))
+            cache, folder = handles[1], handles[2]
+            found = os.stat(file_name, dir_fd=folder, follow_symlinks=False)
+            if not stat.S_ISREG(found.st_mode):
+                return False
+            os.unlink(file_name, dir_fd=folder)
+        except FileNotFoundError:
+            return True
+        except (OSError, ValueError):
+            return False
+        try:
+            here = os.stat(folder_name, dir_fd=cache, follow_symlinks=False)
+            opened = os.fstat(folder)
+            if stat.S_ISDIR(here.st_mode) and (here.st_dev, here.st_ino) == (
+                opened.st_dev,
+                opened.st_ino,
+            ):
+                os.rmdir(folder_name, dir_fd=cache)
+        except (OSError, ValueError):
+            pass
+        return True
+    finally:
+        _close_handles(handles)
+
+
+def _is_reparse(info: os.stat_result) -> bool:
+    """Whether Windows marks what *info* describes as a link or a junction."""
+    attributes = getattr(info, "st_file_attributes", 0)
+    return is_windows() and bool(attributes & _FILE_ATTRIBUTE_REPARSE_POINT)
+
+
+def _folder_identity(path: Path) -> tuple[int, int] | None:
+    """A real folder's device and inode number, read without following a link.
+
+    ``None`` when *path* is a link, a junction, or not a folder. Raises
+    :class:`OSError` when it cannot be read.
+    """
+    info = os.stat(path, follow_symlinks=False)
+    if not stat.S_ISDIR(info.st_mode) or _is_reparse(info):
+        return None
+    return info.st_dev, info.st_ino
+
+
+def _unlink_log(path: Path) -> None:
+    """Delete the log file by name.
+
+    Only on Windows, where a read-only file cannot be deleted, is it made
+    writable and tried once more. Anywhere else its mode is never changed.
+    """
+    if is_windows():
+        _unlink_writable(path)
+    else:
+        os.unlink(path)
+
+
+def _delete_log_by_identity(user: Path) -> bool:
+    """Delete the tool-call log where folders cannot be opened as handles. Never raises.
+
+    That is Windows. ``.cache`` and ``.cache/s0ma-mcp`` are read without
+    following a link, before the log is checked to be a plain file and again
+    after. When either is not a real folder, or is not the same folder the
+    second time, nothing is deleted. Then ``s0ma-mcp`` is removed when both
+    are still the same folders and nothing is left in it. Returns whether the
+    log is gone, as :func:`_delete_log_by_handle` does.
+    """
+    folders = (user / TELEMETRY_PARTS[0], user.joinpath(*TELEMETRY_PARTS[:2]))
+    path = user.joinpath(*TELEMETRY_PARTS)
+    try:
+        before = [_folder_identity(folder) for folder in folders]
+        if None in before:
+            return False
+        found = os.stat(path, follow_symlinks=False)
+        if not stat.S_ISREG(found.st_mode) or _is_reparse(found):
+            return False
+        if [_folder_identity(folder) for folder in folders] != before:
+            return False
+        _unlink_log(path)
+    except FileNotFoundError:
+        return True
+    except (OSError, ValueError):
+        return False
+    if os.path.lexists(path):
+        return False
+    try:
+        if [_folder_identity(folder) for folder in folders] == before:
+            os.rmdir(folders[1])
+    except (OSError, ValueError):
+        pass
+    return True
+
+
+def _delete_telemetry_log(places: RemovePlaces) -> tuple[TelemetryLog, bool]:
+    """Delete the tool-call log, then its folder when that is left empty. Never raises.
+
+    Only for ``uninstall --all --yes``, once every refusal has passed. The log
+    is looked at again here, just before it goes, and goes only when
+    :func:`telemetry_log` says it may: one plain file, reached through real
+    folders. Where the system can, it is deleted through handles on those
+    folders, in :func:`_delete_log_by_handle`. On Windows the folders are
+    compared before and after the log is checked, in
+    :func:`_delete_log_by_identity`. Either way a folder swapped for a link in
+    the meantime leaves what is behind the link alone. Then
+    ``.cache/s0ma-mcp`` goes when nothing is left in it. ``.cache`` itself,
+    and everything else in it, is never touched.
+
+    Returns what was found and whether the log is gone. A log that was
+    already gone counts as removed: another run took it. A log that stays is
+    looked at once more, so what is said about it is what is there now. It is
+    never put on the pending list: s0ma-mcp may write it again.
+    """
+    log = telemetry_log(places)
+    if not log.goes:
+        return log, False
+    if _deletes_by_folder_handle():
+        gone = _delete_log_by_handle(places.user)
+    else:
+        gone = _delete_log_by_identity(places.user)
+    if gone:
+        return log, True
+    return telemetry_log(places), False
+
+
 @dataclass
 class RemoveOutcome:
     """What one removal did, for the lines that report it."""
@@ -6161,6 +6715,11 @@ class RemoveOutcome:
     left_alone: tuple[Path, ...] = ()
     unreadable: tuple[Path, ...] = ()
     own_python: Path | None = None
+    #: Whether ``launcher/remove-python`` was left for the Windows commands.
+    own_python_later: bool = False
+    #: The tool-call log as a removal of everything found it, and whether it went.
+    telemetry: TelemetryLog | None = None
+    telemetry_removed: bool = False
 
 
 def _read_pending(places: RemovePlaces) -> tuple[str, list[tuple[Removable, Path]]] | None:
@@ -6211,26 +6770,23 @@ def _read_pending(places: RemovePlaces) -> tuple[str, list[tuple[Removable, Path
 
 
 def _write_pending(places: RemovePlaces, mode: str, paths: Sequence[Path]) -> bool:
-    """Write what is left, for ``serve`` and ``install`` to finish. Never raises."""
-    try:
-        write_json_file(
-            remove_pending_path(places.home),
-            {
-                "schema": REMOVE_PENDING_SCHEMA,
-                "mode": mode,
-                "paths": [fwd(path) for path in paths],
-            },
-        )
-    except OSError:
-        return False
-    return True
+    """Write what is left, for ``serve`` and ``install`` to finish. Never raises.
+
+    Only in a real ``launcher`` folder, as a new file, so nothing is written
+    through a link.
+    """
+    record = {
+        "schema": REMOVE_PENDING_SCHEMA,
+        "mode": mode,
+        "paths": [fwd(path) for path in paths],
+    }
+    text = json.dumps(record, indent=2, sort_keys=True) + "\n"
+    return _write_launcher_file_new(places.home, REMOVE_PENDING_FILENAME, text.encode("utf-8"))
 
 
 def _drop_pending(places: RemovePlaces) -> None:
-    try:
-        os.unlink(remove_pending_path(places.home))
-    except OSError:
-        pass
+    """Delete ``launcher/remove-pending``, never through a linked launcher folder."""
+    _drop_launcher_file(places.home, REMOVE_PENDING_FILENAME)
 
 
 def _lock_file_goes(lock: UpdateLock, places: RemovePlaces, *, held: bool) -> None:
@@ -6281,6 +6837,10 @@ class _NoLock:
 def remove_now(places: RemovePlaces, mode: str) -> RemoveOutcome:
     """Delete what a removal of *mode* takes, by name. The caller has the yes."""
     outcome = RemoveOutcome(mode=mode)
+    # Worked out before the lock is taken, since taking it may write the lock's
+    # own file into a folder that was empty, and an empty folder is never one
+    # to refuse.
+    log_may_go = mode == REMOVE_ALL and remove_refusal(places) is None
     home_exists = os.path.isdir(places.home)
     lock: UpdateLock | _NoLock = UpdateLock(places.home) if home_exists else _NoLock()
     left: list[Path] = []
@@ -6292,6 +6852,9 @@ def remove_now(places: RemovePlaces, mode: str) -> RemoveOutcome:
             outcome.busy = True
             return outcome
         ours = _recognized(places)
+        # Worked out before anything is deleted, since a removal deletes the
+        # very files that prove the folder is s0ma's.
+        allowed = remove_refusal(places) is None
         if mode == REMOVE_SOFTWARE and ours:
             _write_home_marker(places)
         plan = plan_removal(places, mode)
@@ -6338,8 +6901,14 @@ def remove_now(places: RemovePlaces, mode: str) -> RemoveOutcome:
                 outcome.removed_bytes += size
             else:
                 left.append(rest)
-        if plan.own_python is not None and _keeps_own_python():
-            outcome.own_python = plan.own_python
+        own = plan.own_python if _keeps_own_python() else None
+        outcome.own_python = own
+        outcome.own_python_later = _settle_python_trigger(places, own, allowed=allowed)
+        if log_may_go:
+            size = _telemetry_bytes(telemetry_log(places))
+            outcome.telemetry, outcome.telemetry_removed = _delete_telemetry_log(places)
+            if outcome.telemetry_removed:
+                outcome.removed_bytes += size
         for folder_item in REMOVABLE:
             if folder_item.how == HOW_EACH and _selected(folder_item, mode):
                 folder = _find(places.base(folder_item.place), folder_item.parts)
@@ -6389,23 +6958,19 @@ def remove_outcome_lines(outcome: RemoveOutcome, places: RemovePlaces) -> list[s
             )
         else:
             lines.append(f"Removed the files s0ma kept to install and run itself ({size}).")
-        key = _find(places.home, (LICENSE_FILENAME,)) is not None
-        settings = _find(places.home, (LAUNCHER_DIRNAME, CONFIG_FILENAME)) is not None
-        if key and settings:
-            lines.append(f"Your key and settings are still in {home}.")
-        elif key:
-            lines.append(f"Your key is still in {home}.")
-        elif settings:
+        if _settings_saved(places):
             lines.append(f"Your settings are still in {home}.")
     unreadable = list(dict.fromkeys(outcome.unreadable))
     for path in outcome.left_alone:
         lines.append(f"Left alone, because s0ma did not put it there: {_shown(path)}")
     for path in unreadable:
         lines.append(REMOVE_UNREADABLE_LINE.format(path=_shown(path)))
-    if outcome.mode == REMOVE_ALL:
-        lines += _outside_lines(places)
+    if outcome.telemetry is not None:
+        lines += _telemetry_outcome_lines(outcome.telemetry, removed=outcome.telemetry_removed)
     if outcome.own_python is not None:
-        lines.append(REMOVE_OWN_PYTHON_LINE.format(path=_shown(outcome.own_python)))
+        lines.append(
+            _own_python_line(outcome.own_python, later=outcome.own_python_later, check=False)
+        )
     for path in outcome.left:
         if outcome.pending_written:
             lines.append(
@@ -6413,30 +6978,35 @@ def remove_outcome_lines(outcome: RemoveOutcome, places: RemovePlaces) -> list[s
                 "next time s0ma starts."
             )
         else:
-            lines.append(f"Still there, because it could not be removed: {_shown(path)}")
+            lines.append(REMOVE_FAILED_LINE.format(path=_shown(path)))
     for path in outcome.failed:
-        lines.append(f"Still there, because it could not be removed: {_shown(path)}")
+        lines.append(REMOVE_FAILED_LINE.format(path=_shown(path)))
     return lines
 
 
-def _outside_lines(places: RemovePlaces) -> list[str]:
-    """Name what s0ma wrote outside its folders, which ``remove`` never deletes."""
-    telemetry = places.user.joinpath(*TELEMETRY_PARTS)
-    if not os.path.lexists(telemetry):
-        return []
-    return [REMOVE_OUTSIDE_LINE.format(path=_shown(telemetry))]
+def _telemetry_outcome_lines(log: TelemetryLog, *, removed: bool) -> list[str]:
+    """Say what a removal of everything did with the tool-call log."""
+    if removed:
+        return [TELEMETRY_REMOVED_LINE.format(path=_shown(log.path))]
+    if log.goes:
+        return [REMOVE_FAILED_LINE.format(path=_shown(log.path))]
+    return _telemetry_left_lines(log)
 
 
 def take_off_pending_removal(home: Path, written: Path) -> None:
     """A launcher file is about to be written, so a pending removal lets it be.
 
-    ``remove`` may have left a list of paths for ``serve`` and ``install`` to
+    ``uninstall`` may have left a list of paths for ``serve`` and ``install`` to
     finish. A file the launcher writes again after that, a key saved with
     ``activate`` say, belongs to the person again, so it comes off the list
-    first. When nothing is left on the list, the list goes. Never raises.
+    first. When nothing is left on the list, the list goes. A list behind a
+    ``launcher`` folder that is a link is not this launcher's to change, and
+    is left as it is. Never raises.
     """
     pending = remove_pending_path(home)
     if written.name == REMOVE_PENDING_FILENAME or not os.path.lexists(pending):
+        return
+    if _real_launcher_dir(home) is None:
         return
     record = read_json_quietly(pending)
     paths = record.get("paths")
@@ -6458,14 +7028,15 @@ def take_off_pending_removal(home: Path, written: Path) -> None:
 def forget_pending_removal(home: Path) -> None:
     """s0ma is installed again, so what an earlier removal left is not its to delete.
 
-    Called when ``install`` or ``update`` succeeds. An old version folder that
-    lost its ``.complete`` marker is swept by the next install, as any
-    half-built one is. Never raises.
+    Called when ``install`` or ``update`` succeeds. The pending list goes, and
+    so do ``launcher/remove-python`` and its list of names, so the Python s0ma
+    now runs on is not deleted from under it. An old version folder that lost
+    its ``.complete`` marker is swept by the next install, as any half-built
+    one is. None of the three is deleted through a ``launcher`` folder that is
+    a link. Never raises.
     """
-    try:
-        os.unlink(remove_pending_path(home))
-    except OSError:
-        pass
+    _drop_launcher_file(home, REMOVE_PENDING_FILENAME)
+    _drop_python_trigger(home)
 
 
 def finish_pending_removal(
@@ -6487,48 +7058,197 @@ def finish_pending_removal(
         if _too_wide(places) or not os.path.lexists(pending_path):
             return False
         lock = UpdateLock(places.home)
-        finished = False
-        mode = REMOVE_SOFTWARE
         with lock as taken:
             if not taken:
                 return False
-            ours = _recognized(places)
-            pending = _read_pending(places)
-            if pending is None:
-                return False
-            mode, listed = pending
-            try:
-                listed_at = os.lstat(pending_path).st_mtime_ns
-            except OSError:
-                return False
-            left: list[Path] = []
-            for item, path in listed:
-                if _is_plain_file(path) and os.lstat(path).st_mtime_ns >= listed_at:
-                    continue  # written since, or at the same moment: the person's again
-                if item.parts == (PYTHON_DIRNAME,) and _runs_launcher(path):
-                    continue  # the launcher runs on it: never deleted from under it
-                rest = _delete_target(path, version=item.parts == (TOOLCHAINS_DIRNAME,))
-                if rest is not None:
-                    left.append(rest)
-                if item.how == HOW_EACH:
-                    _remove_if_empty(path.parent)
-            if left:
-                _write_pending(places, mode, left)
-                return False
-            _drop_pending(places)
-            finished = True
-            _lock_file_goes(lock, places, held=True)
-        if finished:
+            finished = _finish_pending_held(places, lock)
+        if finished is not None and finished.done:
             _lock_file_goes(lock, places, held=False)
-            _empty_folders_go(places, mode, ours=ours)
-        return finished
+            _empty_folders_go(places, finished.mode, ours=finished.ours)
+        return finished is not None and finished.done
     except Exception:  # noqa: BLE001  (finishing up must never stop a start)
         return False
 
 
+@dataclass(frozen=True)
+class _Finished:
+    """What finishing the pending list did, for the steps after the lock is given back."""
+
+    done: bool
+    mode: str
+    ours: bool
+
+
+def _finish_pending_held(places: RemovePlaces, lock: UpdateLock) -> _Finished | None:
+    """Delete what the pending list names, with the update lock already held.
+
+    ``None`` when there is no list to finish. Otherwise whether it finished,
+    the list's mode, and whether s0ma's folder was known as its own before
+    anything was deleted.
+    """
+    pending_path = remove_pending_path(places.home)
+    ours = _recognized(places)
+    pending = _read_pending(places)
+    if pending is None:
+        return None
+    mode, listed = pending
+    try:
+        listed_at = os.lstat(pending_path).st_mtime_ns
+    except OSError:
+        return _Finished(done=False, mode=mode, ours=ours)
+    left: list[Path] = []
+    for item, path in listed:
+        if _is_plain_file(path) and os.lstat(path).st_mtime_ns >= listed_at:
+            continue  # written since, or at the same moment: the person's again
+        if item.parts == (PYTHON_DIRNAME,) and _runs_launcher(path):
+            continue  # the launcher runs on it: never deleted from under it
+        rest = _delete_target(path, version=item.parts == (TOOLCHAINS_DIRNAME,))
+        if rest is not None:
+            left.append(rest)
+        if item.how == HOW_EACH:
+            _remove_if_empty(path.parent)
+    if left:
+        _write_pending(places, mode, left)
+        return _Finished(done=False, mode=mode, ours=ours)
+    _drop_pending(places)
+    _lock_file_goes(lock, places, held=True)
+    return _Finished(done=True, mode=mode, ours=ours)
+
+
+def _names_the_same_folder(named: str, places: RemovePlaces) -> bool:
+    """Whether *named*, the folder the Windows commands worked out, is s0ma's folder.
+
+    They build each path by writing a backslash and a name after the folder,
+    so ``launcher`` and ``python`` are compared that way too. On Windows a
+    bare drive such as ``C:`` names one folder alone and another once
+    ``\\launcher`` is written after it, and this tells the two apart. Never
+    raises.
+    """
+    if not named:
+        return False
+    pairs = [(Path(named), places.home)] + [
+        (Path(named + os.sep + part), places.home / part)
+        for part in (LAUNCHER_DIRNAME, PYTHON_DIRNAME)
+    ]
+    try:
+        return all(_same_path(theirs, ours) for theirs, ours in pairs)
+    except (OSError, ValueError):
+        return False
+
+
+def _read_alike_by_the_commands(named: str, places: RemovePlaces) -> bool:
+    """Whether cmd.exe reads *named* and s0ma's folder just as the launcher does.
+
+    *named* is the folder the Windows commands worked out, after they took
+    one trailing backslash off it and every ``"`` out of it. No when either
+    it or s0ma's folder holds a ``%``, since cmd.exe expands one inside the
+    commands' loops and they would then delete in another folder. No when
+    *named* holds a ``"``, when its last part ends in ``.`` or a space, which
+    Windows drops, or when it still ends in a separator. Never raises.
+    """
+    if not named or "%" in named or "%" in str(places.home) or '"' in named:
+        return False
+    if named.endswith(("\\", "/")):
+        return False
+    last = re.split(r"[\\/]", named)[-1]
+    return not last.endswith((".", " "))
+
+
+def finish_removal_answer(
+    env: Mapping[str, str] | None = None, home: Path | None = None
+) -> int:
+    """Whether the plugin's Windows commands may now delete the Python ``uninstall`` left.
+
+    They run ``finish-removal`` first and delete only on :data:`EXIT_OK`. That
+    answer comes only when ``launcher/remove-python`` is a plain file, the
+    folder they name in :data:`ENV_FINISH_FOLDER` is s0ma's folder here,
+    spelled so cmd.exe reads it as the launcher does
+    (:func:`_read_alike_by_the_commands`), s0ma's folder passes every check
+    ``uninstall`` makes before it deletes anything, neither it nor its
+    ``launcher`` or ``python`` folder is a link, and no version of s0ma is
+    installed there again. Before answering it takes
+    the update lock and finishes a pending removal, as ``serve`` does when it
+    starts; when something on that list is still in use, the answer is
+    :data:`EXIT_REMOVAL_BUSY`, so the Python stays for a run that can finish
+    the list too. Its last step before :data:`EXIT_OK` is to write
+    ``launcher/remove-python-names``, the only names they delete; when that
+    cannot be written, the answer is no. It never prints, and never uses the
+    network.
+    """
+    values = environ(env)
+    places = remove_places(values, home)
+    trigger = remove_python_path(places.home)
+    if not os.path.lexists(trigger):
+        return EXIT_NO_REMOVAL_TO_FINISH  # the everyday case: nothing is created
+    named = values.get(ENV_FINISH_FOLDER, "")
+    if not _read_alike_by_the_commands(named, places):
+        return EXIT_REMOVAL_REFUSED
+    if not _names_the_same_folder(named, places):
+        return EXIT_REMOVAL_REFUSED
+
+    def refused() -> int | None:
+        if _link_in_the_way(places):
+            return EXIT_REMOVAL_REFUSED
+        if not _is_plain_file(trigger):
+            return EXIT_NO_REMOVAL_TO_FINISH
+        if remove_refusal(places) is not None or installed_versions(places.home):
+            return EXIT_REMOVAL_REFUSED
+        return None
+
+    before = refused()
+    if before is not None:
+        return before
+    lock = UpdateLock(places.home)
+    finished: _Finished | None = None
+    with lock as taken:
+        if not taken:
+            return EXIT_REMOVAL_BUSY
+        finished = _finish_pending_held(places, lock)
+        if finished is not None and not finished.done:
+            return EXIT_REMOVAL_BUSY  # the list is written again, and the Python waits with it
+        answer = refused()
+        if answer is not None:
+            return answer
+        if not _write_python_names(places):
+            return EXIT_REMOVAL_FAILED
+        _lock_file_goes(lock, places, held=True)
+    _lock_file_goes(lock, places, held=False)
+    if finished is not None:
+        _empty_folders_go(places, finished.mode, ours=finished.ours)
+    return EXIT_OK
+
+
+def cmd_finish_removal(args: argparse.Namespace) -> int:
+    """Answer the plugin's Windows commands: 0 lets them delete the Python left."""
+    del args
+    try:
+        return finish_removal_answer()
+    except Exception:  # noqa: BLE001  (anything unexpected is a no)
+        return EXIT_REMOVAL_FAILED
+
+
 def _say(line: str) -> None:
-    """:func:`say` for ``remove``: stderr, escaping only what it cannot encode."""
+    """:func:`say` for ``uninstall``: stderr, escaping only what it cannot encode."""
     _write_line(line, sys.stderr)
+
+
+def _what_all_would_take(places: RemovePlaces, log: TelemetryLog) -> str:
+    """What a removal of everything would still take, by folder, or ``""`` for nothing.
+
+    The folders are named rather than each file in them, so no file's own
+    name is read out.
+    """
+    folders: list[Path] = []
+    for item, _path in plan_removal(places, REMOVE_ALL).targets:
+        base = places.base(item.place)
+        if not any(_same_path(base, seen) for seen in folders):
+            folders.append(base)
+    parts = []
+    if folders:
+        parts.append("what is left in " + _and_list([_shown(folder) for folder in folders]))
+    if log.goes:
+        parts.append("the tool-call log " + _shown(log.path))
+    return ", and ".join(parts)
 
 
 def cmd_remove(args: argparse.Namespace) -> int:
@@ -6544,7 +7264,7 @@ def cmd_remove(args: argparse.Namespace) -> int:
             _write_line(line, sys.stdout)
         return EXIT_OK
     if json_out:
-        _say(f"--format json goes with --check. Run `{PROG} remove --check --format json`.")
+        _say(f"--format json goes with --check. Run `{PROG} uninstall --check --format json`.")
         return EXIT_USAGE
     if not args.yes:
         _say(REMOVE_NO_YES_MESSAGE)
@@ -6556,25 +7276,37 @@ def cmd_remove(args: argparse.Namespace) -> int:
     mode = REMOVE_ALL if args.all else REMOVE_SOFTWARE
     plan = plan_removal(places, mode)
     pending = os.path.lexists(remove_pending_path(places.home))
+    log = telemetry_log(places)
     if not plan.targets and not pending:
-        rest = plan_removal(places, REMOVE_ALL).targets
+        own = plan.own_python if _keeps_own_python() else None
+        ours = _recognized(places)  # before the file below, which may prove it, goes
+        # Nothing else is deleted here, so no lock is taken for this one small
+        # file. A run that installs s0ma meanwhile is safe: finish-removal says
+        # no while a version is installed.
+        later = _settle_python_trigger(places, own, allowed=True)
+        rest = _what_all_would_take(places, log)
         if mode == REMOVE_SOFTWARE and rest:
             _say("s0ma is not installed on this machine, so nothing was deleted.")
-            _say(
-                f"Run `{PROG} remove --all --yes` to remove the rest too: "
-                + _and_list([_shown(path) for _, path in rest])
-                + "."
-            )
+            _say(f"Run `{PROG} uninstall --all --yes` to remove the rest too: {rest}.")
         else:
-            _say(REMOVE_NOTHING_MESSAGE)
+            if mode == REMOVE_ALL and log.goes:
+                # Only the tool-call log is left. It is not in s0ma's folder, so
+                # no lock is taken for it: the lock keeps two runs out of that
+                # folder, and taking it would write into it.
+                _say(REMOVE_NOT_INSTALLED_LINE)
+                log, removed = _delete_telemetry_log(places)
+                telemetry_lines = _telemetry_outcome_lines(log, removed=removed)
+            else:
+                _say(REMOVE_NOTHING_MESSAGE)
+                telemetry_lines = _telemetry_left_lines(log)
             if mode == REMOVE_ALL:
                 for path in unknown_paths(places) + plan.unknown:
                     _say(f"Left alone, because s0ma did not put it there: {_shown(path)}")
-                for line in _outside_lines(places):
+                for line in telemetry_lines:
                     _say(line)
-                if plan.own_python is not None and _keeps_own_python():
-                    _say(REMOVE_OWN_PYTHON_LINE.format(path=_shown(plan.own_python)))
-                _empty_folders_go(places, mode, ours=_recognized(places))
+                _empty_folders_go(places, mode, ours=ours)
+        if own is not None:
+            _say(_own_python_line(own, later=later, check=False))
         return EXIT_OK
     outcome = remove_now(places, mode)
     for line in remove_outcome_lines(outcome, places):
@@ -7529,32 +8261,42 @@ def build_parser() -> argparse.ArgumentParser:
     )
     run.set_defaults(handler=cmd_run, child_argv=[])
 
+    # The command was called `remove` before any release had it. Its files in
+    # s0ma's `launcher` folder, remove-pending, remove-python and
+    # remove-python-names, and the hidden `finish-removal` below keep that name
+    # on purpose: nobody sees them, and renaming files on disk adds risk and
+    # nothing else.
     remove = subcommands.add_parser(
-        "remove",
-        help="remove s0ma from this machine, by name, when you say yes",
+        "uninstall",
+        help="take s0ma off this machine, by name, when you say yes",
         description=(
             "Remove what s0ma keeps on this machine. Without --yes nothing is "
             "deleted. --yes removes the installed versions, what they were "
             "installed from, the Python fetched for s0ma and the launcher's "
-            "state, and keeps what you saved. "
-            "--all --yes removes that too, and the folder itself when nothing "
+            "state, and keeps your settings and feedback files. "
+            "--all --yes removes those too, and the folder itself when nothing "
             "else is in it. Only files s0ma or uv put there are deleted, one by "
             "one, even inside s0ma's own folders. Anything else is left alone "
             "and named. A folder set with S0MA_HOME that s0ma-launch never "
             "wrote to is refused, and so is your home folder or anything above "
             "it. A file in use is removed the next time s0ma starts. On Windows "
-            "the Python s0ma-launch runs on stays, and you delete it after "
-            "closing Claude. Nothing outside s0ma's folders is deleted. Nothing "
-            "here uses the network."
+            "the Python s0ma-launch runs on goes once nothing runs on it, at the "
+            "latest the next time Claude starts s0ma. Outside s0ma's folders, "
+            "--all --yes deletes one file: the tool-call log s0ma-mcp writes to "
+            ".cache/s0ma-mcp/telemetry.jsonl in your home folder when its "
+            "telemetry is on, and that folder when it is then empty. It goes "
+            "only when it is a plain file, and nothing there is deleted when "
+            "the file or a folder on the way is a link. Nothing else outside "
+            "s0ma's folders is deleted. Nothing here uses the network."
         ),
         epilog=(
             f"--check --format json prints one object (schema {REMOVE_CHECK_SCHEMA}) "
-            "with these keys: home, home_exists, feedback_home, installed (a list "
+            "with these fields: home, home_exists, feedback_home, installed (a list "
             "of version and bytes), downloads_bytes, python_bytes, software_bytes, "
-            "total_bytes, settings_saved, unsent_feedback_drafts, "
-            "telemetry_file, unknown (a list of paths), unreadable (a list of "
-            "paths), launcher_python, refused, removal_pending, software_present, "
-            "nothing_to_remove."
+            "total_bytes, settings_saved, unsent_feedback_drafts, telemetry_file, "
+            "telemetry_file_goes_with_all, unknown (a list of paths), unreadable "
+            "(a list of paths), launcher_python, launcher_python_removed_later, "
+            "refused, removal_pending, software_present, nothing_to_remove."
         ),
     )
     remove.add_argument(
@@ -7580,6 +8322,12 @@ def build_parser() -> argparse.ArgumentParser:
         help="with --check, json prints the same facts as data",
     )
     remove.set_defaults(handler=cmd_remove)
+
+    # Not in the command list on purpose: only the plugin's two Windows
+    # commands run it, to ask whether they may delete the Python `uninstall`
+    # left. It prints nothing, and its exit code is the whole answer.
+    finish = subcommands.add_parser("finish-removal")
+    finish.set_defaults(handler=cmd_finish_removal)
 
     return parser
 
