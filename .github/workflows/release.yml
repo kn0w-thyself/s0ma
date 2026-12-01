@@ -381,7 +381,7 @@ jobs:
             echo "present=true" >> "$GITHUB_OUTPUT"
           else
             echo "present=false" >> "$GITHUB_OUTPUT"
-            echo "::notice title=Served-release verification skipped::S0MA_SMOKE_KEY is not set, so nothing checked what account.kn0wthyself.ai actually serves for this tag — a green release here does not mean testers can install it. Provision the smoke tester and store its license key as the S0MA_SMOKE_KEY repository secret (owner runbook: docs/hosting-getting-started.md section 6), or run scripts/verify_served.sh locally."
+            echo "::notice title=Served-release verification skipped::S0MA_SMOKE_KEY is not set, so nothing checked what account.kn0wthyself.ai actually serves for this tag — a green release here does not mean testers can install it. Provision the smoke tester and store its license key as the S0MA_SMOKE_KEY repository secret (see the control plane's own operating manual), or run scripts/verify_served.sh locally."
           fi
 
       - name: Install uv

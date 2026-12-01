@@ -184,7 +184,7 @@ INSTALLER_URL="$BASE/install.sh"
 # The key — environment only, never argv, never echoed.
 # ---------------------------------------------------------------------------
 KEY="${S0MA_SMOKE_KEY:-}"
-[ -n "$KEY" ] || die "no smoke key. Set the S0MA_SMOKE_KEY environment variable to a live tester license key (it is never a command-line argument — arguments are world-readable via 'ps'). Provision the smoke tester and store its key as described in docs/hosting-getting-started.md section 5, then re-run: S0MA_SMOKE_KEY=<key> $PROG --version $VERSION"
+[ -n "$KEY" ] || die "no smoke key. Set the S0MA_SMOKE_KEY environment variable to a live tester license key (it is never a command-line argument — arguments are world-readable via 'ps'). Provision the smoke tester and store its key as the control plane's own operating manual describes, then re-run: S0MA_SMOKE_KEY=<key> $PROG --version $VERSION"
 
 # ---------------------------------------------------------------------------
 # Tooling.
