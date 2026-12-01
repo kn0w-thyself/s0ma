@@ -17,7 +17,10 @@ Three ways a token is found, in order:
 
 An expired stored token reads as **absent with a reason**: a client that
 sent it would get a 401 and a confusing message, so the expiry is caught
-where the remediation ("enroll again") can still be helpful.
+here, where the remediation can still be plain. All three reasons share
+one remediation, :data:`SENDING_UNAVAILABLE`: sending a report from s0ma
+is not available yet, and the public issue tracker is where a report can
+go until it is.
 
 This module holds no transport. :func:`exchange` performs its one POST
 through :mod:`s0ma_dsl.feedback.client`, the single module in this package
@@ -47,6 +50,8 @@ if TYPE_CHECKING:
 __all__ = [
     "CP_HOST_ENV_VAR",
     "DEFAULT_CP_HOST",
+    "ISSUE_TRACKER_URL",
+    "SENDING_UNAVAILABLE",
     "TOKEN_ABSENT",
     "TOKEN_ENDPOINT_PATH",
     "TOKEN_ENV_VAR",
@@ -92,19 +97,22 @@ TOKEN_ABSENT = "absent"
 TOKEN_EXPIRED = "expired"
 TOKEN_UNREADABLE = "unreadable"
 
+#: Public URL of the issue tracker every feedback surface points to while
+#: sending a report from s0ma is not available.
+ISSUE_TRACKER_URL = "https://github.com/kn0w-thyself/s0ma/issues"
+
+#: One sentence for all three situations: whichever applies, a report
+#: cannot be sent from here yet, and the tracker is where it can go.
+SENDING_UNAVAILABLE = (
+    "Sending a report from s0ma is not available yet. Until it is, you can "
+    f"open an issue on the public issue tracker, {ISSUE_TRACKER_URL}, "
+    "where an issue is public."
+)
+
 _REMEDIATION = {
-    TOKEN_ABSENT: (
-        "This machine is not set up to send feedback yet. "
-        "Run `s0ma feedback enroll` to connect it to your s0ma account."
-    ),
-    TOKEN_EXPIRED: (
-        "This machine's feedback access has expired. "
-        "Run `s0ma feedback enroll` to renew it."
-    ),
-    TOKEN_UNREADABLE: (
-        "The stored feedback access could not be read. "
-        "Run `s0ma feedback enroll` to replace it."
-    ),
+    TOKEN_ABSENT: SENDING_UNAVAILABLE,
+    TOKEN_EXPIRED: SENDING_UNAVAILABLE,
+    TOKEN_UNREADABLE: SENDING_UNAVAILABLE,
 }
 
 

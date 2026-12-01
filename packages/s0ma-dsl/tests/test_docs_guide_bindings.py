@@ -91,8 +91,19 @@ exactly one place, and this suite still proves it.
 states two routes by name, *the package route* (install from PyPI) and
 *the source route*, and still points at the root README's *Install*
 section for the mechanics of both. Nothing else moved: the keyed installer
-is still described on one page, and the pointer sites still point at the
+was still described on one page, and the pointer sites still point at the
 same two homes.
+
+**Narrowed to no installer page on 2026-11-30.** The owner ruled that
+license keys stay in the infrastructure and that no page describes them,
+so the keyed installer's page, ``docs/hosting-getting-started.md``
+(:data:`REMOVED_PAGE`), was deleted with its catalog row. The command
+sites and the mechanics sites are now empty: no living page prints the
+command, explains how the installer behaves, or names it
+(:data:`INSTALLER_NAMES`). The install narrative is still single-sourced
+in the pages that remain: the summary home states the routes, the root
+README's *Install* section holds their mechanics, and the pointer sites
+point at those two and at nothing else.
 
 **Cost.** The documentation build is composed once for the module, by the
 two tests that need composed records.
@@ -123,7 +134,8 @@ REPO_ROOT = Path(__file__).resolve().parents[3]
 # ---------------------------------------------------------------------------
 
 #: Every living repository-level guide, by catalog id, with the file it is a
-#: row about. All fourteen carry declared coverage; six got it at G6, the trust
+#: row about. All thirteen carry declared coverage (fourteen until the keyed
+#: installer's page was removed on 2026-11-30); six got it at G6, the trust
 #: note got it at G7, the documentation-subsystem guide arrived with its own
 #: at I1, the brownfield guide arrived with its own at beta-prep-1-retrofit
 #: F1, the Claude-route guide with its own at beta-prep-2-claude D1, the
@@ -136,7 +148,6 @@ LIVING_GUIDES: Mapping[str, str] = {
     "doc:guide/claude-integration": "docs/guides/claude-integration.md",
     "doc:guide/documentation-subsystem": "docs/documentation-subsystem.md",
     "doc:guide/getting-started": "docs/getting-started.md",
-    "doc:guide/hosting-getting-started": "docs/hosting-getting-started.md",
     "doc:guide/packaging": "docs/guides/packaging.md",
     "doc:guide/releasing": "docs/RELEASING.md",
     "doc:guide/retrofit-existing-codebase": "docs/guides/retrofit-existing-codebase.md",
@@ -280,21 +291,6 @@ BINDINGS: Mapping[str, tuple[str, ...]] = {
         "mcp:tool/inspect_module",
         "mcp:tool/project_status",
     ),
-    # The tester page. Its subject is the install, which the model has no
-    # id for — no surface exists for a shell script the user runs — so the
-    # coverage it can honestly declare is its other half: §4, which is the
-    # canonical account of the feedback function, its five commands, its
-    # prompt, and the one config key the installer's --default-off writes.
-    "doc:guide/hosting-getting-started": (
-        "cli:s0ma/feedback",
-        "cli:s0ma/feedback/delete",
-        "cli:s0ma/feedback/drafts",
-        "cli:s0ma/feedback/enroll",
-        "cli:s0ma/feedback/list",
-        "concept:feedback",
-        "config:authoring",
-        "mcp:prompt/feedback",
-    ),
     # The packaging guide: how a project written in .s0ma becomes a wheel.
     # Its subject is the one build that runs where the runtime packages are
     # not installed, so it teaches the requires: list the build probes and
@@ -321,8 +317,11 @@ BINDINGS: Mapping[str, tuple[str, ...]] = {
     ),
     # The release runbook. It is about the act of releasing, not about the
     # toolchain: it teaches the mirror (the byte-identical served copies it
-    # exists to keep equal) and drift (the notice it teaches a releaser to
-    # read), and it is where the exported version symbol's value is decided.
+    # exists to keep equal) and drift (what the gate refuses when a wheel's
+    # copy no longer matches the compose; until 2026-11-30 it was the notice
+    # a releaser read after a control-plane deploy, which the owner's ruling
+    # moved out of this runbook), and it is where the exported version
+    # symbol's value is decided.
     # Every s0ma command it prints is spelled with --project-root, so it
     # names none of them the way a reader would meet them, and it claims
     # none: a runbook is not where somebody learns `s0ma build`.
@@ -488,7 +487,6 @@ BINDINGS: Mapping[str, tuple[str, ...]] = {
         "cli:s0ma/doctor",
         "cli:s0ma/feedback",
         "cli:s0ma/feedback/drafts",
-        "cli:s0ma/feedback/enroll",
         "cli:s0ma/studi0",
         "concept:feedback",
         "config:build_dir",
@@ -604,11 +602,14 @@ CLAIMABLE_PREFIXES: tuple[str, ...] = (
 # The install narrative
 # ---------------------------------------------------------------------------
 
-#: Where the two routes are stated, and where the tester mechanics are.
-#: The rule G6 wrote down names exactly these two, and both files say so
-#: themselves (:class:`TestTheRuleIsWrittenDownWhereItApplies`).
+#: Where the routes are stated. The rule G6 wrote down names this page,
+#: and the page says so itself (:class:`TestTheRuleIsWrittenDownWhereItApplies`).
 SUMMARY_HOME = "docs/getting-started.md"
-MECHANICS_HOME = "docs/hosting-getting-started.md"
+
+#: The keyed installer's page, which was the mechanics home until the
+#: owner's ruling of 2026-11-30 removed it. No living page may name it, and
+#: it may not come back as a file or as a catalog row.
+REMOVED_PAGE = "docs/hosting-getting-started.md"
 
 #: Where the mechanics of the package route and the source route live: the
 #: install from PyPI, the clone, the sync, the wheel build and the install
@@ -637,19 +638,22 @@ INSTALLER_OPTIONS: tuple[str, ...] = (
     "--no-feedback",
 )
 
+#: What naming the keyed installer looks like on a page, lower-cased. The
+#: command and its options are the tests above; these are the words a page
+#: would use to describe it without quoting it.
+INSTALLER_NAMES: tuple[str, ...] = (
+    "keyed installer",
+    INSTALLER_HOST,
+)
+
 #: Every living document allowed to print the command, and why. Pinned in
-#: both directions.
-COMMAND_SITES: Mapping[str, str] = {
-    MECHANICS_HOME: (
-        "the mechanics home: this page is where the installer is described, "
-        "and §7 is the canonical text of the command"
-    ),
-}
+#: both directions. Empty since 2026-11-30: no living page prints it, and a
+#: site added here needs the owner's say and a written reason.
+COMMAND_SITES: Mapping[str, str] = {}
 
 #: Every living document allowed to describe the installer's mechanics.
-MECHANICS_SITES: Mapping[str, str] = {
-    MECHANICS_HOME: "the mechanics home, and the only account of the installer",
-}
+#: Empty since 2026-11-30, for the same reason.
+MECHANICS_SITES: Mapping[str, str] = {}
 
 #: The pages G6 reduced to pointers, and the two homes each has to point
 #: at — since the public repository's first release, the summary home and
@@ -676,7 +680,6 @@ NOT_LIVING_NAMES = frozenset({"CHANGELOG.md"})
 
 _FORBIDDEN_FILES: tuple[str, ...] = (
     SUMMARY_HOME,
-    MECHANICS_HOME,
     "docs/walkthrough.md",
     "packages/s0ma-core/docs/s0ma_user_guide.md",
 )
@@ -991,8 +994,9 @@ class TestTheInstallNarrativeIsSingleSourced:
         found = list(_living_documents())
         assert len(found) >= 60, "the living-documentation scan found almost nothing"
         relative = {path.relative_to(REPO_ROOT).as_posix() for path in found}
-        for site in (SUMMARY_HOME, MECHANICS_HOME, *COMMAND_SITES, *POINTER_SITES):
+        for site in (SUMMARY_HOME, *COMMAND_SITES, *POINTER_SITES):
             assert site in relative, site
+        assert REMOVED_PAGE not in relative, REMOVED_PAGE
 
     def test_the_command_appears_at_exactly_the_recorded_sites(self) -> None:
         found = {
@@ -1015,12 +1019,29 @@ class TestTheInstallNarrativeIsSingleSourced:
         for reason in (*COMMAND_SITES.values(), *MECHANICS_SITES.values()):
             assert len(reason.split()) >= 3
 
+    def test_no_living_page_names_the_installer(self) -> None:
+        """The owner's ruling of 2026-11-30, asked of every living page.
+
+        The command and the mechanics tests above catch a page that quotes
+        or explains the installer. This catches one that describes it in
+        its own words, which is the restatement neither of them sees.
+        """
+        found = {
+            path.relative_to(REPO_ROOT).as_posix()
+            for path in _living_documents()
+            if any(
+                name in path.read_text(encoding="utf-8").lower()
+                for name in INSTALLER_NAMES
+            )
+        }
+        assert found == set()
+
     @pytest.mark.parametrize("site", POINTER_SITES)
     def test_a_pointer_site_points_and_does_not_restate(self, site: str) -> None:
         text = (REPO_ROOT / site).read_text(encoding="utf-8")
         assert SUMMARY_HOME.rsplit("/", 1)[-1] in text, site
         assert SOURCE_ROUTE_HOME in text, site
-        assert MECHANICS_HOME.rsplit("/", 1)[-1] not in text, site
+        assert REMOVED_PAGE.rsplit("/", 1)[-1] not in text, site
         assert INSTALLER_COMMAND not in text, site
         assert not _describes_mechanics(text), site
 
@@ -1040,17 +1061,24 @@ class TestTheInstallNarrativeIsSingleSourced:
 class TestTheRuleIsWrittenDownWhereItApplies:
     """A rule only a test knows is a rule the next author will break."""
 
-    def test_the_summary_home_names_the_rule_and_the_mechanics_home(self) -> None:
+    def test_the_summary_home_names_the_rule_and_the_source_route_home(self) -> None:
         text = _flowed((REPO_ROOT / SUMMARY_HOME).read_text(encoding="utf-8"))
         assert "canonical route summary" in text
         assert SOURCE_ROUTE_HOME in text
-        assert MECHANICS_HOME not in text
+        assert REMOVED_PAGE not in text
         assert Path(__file__).name in text
 
-    def test_the_mechanics_home_says_it_is_the_only_account(self) -> None:
-        text = _flowed((REPO_ROOT / MECHANICS_HOME).read_text(encoding="utf-8"))
-        assert "the one place the keyed installer is described" in text.lower()
-        assert "getting-started.md" in text
+    def test_the_installers_page_is_gone_from_the_tree_and_the_catalog(
+        self, catalog: dict[str, Any]
+    ) -> None:
+        """No page describes the keyed installer, so no page is its home."""
+        assert not (REPO_ROOT / REMOVED_PAGE).exists()
+        owners = [
+            item["id"]
+            for item in catalog["documents"]
+            if REMOVED_PAGE in (item["canonical_source"], item["prose_locator"])
+        ]
+        assert owners == []
 
 
 # ---------------------------------------------------------------------------

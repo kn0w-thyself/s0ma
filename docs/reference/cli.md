@@ -2,7 +2,7 @@
 
 This page is generated. Every line below is read from s0ma itself when the documentation is built, so editing it here would be undone by the next build — the place to make a change is the thing being described.
 
-Every command `s0ma` serves, read off the command-line parser your shell actually meets rather than from a list somebody kept up to date. This build serves 44 commands with 112 options and 33 arguments between them, and 37 of the 44 reach code the model can point at.
+Every command `s0ma` serves, read off the command-line parser your shell actually meets rather than from a list somebody kept up to date. This build serves 43 commands with 111 options and 33 arguments between them, and 37 of the 43 reach code the model can point at.
 
 A line here is wrong? The place to fix it is the command — its help text, its flags, or what its handler does — and the next build writes this page again.
 
@@ -42,13 +42,12 @@ Read from `python:s0ma_dsl.cli.main.S0maCLI.build_parser` when the documentation
 | [`s0ma docs search`](#s0ma-docs-search) | Find every topic a word or phrase could mean, strongest match first | `read` |
 | [`s0ma docs show`](#s0ma-docs-show) | Show one topic in full, by its id or by a name it goes by | `read` |
 | [`s0ma docs verify`](#s0ma-docs-verify) | Run doc-subsystem validation layers without rendering | `read` |
-| [`s0ma doctor`](#s0ma-doctor) | Environment and project health report: package versions, project detection, build freshness, MCP registration hint. Diagnoses, does not gate — exit 0 with findings; non-zero only when the environment itself is broken. License/update sections are offline placeholders in this version. | `read` |
+| [`s0ma doctor`](#s0ma-doctor) | Environment and project health report: package versions, project detection, build freshness, MCP registration hint. Diagnoses, does not gate — exit 0 with findings; non-zero only when the environment itself is broken. The update section is an offline placeholder in this version. | `read` |
 | [`s0ma examples`](#s0ma-examples) | Run registered .s0ma example declarations | `read` |
 | [`s0ma examples run`](#s0ma-examples-run) | Run every example, or one named example | `read`, `subprocess`, `write` |
 | [`s0ma feedback`](#s0ma-feedback) | Send feedback about s0ma, and manage the reports you have sent | `approval`, `network`, `read`, `write` |
 | [`s0ma feedback delete`](#s0ma-feedback-delete) | Delete one of your feedback reports, or all of them | `approval`, `network`, `read` |
 | [`s0ma feedback drafts`](#s0ma-feedback-drafts) | List the reports written here but not yet sent | `read`, `write` |
-| [`s0ma feedback enroll`](#s0ma-feedback-enroll) | Connect this machine to your s0ma account so it can send feedback | `credential`, `network`, `read`, `write` |
 | [`s0ma feedback list`](#s0ma-feedback-list) | List the feedback reports you have sent | `network`, `read` |
 | [`s0ma feedback submit`](#s0ma-feedback-submit) | Show a saved draft again and send it if you approve | `approval`, `network`, `read`, `write` |
 | [`s0ma graph`](#s0ma-graph) | Emit dependency graph data for a module or project | `read` |
@@ -446,7 +445,7 @@ The handler this command reaches was transcribed from the dispatch — argparse 
 
 ### s0ma doctor
 
-Environment and project health report: package versions, project detection, build freshness, MCP registration hint. Diagnoses, does not gate — exit 0 with findings; non-zero only when the environment itself is broken. License/update sections are offline placeholders in this version.
+Environment and project health report: package versions, project detection, build freshness, MCP registration hint. Diagnoses, does not gate — exit 0 with findings; non-zero only when the environment itself is broken. The update section is an offline placeholder in this version.
 
 - **Addressed as** — `cli:s0ma/doctor`
 - **Running it touches** — `read`
@@ -501,7 +500,7 @@ Send feedback about s0ma, and manage the reports you have sent
 - **Implemented by** — `component:s0ma_dsl.cli.main.S0maCLI`
 - **Has subcommands** — the commands under it are the next headings below.
 
-The handler this command reaches was transcribed from the dispatch — argparse records none — and is s0ma_dsl.cli.main.S0maCLI._cmd_feedback, a method of a registered component; the binding names the class because a method is not separately registered. Bare `s0ma feedback` is the interactive compose: it reads the machine's stored enrolment, saves the report as a local draft, shows it, and sends it to the s0ma service only after you approve it.
+The handler this command reaches was transcribed from the dispatch — argparse records none — and is s0ma_dsl.cli.main.S0maCLI._cmd_feedback, a method of a registered component; the binding names the class because a method is not separately registered. Bare `s0ma feedback` is the interactive compose: it reads the machine's stored access token, saves the report as a local draft, shows it, and sends it to the s0ma service only after you approve it.
 
 | Option | Takes | Default | Accepted values |
 | --- | --- | --- | --- |
@@ -539,20 +538,6 @@ The handler this command reaches was transcribed from the dispatch — argparse 
 
 It takes no arguments and no options of its own.
 
-#### s0ma feedback enroll
-
-Connect this machine to your s0ma account so it can send feedback
-
-- **Addressed as** — `cli:s0ma/feedback/enroll`
-- **Running it touches** — `credential`, `network`, `read`, `write`
-- **Implemented by** — nothing the model can address
-
-The handler this command reaches was transcribed from the dispatch — argparse records none — and is s0ma_dsl.cli.feedback_commands.cmd_feedback_enroll, which nothing registers, so this command reaches no component the model can address. It takes your license key — from --key or from S0MA_LICENSE_KEY — exchanges it with the service for an access code, and stores that code at ~/.s0ma/feedback-token.
-
-| Option | Takes | Default | Accepted values |
-| --- | --- | --- | --- |
-| `--key` | a value | — | — |
-
 #### s0ma feedback list
 
 List the feedback reports you have sent
@@ -561,7 +546,7 @@ List the feedback reports you have sent
 - **Running it touches** — `network`, `read`
 - **Implemented by** — nothing the model can address
 
-The handler this command reaches was transcribed from the dispatch — argparse records none — and is s0ma_dsl.cli.feedback_commands.cmd_feedback_list, which nothing registers, so this command reaches no component the model can address. It reads the machine's stored enrolment and asks the service for the reports you have sent.
+The handler this command reaches was transcribed from the dispatch — argparse records none — and is s0ma_dsl.cli.feedback_commands.cmd_feedback_list, which nothing registers, so this command reaches no component the model can address. It reads the machine's stored access token and asks the service for the reports you have sent.
 
 It takes no arguments and no options of its own.
 

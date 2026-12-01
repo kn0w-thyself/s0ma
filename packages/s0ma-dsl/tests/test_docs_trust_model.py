@@ -122,38 +122,27 @@ POINTERS: tuple[str, ...] = (
     # of s0ma that contacts anything unasked, so the section about it ends in
     # the file that does it and in one test per promise.
     "integrations/launcher/s0ma_launch.py",
-    # beta-prep-5 B3: the complete network table. Every row of it ends in the
-    # test that proves that row, which is what makes "this list is complete"
-    # a claim a reader can audit one line at a time rather than a promise.
-    "integrations/launcher/tests/test_activate.py",
-    "integrations/launcher/tests/test_activate.py"
-    "::test_the_key_is_checked_exactly_once_and_only_in_a_header",
     # The plugin's edit hooks: the checks around an edit open no socket and
     # install nothing.
     "integrations/launcher/tests/test_edit_hooks.py",
     "integrations/launcher/tests/test_edit_hooks.py"
     "::test_no_socket_is_opened_and_nothing_is_installed",
-    "integrations/launcher/tests/test_install.py",
-    "integrations/launcher/tests/test_install.py"
-    "::test_a_wheel_already_downloaded_is_used_again",
-    "integrations/launcher/tests/test_install.py"
-    "::test_the_key_travels_in_the_header_and_nowhere_else",
-    "integrations/launcher/tests/test_install.py::test_uv_is_never_handed_the_key",
-    # The keyless route: with no license key the launcher asks nobody, nothing
-    # is fetched until a person asks, and uv fetches s0ma from the machine's
-    # own package index.
+    # beta-prep-5 B3: the complete network table. Every row of it ends in the
+    # test that proves that row, which is what makes "this list is complete"
+    # a claim a reader can audit one line at a time rather than a promise.
+    # The install route: the launcher asks nobody, nothing is fetched until a
+    # person asks, and uv fetches s0ma from the machine's own package index.
     "integrations/launcher/tests/test_keyless.py",
     "integrations/launcher/tests/test_keyless.py"
     "::test_every_keyless_command_leaves_the_control_plane_unasked",
     "integrations/launcher/tests/test_keyless.py"
     "::test_the_serve_path_starts_nothing_with_no_key",
-    "integrations/launcher/tests/test_pin.py",
-    "integrations/launcher/tests/test_pin.py::test_pin_asks_whether_the_version_exists",
     "integrations/launcher/tests/test_session_hint.py",
     "integrations/launcher/tests/test_session_hint.py::test_no_socket_is_opened",
-    "integrations/launcher/tests/test_update.py",
-    "integrations/launcher/tests/test_update.py"
-    "::test_the_control_plane_is_asked_at_most_once_a_day",
+    # The setup helper installs only when asked: before its install tool is
+    # called, nothing is installed and uv is never started.
+    "integrations/launcher/tests/test_stub_install.py"
+    "::test_nothing_is_installed_until_the_install_tool_is_called",
     "packages/s0ma-core/src/s0ma/api/rest.py",
     "packages/s0ma-core/src/s0ma/examples/dispatcher.py",
     "packages/s0ma-core/src/s0ma/examples/timeout.py",
@@ -170,15 +159,6 @@ POINTERS: tuple[str, ...] = (
     "packages/s0ma-dsl/tests/test_docs_journey_studi0_feedback.py",
     "packages/s0ma-dsl/tests/test_docs_trust_model.py",
     "packages/s0ma-dsl/tests/test_example_runs_in_validation.py",
-    "packages/s0ma-dsl/tests/test_feedback_client.py",
-    "packages/s0ma-dsl/tests/test_feedback_client.py"
-    "::test_a_deleted_report_is_absent_from_the_listing",
-    "packages/s0ma-dsl/tests/test_feedback_client.py"
-    "::test_enrolling_sends_the_license_key_and_stores_the_token",
-    "packages/s0ma-dsl/tests/test_feedback_client.py"
-    "::test_listing_returns_typed_rows_newest_first",
-    "packages/s0ma-dsl/tests/test_feedback_client.py"
-    "::test_the_license_key_never_travels_with_a_report",
     "packages/s0ma-dsl/tests/test_feedback_context.py",
     "packages/s0ma-dsl/tests/test_feedback_context.py"
     "::test_no_module_imports_anything_network_shaped",
@@ -195,12 +175,6 @@ POINTERS: tuple[str, ...] = (
     "packages/s0ma-studi0/tests/test_launch.py::test_a_foreign_name_is_refused",
     "packages/s0ma-studi0/tests/test_launch.py::test_binds_loopback_only",
     "scripts/check_docs_application.py",
-    # A shell script, and the only one the page cites. ``cited`` recognises
-    # ``.sh`` for exactly this reason: the keyed installer is one of the ways
-    # a license key leaves this machine, and a row about it that resolved to
-    # nothing would be the one unchecked promise in a table whose whole worth
-    # is that every row is checked.
-    "scripts/install.sh",
 )
 
 #: Names the page cites in prose as the gate behind a promise, with the
@@ -246,6 +220,26 @@ SECTIONS: tuple[str, ...] = (
 #: The heading over the one table that claims to be complete. Named once,
 #: here, because two tests and a fixture all have to find the same table.
 NETWORK_TABLE_HEADING = "Every connection s0ma can make"
+
+#: The one sentence that names the hosted channel, shared word for word with
+#: the other pages that carry it. ``{host}`` is the launcher's own default.
+DISCLOSURE = (
+    "The launcher and the feedback function also hold code for a hosted "
+    "channel at `{host}` that this release does not offer; nothing these "
+    "pages describe turns it on."
+)
+
+#: Words a sentence about a license key would use. None may appear on the
+#: page, lower-cased, in either spelling of license.
+KEY_PHRASES: tuple[str, ...] = (
+    "license key",
+    "licence key",
+    "keyed",
+    "feedback access",
+    "enroll",
+    "s0ma-launch activate",
+    "install.sh",
+)
 
 #: A number the page spells out in words, and the constant it is a
 #: statement about. English rather than digits because the page is written
@@ -343,6 +337,23 @@ def _launcher() -> Any:
     return module
 
 
+def _section(text: str, heading: str) -> str:
+    """The lines under *heading*, up to the next heading of any level."""
+    lines = list(_outside_fences(text))
+    taken: list[str] = []
+    inside = False
+    for line in lines:
+        match = _HEADING.match(line)
+        if match:
+            if inside:
+                break
+            inside = match.group("text") == heading
+            continue
+        if inside:
+            taken.append(line)
+    return "\n".join(taken)
+
+
 def _table_under(text: str, heading: str) -> tuple[tuple[str, ...], ...]:
     """Every body row of the first table under *heading*, cell by cell.
 
@@ -401,10 +412,10 @@ def cited(guide_text: str) -> tuple[str, ...]:
     on this page is product vocabulary — an effect word, an address, a
     command — and is checked by the tests that own those.
 
-    ``sh`` joined the extensions with B3's network table: the keyed
-    installer is one of the ways a license key leaves a machine, and until
-    it was recognised here a citation of it resolved to nothing at all —
-    a row that looked checked and was not.
+    ``sh`` joined the extensions with B3's network table, when the page
+    cited a shell script, and it stays: a script cited again later is then
+    resolved like any other file rather than read as vocabulary, which
+    would be a row that looked checked and was not.
     """
     found: set[str] = set()
     for line in _outside_fences(guide_text):
@@ -584,7 +595,7 @@ class TestTheNetworkTableIsComplete:
     asked of it here: every row ends in a citation the ledger above
     resolves, so no row is an assertion; the table does not shrink without
     somebody deciding it should; and the facts a reader would act on — the
-    host, the once-a-day rule, the size cap on a report, the name of the
+    one host the code names, the size cap on a report, the name of the
     switch that turns the local call log on — are compared with the
     constants that make them true rather than re-typed.
     """
@@ -604,14 +615,15 @@ class TestTheNetworkTableIsComplete:
     ) -> None:
         """An anti-vacuity floor for the table itself.
 
-        Fifteen rows is what the product needed when this was written: the
-        launcher's four requests, uv, the keyed installer, four feedback
-        requests, the viewer, the authoring server, the optional HTTP view,
-        the plugin, and everything else. A row deleted is a connection a
-        reader can no longer find, which is exactly the failure a nearly
-        complete table produces.
+        Six rows is what the product offers: uv fetching s0ma, the viewer,
+        the authoring server, the optional HTTP view, the plugin, and
+        everything else. The owner's ruling of 2026-11-30 took out the rows
+        about license keys and the hosted channel, which this release does
+        not offer, so the floor came down from fifteen with them. A row
+        deleted is a connection a reader can no longer find, which is
+        exactly the failure a nearly complete table produces.
         """
-        assert len(table_rows) >= 15
+        assert len(table_rows) >= 6
 
     def test_every_row_says_which_way_it_goes(
         self, table_rows: tuple[tuple[str, ...], ...]
@@ -622,16 +634,32 @@ class TestTheNetworkTableIsComplete:
             direction = row[1].lower()
             assert any(word in direction for word in allowed), row[1]
 
-    def test_the_host_is_the_launchers_own_default(self, guide_prose: str) -> None:
-        launcher = _launcher()
-        assert launcher.DEFAULT_CP_HOST in guide_prose
-        assert f"`{launcher.DEFAULT_CP_HOST}`" in guide_prose
-
-    def test_once_a_day_is_the_interval_the_launcher_keeps(
-        self, guide_prose: str
+    def test_the_host_is_the_launchers_own_default(
+        self, guide_text: str, guide_prose: str
     ) -> None:
-        assert _launcher().UPDATE_CHECK_INTERVAL_SECONDS == 24 * 60 * 60
-        assert "once a day" in guide_prose
+        """Named once, in the one disclosure sentence, inside this section.
+
+        The code still holds a hosted channel's clients, and the page says so
+        in one sentence shared with the other pages. The host in it is the
+        launcher's own default, and it appears nowhere else on the page.
+        """
+        host = _launcher().DEFAULT_CP_HOST
+        assert f"`{host}`" in guide_prose
+        assert guide_prose.count(host) == 1
+        assert guide_prose.count(DISCLOSURE.format(host=host)) == 1
+        section = _flowed(_section(guide_text, NETWORK_TABLE_HEADING))
+        assert DISCLOSURE.format(host=host) in section
+
+    def test_no_sentence_is_about_a_license_key(self, guide_prose: str) -> None:
+        """The owner's ruling of 2026-11-30, asked of the page.
+
+        License keys stay in the infrastructure, and no page describes
+        them: not the key, not the keyed installer, not the feedback access
+        a key once bought, not the commands that used one.
+        """
+        lowered = guide_prose.lower()
+        for phrase in KEY_PHRASES:
+            assert phrase not in lowered, phrase
 
     def test_the_size_the_page_states_is_the_contracts_cap(
         self, guide_prose: str

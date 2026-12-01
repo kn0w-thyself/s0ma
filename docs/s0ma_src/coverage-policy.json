@@ -128,7 +128,6 @@
         "cli:s0ma/feedback",
         "cli:s0ma/feedback/delete",
         "cli:s0ma/feedback/drafts",
-        "cli:s0ma/feedback/enroll",
         "cli:s0ma/feedback/list",
         "cli:s0ma/feedback/submit",
         "mcp:prompt/feedback",

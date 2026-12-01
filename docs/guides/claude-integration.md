@@ -4,35 +4,35 @@ s0ma gives Claude a self-model of the software you are building — an accurate,
 queryable account of what each part is for, what it depends on, and why — so
 answers about your project come from the project itself. Installed through
 Claude it is one plugin (Claude Code) or one extension (Claude Desktop), and
-after that it looks after itself.
+after that it tells you when a newer s0ma arrives.
 
-This page is the whole route: what to install, where your key goes, how updates
-behave, how to hold a project still, and how to take it all off again.
+This page is the whole route: what to install, how updates behave, how to hold
+a project still, and how to take it all off again.
 
 **The short version.**
 
-- **Claude Code** — add the kn0wthyself marketplace (from a checkout today,
+- **Claude Code**: add the kn0wthyself marketplace (from a checkout today,
   from the public catalog once it opens), install `s0ma@kn0wthyself`, run
   `/s0ma:start`. The plugin asks nothing at install.
-- **Claude Desktop** — open the s0ma extension file and answer two settings.
-- **A key is optional.** Nobody needs one to install or use s0ma. If you have
-  one, it goes into `s0ma-launch activate` at a terminal of your own, or in
-  Claude Desktop into the extension's masked settings field. Never into a
-  conversation.
-- **Updates** are fetched quietly in the background and used from your *next*
-  session — never in the middle of one. The version you were on is kept. With
-  no key nothing is fetched on its own: a newer s0ma comes with a newer plugin,
-  the session's opening line says so, and `/s0ma:update` installs it.
+- **Claude Desktop**: open the s0ma extension file and answer one setting.
+  Claude then offers to install s0ma, and you say yes.
+- **Updates** are never fetched on their own. A newer s0ma comes with a newer
+  plugin or extension, the line a session begins with says so, and
+  `/s0ma:update` installs it. The newer one is used from your *next* session,
+  never in the middle of one, and the version you were on is kept.
 - **One project on one version:** `s0ma-launch pin` holds it there,
   `s0ma-launch unpin` lets it follow along again.
 - **A project that already carries its own s0ma** is never moved by any of this.
 
+[The quick start](../quick-start.md) is the same route with Claude doing the
+installing: you paste one line into Claude Code, and Claude installs uv and the
+plugin after one question.
+
 ## What the next release holds
 
 **The public repository's first release does not offer this route; the next
-one does.** In that release the plugin installs with no license key: uv fetches
-s0ma from the package index, at the version the plugin brings, and nobody
-needs an account. A public catalog to install it from opens once that release
+one does.** In that release the plugin installs s0ma from the package index:
+uv fetches it at the version the plugin brings. A public catalog to install it from opens once that release
 has passed its first-run test. Until then, the two ways in are the ones the
 first release offers, installing from PyPI and cloning the repository to build
 from it, both stated once in
@@ -122,13 +122,9 @@ If you install it yourself, restart Claude afterwards, so it can see the new
 program. `/s0ma:start` can install it for you instead, and carries on in the
 same conversation.
 
-**A key** is optional. With none, uv fetches s0ma from the package index it is
-set up to use, at the version the plugin brings. With your key from
-account.kn0wthyself.ai, s0ma's own files come from that service instead, and
-the key is used for that and nothing else. Either way uv fetches the
-open-source packages s0ma depends on, and pytest, which `s0ma test` needs,
-from the package index. Running s0ma from a source checkout
-needs no key at all.
+uv fetches s0ma from the package index it is set up to use, at the version the
+plugin brings, together with the open-source packages s0ma depends on and
+pytest, which `s0ma test` needs.
 
 You do not need to install Python. If this machine has none that s0ma
 supports, 3.11 to 3.13, uv downloads one the first time s0ma runs and keeps it
@@ -164,15 +160,15 @@ shows; step 3 is the same in both.
    step by step.
 
 `/s0ma:setup` is the detailed version of the same ground: it checks uv,
-reports what is installed, offers to install s0ma if nothing is, says where
-your key goes, and finishes with `s0ma doctor`. It works entirely through the
+reports what is installed, offers to install s0ma if nothing is, and finishes
+with `s0ma doctor`. It works entirely through the
 terminal, so it still works when the s0ma server itself could not start, which
 makes it the place to go when an install needs repairing.
 
-The plugin asks nothing at install: there is no settings dialog. A key, if you
-have one, is saved with `s0ma-launch activate` (see below); how s0ma keeps
-itself current is a preference you change by asking Claude; and uv is found on
-the path or where uv's own installers put it.
+The plugin asks nothing at install: there is no settings dialog. How s0ma
+keeps itself current is a preference you change by asking Claude, and uv is
+found on the path, where uv's own installers put it, or as the uv that started
+the launcher.
 
 **Before `/s0ma:start`.** A first session on a machine where s0ma is not set up
 yet shows no error. Claude is told, in one line at the start of the session,
@@ -181,7 +177,10 @@ are not available, and that `/s0ma:start` sets it up. The s0ma server shows as
 connected: with no uv on the machine, it is a small stand-in that offers one
 tool, which says the same thing. With uv and nothing installed, the line comes
 from s0ma's own launcher instead, you see it too, and the server is s0ma's own
-setup helper, which reports what it can see.
+setup helper. It reports what it can see, and it can also install s0ma when you
+say yes. When that install ends, the session carries on with the real s0ma
+server, and its tools appear without a restart. In Claude Code, `/s0ma:start`
+is still the way in.
 
 **On Windows**, the line a session begins with and the two checks around
 Claude's edits, described [below](#around-claudes-edits), need Git for Windows,
@@ -213,8 +212,7 @@ you between its steps. In the order you meet it:
    Windows it says "this PC", on Linux "this computer"). One yes covers all of
    it. Say no and nothing happens; `/s0ma:start` picks up again any time.
 3. **It installs**, uv with uv's own installer and then s0ma with
-   `s0ma-launch install`, which needs no key, and says what it did in one short
-   line. There is no restart in between: the plugin's commands find uv where
+   `s0ma-launch install`, and says what it did in one short line. There is no restart in between: the plugin's commands find uv where
    its installer put it. If a step fails, it says what was printed and hands
    over to `/s0ma:setup`.
 4. **It asks what you want to build**: "One sentence is enough. Or say "show
@@ -230,7 +228,10 @@ you between its steps. In the order you meet it:
    beside the chat, it gives you studi0's address instead.
 7. **It tells you what you can say next**: what to change, how any part works,
    and two preferences you can set by saying them, "always use s0ma" and
-   "always show studi0".
+   "always show studi0". When this conversation installed s0ma, it also tells
+   you that s0ma works through Claude in this session already, that its own
+   tools in Claude are there from the next session you start, and that there
+   is nothing you need to do for that.
 
 If you say "show me", Claude first says in two sentences what s0ma is: it
 keeps what you want from your software inside the code, next to the part each
@@ -257,91 +258,61 @@ onto the Claude Desktop window, or use **Settings → Extensions → Advanced
 settings → Install Extension**. Claude Desktop shows you what the extension is
 and what it asks for before anything is installed.
 
-It asks for two settings: **s0ma license key**, which masks what you type and
-keeps it in this computer's own secure storage (leave it empty if you have no
-key), and **How s0ma keeps itself current**, which takes the answers described
-under updates below. There is no uv setting here, because an extension of this
-kind is started by Claude Desktop through uv itself, which is also why you do
-not have to install Python for it.
+It asks for one setting, **How s0ma keeps itself current**, which takes the
+answers described under updates below. There is no uv setting here, because an
+extension of this kind is started by Claude Desktop through uv itself, which is
+also why you do not have to install Python for it. When this computer has no other uv, s0ma
+installs with that same one.
+
+**The first conversation installs s0ma.** No terminal is needed. In order:
+
+1. When you ask for s0ma, Claude says s0ma is not on this computer yet and asks
+   whether to install it.
+2. You say yes.
+3. Claude Desktop asks you to allow the tool Claude wants to use. Allow it.
+4. s0ma installs into its own folder in your home directory, in a minute or
+   two. Nothing in your projects changes. If it takes longer, Claude can check
+   how it is going, and an install that has started finishes even if you close
+   Claude.
+5. s0ma's tools appear in the same conversation. If they do not, turn the s0ma
+   extension off and on in Claude Desktop's Extensions settings.
 
 Claude Desktop runs on macOS and Windows, so the extension does too. On Linux,
 use Claude Code.
 
 One difference worth knowing: an extension you were given as a file is updated
-by installing the newer file. The s0ma **toolchain** inside it still updates
-itself exactly as described below — it is the wrapper, not s0ma, that stays
-where it is.
-
-## Where your key goes, and where it must never go
-
-You need no key to install or use s0ma. If you have one, there are two right
-places for it, and a conversation is not one of them:
-
-- **the masked settings field** in the Claude Desktop extension. What you type
-  is not echoed and is stored by the operating system, not by a file in your
-  project. The Claude Code plugin has no such field;
-- **`s0ma-launch activate`**, typed by you at a terminal of your own — for
-  anyone who has the launcher to hand, such as a source checkout. It prompts
-  without showing what you type, checks the key once, and saves it in s0ma's own
-  folder in your home directory. On macOS and Linux it makes that file readable
-  by you and nobody else; on Windows it says plainly that it could not, and asks
-  you to check the folder it is in. It needs a real terminal to type into and
-  refuses anywhere else, so it is not something Claude can run for you.
-
-In Claude Code, `/s0ma:setup` finds the launcher for you and shows you the
-path to type `activate` after. In Claude Desktop, the settings field is the one
-place that needs nothing else.
-
-**Never type or paste a key into a chat.** No part of s0ma will ever ask you to,
-and none of the `/s0ma:*` commands will either. A key pasted into a conversation
-is a key in a transcript.
-
-s0ma never prints your key back. The most anyone ever sees of it — in `status`,
-in a message, in a log — is `s0ma_...` and its last four characters.
-
-The key is used for one thing: fetching s0ma's own files from
-account.kn0wthyself.ai. Nothing you write, and nothing about your project, ever
-travels with it. [What s0ma trusts](../trust-model.md#what-s0ma-sends-when-it-is-installed-through-claude)
-states exactly which requests exist, what each carries, and how to stop each
-one.
+by installing the newer file. A newer extension brings a newer s0ma, and the
+s0ma **toolchain** then moves exactly as described below.
 
 ## How updates work
 
-The toolchain keeps itself current. When Claude starts s0ma, the version that
-is installed starts immediately; then, separately and quietly, s0ma looks for a
-newer one and installs it beside the old one. The newer one is used **from your
-next session**. Nothing ever changes underneath a session in progress, and the
-version you were on is kept.
+s0ma does not update itself on its own. It asks nobody whether there is a
+newer version, and fetches nothing until you ask. Each version of the plugin,
+and of the Claude Desktop extension, brings its own version of s0ma, so a newer
+s0ma comes with a newer plugin or extension. When it does, the line a session
+begins with says so, and `/s0ma:update` (or `s0ma-launch update`) installs it
+beside the one you have. The newer one is used **from your next session**.
 
-With no key, none of that happens on its own: s0ma asks nobody, and fetches
-nothing until you ask. Each version of the plugin brings its own version of
-s0ma, so a newer s0ma comes with a newer plugin. When it does, the line a
-session begins with says so, under `auto` and `notify` alike, and
-`/s0ma:update` (or `s0ma-launch update`) installs it.
-
-How s0ma keeps itself current is one preference with three answers. In Claude
-Code, ask Claude to change it: it runs `s0ma-launch set update <answer>`, which
-saves it on this machine. In Claude Desktop it is the extension's **How s0ma
-keeps itself current** setting. The three answers, in plain words:
+How s0ma tells you is one preference with three answers. In Claude Code, ask
+Claude to change it: it runs `s0ma-launch set update <answer>`, which saves it
+on this machine. In Claude Desktop it is the extension's **How s0ma keeps
+itself current** setting. The three answers, in plain words:
 
 | Setting | What happens |
 |---|---|
-| `auto` | s0ma fetches a newer version in the background and starts using it next session. The default. |
-| `notify` | s0ma looks, and tells you at the start of a session. Nothing is fetched until you ask. |
-| `off` | s0ma never looks on its own. You can still update by hand whenever you want. |
+| `auto` | When a newer s0ma comes with a newer plugin or extension, the line a session begins with says so, and `/s0ma:update` installs it. Nothing is fetched on its own. The default. |
+| `notify` | The same as `auto`. |
+| `off` | s0ma never says so. You can still update by hand whenever you want. |
 
 Four things hold whatever the setting says:
 
-- **s0ma never asks more than once a day**, and never at all without a key to
-  ask with. With no key, the version the plugin brings is the newest it knows,
-  and nothing is fetched until you ask.
+- **Nothing is fetched on its own.** The version the plugin or extension
+  brings is the newest s0ma knows, and nothing is fetched until you ask.
+- **Nothing changes underneath a session in progress.** An update is used from
+  your next session, and the version you were on is kept.
 - **It only ever moves the copy s0ma installed for itself.** A project with its
   own s0ma, a project pinned to a version, and a checkout you pointed s0ma at
   are all left exactly as they are.
-- **A failed update is silent.** It cannot interrupt a session or turn into an
-  error in front of you. What went wrong is recorded: `s0ma-launch status`
-  shows the last one, and `update.log`, in the launcher's corner of s0ma's own
-  folder, has the detail.
 - **An update can change generated files.** A newer toolchain is allowed to
   write a slightly different `build/` directory, so a project that needs its
   generated output to stay byte-for-byte stable should pin.
@@ -353,7 +324,7 @@ s0ma-launch update --check     # says whether there is a newer one; installs not
 s0ma-launch update             # move to it now
 ```
 
-`update` works even when the setting is `off`: `off` governs what s0ma does on
+`update` works even when the setting is `off`: `off` governs what s0ma says on
 its own, not what you may ask for.
 
 ## Holding a project on one version
@@ -364,9 +335,8 @@ s0ma-launch unpin              # follow the newest installed version again
 ```
 
 `pin` writes one small file, `.s0ma-version`, in the project directory. While it
-is there, nothing moves that project — not an automatic update, not a manual
-one. Commit the file and everyone working on the project is held on the same
-version.
+is there, no update moves that project, not even one you ask for. Commit the
+file and everyone working on the project is held on the same version.
 
 **Going back** is the same command. The previous version is always kept after an
 update, so pinning it puts the project back on it. If you pin a version this
@@ -379,7 +349,7 @@ To see what is installed and what would run here, ask for `/s0ma:doctor`, or run
 ## The plugin updates separately from s0ma itself
 
 Two different things update on two different schedules, and neither updates the
-other. The toolchain looks after itself, as above. The plugin is Claude's to
+other. The toolchain moves when you ask, as above. The plugin is Claude's to
 manage — and **Claude only auto-updates Anthropic's own marketplaces.** Ours is
 not one, so a new plugin arrives when you ask for it:
 
@@ -396,42 +366,28 @@ These `/plugin` commands are for Claude Code in a terminal. The Code tab of the
 Claude Desktop app has no `/plugin` command.
 
 The plugin is deliberately thin: thirteen named commands, a start-up line, the
-script that starts the server and the small program that starts s0ma. So it
-changes rarely, and a slightly old one is not a problem.
+script that starts the server and the small program that starts s0ma. A newer
+plugin is also how a newer s0ma reaches you: it brings that version, and
+`/s0ma:update` installs it.
 
 ## When you are offline
 
 Everything that is already on your machine works. s0ma starts the version you
-have, `s0ma-launch status` answers in full, and the quiet update simply fails
-and writes one line down where `status` can show it to you later.
+have, and `s0ma-launch status` answers in full.
 
-A deliberate `install` or `update` with no network says so plainly — that it
-could not reach the service, that the copy on this machine keeps working, and to
-try again when the network is back. With no key, it is uv that cannot reach the
-package index, and s0ma shows what uv said. Nothing is half-installed: a version
-is built beside the one in use and only takes its place once it is complete.
-
-## When access to new versions ends
-
-**Today's behaviour**, stated as behaviour rather than as a promise about the
-future:
-
-- **What is installed keeps working.** Nothing is checked before s0ma starts,
-  and nothing switches off.
-- **Downloads of new versions stop.** The service refuses the request, s0ma
-  writes down what it was told, and `s0ma-launch status` says *this account's
-  access to new versions has ended*. A session may begin with one line saying
-  the same thing and pointing at account.kn0wthyself.ai.
-
-What a lapsed subscription should cost beyond that has not been decided, and
-nothing in s0ma decides it quietly.
+A deliberate `install` or `update` with no network says so plainly: uv could
+not reach the package index, s0ma shows what uv said, and the copy on this
+machine keeps working. Try again when the network is back. Nothing is
+half-installed: a version is built beside the one in use and only takes its
+place once it is complete.
 
 ## A project that carries its own s0ma
 
-Every project installed by the keyed installer has the toolchain inside its own
-environment. Those projects are pinned by construction: s0ma will not move them,
-an update does not touch them, and `pin` and `unpin` both refuse with a sentence
-saying why. To move one, change the s0ma packages in the project itself, the way
+A project that lists the s0ma packages among its own dependencies, from the
+package index or from wheels built from a clone, has the toolchain inside its
+own environment. Those projects are pinned by construction: s0ma will not move
+them, an update does not touch them, and `pin` and `unpin` both refuse with a
+sentence saying why. To move one, change the s0ma packages in the project itself, the way
 you would change any other dependency.
 
 This is deliberate. Nothing that arrived through Claude reaches into a project
@@ -531,10 +487,10 @@ The plugin adds thirteen commands. Type the name, or just say what you want.
 | `/s0ma:start` | The quick way in: installs what is missing after one question, asks what to build, builds it, and shows it in studi0. |
 | `/s0ma:build` | How Claude works on a s0ma project: edits the `.s0ma` sources, checks, builds and tests, and shows studi0 after a build as your preference says. Claude uses it when you ask for changes to a s0ma project. |
 | `/s0ma:studi0` | Starts studi0 for this project and shows it, beside the chat or as a link. Say "show me studi0". |
-| `/s0ma:setup` | Gets s0ma working here: checks uv, installs the toolchain, says where the key goes, ends with a health check. The recovery path when anything is wrong. |
+| `/s0ma:setup` | Gets s0ma working here: checks uv, installs the toolchain, ends with a health check. The recovery path when anything is wrong. |
 | `/s0ma:new` | Starts a new s0ma project with `s0ma new project`, and proves it works. |
 | `/s0ma:retrofit` | Brings an existing codebase onto s0ma one module at a time, starting from the Python in it. The long version is [Retrofitting an existing codebase](retrofit-existing-codebase.md). |
-| `/s0ma:feedback` | Sends feedback about s0ma to the team. You read the exact report and approve it before anything leaves the machine. |
+| `/s0ma:feedback` | Helps you tell the team about s0ma. Sending a report from s0ma is not available yet. Until it is, Claude points you to the public issue tracker, where an issue is public. |
 | `/s0ma:update` | Checks for a newer s0ma, moves to it, or explains pinning. |
 | `/s0ma:doctor` | Works out why s0ma is not doing what it should, and says what each finding means. |
 | `/s0ma:preferences` | Sets or reads how s0ma and studi0 are used, on this machine or in one project. |
@@ -577,8 +533,9 @@ offers — the source route — is stated once in
 commands in the root `README.md` "Install" section.
 If something here did not behave as described,
 [Troubleshooting](../troubleshooting.md) translates what s0ma printed into what
-to do about it — and telling us is the point of a beta: `/s0ma:feedback`, or
-`s0ma feedback` in a terminal, or — with no key and no enrolment at all — a
-[bug report](https://github.com/kn0w-thyself/s0ma/issues/new/choose) or a
-[discussion](https://github.com/kn0w-thyself/s0ma/discussions) on the
-repository.
+to do about it. Telling us is the point of a beta. Sending a report from s0ma
+is not available yet. Until it is, Claude points you to the public issue
+tracker, https://github.com/kn0w-thyself/s0ma/issues, where an issue is public.
+A [discussion](https://github.com/kn0w-thyself/s0ma/discussions) on the
+repository works too. In a terminal, `s0ma feedback` still writes a report up
+and shows it to you, which can help you word the issue.

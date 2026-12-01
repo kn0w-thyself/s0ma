@@ -779,3 +779,15 @@ living-authored user guidance: it says what the plugin runs, fetches, sends and
 writes, for a person deciding whether to install it, and
 `integrations/claude/tests/test_plugin_manifest.py` holds every host the
 plugin's manifest declares to it.
+
+The quick start, `docs/quick-start.md`, and the setup file it points at,
+`docs/setup.md`, are living-authored: the first is user guidance holding the
+one line a person pastes into Claude Code, and the second is agent
+instructions an agent reads from GitHub when that line sends it there.
+`packages/s0ma-dsl/tests/test_docs_quick_start.py` holds both to the Claude
+guide, the marketplace file and the launcher. Net: `living-authored` 59 → 61,
+total 189 → 191.
+
+The tester page under `docs/` is removed on the owner's ruling of 2026-11-30,
+with its catalog and ledger rows. Net: `living-authored` 61 → 60, total
+191 → 190.

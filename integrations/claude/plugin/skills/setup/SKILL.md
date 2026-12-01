@@ -80,3 +80,8 @@ Run `s0ma doctor`. Report its findings plainly, worst first, and say what each
 one means for what they were trying to do. If it ends in `ok`, tell them s0ma
 is ready and offer `/s0ma:new` for a new project or `/s0ma:retrofit` for code
 they already have.
+
+When this session installed s0ma, end with this sentence. It tells them and
+asks for nothing:
+
+> s0ma works through me in this session already. Its own tools in Claude are there from the next session you start, and there is nothing you need to do for that.

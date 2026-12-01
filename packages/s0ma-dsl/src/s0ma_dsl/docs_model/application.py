@@ -566,7 +566,7 @@ ARTIFACT_FLOOR = len(STATIC_OUTPUTS)
 BOUND_CLASSES: frozenset[str] = frozenset({BOUND_DIRECTLY, BOUND_TO_OWNING_CLASS})
 
 #: The commands whose handler is a module-level callable nothing
-#: registers, exactly. Seven, and the exact list is the point: these are
+#: registers, exactly. Six, and the exact list is the point: these are
 #: the only served CLI surfaces that reach no component the model can
 #: address, so they are the whole of what "the CLI is not fully bound"
 #: means. Each carries a written exception naming the callable, which is
@@ -574,18 +574,17 @@ BOUND_CLASSES: frozenset[str] = frozenset({BOUND_DIRECTLY, BOUND_TO_OWNING_CLASS
 #: reviewable artifact rather than an ignore file.
 #:
 #: Registering them is a **product decision**, not a documentation one:
-#: five of the seven are the feedback family, whose commands were written
+#: four of the six are the feedback family, whose commands were written
 #: as plain functions, and turning them into registered components changes
 #: what the framework says about itself. D5b declines to take that
 #: decision on the product's behalf and hands it to the F/G phases or the
 #: owner with the list already made. Whoever takes it deletes entries
-#: here; whoever adds an eighth unregistered handler has to add it here,
+#: here; whoever adds a seventh unregistered handler has to add it here,
 #: and the test that reads this constant is the review moment.
 UNREGISTERED_HANDLERS: tuple[str, ...] = (
     "cli:s0ma/adopt/file",
     "cli:s0ma/feedback/delete",
     "cli:s0ma/feedback/drafts",
-    "cli:s0ma/feedback/enroll",
     "cli:s0ma/feedback/list",
     "cli:s0ma/feedback/submit",
     "cli:s0ma/migrate/grammar",
@@ -593,18 +592,18 @@ UNREGISTERED_HANDLERS: tuple[str, ...] = (
 
 #: The most surfaces this composition may leave reaching no component.
 #:
-#: One hundred and seventy-two today, in four groups of two kinds. The
-#: thirty-six that are *decisions* — the seven above and core's
+#: One hundred and seventy-three today, in four groups of two kinds. The
+#: thirty-five that are *decisions*: the six above and core's
 #: twenty-nine MCP and Python surfaces — are enumerated by id in
 #: ``test_docs_binding_policy.py``, so any change to them fails a test
-#: that names them. The remaining hundred and thirty-six are *rulings
+#: that names them. The remaining hundred and thirty-eight are *rulings
 #: about a source*: a diagnostic code is a label on a report and a
 #: configuration key is a value in a table, and neither has an
 #: implementing component by its nature rather than by anyone's
 #: omission. Those grow when the product grows a diagnostic or a key.
 #:
 #: So the ceiling is a backstop and the enumeration is the gate. The
-#: headroom under it (three today; two went to the retrofit draft's two
+#: headroom under it (two today; two went to the retrofit draft's two
 #: refusal codes, three to the reports on a line the check could not
 #: read and a test the runner would never run, one to a grammar
 #: migration root that cannot be read, and one to a module Python

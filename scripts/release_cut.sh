@@ -545,7 +545,7 @@ print_next_commands() {
     printf '  #    too (Claude Code treats the plugin manifest version as a pin,\n'
     printf '  #    so a cut that skips them ships a plugin claiming the old\n'
     printf '  #    release). The launcher states it as well (LAUNCHER_VERSION, the\n'
-    printf '  #    version it installs with no license key). One command moves\n'
+    printf '  #    version it installs). One command moves\n'
     printf '  #    all three of their sites and the launcher line, and copies it:\n'
     printf '  uv run python scripts/sync_integrations.py --write\n'
     printf '  #    then confirm no living doc is left version-stale:\n'

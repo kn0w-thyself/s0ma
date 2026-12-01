@@ -1,6 +1,6 @@
 """``s0ma doctor`` — environment and project health report (FR-DSL-5 v1.1).
 
-Answers "is my environment healthy and what should I do next" in five
+Answers "is my environment healthy and what should I do next" in four
 sections, machine-first (PRD P-5: the text rendering is derived from
 the same structured report ``--format json`` emits):
 
@@ -23,13 +23,10 @@ the same structured report ``--format json`` emits):
 ``mcp``
     Whether the ``s0ma-mcp`` server executable is on ``PATH``
     (``shutil.which``) and the registration hint.
-``license``
-    Placeholder, clearly labeled: licensing ships with FR-COM (PRD
-    §7.5), after the 20-user testing round.
 ``update_check``
     Placeholder, clearly labeled: the update notification arrives with
-    the FR-COM-4 entitlement ping. **No network I/O happens here or
-    anywhere in this command** (PRD P-6 / INV-9).
+    FR-COM-4 (PRD §7.5). **No network I/O happens here or anywhere in
+    this command** (PRD P-6 / INV-9).
 
 Doctor diagnoses, it does not gate: findings (missing tools, stale
 builds, malformed config) exit 0. A non-zero exit means the
@@ -61,8 +58,7 @@ MCP_HINT = "claude mcp add s0ma -- s0ma-mcp"
 #: block in ``cli/main.py`` — one wording for one door).
 STUDI0_HINT = "s0ma studi0 <project_root>"
 
-#: FR-COM placeholders (PRD §7.5) — offline, clearly labeled (D-2).
-LICENSE_PLACEHOLDER = "not required in this version"
+#: FR-COM placeholder (PRD §7.5): offline, clearly labeled (D-2).
 UPDATE_CHECK_PLACEHOLDER = "offline in this version — see PRD §7.5 (FR-COM-4)"
 
 #: Where a person standing in front of a health report goes to learn what
@@ -522,7 +518,6 @@ def _render_text(report: dict[str, Any]) -> str:
     lines.append(f"  register    {mcp['registration_hint']}")
 
     lines.append("")
-    lines.append(f"license       {report['license']}")
     lines.append(f"update check  {report['update_check']}")
     lines.append(f"learn         {report['learn']}")
 
@@ -560,7 +555,6 @@ def run_doctor(args: argparse.Namespace) -> int:
         "versions": versions,
         "project": project,
         "mcp": mcp,
-        "license": LICENSE_PLACEHOLDER,
         "update_check": UPDATE_CHECK_PLACEHOLDER,
         "learn": LEARN_HINT,
         "findings": findings,

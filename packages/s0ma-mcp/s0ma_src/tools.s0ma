@@ -2929,8 +2929,11 @@ nerve prepare_feedback_tool :: PRESENTATION
         if read_token().token is None:
             warnings.append(
                 "This machine is not set up to send feedback yet, so "
-                "submit_feedback will save a draft instead of sending. The "
-                "user can set it up with: s0ma feedback enroll"
+                "submit_feedback cannot send this report. Sending a report "
+                "from s0ma is not available yet. Until it is, point the user "
+                "to the public issue tracker, "
+                "https://github.com/kn0w-thyself/s0ma/issues, where an issue "
+                "is public."
             )
         return {
             "ok": True,
@@ -3057,9 +3060,11 @@ nerve submit_feedback_tool :: PRESENTATION
                     "This machine is not set up to send feedback yet, so "
                     "nothing was sent and nobody was asked to approve it."
                 ),
-                "remediation": lookup.remediation or (
-                    "The user can set this machine up with: "
-                    "s0ma feedback enroll"
+                "remediation": (
+                    "Sending a report from s0ma is not available yet. Until "
+                    "it is, point the user to the public issue tracker, "
+                    "https://github.com/kn0w-thyself/s0ma/issues, where an "
+                    "issue is public."
                 ),
             }
         action = "unavailable"

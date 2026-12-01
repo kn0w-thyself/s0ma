@@ -185,12 +185,11 @@ FLOORS: Mapping[tuple[str, str], int] = {
 #:   ``pyproject.toml``; the three that self-manage resolution read the
 #:   environment or ``~/.s0ma`` instead. No command here is ``none``, and
 #:   a command recorded as ``none`` would be claiming something untrue.
-#: * ``credential`` marks a command that *accepts or exchanges* a secret,
-#:   which today is ``feedback enroll`` and nothing else. Reading the
-#:   stored access token in order to authenticate a request is part of
-#:   ``network``; marking every networked feedback command
-#:   ``credential`` would make the word mean "talks to the service",
-#:   which is what ``network`` already means.
+#: * ``credential`` marks a command that *accepts or exchanges* a secret.
+#:   No documented command does today. Reading the stored access token in
+#:   order to authenticate a request is part of ``network``; marking every
+#:   networked feedback command ``credential`` would make the word mean
+#:   "talks to the service", which is what ``network`` already means.
 SIDE_EFFECT_WORDS = frozenset(
     {
         "approval",
@@ -309,7 +308,6 @@ _HANDLERS: Mapping[str, str] = {
     "feedback/submit": "s0ma_dsl.cli.feedback_commands.cmd_feedback_submit",
     "feedback/list": "s0ma_dsl.cli.feedback_commands.cmd_feedback_list",
     "feedback/delete": "s0ma_dsl.cli.feedback_commands.cmd_feedback_delete",
-    "feedback/enroll": "s0ma_dsl.cli.feedback_commands.cmd_feedback_enroll",
     "migrate/grammar": "s0ma_dsl.cli.migrate_grammar.run_migrate_grammar",
 }
 
@@ -479,7 +477,7 @@ _SIDE_EFFECTS: Mapping[str, tuple[tuple[str, ...], str]] = {
     "feedback": (
         ("approval", "network", "read", "write"),
         "Bare `s0ma feedback` is the interactive compose: it reads the "
-        "machine's stored enrolment, saves the report as a local draft, "
+        "machine's stored access token, saves the report as a local draft, "
         "shows it, and sends it to the s0ma service only after you "
         "approve it.",
     ),
@@ -495,15 +493,9 @@ _SIDE_EFFECTS: Mapping[str, tuple[tuple[str, ...], str]] = {
         "the ones older than the draft retention window, which is the "
         "write.",
     ),
-    "feedback/enroll": (
-        ("credential", "network", "read", "write"),
-        "It takes your license key — from --key or from S0MA_LICENSE_KEY "
-        "— exchanges it with the service for an access code, and stores "
-        "that code at ~/.s0ma/feedback-token.",
-    ),
     "feedback/list": (
         ("network", "read"),
-        "It reads the machine's stored enrolment and asks the service "
+        "It reads the machine's stored access token and asks the service "
         "for the reports you have sent.",
     ),
     "feedback/submit": (
@@ -798,6 +790,17 @@ def _subparser_actions(parser: argparse.ArgumentParser) -> list[Any]:
     ]
 
 
+def _listed(action: Any, name: str) -> bool:
+    """Whether argparse lists this subcommand choice anywhere a person reads.
+
+    A choice added without ``help`` gets no entry in ``_choices_actions``,
+    so ``--help`` names it nowhere. That is how a command is kept working
+    but off the surface (the feedback family's ``enroll`` is one), and a
+    command the program does not list is not one this reading documents.
+    """
+    return any(pseudo.dest == name for pseudo in action._choices_actions)
+
+
 def _choice_help(action: Any, name: str) -> str:
     """The help string argparse recorded for one subcommand choice.
 
@@ -879,7 +882,8 @@ def _walk(parser: argparse.ArgumentParser) -> tuple[CommandInterface, ...]:
 
     Depth-first over the real object. Nothing is read from source text,
     and no command list is written down anywhere: the tree is the
-    inventory.
+    inventory. A choice argparse does not list (see :func:`_listed`) is
+    left out, with everything beneath it.
     """
     found: list[CommandInterface] = []
 
@@ -890,6 +894,8 @@ def _walk(parser: argparse.ArgumentParser) -> tuple[CommandInterface, ...]:
                 continue
             for name, sub in sorted(choices.items()):
                 if not isinstance(sub, argparse.ArgumentParser):  # pragma: no cover
+                    continue
+                if not _listed(action, str(name)):
                     continue
                 path = (*prefix, str(name))
                 intent = _choice_help(action, str(name)) or _summary_line(sub.description)

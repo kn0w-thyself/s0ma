@@ -29,7 +29,8 @@ conversation that happens in a terminal around it:
     ``delete`` deletes nothing on purpose; ``delete <id>`` deletes exactly
     one; ``delete --all`` is the only bulk path and asks first.
 ``s0ma feedback enroll``
-    The one-time license-key → feedback-token exchange (FD-4).
+    The one-time license-key → feedback-token exchange (FD-4). It is
+    infrastructure: it works, but ``s0ma feedback --help`` does not list it.
 
 The card (:func:`render_card`) is the trust surface. It renders the report
 field by field, in plain words, walking the very object that is about to be
@@ -49,7 +50,7 @@ surface here claims otherwise.
 Exit codes are the frozen plan §5.9 contract, not ``cli/main.py``'s general
 codes — a feedback run reports what happened to the *report*:
 ``0`` sent · ``2`` declined · ``3`` the service could not be reached or
-refused · ``4`` this machine is not enrolled · ``5`` the report or the
+refused · ``4`` this machine cannot send · ``5`` the report or the
 invocation cannot be used as written.
 
 Every engine import is function-local. Building the argument parser reads
@@ -115,7 +116,7 @@ EXIT_DECLINED = 2
 #: fix. The draft is kept and the retry command is printed.
 EXIT_FAILED = 3
 
-#: This machine is not enrolled, or its access was refused.
+#: This machine has no access to send, or its access was refused.
 EXIT_AUTH = 4
 
 #: The report cannot be sent as written, or the command cannot be honoured
@@ -196,9 +197,9 @@ Feedback reports are pseudonymous, not anonymous: each one carries a random id
 for this installation of s0ma, and never your name, your source code, your
 files, or your conversations. Nothing is ever sent without your approval.
 
-Unsent drafts, the record of what you have sent, and this machine's feedback
-access are stored in ~/.s0ma (%USERPROFILE%\\.s0ma on Windows) — outside every
-project, and never in a repository.
+Unsent drafts and the record of what you have sent are stored in ~/.s0ma
+(%USERPROFILE%\\.s0ma on Windows), outside every project, and never in a
+repository.
 
 What a feedback report may and may not carry is written down in
 docs/contracts/feedback-v1.md.
@@ -217,7 +218,6 @@ Examples:
   s0ma feedback submit fbd_1a2b3c4d    finish sending a saved draft
   s0ma feedback list                   the reports you have sent
   s0ma feedback delete fb_...          remove one report
-  s0ma feedback enroll                 connect this machine to your account
 """
 
 #: FD-2, verbatim. The wording is frozen; only the trailing space is ours.
@@ -477,21 +477,28 @@ def _print_problems(problems: Sequence[FeedbackProblem]) -> None:
         print(f"  Code: {problem.code}", file=sys.stderr)
 
 
-def _print_failure(result: FeedbackResult) -> None:
+def _print_failure(result: FeedbackResult, *, enrolling: bool = False) -> None:
     """Show a service failure: its own words, then its own code.
 
     The server's ``message`` and ``remediation`` are printed as they arrived
-    (contract §2.1). The one addition is the enrolment line, which plan §5.9
-    requires on the auth path whatever the service happened to say.
+    (contract §2.1). The one addition is on the auth path, which plan §5.9
+    requires to say what to do whatever the service happened to say. Until
+    sending a report from s0ma is available, that is the public issue
+    tracker. *enrolling* keeps ``s0ma feedback enroll``'s own output as it
+    was: that command is hidden, and only someone running it sees it.
     """
+    from s0ma_dsl.feedback.tokens import ISSUE_TRACKER_URL, SENDING_UNAVAILABLE
+
     fallback = "The s0ma feedback service could not complete this."
     print(result.message or fallback, file=sys.stderr)
     if result.remediation:
         print(result.remediation, file=sys.stderr)
-    if result.code == "INVALID_TOKEN" and "s0ma feedback enroll" not in (
-        result.remediation or ""
-    ):
-        print("Run `s0ma feedback enroll` to set this machine up again.", file=sys.stderr)
+    said = result.remediation or ""
+    if enrolling:
+        if result.code == "INVALID_TOKEN" and "s0ma feedback enroll" not in said:
+            print("Run `s0ma feedback enroll` to set this machine up again.", file=sys.stderr)
+    elif result.code in AUTH_CODES and ISSUE_TRACKER_URL not in said:
+        print(SENDING_UNAVAILABLE, file=sys.stderr)
     if result.code:
         print(f"Code: {result.code}", file=sys.stderr)
 
@@ -1226,7 +1233,7 @@ def cmd_feedback_enroll(args: argparse.Namespace) -> int:
     # in the same voice a refusal from the service would use.
     result = feedback_tokens.exchange(key)
     if not result.ok or result.token is None:
-        _print_failure(result)
+        _print_failure(result, enrolling=True)
         return _exit_for(result.code)
 
     stored = result.token
@@ -1268,7 +1275,7 @@ def run_feedback(args: argparse.Namespace) -> int:
     if handler is None:  # pragma: no cover - argparse rejects unknown names
         print(
             "Usage: s0ma feedback [-m TEXT] [-c CATEGORY] [-i IMPACT] | "
-            "{drafts|submit <draft-id>|list|delete|enroll}",
+            "{drafts|submit <draft-id>|list|delete}",
             file=sys.stderr,
         )
         return EXIT_VALIDATION

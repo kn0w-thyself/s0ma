@@ -12,20 +12,17 @@ Two ground rules that save time:
   installation belonging to *this* project. A bare `s0ma` uses whatever the
   system finds first, which may be a different copy or none at all.
 - **Nothing here needs the internet.** Every command on this page works
-  offline. The only things that start network activity are the feedback
-  commands, which you run deliberately — and, where s0ma was installed through
-  the hosted channel, its installer and one daily check for a newer version,
-  which you can switch off.
+  offline. The only things that start network activity are commands you run
+  deliberately: the feedback commands, and installing or updating s0ma.
   [`trust-model.md`](trust-model.md#every-connection-s0ma-can-make) lists
   every request that exists, one row each, with what it carries and how to stop
   it.
 
 Related pages: [`getting-started.md`](getting-started.md) for the first
 journey and the two routes in the public repository offers, and
-[`uninstall.md`](uninstall.md) for taking s0ma back off. Two sections below
-are about the hosted channel's routes — the keyed installer and installing
-through Claude — which the public repository's first release does not offer;
-skip them unless s0ma arrived that way.
+[`uninstall.md`](uninstall.md) for taking s0ma back off. One section below is
+about installing through Claude, which the public repository's first release
+does not offer. Skip it unless s0ma arrived that way.
 
 ---
 
@@ -44,7 +41,7 @@ It answers in one screen and never changes anything:
 | `versions` | Python, and each installed s0ma package with its version |
 | `project` | Which directory it decided is your project, that project's strictness setting, how many of its modules are up to date, and whether the build as a whole is current |
 | `mcp` | Whether the authoring server can be found, and the line that registers it with your agent |
-| `license`, `update check` | Deliberate placeholders in this release, labelled as such |
+| `update check` | A deliberate placeholder in this release, labelled as such |
 | `findings` | Everything above that deserves attention, each with the command that addresses it |
 
 Two things to know about how to read it. **Findings are advice, not failure** —
@@ -102,8 +99,7 @@ incomplete, which usually means an interrupted install.
 
 **What to do:** reinstall from built wheels. From a clone of the repository,
 build the four packages and install them again — the root `README.md` "Install"
-section has the commands; if s0ma arrived through the hosted channel, repeat
-that route. Built wheels carry the documentation, so a complete install always
+section has the commands; if s0ma arrived through Claude, repeat that route. Built wheels carry the documentation, so a complete install always
 answers.
 
 If you are working *in* a clone of the s0ma source tree, run the command from
@@ -120,36 +116,10 @@ usual cause and the fastest thing for us to confirm.
 
 ---
 
-## Installing, license keys, and the download
-
-*This section is about the hosted channel's keyed installer, which the public
-repository's first release does not offer; an install from a clone has no key
-and no download.*
-
-**What you see:** the installer stops with a short block naming a code such as
-`INVALID_KEY`, `NOT_ENTITLED`, `NOT_FOUND`, `RATE_LIMITED`, a checksum
-mismatch, or a plain inability to reach the s0ma service.
-
-**What it usually means:** something about the key or the download, not
-something about your project.
-
-**What to do:** these are all documented, with a table of every code and its fix,
-in [`hosting-getting-started.md` §5](hosting-getting-started.md#5-troubleshooting)
-— on the same page as the installer they come from. This page deliberately does
-not repeat that table, so that there is only ever one copy of those facts to
-keep true. Go there.
-
-The one thing worth repeating: the installer is safe to re-run, and the
-cleanest recovery from a run that stopped halfway is a **fresh, empty target
-directory** rather than re-running into the half-made one.
-
----
-
 ## Installed through Claude: what each refusal means
 
-*The Claude route is the hosted channel's, and the public repository's first
-release does not offer it; this section is for a machine where s0ma arrived
-that way.*
+*The public repository's first release does not offer the Claude route. This
+section is for a machine where s0ma arrived that way.*
 
 This section is for the plugin and the Claude Desktop extension. Commands are
 spelled the way the Claude Code plugin makes them available — `s0ma-launch …`
@@ -165,10 +135,10 @@ route itself; this is what to do when it says no.
 s0ma-launch status
 ```
 
-It reads local files, contacts nothing, and never prints a license key. Its
-"Runs here", "Why" and "Next step" lines usually answer the question on their
-own. If the command itself is not found, the plugin's own programs are not on
-the path: check that `/plugin` lists s0ma as enabled, then restart Claude.
+It reads local files and contacts nothing. Its "Runs here", "Why" and "Next
+step" lines usually answer the question on their own. If the command itself is
+not found, the plugin's own programs are not on the path: check that `/plugin`
+lists s0ma as enabled, then restart Claude.
 
 ### What the number at the end means
 
@@ -177,9 +147,8 @@ the sentence scrolled past. Zero is success. The rest:
 
 | You see | What it means | What to do |
 |---|---|---|
-| **2** | The command line was wrong, or what you asked for cannot be done here — a version that is not shaped like one, `pin` in a project that carries its own s0ma, `activate` where there is no terminal to type into, or a version the service has never heard of. | Read the sentence printed with it: each one names the correction. `activate` in particular needs a real terminal: in Claude Code, `/s0ma:setup` shows you the path to run it from a terminal of your own, and in Claude Desktop the key can go in the extension's settings instead. |
-| **3** | s0ma is not installed, or could not be. Either nothing is installed here, or this copy has no such command, or `uv` refused to build the environment — in which case the message quotes the last lines `uv` printed. | Run `/s0ma:setup`, or `s0ma-launch install`. When `uv` spoke, read its lines first: they are about your machine, not about s0ma. Nothing was installed and nothing already installed has changed. |
-| **4** | The license key that was used has been refused, or this account's access to new versions has ended. A machine with no key at all does not see this: it installs without one. | The key goes in the plugin's **s0ma license key** field, or into `s0ma-launch activate` in your own terminal — never into a conversation. If access has ended, nothing installed stops working; only new downloads do. |
+| **2** | The command line was wrong, or what you asked for cannot be done here: a version that is not shaped like one, `pin` in a project that carries its own s0ma, or a version that does not exist. | Read the sentence printed with it: each one names the correction. |
+| **3** | s0ma is not installed, or could not be. Either nothing is installed here, or this copy has no such command, or `uv` refused to build the environment — in which case the message quotes the last lines `uv` printed. | Run `/s0ma:setup`, or `s0ma-launch install`. In Claude Desktop, ask Claude to install s0ma. When `uv` spoke, read its lines first: they are about your machine, not about s0ma. Nothing was installed and nothing already installed has changed. |
 | **5** | Something about the network. The service could not be reached, or it was busy and asked this machine to wait, or it answered with something s0ma could not read. | Nothing was fetched and the copy on this machine keeps working. Try again in a little while; if it was a busy answer, the message says roughly how long it asked for. |
 | **6** | A downloaded file was not the file the service described, so it was deleted and the install stopped. | Nearly always a download cut short: run it again. If it keeps happening on the same file, tell us — that is worth knowing about. |
 | **7** | `uv` is not on this computer, or could not be run. | This is the one failure that stops everything, including the s0ma server itself. Install uv from <https://docs.astral.sh/uv/getting-started/installation/> and restart Claude. If uv *is* installed and this still happens, Claude was started without your shell's path and uv is somewhere uv's own installers do not put it: install it again the normal way, then start a new session. |
@@ -187,17 +156,13 @@ the sentence scrolled past. Zero is success. The rest:
 ### The line a new session sometimes starts with
 
 s0ma tells a new session at most one thing, and only when there is something to
-say. Silence is the normal case and means all is well. The seven it can say:
+say. Silence is the normal case and means all is well. The three it can say:
 
 | You see | What it means | What to do |
 |---|---|---|
-| *s0ma's tools are not available in this session.* … *s0ma is not installed on this machine yet.* | Claude started, found no s0ma to run, and answered with a stand-in server that can only report that. | Run `/s0ma:start`, which the line names. It installs s0ma and carries on in the same conversation; start a new session afterwards, so the real s0ma's tools take over. |
+| *s0ma's tools are not available in this session.* … *s0ma is not installed on this machine yet.* | Claude started, found no s0ma to run, and answered with s0ma's setup helper in its place. The helper reports what it can see, and installs s0ma when you say yes. | Run `/s0ma:start`, which the line names. It installs s0ma and carries on in the same conversation; start a new session afterwards, so the real s0ma's tools take over. Or ask Claude to install s0ma: the setup helper does it, and s0ma's tools then appear in the same session. |
 | *s0ma's tools are not available in this session.* … *This project asks for s0ma … in its `.s0ma-version` file, and that version is not installed on this machine.* | The project is pinned to a version this machine does not have. s0ma will not quietly run a different one. | `s0ma-launch install --version <the version it named>`, or `s0ma-launch unpin` to follow the newest installed version instead. |
-| *The last time s0ma used your license key, it was refused.* | The service did not accept the key when s0ma last tried to fetch something. Everything installed keeps working. | Check the whole key was pasted, then save it again with `s0ma-launch activate` in a terminal, or in Claude Desktop put it back in the extension's settings. Never type a key into the chat. |
-| *This account's access to new versions of s0ma has ended.* | News, not an error. The copy you have keeps working; only downloads of newer versions stop. | Nothing, unless you want new versions — in which case the message names the account page. |
-| *s0ma … is available; s0ma … is what runs here.* | This machine is set to `notify`, so it looked and did not fetch. | `/s0ma:update` when you want it, or switch the setting to `auto` and stop being asked: in Claude Code, ask Claude to run `s0ma-launch set update auto`. |
-| *s0ma … came with the s0ma plugin; s0ma … is what runs here.* | There is no license key on this machine, so nothing is fetched on its own, and a newer plugin brought a newer s0ma. | `/s0ma:update` when you want it. Set updates to `off` to stop being told. |
-| *s0ma … was fetched quietly in the background, and it is what Claude will use from your next session.* | An automatic update finished. Nothing changed underneath the session you were in. | Nothing. Start a new session whenever you like. |
+| *s0ma … came with the s0ma plugin; s0ma … is what runs here.* | A newer plugin or extension brought a newer s0ma. Nothing is fetched on its own. | `/s0ma:update` when you want it. Set updates to `off` to stop being told. |
 
 One more line exists for the rare case where the real sentence would be too long
 to read at a glance — *s0ma has something to say about this machine, and it did
@@ -226,70 +191,34 @@ front of somebody who opened Claude to do something else.
 Claude telling you this machine is already current — when you know a newer
 version was released.
 
-**What it usually means:** nothing here has asked recently. The line a session
-can begin with is drawn from **what the last check found**, and s0ma looks at
-most once a day of its own accord — so a version released after this morning's
-look is not news to this machine yet. And `s0ma-launch status` never claims to
-know what the newest version is at all: it reports what is installed here, what
-would run, and why. Only one command asks the service.
+**What it usually means:** the plugin or extension on this machine is older
+than that release. s0ma asks nobody whether there is a newer version: the
+newest it knows is the one the plugin or extension brings. A newer one arrives
+when the plugin or extension is updated. The line a session begins with then
+says so, and `/s0ma:update` installs it.
 
-**What to do:** ask it now.
+**What to do:** update the plugin with `/plugin update s0ma@kn0wthyself` in
+Claude Code, or install the newer extension file in Claude Desktop, then start
+a new session. To see what this machine knows, ask it:
 
 ```bash
 s0ma-launch update --check
 ```
 
-That asks once and prints what is installed here, what the newest one is, and
-what to do about the difference. If it names a newer one, `s0ma-launch update`
-moves to it, and the change takes effect from your next session. If `--check`
-also says there is nothing newer, there is nothing newer.
-
-On a machine with no license key, nothing is asked at all: the newest s0ma it
-knows is the one the plugin brings, which `update --check` names. A newer one
-arrives when the plugin is updated; the line a session begins with then says
-so, and `/s0ma:update` installs it. Nothing arrives quietly with no key.
+That prints what is installed here and the version the plugin brings, and
+installs nothing. If it names a newer one, `s0ma-launch update` moves to it,
+and the change takes effect from your next session.
 
 Two other reasons a machine legitimately stays where it is, both of which
 `s0ma-launch status` names on its "Updates" and "Project" lines: **How s0ma
-keeps itself current** is set to `off`, so s0ma never looks by itself — `update
---check` and `update` both still work, because `off` governs what s0ma does
-unasked, not what you may ask for; or this project carries its own s0ma, or is
-pinned with a `.s0ma-version` file, in which case no update moves it and that is
-exactly what pinning is for.
+keeps itself current** is set to `off`, so s0ma never says so by itself.
+`update --check` and `update` both still work, because `off` governs what s0ma
+says unasked, not what you may ask for. Or this project carries its own s0ma,
+or is pinned with a `.s0ma-version` file, in which case no update moves it and
+that is exactly what pinning is for.
 
 **Still puzzled?** Send us what `s0ma-launch update --check` printed and which
 version you expected.
-
-### The key was refused
-
-**What you see:** *The last time s0ma used your license key, it was refused*, at
-the start of a session; or a command ending in **4**; or `s0ma-launch activate`
-saying the key was not accepted.
-
-**What it usually means:** the service did not accept the key that was used.
-Usually only part of it was pasted. This is a different message from *this
-account's access to new versions has ended*, which is not about the key at all.
-
-**What to do:**
-
-1. **Check the whole key.** s0ma never prints a key back — the most you ever see
-   of one, anywhere, is `s0ma_...` and its last four characters — so compare what
-   you pasted with what your account page shows.
-2. **Put it in one of the two places it goes.** `s0ma-launch activate`, typed
-   by you at a terminal of your own, which asks without showing what you type;
-   or, in Claude Desktop, the **s0ma license key** field in the extension's
-   settings, where it is masked as you type and kept by the operating system's
-   own secure storage. The Claude Code plugin has no key field.
-3. **Never type or paste a key into a conversation.** No part of s0ma will ever
-   ask you to, and none of the `/s0ma:*` commands will either. A key pasted into
-   a chat is a key in a transcript. Claude cannot run `activate` for you, and
-   that is deliberate.
-4. **Start a new session**, or run the command again.
-
-Nothing installed stops working while a key is refused; only new downloads do.
-
-**Still refused?** Tell us the exact message and whether the key works on your
-account page. Do not send us the key.
 
 ### "`s0ma-launch: command not found`" in my own terminal
 
@@ -301,10 +230,10 @@ plugin puts `s0ma` and `s0ma-launch` on the path of the terminal **Claude Code
 itself uses**. It does not change your own shell's path, because a plugin that
 quietly edited your shell would be doing something you did not ask for.
 
-**What to do:** for anything you can ask Claude to do, just ask — "run
-`s0ma-launch status`" works. For the one thing Claude cannot do for you, saving
-a key, ask for `/s0ma:setup`: it finds the launcher and shows you the full path
-it is at, and you type that path followed by `activate` in your own terminal.
+**What to do:** for anything you can ask Claude to do, just ask: "run
+`s0ma-launch status`" works. To run one in your own terminal, ask for
+`/s0ma:setup`: it finds the launcher and shows you the full path it is at, and
+you type that path followed by the command, `status` for example.
 Working from a copy of the s0ma source instead? Then the commands are there
 already, through `uv run`.
 
@@ -335,7 +264,11 @@ s0ma's own environments.
 3. **Then run `/s0ma:setup`**, which checks uv first and carries on from there.
 
 In Claude Desktop there is no uv setting to fill in: the extension is started
-through uv by Claude Desktop itself. If the server will not start there, it is
+through uv by Claude Desktop itself, and s0ma installs with that same uv when
+the computer has no other. If Claude says s0ma is not installed there, ask
+Claude to install s0ma. It asks you first, Claude Desktop asks you to allow the
+tool, and s0ma's tools then appear in the same conversation; if they do not,
+turn the s0ma extension off and on. If the server will not start there, it is
 worth telling us about.
 
 **Still failing?** Send us what `/s0ma:setup` printed, and the path
@@ -545,12 +478,9 @@ Most often the command ran outside the project and looked in the wrong
 environment: re-run it as `uv run s0ma studi0` from the project directory. If
 the viewer really is absent, how you get it back depends on how s0ma arrived.
 From PyPI: `uv add s0ma-lang-studi0` in the project, or
-`pip install s0ma-lang-studi0` into the environment that holds `s0ma`. Through
-the keyed installer: re-run it; or, if the downloaded files are still in your
-project's `.wheels/` folder, add the viewer back with
-`uv add ./.wheels/s0ma_lang_studi0-*.whl`. A machine that gets s0ma through Claude
-never meets this: the four packages are installed together, as a set, every
-time.
+`pip install s0ma-lang-studi0` into the environment that holds `s0ma`. A
+machine that gets s0ma through Claude never meets this: the four packages are
+installed together, as a set, every time.
 
 **Nothing opens, but the terminal looks busy.** That is the server running
 normally. Copy the address it printed into a browser yourself, or start it with
@@ -599,27 +529,12 @@ page showed instead of the graph.
 
 ## Still stuck? What to put in a feedback report
 
-Telling us is the point of the beta. A
-[bug report](https://github.com/kn0w-thyself/s0ma/issues/new/choose) for
-something that is wrong, or a
-[discussion](https://github.com/kn0w-thyself/s0ma/discussions) for a question
-or an account of how it went, needs nothing set up. On a machine with feedback
-access — a keyed install gives it one — a report also takes one command from
-your project directory:
-
-```bash
-uv run s0ma feedback --message "s0ma check reported X and I could not tell what to change"
-```
-
-You always see the finished report and approve it before anything is sent —
-there is no flag that skips that, and your agent cannot approve on your behalf.
-Reports carry no source code, no file contents, no conversations, and no name.
-The other ways in all end at the same approval step: `/s0ma:feedback` if you
-have the s0ma plugin; `/s0ma-feedback` in a project the s0ma scaffolder made,
-which writes that shortcut into the project itself; the `feedback` prompt in any
-MCP client; or simply telling your agent in plain English. All of it is
-described in
-[`hosting-getting-started.md` §4](hosting-getting-started.md#4-sending-feedback).
+Telling us is the point of the beta. Sending a report from s0ma is not
+available yet. Until it is, Claude points you to the public issue tracker,
+https://github.com/kn0w-thyself/s0ma/issues, where an issue is public. A
+[discussion](https://github.com/kn0w-thyself/s0ma/discussions) works for a
+question or an account of how it went. `uv run s0ma feedback` still writes a
+report up and shows it to you, which can help you word the issue.
 
 The five things that make a report immediately actionable:
 

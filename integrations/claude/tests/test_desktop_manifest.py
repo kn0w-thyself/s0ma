@@ -4,7 +4,7 @@ The extension is the second of the two wrappers around one launcher (plan
 ``beta-prep-2-claude``, decision CD-6). Claude Code gets a plugin; Claude
 Desktop gets an ``.mcpb`` bundle. Both start the same file the same way, so the
 things these tests hold still are the things a person would notice if they
-drifted: which key reaches the launcher, which platforms the bundle claims,
+drifted: which setting reaches the launcher, which platforms the bundle claims,
 which version it says it is, and the promise that a privacy policy exists.
 
 The manifest follows **MCPB manifest spec 0.4**, read from
@@ -55,9 +55,10 @@ MCP_SURFACE = (
     REPO_ROOT / "packages" / "s0ma-mcp" / "tests" / "snapshots" / "mcp_surface.json"
 )
 
-#: The one tool the launcher's built-in stub offers when s0ma is not installed
-#: yet. It is in the manifest because it is the first tool many people will meet.
-STUB_TOOL = "s0ma_setup_status"
+#: The two tools the launcher's built-in stub offers when s0ma is not installed
+#: yet: one reports, one installs. They are in the manifest because they are the
+#: first tools many people will meet.
+STUB_TOOLS = ("s0ma_setup_status", "s0ma_install")
 
 #: The policy plan 5 will publish. Nothing may be submitted to Anthropic's
 #: directory until this URL answers: "Missing or incomplete privacy policies
@@ -186,8 +187,7 @@ def test_identity_and_who_stands_behind_it() -> None:
 
 
 def test_the_install_screen_does_not_talk_about_a_key() -> None:
-    """Almost nobody has a key, so the description on the install screen leaves
-    one out. The settings field for a key is a separate thing and stays."""
+    """The description on the install screen says nothing about a key."""
     text = manifest()["long_description"].lower()
     assert "license" not in text
     assert "key" not in text
@@ -259,16 +259,14 @@ def test_entry_point_is_there_and_is_the_launcher() -> None:
     assert "dependencies = []" in head
 
 
-def test_the_key_and_the_update_setting_reach_the_launcher() -> None:
-    """Exactly the two environment variables the launcher reads, spelled exactly right.
+def test_the_update_setting_reaches_the_launcher() -> None:
+    """Exactly the one environment variable the extension sets, spelled exactly right.
 
-    A typo here is silent: the launcher would simply see no key and start the
-    stub, and the person would be told s0ma is not installed when in fact their
-    key never arrived.
+    A typo here is silent: the launcher would simply see no setting and use
+    its default, and the person's choice would never arrive.
     """
     env = manifest()["server"]["mcp_config"]["env"]
-    assert sorted(env) == ["S0MA_LICENSE_KEY", "S0MA_UPDATE"]
-    assert env["S0MA_LICENSE_KEY"] == "${user_config.license_key}"
+    assert sorted(env) == ["S0MA_UPDATE"]
     assert env["S0MA_UPDATE"] == "${user_config.update}"
 
 
@@ -282,20 +280,13 @@ def test_no_platform_overrides_are_needed() -> None:
 # ---------------------------------------------------------------------------
 
 
-def test_license_key_is_sensitive_and_optional() -> None:
-    """A key is masked and kept in the operating system's secure storage.
-
-    ``required`` stays false on purpose: somebody running s0ma from its source
-    code, with ``S0MA_TOOLCHAIN`` pointing at their own checkout, has no key and
-    must still be able to install the extension.
-    """
-    option = manifest()["user_config"]["license_key"]
-    assert option["type"] == "string"
-    assert option["sensitive"] is True
-    assert option.get("required", False) is False
-    assert option["title"].strip()
-    assert option["description"].strip()
-    assert "default" not in option, "a license key must never have a default value"
+def test_there_is_no_key_setting() -> None:
+    """The settings screen asks for no key, and nothing in the manifest names one."""
+    assert sorted(manifest()["user_config"]) == ["update"]
+    text = MANIFEST.read_text(encoding="utf-8")
+    assert "S0MA_LICENSE_KEY" not in text
+    assert "license_key" not in text
+    assert "license key" not in text.lower()
 
 
 def test_update_setting_defaults_to_auto() -> None:
@@ -387,22 +378,29 @@ def test_privacy_policy_url_must_be_live_before_submission() -> None:
 
 
 def test_tools_listed_are_the_tools_that_exist() -> None:
-    """Every real tool, plus the one the stub offers before s0ma is installed.
+    """Every real tool, plus the two the stub offers before s0ma is installed.
 
     The names come from the server's own recorded surface, so a tool added or
     removed there shows up here as a failure rather than as a bundle that
     promises something that is not real.
     """
     listed = sorted(tool["name"] for tool in manifest()["tools"])
-    expected = sorted([*real_server_tools(), STUB_TOOL])
+    expected = sorted([*real_server_tools(), *STUB_TOOLS])
     assert listed == expected
+
+
+def test_the_real_server_has_neither_of_the_stubs_tool_names() -> None:
+    """After the hand-over the launcher answers a call to either stub tool
+    itself and never passes it to the real server. That is only right while
+    the real server has no tool by either name."""
+    assert set(real_server_tools()).isdisjoint(STUB_TOOLS)
 
 
 def test_tools_are_generated_at_run_time_too() -> None:
     """The list is what people usually get, not a guarantee - and it says so.
 
     The launcher starts whichever copy of s0ma this computer has, and before
-    anything is installed it starts its own stub, which offers one tool. So the
+    anything is installed it starts its own stub, which offers two tools. So the
     set of tools really does change at run time, and ``tools_generated`` is the
     field the format has for saying that.
     """
