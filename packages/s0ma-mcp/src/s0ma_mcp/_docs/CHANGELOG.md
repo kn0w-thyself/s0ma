@@ -28,11 +28,19 @@ Historical entries describe artifacts as they were named at the time.
   folder, a folder above it, or a folder `s0ma-launch` never wrote to. A
   folder in use, as on Windows while s0ma runs, is left whole and removed the
   next time s0ma starts, unless s0ma has written it again or been installed
-  again since. On Windows the Python `s0ma-launch` itself runs on stays, and
-  you delete it after closing Claude. A
-  read-only file is made writable and deleted. Nothing outside s0ma's folders
-  is deleted: a tool-call log from s0ma-mcp's telemetry is named and left in
-  place. It never uses the network, and it never touches your projects.
+  again since. A read-only file is made writable and deleted. Nothing outside
+  s0ma's folders is deleted: a tool-call log from s0ma-mcp's telemetry is
+  named and left in place. It never uses the network, and it never touches
+  your projects.
+- **On Windows, removing s0ma also takes away the Python it ran on.**
+  `s0ma-launch remove` cannot delete the Python it runs on while it runs, so
+  it leaves it in s0ma's folder and the plugin finishes the job: it goes when
+  the command ends if nothing else is using it, and otherwise the next time
+  Claude starts s0ma. Only what uv put in s0ma's `python` folder is deleted,
+  never through a link, and nothing at all when s0ma's folder is one `remove`
+  would refuse or s0ma has been installed there again. `remove --check` says
+  which way it will go, and `--check --format json` has a new key for it,
+  `launcher_python_removed_later`.
 
 ### Changed
 
