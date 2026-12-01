@@ -1,7 +1,10 @@
 {
   "mcpServers": {
     "s0ma": {
-      "command": "${CLAUDE_PLUGIN_ROOT}/scripts/s0ma-serve"
+      "command": "${CLAUDE_PLUGIN_ROOT}/scripts/s0ma-serve",
+      "env": {
+        "S0MA_PLUGIN": "claude"
+      }
     }
   }
 }

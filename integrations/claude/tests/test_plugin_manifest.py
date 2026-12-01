@@ -362,9 +362,12 @@ def test_mcp_config_declares_exactly_one_server() -> None:
 def test_mcp_command_is_the_server_script() -> None:
     """The script pair under the plugin root: ``s0ma-serve``, and on Windows the
     ``s0ma-serve.cmd`` beside it. It finds uv itself, so the server needs no
-    arguments and no environment of its own."""
+    arguments. Its one variable tells s0ma that the plugin started it."""
     server = read_json(MCP_CONFIG)["mcpServers"]["s0ma"]
-    assert server == {"command": "${CLAUDE_PLUGIN_ROOT}/scripts/s0ma-serve"}
+    assert server == {
+        "command": "${CLAUDE_PLUGIN_ROOT}/scripts/s0ma-serve",
+        "env": {"S0MA_PLUGIN": "claude"},
+    }
     script = PLUGIN_DIR / "scripts" / "s0ma-serve"
     assert script.is_file(), f"{script} is missing"
     assert (PLUGIN_DIR / "scripts" / "s0ma-serve.cmd").is_file()

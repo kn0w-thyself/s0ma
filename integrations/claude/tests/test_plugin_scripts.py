@@ -11,6 +11,8 @@ pipes, with a ``PATH`` and a home of the test's own making:
   hands over to the launcher's ``serve`` with ``--frozen`` and downloads off;
   without one it is the stand-in server, which a small test client drives
   over stdin and stdout.
+* **``bin/s0ma``** under ``sh``: it tells what it runs that the plugin ran
+  it, with ``S0MA_PLUGIN=claude``, whatever was set before.
 * **``scripts/s0ma-stand-in.ps1``** under Windows PowerShell, and the ``.cmd``
   twins, on Windows only.
 
@@ -584,6 +586,52 @@ def test_the_server_hands_over_to_the_real_launcher(tmp_path: Path, launcher: Mo
     assert answer["id"] == 7
     assert answer["result"]["serverInfo"] == launcher.stub_server_info()
     assert answer["result"]["instructions"] != message(), "the launcher answered, not the stand-in"
+
+
+# ---------------------------------------------------------------------------
+# bin/s0ma, under sh.
+# ---------------------------------------------------------------------------
+
+S0MA_SHIM = PLUGIN_DIR / "bin" / "s0ma"
+
+
+@needs_sh
+@pytest.mark.parametrize("before", [None, "something-else"], ids=["unset", "set"])
+def test_the_shim_tells_what_it_runs_that_the_plugin_ran_it(
+    tmp_path: Path, before: str | None
+) -> None:
+    """A stand-in uv writes down the variable it was given and what it was asked.
+
+    A value set before the shim ran is replaced: only the plugin's own word
+    counts. The launcher passes its environment on unchanged, so what uv is
+    given here is what the toolchain's ``s0ma`` gets.
+    """
+    assert SH is not None
+    bin_dir = tmp_path / "bin"
+    seen = tmp_path / "seen.txt"
+    stand_in_uv(
+        bin_dir,
+        "printf '%s\\n' \"S0MA_PLUGIN=${S0MA_PLUGIN-unset}\" \"$@\""
+        f' > "{posix(seen)}"\n'
+        "exit 0\n",
+    )
+    env = isolated_env(tmp_path, [bin_dir])
+    if before is not None:
+        env["S0MA_PLUGIN"] = before
+    result = subprocess.run(  # noqa: S603 - a fixed, local command
+        [SH, posix(S0MA_SHIM), "doctor"],
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        env=env,
+        timeout=TIMEOUT,
+        check=False,
+    )
+    assert result.returncode == 0, result.stderr
+    asked = seen.read_text(encoding="utf-8").splitlines()
+    assert asked[0] == "S0MA_PLUGIN=claude"
+    assert asked[1] == "run"
+    assert asked[-4:] == ["run", "--", "s0ma", "doctor"]
 
 
 # ---------------------------------------------------------------------------
