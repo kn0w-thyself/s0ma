@@ -5574,30 +5574,182 @@ def _remove_if_empty(path: Path) -> None:
         pass
 
 
+#: Whether this system can open a folder and look up, check and delete names
+#: inside the folder it opened. Read once, when the launcher starts, so it
+#: says what the system offers and nothing a test stands in for.
+_DELETES_BY_FOLDER_HANDLE = (
+    os.open in os.supports_dir_fd
+    and os.stat in os.supports_dir_fd
+    and os.unlink in os.supports_dir_fd
+    and os.rmdir in os.supports_dir_fd
+    and os.stat in os.supports_follow_symlinks
+    and hasattr(os, "O_DIRECTORY")
+    and hasattr(os, "O_NOFOLLOW")
+)
+
+
+def _deletes_by_folder_handle() -> bool:
+    """Whether the tool-call log is deleted through handles on its folders.
+
+    Every system but Windows can. Windows compares its folders instead, in
+    :func:`_delete_log_by_identity`.
+    """
+    return _DELETES_BY_FOLDER_HANDLE
+
+
+def _close_handles(handles: list[int]) -> None:
+    """Close every handle, the last opened first, without ever raising."""
+    for handle in reversed(handles):
+        try:
+            os.close(handle)
+        except OSError:
+            pass
+
+
+def _delete_log_by_handle(user: Path) -> bool:
+    """Delete the tool-call log inside folders opened one by one. Never raises.
+
+    The home folder is opened as it is named, since the person may have made
+    it a link. ``.cache`` is opened inside it, and ``s0ma-mcp`` inside that,
+    and each open refuses a link and anything that is not a folder. The log
+    is checked to be a plain file, and deleted, inside the folder opened
+    last, so a folder swapped for a link after :func:`telemetry_log` looked
+    cannot send the delete anywhere else. Its mode is never changed: on
+    these systems a read-only file does not block a delete. Then
+    ``s0ma-mcp`` is removed from inside ``.cache`` when it is still the
+    folder opened and nothing is left in it. Every handle is closed.
+
+    Returns whether the log is gone: deleted here, or already gone when it
+    was looked for, because another run took it.
+    """
+    cache_name, folder_name, file_name = TELEMETRY_PARTS
+    as_folder = os.O_RDONLY | getattr(os, "O_DIRECTORY", 0) | getattr(os, "O_CLOEXEC", 0)
+    no_link = as_folder | getattr(os, "O_NOFOLLOW", 0)
+    handles: list[int] = []
+    try:
+        try:
+            handles.append(os.open(user, as_folder))
+            handles.append(os.open(cache_name, no_link, dir_fd=handles[-1]))
+            handles.append(os.open(folder_name, no_link, dir_fd=handles[-1]))
+            cache, folder = handles[1], handles[2]
+            found = os.stat(file_name, dir_fd=folder, follow_symlinks=False)
+            if not stat.S_ISREG(found.st_mode):
+                return False
+            os.unlink(file_name, dir_fd=folder)
+        except FileNotFoundError:
+            return True
+        except (OSError, ValueError):
+            return False
+        try:
+            here = os.stat(folder_name, dir_fd=cache, follow_symlinks=False)
+            opened = os.fstat(folder)
+            if stat.S_ISDIR(here.st_mode) and (here.st_dev, here.st_ino) == (
+                opened.st_dev,
+                opened.st_ino,
+            ):
+                os.rmdir(folder_name, dir_fd=cache)
+        except (OSError, ValueError):
+            pass
+        return True
+    finally:
+        _close_handles(handles)
+
+
+def _is_reparse(info: os.stat_result) -> bool:
+    """Whether Windows marks what *info* describes as a link or a junction."""
+    attributes = getattr(info, "st_file_attributes", 0)
+    return is_windows() and bool(attributes & _FILE_ATTRIBUTE_REPARSE_POINT)
+
+
+def _folder_identity(path: Path) -> tuple[int, int] | None:
+    """A real folder's device and inode number, read without following a link.
+
+    ``None`` when *path* is a link, a junction, or not a folder. Raises
+    :class:`OSError` when it cannot be read.
+    """
+    info = os.stat(path, follow_symlinks=False)
+    if not stat.S_ISDIR(info.st_mode) or _is_reparse(info):
+        return None
+    return info.st_dev, info.st_ino
+
+
+def _unlink_log(path: Path) -> None:
+    """Delete the log file by name.
+
+    Only on Windows, where a read-only file cannot be deleted, is it made
+    writable and tried once more. Anywhere else its mode is never changed.
+    """
+    if is_windows():
+        _unlink_writable(path)
+    else:
+        os.unlink(path)
+
+
+def _delete_log_by_identity(user: Path) -> bool:
+    """Delete the tool-call log where folders cannot be opened as handles. Never raises.
+
+    That is Windows. ``.cache`` and ``.cache/s0ma-mcp`` are read without
+    following a link, before the log is checked to be a plain file and again
+    after. When either is not a real folder, or is not the same folder the
+    second time, nothing is deleted. Then ``s0ma-mcp`` is removed when both
+    are still the same folders and nothing is left in it. Returns whether the
+    log is gone, as :func:`_delete_log_by_handle` does.
+    """
+    folders = (user / TELEMETRY_PARTS[0], user.joinpath(*TELEMETRY_PARTS[:2]))
+    path = user.joinpath(*TELEMETRY_PARTS)
+    try:
+        before = [_folder_identity(folder) for folder in folders]
+        if None in before:
+            return False
+        found = os.stat(path, follow_symlinks=False)
+        if not stat.S_ISREG(found.st_mode) or _is_reparse(found):
+            return False
+        if [_folder_identity(folder) for folder in folders] != before:
+            return False
+        _unlink_log(path)
+    except FileNotFoundError:
+        return True
+    except (OSError, ValueError):
+        return False
+    if os.path.lexists(path):
+        return False
+    try:
+        if [_folder_identity(folder) for folder in folders] == before:
+            os.rmdir(folders[1])
+    except (OSError, ValueError):
+        pass
+    return True
+
+
 def _delete_telemetry_log(places: RemovePlaces) -> tuple[TelemetryLog, bool]:
     """Delete the tool-call log, then its folder when that is left empty. Never raises.
 
     Only for ``uninstall --all --yes``, once every refusal has passed. The log
     is looked at again here, just before it goes, and goes only when
     :func:`telemetry_log` says it may: one plain file, reached through real
-    folders. Then ``.cache/s0ma-mcp`` goes, through :func:`os.rmdir`, which
-    refuses a folder with anything in it. ``.cache`` itself, and everything
-    else in it, is never touched. Returns what was found and whether the log
-    is gone. It is never put on the pending list: s0ma-mcp may write it again.
+    folders. Where the system can, it is deleted through handles on those
+    folders, in :func:`_delete_log_by_handle`. On Windows the folders are
+    compared before and after the log is checked, in
+    :func:`_delete_log_by_identity`. Either way a folder swapped for a link in
+    the meantime leaves what is behind the link alone. Then
+    ``.cache/s0ma-mcp`` goes when nothing is left in it. ``.cache`` itself,
+    and everything else in it, is never touched.
+
+    Returns what was found and whether the log is gone. A log that was
+    already gone counts as removed: another run took it. A log that stays is
+    looked at once more, so what is said about it is what is there now. It is
+    never put on the pending list: s0ma-mcp may write it again.
     """
     log = telemetry_log(places)
     if not log.goes:
         return log, False
-    try:
-        _unlink_writable(log.path)
-    except OSError:
-        return log, False
-    if os.path.lexists(log.path):
-        return log, False
-    folder = log.path.parent
-    if _is_real_dir(folder) and not _is_link(folder.parent):
-        _remove_if_empty(folder)
-    return log, True
+    if _deletes_by_folder_handle():
+        gone = _delete_log_by_handle(places.user)
+    else:
+        gone = _delete_log_by_identity(places.user)
+    if gone:
+        return log, True
+    return telemetry_log(places), False
 
 
 @dataclass

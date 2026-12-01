@@ -1009,7 +1009,9 @@ def test_a_log_that_will_not_go_is_named_and_never_put_on_the_pending_list(
     real_unlink = os.unlink
 
     def refusing(path: Any, *args: Any, **kwargs: Any) -> None:
-        if Path(path) == log:
+        # By its name alone: inside a folder opened as a handle, that is all
+        # the launcher passes.
+        if Path(path).name == log.name:
             raise PermissionError(13, "in use", str(path))
         real_unlink(path, *args, **kwargs)
 
@@ -1024,6 +1026,231 @@ def test_a_log_that_will_not_go_is_named_and_never_put_on_the_pending_list(
     assert pending["paths"] == [held.as_posix()]
     assert launcher.finish_pending_removal() is True
     assert log.read_text(encoding="utf-8") == "{}\n"
+
+
+#: The two ways the log is deleted: through handles on its folders, as every
+#: system but Windows does, and by comparing its folders before and after the
+#: check, as Windows does. Both run on any machine that can open a folder as a
+#: handle; a machine that cannot runs the second only.
+LOG_WAYS = ("handle", "identity")
+
+
+def _log_way(launcher: ModuleType, monkeypatch: pytest.MonkeyPatch, way: str) -> None:
+    if way == "handle":
+        if not launcher._DELETES_BY_FOLDER_HANDLE:
+            pytest.skip("this system cannot delete inside a folder opened as a handle")
+    else:
+        monkeypatch.setattr(launcher, "_deletes_by_folder_handle", lambda: False)
+
+
+def _named(path: Any, name: str) -> bool:
+    """Whether *path*, as a launcher call passes it, ends in *name*."""
+    return isinstance(path, (str, os.PathLike)) and Path(path).name == name
+
+
+@pytest.mark.parametrize("way", LOG_WAYS)
+def test_each_way_deletes_the_log_and_its_empty_folder_and_nothing_else(
+    launcher: ModuleType,
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    person: Path,
+    way: str,
+) -> None:
+    _homes_are_scratch(tmp_path)
+    _log_way(launcher, monkeypatch, way)
+    log = _write(_log(person), "{}\n")
+    theirs = _write(person / ".cache" / "another-tool" / "cache.bin", "theirs")
+    found, removed = launcher._delete_telemetry_log(launcher.remove_places())
+    assert removed is True
+    assert found.path == log
+    assert not os.path.lexists(log)
+    assert not os.path.lexists(log.parent)
+    assert theirs.read_text(encoding="utf-8") == "theirs"
+
+
+@pytest.mark.parametrize("moment", ["after the check", "while the file is checked"])
+@pytest.mark.parametrize("swapped", [".cache", "s0ma-mcp"])
+@pytest.mark.parametrize("way", LOG_WAYS)
+def test_a_folder_swapped_for_a_link_leaves_what_is_behind_the_link_alone(
+    launcher: ModuleType,
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    person: Path,
+    way: str,
+    swapped: str,
+    moment: str,
+) -> None:
+    """A folder on the way to the log becomes a link once the log was checked.
+
+    Through handles, a swap after the folders were opened changes nothing:
+    the log in the folder that was opened goes, and the file behind the link
+    stays. A swap before that, and any swap on Windows, deletes nothing.
+    """
+    _homes_are_scratch(tmp_path)
+    _log_way(launcher, monkeypatch, way)
+    _link_or_skip(tmp_path / "link-probe", _write(tmp_path / "link-probe-target"))
+    log = _write(_log(person), "s0ma's log\n")
+    folder = person / ".cache" if swapped == ".cache" else log.parent
+    inside = log.relative_to(folder)
+    victim = tmp_path / "victim"
+    _write(victim / inside, "not s0ma's to delete")
+    _write(victim / "keep.txt", "theirs")
+    before = tree(victim)
+    moved = folder.with_name(folder.name + ".moved")
+    swaps: list[Path] = []
+
+    def swap() -> None:
+        if not swaps:
+            swaps.append(folder)
+            os.rename(folder, moved)
+            os.symlink(victim, folder, target_is_directory=True)
+
+    places = launcher.remove_places()
+    with monkeypatch.context() as patch:
+        if moment == "after the check":
+            real_look = launcher.telemetry_log
+
+            def look_then_swap(where: Any) -> Any:
+                found = real_look(where)
+                swap()
+                return found
+
+            patch.setattr(launcher, "telemetry_log", look_then_swap)
+        else:
+            real_stat = os.stat
+
+            def swap_then_stat(path: Any, *args: Any, **kwargs: Any) -> Any:
+                if _named(path, log.name):
+                    swap()
+                return real_stat(path, *args, **kwargs)
+
+            patch.setattr(os, "stat", swap_then_stat)
+        found, removed = launcher._delete_telemetry_log(places)
+    assert swaps, "the folder was never swapped"
+    assert tree(victim) == before
+    assert os.path.islink(folder)
+    through_handles = way == "handle" and moment == "while the file is checked"
+    assert removed is through_handles
+    assert (moved / inside).exists() is not through_handles
+    lines = launcher._telemetry_outcome_lines(found, removed=removed)
+    if through_handles:
+        assert lines == [f"Removed the tool-call log: {log.as_posix()}"]
+    else:
+        assert lines == [
+            f"The tool-call log was left alone, because {folder.as_posix()} is a link: "
+            f"{log.as_posix()}"
+        ]
+
+
+@pytest.mark.parametrize("way", LOG_WAYS)
+def test_off_windows_a_log_that_will_not_go_keeps_its_mode(
+    launcher: ModuleType,
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    person: Path,
+    way: str,
+) -> None:
+    _homes_are_scratch(tmp_path)
+    _log_way(launcher, monkeypatch, way)
+    monkeypatch.setattr(launcher, "is_windows", lambda: False)
+    log = _write(_log(person), "{}\n")
+    os.chmod(log, 0o444)
+    mode = stat.S_IMODE(os.lstat(log).st_mode)
+    real_unlink = os.unlink
+    changed: list[str] = []
+
+    def refusing(path: Any, *args: Any, **kwargs: Any) -> None:
+        if _named(path, log.name):
+            raise PermissionError(13, "refused", str(path))
+        real_unlink(path, *args, **kwargs)
+
+    def recording_chmod(path: Any, *args: Any, **kwargs: Any) -> None:
+        changed.append(str(path))
+
+    with monkeypatch.context() as patch:
+        patch.setattr(os, "unlink", refusing)
+        patch.setattr(os, "chmod", recording_chmod)
+        found, removed = launcher._delete_telemetry_log(launcher.remove_places())
+    assert removed is False
+    assert changed == []
+    assert stat.S_IMODE(os.lstat(log).st_mode) == mode
+    assert launcher._telemetry_outcome_lines(found, removed=removed) == [
+        f"Still there, because it could not be removed: {log.as_posix()}"
+    ]
+    os.chmod(log, 0o644)
+
+
+def test_on_windows_a_read_only_log_is_made_writable_and_goes(
+    launcher: ModuleType,
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    person: Path,
+) -> None:
+    _homes_are_scratch(tmp_path)
+    monkeypatch.setattr(launcher, "_deletes_by_folder_handle", lambda: False)
+    monkeypatch.setattr(launcher, "is_windows", lambda: True)
+    log = _write(_log(person), "{}\n")
+    os.chmod(log, 0o444)
+    real_unlink = os.unlink
+    modes: list[int] = []
+
+    def read_only_once(path: Any, *args: Any, **kwargs: Any) -> None:
+        if _named(path, log.name):
+            modes.append(stat.S_IMODE(os.lstat(path).st_mode))
+            if len(modes) == 1:
+                raise PermissionError(13, "read-only", str(path))
+        real_unlink(path, *args, **kwargs)
+
+    with monkeypatch.context() as patch:
+        patch.setattr(os, "unlink", read_only_once)
+        _, removed = launcher._delete_telemetry_log(launcher.remove_places())
+    assert removed is True
+    assert not os.path.lexists(log)
+    assert len(modes) == 2
+    assert modes[1] & stat.S_IWRITE
+
+
+@pytest.mark.parametrize("moment", ["while it is checked", "while it is deleted"])
+@pytest.mark.parametrize("way", LOG_WAYS)
+def test_a_log_another_run_took_counts_as_removed(
+    launcher: ModuleType,
+    run_cli: Any,
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    isolated_home: Path,
+    feedback_home: Path,
+    person: Path,
+    way: str,
+    moment: str,
+) -> None:
+    _homes_are_scratch(tmp_path)
+    _log_way(launcher, monkeypatch, way)
+    populate(launcher, isolated_home, feedback_home, person)
+    log = _log(person)
+    real_unlink = os.unlink
+    real_stat = os.stat
+
+    def taken_while_checked(path: Any, *args: Any, **kwargs: Any) -> Any:
+        if _named(path, log.name) and os.path.lexists(log):
+            real_unlink(log)  # the other run
+        return real_stat(path, *args, **kwargs)
+
+    def taken_while_deleted(path: Any, *args: Any, **kwargs: Any) -> None:
+        if _named(path, log.name):
+            real_unlink(log)  # the other run
+            raise FileNotFoundError(2, "No such file or directory", str(path))
+        real_unlink(path, *args, **kwargs)
+
+    with monkeypatch.context() as patch:
+        if moment == "while it is checked":
+            patch.setattr(os, "stat", taken_while_checked)
+        else:
+            patch.setattr(os, "unlink", taken_while_deleted)
+        code, _, err = run_cli("uninstall", "--all", "--yes")
+    assert code == 0, err
+    assert not os.path.lexists(log)
+    assert f"Removed the tool-call log: {log.as_posix()}" in err
+    assert "Still there" not in err
 
 
 @pytest.mark.parametrize("value", ["", "relative/home"])
