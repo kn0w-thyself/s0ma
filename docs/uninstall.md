@@ -2,37 +2,23 @@
 
 This page takes s0ma off your machine completely: the installed software, the
 small amount of state it keeps, and every place it registered itself. s0ma can
-have arrived more than one way — from a copy of the source, which is the route
-the public repository offers, or through the hosted channel's routes, through
-Claude or with a key in a terminal — and the steps below cover all of them.
-Take the ones that apply to you; the first thing each step says is how to tell.
+have arrived more than one way: installed from PyPI or built from a clone of the
+repository, which are the routes the public repository offers, or through
+Claude. The steps below cover all of them. Take the ones that apply to you; the
+first thing each step says is how to tell.
 
 Three things worth knowing before you start.
 
 **Nothing on this page contacts anyone.** Removal is deleting files and running
-a package-manager command. There is no account to close as part of removing
-s0ma and no farewell message sent anywhere. One part of s0ma does start
-something by itself — the launcher looking for a newer version, at most once a
-day, and only when it was installed through Claude — and removing it is
-[step 2](#2-take-s0ma-out-of-claude). Every request s0ma can make is listed, one
-row each, in [what s0ma trusts](trust-model.md#every-connection-s0ma-can-make).
+a package-manager command. There is nothing to close as part of removing s0ma,
+and no farewell message is sent anywhere. Every request s0ma can make is listed,
+one row each, in
+[what s0ma trusts](trust-model.md#every-connection-s0ma-can-make).
 
-**Nothing here reaches the s0ma side.** If this machine was installed with a
-key, that key and the account behind it are untouched by anything on this
-page — see [Reinstalling later](#reinstalling-later).
-
-**If you have feedback, send it first.** A bug report or a discussion on the
-repository needs nothing from this machine. On a machine with feedback access —
-a keyed install gives it one — `s0ma feedback` also works, but that access
-lives in one of the directories you are about to delete, so it stops working
-partway through. Sending takes a moment:
-
-```bash
-uv run s0ma feedback --message "removing s0ma because ..."
-```
-
-You see the finished report and approve it before anything leaves the machine,
-exactly as described in [`hosting-getting-started.md` §4](hosting-getting-started.md#4-sending-feedback).
+**If you have feedback, send it first.** Sending a report from s0ma is not
+available yet. Until it is, Claude points you to the public issue tracker,
+https://github.com/kn0w-thyself/s0ma/issues, where an issue is public. An issue
+needs nothing from this machine.
 
 **Your own work is never touched by any step here.** The one thing to be careful
 about is a name collision explained in [step 5](#5-remove-what-s0ma-left-in-a-project):
@@ -50,7 +36,7 @@ while *files* ending in `.s0ma` are the source you wrote and are not.
 | [3](#3-take-the-s0ma-server-out-of-any-other-coding-agent) | The s0ma server's registration in some other agent | You never registered it |
 | [4](#4-remove-the-installed-software) | The s0ma packages installed into a project or an environment | s0ma only ever arrived through Claude |
 | [5](#5-remove-what-s0ma-left-in-a-project) | Scratch state, generated code, and the project's own s0ma settings | You deleted the whole project in step 4 |
-| [6](#6-remove-the-folder-in-your-home-directory) | The toolchain, the downloads, your key, feedback drafts and receipts | — |
+| [6](#6-remove-the-folder-in-your-home-directory) | The toolchain, your settings, and feedback drafts | — |
 
 Steps 1 to 4 take s0ma off. Steps 5 and 6 are tidying, and both are optional if
 you are simply putting s0ma aside for a while — except for one part of step 5,
@@ -89,8 +75,7 @@ Both of these are **wrappers**. Each one is a little configuration, twelve named
 commands, a start-up notice and a copy of the small program that starts s0ma.
 Neither holds the s0ma toolchain itself: that lives in one folder in your home
 directory, and [step 6](#6-remove-the-folder-in-your-home-directory) is where it
-goes. Removing the wrapper alone is enough to stop s0ma doing anything at all,
-including looking for newer versions.
+goes. Removing the wrapper alone is enough to stop s0ma doing anything at all.
 
 **The Claude Code plugin.** Remove it the way you added it, with Claude's own
 uninstall:
@@ -102,17 +87,8 @@ uninstall:
 Find s0ma under installed plugins and uninstall it. In a terminal, the same
 thing is `claude plugin uninstall s0ma@kn0wthyself`.
 
-The plugin has no settings, so it holds no key. A key you saved with
-`s0ma-launch activate` is a file in s0ma's own folder, and
-[step 6](#6-remove-the-folder-in-your-home-directory) is where it goes.
-
 **The Claude Desktop extension.** Open **Settings → Extensions**, find s0ma, and
-remove it there. **Your key there is Claude Desktop's to remove, not s0ma's.**
-What you typed into its **s0ma license key** field was masked as you typed it
-and handed to the operating system's own secure storage rather than written into
-a settings file. What the uninstall does with that value is Anthropic's to
-document, not ours to assert, so if you would rather be certain, **empty the
-field before you remove the extension**.
+remove it there.
 
 An extension is installed for one person, so removing it affects your own
 Claude Desktop and nobody else's.
@@ -131,11 +107,11 @@ directory where you installed s0ma:
 claude mcp remove s0ma
 ```
 
-That is the mirror image of the `claude mcp add s0ma ...` line the installer
-ran. With no scope given it removes the server from wherever it was registered.
+That is the mirror image of the `claude mcp add s0ma ...` line that registered
+it. With no scope given it removes the server from wherever it was registered.
 `claude mcp list` shows what is registered if you want to confirm before and
 after. (The plugin in step 2 registers the server for itself and needs none of
-this; this step is for a registration you or the installer made by hand.)
+this; this step is for a registration made by hand.)
 
 **In any other MCP client**, the registration is an entry in that client's own
 configuration — a block naming a server (usually `s0ma`) and the command that
@@ -144,8 +120,8 @@ client. Clients differ in where the configuration lives and whether they offer
 a command for this; your client's documentation for *adding* a server names the
 file to edit.
 
-One thing to notice: if the installer registered the server **for the project**,
-the registration is a file called `.mcp.json` inside the project directory.
+One thing to notice: if the server was registered **for the project**, the
+registration is a file called `.mcp.json` inside the project directory.
 Deleting the whole project directory in step 4 takes it with it.
 
 ---
@@ -160,46 +136,29 @@ are not sure, run `uv run s0ma doctor` in the directory you have been working
 in: its `versions` block lists the s0ma packages it can see, and its `project`
 line names the directory it resolved.
 
-### A. The one-line keyed installer (a project with its own s0ma)
+### A. A project you added s0ma to with `uv add`
 
-The installer put everything inside one directory — the `my-app` you named when
-you ran it. Nothing was installed outside it, and nothing was installed
-system-wide. That directory holds:
-
-| Inside the project directory | What it is |
-|---|---|
-| `.venv/` | The private Python environment holding the four s0ma packages |
-| `.wheels/` | The downloaded installation files, kept after installing |
-| `pyproject.toml`, `uv.lock` | The project's own package list |
-| `.mcp.json` | The agent registration from step 3 |
-| everything else | The starter project the installer scaffolded, plus whatever you wrote |
-
-**If that directory was only ever for trying s0ma out**, deleting it removes
-every trace of the installation in one move:
+If you ran `uv add` in a project, from PyPI or with the wheels you built from a
+clone, the s0ma packages are in that project's package list and its `.venv/`.
+Take them back out from inside the project:
 
 ```bash
-rm -rf my-app
+uv remove s0ma-lang-core s0ma-lang-dsl
 ```
 
-On Windows PowerShell: `Remove-Item -Recurse -Force my-app`.
+Name the packages you added: put `s0ma-lang-mcp` and `s0ma-lang-studi0` on that
+line too if you added them. `uv remove` uninstalls them and takes them back out
+of the project's package list. Your source files, including everything you
+authored, are untouched.
 
-**If you wrote something in there you want to keep**, remove only the parts
-s0ma installed and leave your files where they are:
+**If that project was only ever for trying s0ma out**, deleting its directory
+removes every trace of the installation in one move.
 
-```bash
-cd my-app
-uv remove s0ma-lang-core s0ma-lang-dsl s0ma-lang-mcp s0ma-lang-studi0
-rm -rf .venv .wheels
-```
-
-`uv remove` uninstalls the four packages and takes them back out of the
-project's package list; deleting `.venv/` and `.wheels/` reclaims the disk
-space. Your source files, including everything you authored, are untouched.
-
-A copy of s0ma installed before the packages were renamed carries the four
-packages under their former names. If `uv remove` says a package is not a dependency of
-the project, name them as `s0ma-core s0ma-dsl s0ma-mcp s0ma-studi0` instead.
-The same holds for the `pip uninstall` and `uv cache clean` lines below.
+A copy of s0ma installed before the packages were renamed carries the
+packages under their former names. If `uv remove` says a package is not a
+dependency of the project, name them as `s0ma-core s0ma-dsl s0ma-mcp
+s0ma-studi0` instead. The same holds for the `pip uninstall` and
+`uv cache clean` lines below.
 
 ### B. A virtual environment you made yourself
 
@@ -311,36 +270,30 @@ One folder sits outside every project:
 - Windows: `%USERPROFILE%\.s0ma`
 
 It is never inside a repository, and it is where everything that is not tied to
-one project lives — the toolchain s0ma installed for itself, the files it was
-installed from, your key if you saved it there, and the feedback function's
-state. What is in it depends on how s0ma arrived: a machine that only ever used
-the keyed installer has the feedback rows and nothing else, and a machine
-installed from source has no such folder at all unless it was given feedback
-access.
+one project lives: the toolchain s0ma installed for itself, your settings, and
+the feedback function's state. What is in it depends on how s0ma arrived. A
+machine where s0ma arrived through Claude has the launcher's rows. A machine
+where s0ma was installed from PyPI or a clone has only the feedback rows, and
+only once `s0ma feedback` has been run there.
 
 | What is in it | What it is | What deleting it costs you |
 |---|---|---|
-| `license` | The key `s0ma-launch activate` saved here, readable by you and nobody else where the platform allows that | The next install or update fetches s0ma from the package index, with no key, instead of from the s0ma service. If your key lives in the Claude Desktop extension's settings instead, this file was never written |
-| `launcher/config.json` | Your settings: how s0ma keeps itself current (what `s0ma-launch set update` writes), when Claude uses s0ma and when it shows studi0 (what `s0ma-launch set use` and `s0ma-launch set studi0` write when you tell Claude), and which host it asks | All of them go back to their defaults: s0ma only when you ask, and studi0 offered once per project |
-| `launcher/state.json` | What is installed, which version runs here, when it last looked for a newer one, and the last thing that went wrong | Nothing you can lose. s0ma looks for a newer version on the next start instead of waiting out the day |
-| `launcher/update.log` | Everything the quiet update printed, in its own words, with the previous log kept beside it as `update.log.1` | Only the record of what past updates did. Nothing reads it back: the newest failure is kept in `state.json` instead |
+| `launcher/config.json` | Your settings: how s0ma keeps itself current (what `s0ma-launch set update` writes), and when Claude uses s0ma and when it shows studi0 (what `s0ma-launch set use` and `s0ma-launch set studi0` write when you tell Claude) | All of them go back to their defaults: s0ma only when you ask, and studi0 offered once per project |
+| `launcher/state.json` | What is installed, which version runs here, and the last thing that went wrong | Nothing you can lose |
 | `launcher/update.lock` | The file two updates use so that only one of them runs | Nothing, unless an update is running as you read this |
 | `toolchains/<version>/` | One private Python environment per version of s0ma, each finished with a `.complete` marker so a half-built one is never used | **The installed software itself.** Every version has to be downloaded and built again |
-| `downloads/` | The files each version was installed from, kept and checked against their checksums so a reinstall need not fetch them twice | Only time: they are fetched again on the next install |
 | `python/` | The Python uv downloaded for s0ma, on a machine that had none s0ma supports. It is kept here, not in uv's own Python folder, and only s0ma uses it | Every installed version built on it stops working until it is installed again, and uv downloads the Python again the next time s0ma runs. Nothing else on the machine used it |
-| `feedback-token` | This machine's feedback access. **Not** your license key — the key was exchanged for this once, and never travels with a report | `s0ma feedback` stops working until `uv run s0ma feedback enroll` |
 | `installation_id` | The random identifier that stands in for your name on a feedback report | Nothing you can lose. A new one is made when it is next needed, so reports sent afterwards no longer look like the same machine as the ones before |
 | `feedback-drafts/` | One file per report you wrote and have not sent | Anything unsent. Check first — the command is below |
-| `feedback-receipts.jsonl` | One line per report you did send: when it went, and enough of the summary to recognise it | Your own copy of the record. The reports themselves are on the s0ma side, and `uv run s0ma feedback list` still shows them while you have feedback access |
 
 **One folder, two owners, and a variable that moves only half of it.** If you
-set `S0MA_HOME`, it moves the launcher's own files — the key, the settings, the
-installed versions, the downloads, the Python uv downloaded for s0ma. The
-feedback rows always use your home directory. So on a machine where
-`S0MA_HOME` is set there are two places to look, not one.
+set `S0MA_HOME`, it moves the launcher's own files: the settings, the installed
+versions, and the Python uv downloaded for s0ma. The feedback rows always use
+your home directory. So on a machine where `S0MA_HOME` is set there are two
+places to look, not one.
 
-**Confirm you have sent anything you meant to send**, because unsent drafts are
-in here:
+**Look at your drafts first** if you wrote a report you still mean to file,
+because they are in here:
 
 ```bash
 uv run s0ma feedback drafts
@@ -358,18 +311,12 @@ you set `S0MA_HOME`, remove that folder too — and this one, which still holds
 the feedback rows.
 
 **If you would rather keep some of it**, the table above is the menu. Deleting
-`toolchains/`, `downloads/` and `python/` reclaims nearly all the disk space and
-leaves your key, your settings and your feedback record in place:
+`toolchains/` and `python/` reclaims nearly all the disk space and leaves your
+settings and your feedback drafts in place:
 
 ```bash
-rm -rf ~/.s0ma/toolchains ~/.s0ma/downloads ~/.s0ma/python
+rm -rf ~/.s0ma/toolchains ~/.s0ma/python
 ```
-
-Deleting any of this does not delete anything you already sent, and it does not
-touch anything on the s0ma side. Reports you sent stay yours to remove whenever you like —
-see [Changing your mind](hosting-getting-started.md#changing-your-mind) — but you
-need working feedback access to do it, so do that part **before** this step or
-after reconnecting.
 
 ---
 
@@ -387,9 +334,6 @@ None of the steps above go near:
   and goes with it. uv itself and uv's cache stay where uv keeps them.
 - **Claude itself.** Step 2 removes one plugin or one extension; step 3 removes
   one server registration. Neither touches anything else Claude holds.
-- **Anything on the s0ma side** — feedback you already sent, and, if this
-  machine was installed with a key, the key and the account behind it. None of
-  that is on your machine.
 
 ## Reinstalling later
 
@@ -400,22 +344,9 @@ repository and build from it, with the commands in the root `README.md`
 "Install" section. Build into a **new, empty directory** even if you kept an
 old project, and move your `.s0ma` sources across afterwards.
 
-If s0ma arrived through the hosted channel, which the public repository's
-first release does not offer, the two routes are described once each, and a
-key does not expire when you remove the software:
-[s0ma in Claude](guides/claude-integration.md) is the whole Claude route,
-including where the key goes, and
-[the tester page](hosting-getting-started.md#7-the-exact-command-canonical)
-holds the keyed installer's command; point it at a fresh directory (see
-[Re-running](hosting-getting-started.md#re-running)).
-
-A fresh keyed install reconnects this machine to feedback for you. You only need
-to do it by hand if you deleted the home directory in step 6 and are not
-re-running the installer:
-
-```bash
-uv run s0ma feedback enroll
-```
+If s0ma arrived through Claude, which the public repository's first release
+does not offer, [s0ma in Claude](guides/claude-integration.md) is the whole
+route.
 
 ---
 
@@ -425,18 +356,10 @@ A file that will not delete, a registration that keeps coming back, a command
 that fails halfway — those are worth telling us about, and they are exactly the
 kind of thing that never gets reported because the person is on their way out.
 
-A [bug report](https://github.com/kn0w-thyself/s0ma/issues/new/choose) on the
-repository needs nothing from the machine you are clearing. On a machine with
-feedback access, the report can also go from the project directory, **before**
-you delete the home directory in step 6:
-
-```bash
-uv run s0ma feedback --message "uninstall: rm -rf .venv failed with ..."
-```
-
-If you have already deleted it, reconnect with `uv run s0ma feedback enroll`
-first. Either way you see the finished report and approve it before anything is
-sent, and it carries no source code, no file contents, and no name.
+Sending a report from s0ma is not available yet. Until it is, Claude points
+you to the public issue tracker, https://github.com/kn0w-thyself/s0ma/issues,
+where an issue is public. An issue needs nothing from the machine you are
+clearing.
 
 Useful to include: which step you were on, the exact command, and what it
 printed back.
