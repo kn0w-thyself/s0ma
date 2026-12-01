@@ -18,9 +18,12 @@ Two kinds of test live here:
   link and what it points to is untouched, a name that is not a bare name is
   never used, a ``findstr`` in the current folder and a ``DIRCMD`` setting
   change nothing, and nothing at all is deleted without the file, when the
-  launcher says no, when the two sides would look at different folders, or
-  when s0ma's folder, its ``launcher`` folder or its ``python`` folder is a
-  junction.
+  launcher says no, when the two sides would look at different folders, when
+  s0ma's folder, its ``launcher`` folder or its ``python`` folder is a
+  junction, or when a ``s0ma.ok.`` variable came in from outside. A stray
+  ``.removing`` file or link does not stop a rename, hidden and system files
+  go too, no folder is renamed once the file is gone, and the file stays
+  when another run took the list of names away.
 
 Every Windows test moves ``HOME``, ``USERPROFILE`` and ``S0MA_HOME`` into its
 own ``tmp_path`` and checks that before anything runs. No Python is
@@ -631,11 +634,17 @@ def test_the_stand_in_for_the_launchers_yes_keeps_every_other_line() -> None:
     ]
 
 
-def run_block_alone(machine: Machine, cwd: Path | None = None) -> subprocess.CompletedProcess[bytes]:  # pragma: no cover - Windows only
-    """The block by itself, with the launcher's yes taken as given and no uv run."""
+def run_block_alone(
+    machine: Machine, cwd: Path | None = None, block: str | None = None
+) -> subprocess.CompletedProcess[bytes]:  # pragma: no cover - Windows only
+    """The block by itself, with the launcher's yes taken as given and no uv run.
+
+    *block* is that block with one more line put in by a test, to stand in
+    for another run at a set moment.
+    """
     harness = machine.root / "block.cmd"
     harness.write_text(
-        '@echo off\nsetlocal\nset "uv=x"\nset "launcher=x"\n' + block_with_a_yes(),
+        '@echo off\nsetlocal\nset "uv=x"\nset "launcher=x"\n' + (block or block_with_a_yes()),
         encoding="ascii",
         newline="\n",
     )
@@ -758,6 +767,142 @@ def test_without_a_list_of_names_the_batch_side_deletes_nothing(
     done = run_block_alone(machine)
     assert done.stdout == b"", done.stdout
     assert listing(machine.home) == before
+
+
+@windows_only
+@pytest.mark.parametrize(
+    "inherited",
+    (("s0ma.ok.x",), ("s0ma.ok.x", "s0ma.ok...\\victim.removing")),
+    ids=("one mark", "a mark for the bad line"),
+)
+def test_a_mark_that_came_in_from_outside_stops_everything(
+    tmp_path: Path, launcher: ModuleType, inherited: tuple[str, ...]
+) -> None:  # pragma: no cover - Windows only
+    """One inherited ``s0ma.ok.`` variable would let a bad line skip the name check."""
+    machine = Machine(tmp_path, tmp_path / "s0ma home")
+    machine.build_python()
+    machine.leave_trigger(launcher)
+    machine.write_names(launcher)
+    with machine.names.open("ab") as names:
+        names.write(b"..\\victim.removing\r\nx\r\n")
+    theirs = machine.home / "victim.removing"
+    (theirs / "inside").mkdir(parents=True)
+    (theirs / "inside" / "keep.txt").write_text("theirs\n", encoding="utf-8")
+    (machine.python / "x").mkdir()
+    (machine.python / "x" / "keep.txt").write_text("mine\n", encoding="utf-8")
+    for name in inherited:
+        machine.env[name] = "1"
+    before = (listing(machine.python), listing(theirs))
+    done = run_block_alone(machine)
+    assert done.stdout == b"", done.stdout
+    assert (listing(machine.python), listing(theirs)) == before
+    assert machine.trigger.exists()
+
+
+#: What a stray ``.removing`` entry beside a real folder can be.
+STRAYS = ("file", "hidden file", "junction to a folder of theirs")
+
+
+@windows_only
+@pytest.mark.parametrize("stray", STRAYS)
+def test_a_stray_removing_entry_that_is_no_real_folder_does_not_stop_the_rename(
+    tmp_path: Path, launcher: ModuleType, stray: str
+) -> None:  # pragma: no cover - Windows only
+    """It goes as itself, a link without what it points to, and then the real folder goes."""
+    machine = Machine(tmp_path, tmp_path / "s0ma home")
+    real = machine.uv_folder("cpython-3.12.12-windows-x86_64-none")
+    in_the_way = machine.python / (real.name + ".removing")
+    theirs = victim(tmp_path)
+    before = listing(theirs)
+    if stray.startswith("junction"):
+        make_junction(in_the_way, theirs)
+    else:
+        in_the_way.write_bytes(b"left by an earlier run")
+        if stray == "hidden file":
+            hide(in_the_way)
+    machine.leave_trigger(launcher)
+    machine.write_names(launcher)
+    done = run_block_alone(machine)
+    assert done.stdout == b"", done.stdout
+    assert listing(theirs) == before
+    assert not machine.home.exists(), listing(machine.home) if machine.home.exists() else ""
+
+
+def hide(path: Path) -> None:  # pragma: no cover - Windows only
+    """Give *path* the hidden and system attributes, as Explorer or a sync tool might."""
+    import ctypes
+
+    hidden_and_system = 0x2 | 0x4
+    windll = getattr(ctypes, "windll")
+    assert windll.kernel32.SetFileAttributesW(str(path), hidden_and_system), path
+    assert getattr(os.lstat(path), "st_file_attributes", 0) & hidden_and_system == hidden_and_system
+
+
+@windows_only
+def test_hidden_and_system_files_go_too(
+    tmp_path: Path, launcher: ModuleType
+) -> None:  # pragma: no cover - Windows only
+    """A hidden ``.lock``, note and list of names are deleted like any other file."""
+    machine = Machine(tmp_path, tmp_path / "s0ma home")
+    machine.uv_folder("cpython-3.12.12-windows-x86_64-none")
+    (machine.python / ".lock").write_bytes(b"")
+    hide(machine.python / ".lock")
+    machine.leave_trigger(launcher)
+    machine.write_names(launcher)
+    hide(machine.trigger)
+    hide(machine.names)
+    done = run_block_alone(machine)
+    assert done.stdout == b"", done.stdout
+    assert not machine.home.exists(), listing(machine.home) if machine.home.exists() else ""
+
+
+def block_with_a_line_before(marker: str, line: str) -> str:
+    """The block with the launcher's yes, and *line* put in just before *marker*."""
+    block = block_with_a_yes()
+    assert block.count(marker) == 1, marker
+    return block.replace(marker, line + "\n" + marker)
+
+
+def test_the_stand_in_line_goes_where_it_is_put() -> None:
+    commands = block_with_a_line_before('set "s0ma_left="', "rem here").splitlines()
+    assert commands[commands.index('set "s0ma_left="') - 1] == "rem here"
+
+
+@windows_only
+def test_no_folder_is_renamed_once_the_note_is_gone(
+    tmp_path: Path, launcher: ModuleType
+) -> None:  # pragma: no cover - Windows only
+    """An install that takes the update lock takes the note away, and the renames stop."""
+    machine = Machine(tmp_path, tmp_path / "s0ma home")
+    machine.uv_folder("cpython-3.12.12-windows-x86_64-none")
+    machine.uv_folder("cpython-3.13.1-windows-x86_64-none")
+    machine.leave_trigger(launcher)
+    machine.write_names(launcher)
+    rename = next(
+        line for line in block_with_a_yes().splitlines() if not line.startswith("rem") and " ren " in line
+    )
+    block = block_with_a_line_before(rename, 'del /f /a "%s0ma_note%" >nul 2>&1')
+    before = listing(machine.python)
+    done = run_block_alone(machine, block=block)
+    assert done.stdout == b"", done.stdout
+    assert listing(machine.python) == before
+    assert not machine.trigger.exists()
+
+
+@windows_only
+def test_the_note_stays_when_another_run_took_the_list_away(
+    tmp_path: Path, launcher: ModuleType
+) -> None:  # pragma: no cover - Windows only
+    """With no list to check against, something may be left, so the note stays."""
+    machine = Machine(tmp_path, tmp_path / "s0ma home")
+    machine.uv_folder("cpython-3.12.12-windows-x86_64-none")
+    machine.leave_trigger(launcher)
+    machine.write_names(launcher)
+    block = block_with_a_line_before('set "s0ma_left="', 'del /f /a "%s0ma_names%" >nul 2>&1')
+    done = run_block_alone(machine, block=block)
+    assert done.stdout == b"", done.stdout
+    assert not (machine.python / "cpython-3.12.12-windows-x86_64-none").exists()
+    assert machine.trigger.exists()
 
 
 def finish_removal(machine: Machine, folder: str | None) -> subprocess.CompletedProcess[str]:  # pragma: no cover - Windows only

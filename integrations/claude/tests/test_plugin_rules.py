@@ -753,6 +753,18 @@ def test_the_finish_block_takes_one_trailing_backslash_off_the_folder() -> None:
     assert commands.index(cut[-1]) < first_use
 
 
+def test_the_finish_block_takes_every_quote_out_of_the_folder_first() -> None:
+    """Right after the folder is worked out, before the backslash comes off."""
+    commands = finish_commands(finish_block(SERVER_CMD.read_text(encoding="utf-8")))
+    strip = 'if defined s0ma_root set "s0ma_root=%s0ma_root:"=%"'
+    assert commands.count(strip) == 1
+    at = commands.index(strip)
+    assert commands[at - 1] == 'if not defined s0ma_root if defined USERPROFILE set "s0ma_root=%USERPROFILE%\\.s0ma"'
+    assert commands[at + 1] == 'set "s0ma_cut="'
+    sets = [i for i, line in enumerate(commands) if 'set "s0ma_root=' in line]
+    assert sets[-2] == at, "only the backslash step changes the folder afterwards"
+
+
 #: The commands the finish block may run. Everything else is cmd.exe's own
 #: control flow; ``"%uv%"`` is uv by its full path.
 FINISH_BLOCK_COMMANDS = {"set", "rd", "del", "ren", "setlocal", "endlocal", '"%uv%"'}
@@ -808,7 +820,7 @@ def test_the_command_reader_sees_a_bare_program() -> None:
 def test_the_finish_block_reads_names_only_from_its_own_file() -> None:
     commands = finish_commands(finish_block(SERVER_CMD.read_text(encoding="utf-8")))
     reads = [line for line in commands if "%%E in " in line]
-    assert len(reads) == 8
+    assert len(reads) == 10
     for line in reads:
         assert 'for /f "usebackq eol=| delims=" %%E in ("%s0ma_names%") do ' in line, line
         assert line.count("for /f \"usebackq") == 1, line
@@ -818,52 +830,110 @@ def test_every_delete_in_the_finish_block_is_of_a_checked_name_in_the_python_fol
     """rd /s only on a real folder; a link only by plain rd or del; a file by del."""
     commands = finish_commands(finish_block(SERVER_CMD.read_text(encoding="utf-8")))
     real_folder = 'if "%%L"=="x%%~aG" for /f "delims=d" %%H in ("x%%~aG") do if "%%H"=="x" if not "%%~aG"=="" '
+    a_link = (
+        'if not "%%L"=="x%%~aG" for /f "delims=d" %%H in ("x%%~aG") do if "%%H"=="x" '
+        '(rd "%s0ma_py%\\%%E" >nul 2>&1) else (del /a "%s0ma_py%\\%%E" <nul >nul 2>&1)'
+    )
+    a_file = (
+        'if "%%L"=="x%%~aG" for /f "delims=d" %%H in ("x%%~aG") do if not "%%H"=="x" '
+        'del /f /a "%s0ma_py%\\%%E" <nul >nul 2>&1'
+    )
     deletes = [line for line in commands if "%%E" in line and re.search(r"\b(?:rd|del|ren) ", line)]
-    assert len(deletes) == 4
+    assert len(deletes) == 6
     for line in deletes:
         assert "if defined s0ma.ok.%%E " in line, line
         assert line.startswith("if defined s0ma_go "), line
         for path in re.findall(r'(?:rd|del|ren)(?: /[a-z])* "([^"]*)"', line):
             assert path in ('%s0ma_py%\\%%E', '%s0ma_py%\\%%E.removing'), line
-    gone_first, renamed, links, files = deletes
+    gone_first, stray_links, stray_files, renamed, links, files = deletes
     assert gone_first.endswith(real_folder + 'rd /s /q "%s0ma_py%\\%%E" >nul 2>&1')
-    assert 'if "%%~xE"==".removing"' in gone_first
+    assert stray_links.endswith(a_link)
+    assert stray_files.endswith(a_file)
+    for line in (gone_first, stray_links, stray_files):
+        assert 'if "%%~xE"==".removing"' in line, line
     assert renamed.endswith(
         real_folder
-        + 'ren "%s0ma_py%\\%%E" "%%E.removing" >nul 2>&1 && rd /s /q "%s0ma_py%\\%%E.removing" >nul 2>&1'
+        + 'if exist "%s0ma_note%" ren "%s0ma_py%\\%%E" "%%E.removing" >nul 2>&1'
+        + ' && rd /s /q "%s0ma_py%\\%%E.removing" >nul 2>&1'
     )
     assert 'if not "%%~xE"==".removing"' in renamed
-    assert links.endswith(
-        'if not "%%L"=="x%%~aG" for /f "delims=d" %%H in ("x%%~aG") do if "%%H"=="x" '
-        '(rd "%s0ma_py%\\%%E" >nul 2>&1) else (del "%s0ma_py%\\%%E" <nul >nul 2>&1)'
-    )
-    assert files.endswith(
-        'if "%%L"=="x%%~aG" for /f "delims=d" %%H in ("x%%~aG") do if not "%%H"=="x" '
-        'del /f "%s0ma_py%\\%%E" <nul >nul 2>&1'
-    )
+    assert links.endswith(a_link)
+    assert files.endswith(a_file)
+    for line in (links, files):
+        assert ".removing" not in line, line
     assert sum("rd /s" in line for line in commands) == 2
 
 
-def test_links_and_files_go_only_after_every_real_folder() -> None:
+def test_the_finish_block_looks_for_the_note_again_right_before_each_rename() -> None:
+    """``install`` and ``update`` take it away as soon as they take the update lock."""
     commands = finish_commands(finish_block(SERVER_CMD.read_text(encoding="utf-8")))
+    renames = [line for line in commands if re.search(r"\bren ", line)]
+    assert len(renames) == 1
+    assert renames[0].count(" ren ") == 1
+    assert ' if exist "%s0ma_note%" ren "' in renames[0]
 
-    def at(fragment: str) -> int:
-        found = [i for i, line in enumerate(commands) if fragment in line]
+
+def test_every_del_in_the_finish_block_takes_hidden_and_system_files() -> None:
+    """``del /a`` for a link, ``del /f /a`` for a plain file."""
+    commands = finish_commands(finish_block(SERVER_CMD.read_text(encoding="utf-8")))
+    dels = [d for line in commands for d in re.findall(r"\bdel\b(?: /[a-z])*", line)]
+    assert len(dels) == 6
+    assert dels.count("del /a") == 2 and dels.count("del /f /a") == 4, dels
+    for target in ("%s0ma_note%", "%s0ma_names%"):
+        assert sum(f'del /f /a "{target}" <nul >nul 2>&1' in line for line in commands) == 1, target
+
+
+def test_an_inherited_mark_stops_the_block_before_any_name_is_marked() -> None:
+    """A ``s0ma.ok.`` variable from the parent would let a name skip its check."""
+    commands = finish_commands(finish_block(SERVER_CMD.read_text(encoding="utf-8")))
+    stop = 'if defined s0ma_go set s0ma.ok. >nul 2>&1 && set "s0ma_go="'
+    assert commands.count(stop) == 1
+    marks = [i for i, line in enumerate(commands) if 'set "s0ma.ok.' in line]
+    assert marks == [commands.index(stop) + 1]
+    assert all("s0ma.ok." not in line for line in commands[: commands.index(stop)])
+
+
+def test_a_names_file_gone_before_the_last_check_counts_as_something_left() -> None:
+    """A second run never deletes the note after the first one took the list away."""
+    commands = finish_commands(finish_block(SERVER_CMD.read_text(encoding="utf-8")))
+    left = commands.index('set "s0ma_left="')
+    assert commands[left + 1] == 'if defined s0ma_go if not exist "%s0ma_names%" set "s0ma_left=1"'
+    note = next(i for i, line in enumerate(commands) if 'del /f /a "%s0ma_note%"' in line)
+    assert left + 1 < note
+    assert commands[note].startswith("if defined s0ma_go if not defined s0ma_left ")
+    assert all("s0ma_left=" not in line for line in commands[note:])
+
+
+def test_links_and_files_go_only_after_every_real_folder() -> None:
+    """A stray ``.removing`` link or file goes before the renames; every other one after."""
+    commands = finish_commands(finish_block(SERVER_CMD.read_text(encoding="utf-8")))
+    stray_only = 'if "%%~xE"==".removing"'
+
+    def at(fragment: str, *, stray: bool | None = None) -> int:
+        found = [
+            i
+            for i, line in enumerate(commands)
+            if fragment in line and (stray is None or (stray_only in line) == stray)
+        ]
         assert len(found) == 1, fragment
         return found[0]
 
+    gone_first = at('rd /s /q "%s0ma_py%\\%%E" >nul')
+    stray_links = at("(rd ", stray=True)
+    stray_files = at('del /f /a "%s0ma_py%', stray=True)
     renamed = at('ren "%s0ma_py%')
     held = at('"%s0ma_py%\\%%E.removing") do ')
     stop = at('if defined s0ma_held set "s0ma_go="')
-    links = at("(rd ")
-    files = at("del /f ")
+    links = at("(rd ", stray=False)
+    files = at('del /f /a "%s0ma_py%', stray=False)
     left = at('if exist "%s0ma_py%\\%%E" set "s0ma_left=1"')
-    note = at('del "%s0ma_note%"')
-    names = at('del "%s0ma_names%"')
-    assert at('rd /s /q "%s0ma_py%\\%%E" >nul') < renamed < held < stop < links < files < left < note < names
+    note = at('del /f /a "%s0ma_note%"')
+    names = at('del /f /a "%s0ma_names%"')
+    order = [gone_first, stray_links, stray_files, renamed, held, stop, links, files, left, note, names]
+    assert order == sorted(order), order
     checks = [i for i, line in enumerate(commands) if line == 'if defined s0ma_go if not exist "%s0ma_note%" set "s0ma_go="']
     assert len(checks) == 2
-    assert checks[0] < at('rd /s /q "%s0ma_py%\\%%E" >nul') and stop < checks[1] < links
+    assert checks[0] < gone_first and stop < checks[1] < links
     assert commands[names + 1 : -1] == [
         'if defined s0ma_go rd "%s0ma_py%" >nul 2>&1',
         'if defined s0ma_go rd "%s0ma_root%\\launcher" >nul 2>&1',

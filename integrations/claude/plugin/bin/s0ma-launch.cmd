@@ -58,35 +58,47 @@ rem cmd.exe's own commands, so nothing in the current folder or on the PATH
 rem can change what they delete. Delayed expansion is off, so a ! in a path
 rem stays as it is.
 rem s0ma's folder is worked out as in the block above: S0MA_HOME when it is
-rem set and not blank, otherwise USERPROFILE\.s0ma. One trailing backslash is
-rem taken off it, unless it is the top of a disk. The Python is looked for in
-rem its python folder only, never where UV_PYTHON_INSTALL_DIR points.
+rem set and not blank, otherwise USERPROFILE\.s0ma. Every double quote is
+rem taken out of it, and then one trailing backslash, unless it is the top of
+rem a disk. The Python is looked for in its python folder only, never where
+rem UV_PYTHON_INSTALL_DIR points.
 rem Nothing is deleted unless launcher\remove-python is there, none of s0ma's
 rem folder, its launcher folder and its python folder is a link or a junction,
 rem and the launcher's finish-removal exits 0. It is told that folder in
-rem S0MA_FINISH_FOLDER and says no unless it takes the same folder as s0ma's.
+rem S0MA_FINISH_FOLDER and says no unless it takes the same folder as s0ma's
+rem and cmd.exe reads it as the launcher does: no percent sign in it or in
+rem s0ma's folder, since cmd.exe would expand one in the loops below, no
+rem double quote, no last part that ends in . or a space, and no backslash
+rem left at the end.
 rem It runs offline, and every word it says is thrown away. Just before it
 rem says yes it writes launcher\remove-python-names, the names of the entries
 rem uv made in the python folder, and no other name is used. A name is used
 rem only when it has nothing but letters, digits and . _ + - in it, is not .
-rem or .., and names an entry directly inside the python folder. Whether that
+rem or .., and names an entry directly inside the python folder. These lines
+rem mark each name that passes with a variable whose name starts s0ma.ok., so
+rem nothing is deleted when one of those came in from outside. Whether an
 rem entry is a link, a folder or a file is read from the entry when it is
-rem deleted.
-rem Real folders go first. Each gets .removing added to its name, so one still
-rem in use stays whole for the next start, and then goes with rd /s /q. If any
-rem real folder on the list is still there afterwards, or
-rem launcher\remove-python is gone because s0ma was installed again, nothing
-rem else is touched. Otherwise links and junctions go next, with a plain rd or
-rem del that never touches what they point to, and then plain files.
-rem Last go launcher\remove-python once nothing on the list is left, the list
-rem itself, and the python folder, the launcher folder and s0ma's folder, each
-rem only when it is empty.
+rem deleted, and every del takes hidden and system files too.
+rem Real folders go first. A listed .removing entry that is a link or a file
+rem goes before them, so it cannot stop a rename. Each real folder gets
+rem .removing added to its name, so one still in use stays whole for the next
+rem start, and then goes with rd /s /q. launcher\remove-python is looked for
+rem again before each rename, since install and update take it away as soon
+rem as they take the update lock. If any real folder on the list is still
+rem there afterwards, or launcher\remove-python is gone, nothing else is
+rem touched. Otherwise links and junctions go next, with a plain rd or del
+rem that never touches what they point to, and then plain files.
+rem Last go launcher\remove-python once nothing on the list is left and the
+rem list is still there, so a run never takes it away after another run took
+rem the list, then the list itself, and the python folder, the launcher folder
+rem and s0ma's folder, each only when it is empty.
 setlocal EnableExtensions DisableDelayedExpansion
 set "DIRCMD="
 set "s0ma_root="
 if defined S0MA_HOME set "s0ma_root=%S0MA_HOME: =%"
 if defined s0ma_root set "s0ma_root=%S0MA_HOME%"
 if not defined s0ma_root if defined USERPROFILE set "s0ma_root=%USERPROFILE%\.s0ma"
+if defined s0ma_root set "s0ma_root=%s0ma_root:"=%"
 set "s0ma_cut="
 if defined s0ma_root if "%s0ma_root:~-1%"=="\" set "s0ma_cut=1"
 if defined s0ma_cut if "%s0ma_root:~1%"==":\" set "s0ma_cut="
@@ -106,21 +118,25 @@ if defined s0ma_yes for %%G in ("%s0ma_root%" "%s0ma_root%\launcher" "%s0ma_py%"
 set "s0ma_go=%s0ma_yes%"
 if defined s0ma_go if not exist "%s0ma_names%" set "s0ma_go="
 if defined s0ma_go if exist "%s0ma_names%\" set "s0ma_go="
+if defined s0ma_go set s0ma.ok. >nul 2>&1 && set "s0ma_go="
 if defined s0ma_go for /f "usebackq eol=| delims=" %%E in ("%s0ma_names%") do for /f "eol=| tokens=1* delims=%s0ma_chars%" %%U in ("#%%E") do if "%%U"=="#" if "%%V"=="" if not "%%E"=="." if not "%%E"==".." for %%G in ("%s0ma_py%\%%E") do if "%%~nxG"=="%%E" set "s0ma.ok.%%E=1"
 if defined s0ma_go if not exist "%s0ma_note%" set "s0ma_go="
 if defined s0ma_go for /f "usebackq eol=| delims=" %%E in ("%s0ma_names%") do if defined s0ma.ok.%%E if "%%~xE"==".removing" for %%G in ("%s0ma_py%\%%E") do for /f "delims=l" %%L in ("x%%~aG") do if "%%L"=="x%%~aG" for /f "delims=d" %%H in ("x%%~aG") do if "%%H"=="x" if not "%%~aG"=="" rd /s /q "%s0ma_py%\%%E" >nul 2>&1
-if defined s0ma_go for /f "usebackq eol=| delims=" %%E in ("%s0ma_names%") do if defined s0ma.ok.%%E if not "%%~xE"==".removing" for %%G in ("%s0ma_py%\%%E") do for /f "delims=l" %%L in ("x%%~aG") do if "%%L"=="x%%~aG" for /f "delims=d" %%H in ("x%%~aG") do if "%%H"=="x" if not "%%~aG"=="" ren "%s0ma_py%\%%E" "%%E.removing" >nul 2>&1 && rd /s /q "%s0ma_py%\%%E.removing" >nul 2>&1
+if defined s0ma_go for /f "usebackq eol=| delims=" %%E in ("%s0ma_names%") do if defined s0ma.ok.%%E if "%%~xE"==".removing" for %%G in ("%s0ma_py%\%%E") do for /f "delims=l" %%L in ("x%%~aG") do if not "%%L"=="x%%~aG" for /f "delims=d" %%H in ("x%%~aG") do if "%%H"=="x" (rd "%s0ma_py%\%%E" >nul 2>&1) else (del /a "%s0ma_py%\%%E" <nul >nul 2>&1)
+if defined s0ma_go for /f "usebackq eol=| delims=" %%E in ("%s0ma_names%") do if defined s0ma.ok.%%E if "%%~xE"==".removing" for %%G in ("%s0ma_py%\%%E") do for /f "delims=l" %%L in ("x%%~aG") do if "%%L"=="x%%~aG" for /f "delims=d" %%H in ("x%%~aG") do if not "%%H"=="x" del /f /a "%s0ma_py%\%%E" <nul >nul 2>&1
+if defined s0ma_go for /f "usebackq eol=| delims=" %%E in ("%s0ma_names%") do if defined s0ma.ok.%%E if not "%%~xE"==".removing" for %%G in ("%s0ma_py%\%%E") do for /f "delims=l" %%L in ("x%%~aG") do if "%%L"=="x%%~aG" for /f "delims=d" %%H in ("x%%~aG") do if "%%H"=="x" if not "%%~aG"=="" if exist "%s0ma_note%" ren "%s0ma_py%\%%E" "%%E.removing" >nul 2>&1 && rd /s /q "%s0ma_py%\%%E.removing" >nul 2>&1
 set "s0ma_held="
 if defined s0ma_go for /f "usebackq eol=| delims=" %%E in ("%s0ma_names%") do if defined s0ma.ok.%%E for %%G in ("%s0ma_py%\%%E" "%s0ma_py%\%%E.removing") do for /f "delims=l" %%L in ("x%%~aG") do if "%%L"=="x%%~aG" for /f "delims=d" %%H in ("x%%~aG") do if "%%H"=="x" if not "%%~aG"=="" set "s0ma_held=1"
 if defined s0ma_held set "s0ma_go="
 if defined s0ma_go if not exist "%s0ma_note%" set "s0ma_go="
-if defined s0ma_go for /f "usebackq eol=| delims=" %%E in ("%s0ma_names%") do if defined s0ma.ok.%%E for %%G in ("%s0ma_py%\%%E") do for /f "delims=l" %%L in ("x%%~aG") do if not "%%L"=="x%%~aG" for /f "delims=d" %%H in ("x%%~aG") do if "%%H"=="x" (rd "%s0ma_py%\%%E" >nul 2>&1) else (del "%s0ma_py%\%%E" <nul >nul 2>&1)
-if defined s0ma_go for /f "usebackq eol=| delims=" %%E in ("%s0ma_names%") do if defined s0ma.ok.%%E for %%G in ("%s0ma_py%\%%E") do for /f "delims=l" %%L in ("x%%~aG") do if "%%L"=="x%%~aG" for /f "delims=d" %%H in ("x%%~aG") do if not "%%H"=="x" del /f "%s0ma_py%\%%E" <nul >nul 2>&1
+if defined s0ma_go for /f "usebackq eol=| delims=" %%E in ("%s0ma_names%") do if defined s0ma.ok.%%E for %%G in ("%s0ma_py%\%%E") do for /f "delims=l" %%L in ("x%%~aG") do if not "%%L"=="x%%~aG" for /f "delims=d" %%H in ("x%%~aG") do if "%%H"=="x" (rd "%s0ma_py%\%%E" >nul 2>&1) else (del /a "%s0ma_py%\%%E" <nul >nul 2>&1)
+if defined s0ma_go for /f "usebackq eol=| delims=" %%E in ("%s0ma_names%") do if defined s0ma.ok.%%E for %%G in ("%s0ma_py%\%%E") do for /f "delims=l" %%L in ("x%%~aG") do if "%%L"=="x%%~aG" for /f "delims=d" %%H in ("x%%~aG") do if not "%%H"=="x" del /f /a "%s0ma_py%\%%E" <nul >nul 2>&1
 set "s0ma_left="
+if defined s0ma_go if not exist "%s0ma_names%" set "s0ma_left=1"
 if defined s0ma_go for /f "usebackq eol=| delims=" %%E in ("%s0ma_names%") do if defined s0ma.ok.%%E if exist "%s0ma_py%\%%E" set "s0ma_left=1"
 if defined s0ma_go for /f "usebackq eol=| delims=" %%E in ("%s0ma_names%") do if defined s0ma.ok.%%E for %%G in ("%s0ma_py%\%%E") do if not "%%~aG"=="" set "s0ma_left=1"
-if defined s0ma_go if not defined s0ma_left if not exist "%s0ma_note%\" del "%s0ma_note%" <nul >nul 2>&1
-if defined s0ma_yes if not exist "%s0ma_names%\" del "%s0ma_names%" <nul >nul 2>&1
+if defined s0ma_go if not defined s0ma_left if not exist "%s0ma_note%\" del /f /a "%s0ma_note%" <nul >nul 2>&1
+if defined s0ma_yes if not exist "%s0ma_names%\" del /f /a "%s0ma_names%" <nul >nul 2>&1
 if defined s0ma_go rd "%s0ma_py%" >nul 2>&1
 if defined s0ma_go rd "%s0ma_root%\launcher" >nul 2>&1
 if defined s0ma_go rd "%s0ma_root%" >nul 2>&1
