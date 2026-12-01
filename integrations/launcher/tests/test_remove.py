@@ -1133,8 +1133,8 @@ def test_the_launchers_own_python_stays_on_windows(
     assert not (isolated_home / "launcher" / "remove-pending").exists()
     assert (
         f"Not removed yet, because s0ma-launch itself runs on it: {own.as_posix()}. "
-        "It goes when this command ends if nothing else is using it, and otherwise "
-        "the next time Claude starts s0ma." in err
+        "It goes once nothing runs on it, at the latest the next time Claude starts "
+        "s0ma." in err
     )
     assert "Close Claude" not in err
 
@@ -1542,14 +1542,12 @@ def test_no_line_names_a_key_when_none_is_saved(
 # tests above do: ``_keeps_own_python`` is what the launcher asks.
 
 LATER_LINE = (
-    "Not removed yet, because s0ma-launch itself runs on it: {path}. It goes when "
-    "this command ends if nothing else is using it, and otherwise the next time "
-    "Claude starts s0ma."
+    "Not removed yet, because s0ma-launch itself runs on it: {path}. It goes once "
+    "nothing runs on it, at the latest the next time Claude starts s0ma."
 )
 LATER_CHECK_LINE = (
     "Removed after the rest, because s0ma-launch itself runs on it: {path}. It goes "
-    "when the removal ends if nothing else is using it, and otherwise the next "
-    "time Claude starts s0ma."
+    "once nothing runs on it, at the latest the next time Claude starts s0ma."
 )
 STAYS_LINE = (
     "Still there, because s0ma-launch itself runs on it: {path}. Close Claude, then "
@@ -1851,6 +1849,15 @@ def _left_for_the_commands(launcher: ModuleType, home: Path) -> Path:
     return _write(_trigger(home), launcher.REMOVE_PYTHON_TEXT)
 
 
+def _asked_for(monkeypatch: pytest.MonkeyPatch, home: Path) -> None:
+    """What the Windows commands set before they ask: the folder they take as s0ma's."""
+    monkeypatch.setenv("S0MA_FINISH_FOLDER", str(home))
+
+
+def _names_file(home: Path) -> Path:
+    return home / "launcher" / "remove-python-names"
+
+
 def _no_socket(monkeypatch: pytest.MonkeyPatch) -> None:
     def refused(*_args: Any, **_kwargs: Any) -> Any:
         raise AssertionError("finish-removal opened a socket")
@@ -1868,10 +1875,14 @@ def test_finish_removal_says_yes_when_the_file_is_there_and_the_folder_is_s0mas(
     _left_for_the_commands(launcher, isolated_home)
     before = tree(isolated_home)
     _no_socket(monkeypatch)
+    _asked_for(monkeypatch, isolated_home)
     code, out, err = run_cli("finish-removal")
     assert code == launcher.EXIT_OK == 0
     assert out == "" and err == ""
-    assert tree(isolated_home) == before, "it deletes no Python itself, and leaves no lock file"
+    after = tree(isolated_home)
+    assert after.pop("launcher/remove-python-names") is not None
+    assert after == before, "it deletes no Python itself, and leaves no lock file"
+    assert _names_file(isolated_home).read_bytes() == f".lock\r\n{PY}\r\n".encode("ascii")
 
 
 def test_finish_removal_with_no_file_says_no_and_makes_nothing(
@@ -1923,6 +1934,7 @@ def test_finish_removal_says_no_to_a_folder_remove_would_refuse(
         "not s0ma's": tmp_path / "somewhere",
     }.get(case, isolated_home)
     monkeypatch.setenv("S0MA_HOME", str(home))
+    _asked_for(monkeypatch, home)
     _left_for_the_commands(launcher, home)
     if case == "not s0ma's":
         _trigger(home).write_text("a file of the same name\n", encoding="utf-8")
@@ -1959,6 +1971,7 @@ def test_finish_removal_says_no_when_a_link_is_in_the_way(
         home = tmp_path / "linked-home"
         _symlink_or_skip(home, victim)
         monkeypatch.setenv("S0MA_HOME", str(home))
+        _asked_for(monkeypatch, home)
     elif which == "launcher":
         _write(isolated_home / "python" / PY / "bin" / "python3", "p")
         _write(victim / "remove-python", launcher.REMOVE_PYTHON_TEXT)
@@ -1966,6 +1979,8 @@ def test_finish_removal_says_no_when_a_link_is_in_the_way(
     else:
         _write(_trigger(isolated_home), launcher.REMOVE_PYTHON_TEXT)
         _symlink_or_skip(isolated_home / "python", victim)
+    if which != "home":
+        _asked_for(monkeypatch, isolated_home)
     before = tree(victim)
     code, out, _ = run_cli("finish-removal")
     assert code == launcher.EXIT_REMOVAL_REFUSED
@@ -1982,6 +1997,7 @@ def test_finish_removal_says_no_while_another_run_holds_the_lock(
     _left_for_the_commands(launcher, isolated_home)
     pending = _write_pending_list(isolated_home, "all", isolated_home / "downloads")
     before = tree(isolated_home)
+    _asked_for(monkeypatch, isolated_home)
     monkeypatch.setattr(launcher, "take_file_lock", lambda *_a, **_k: False)
     code, out, _ = run_cli("finish-removal")
     assert code == launcher.EXIT_REMOVAL_BUSY
@@ -1999,6 +2015,7 @@ def test_finish_removal_says_no_on_anything_unexpected(
     isolated_home: Path,
 ) -> None:
     _left_for_the_commands(launcher, isolated_home)
+    _asked_for(monkeypatch, isolated_home)
 
     def broken(*_args: Any, **_kwargs: Any) -> Any:
         raise RuntimeError("something nobody planned for")
@@ -2012,11 +2029,13 @@ def test_finish_removal_says_no_on_anything_unexpected(
 def test_finish_removal_finishes_a_pending_removal_first(
     launcher: ModuleType,
     run_cli: Any,
+    monkeypatch: pytest.MonkeyPatch,
     isolated_home: Path,
 ) -> None:
     _left_for_the_commands(launcher, isolated_home)
     held = _write(isolated_home / "toolchains" / "0.23.1" / "bin" / "s0ma-mcp").parents[1]
     pending = _write_pending_list(isolated_home, "all", held)
+    _asked_for(monkeypatch, isolated_home)
     code, out, _ = run_cli("finish-removal")
     assert code == 0
     assert out == ""
@@ -2024,6 +2043,28 @@ def test_finish_removal_finishes_a_pending_removal_first(
     assert not pending.exists()
     assert not (isolated_home / "toolchains").exists()
     assert _trigger(isolated_home).exists(), "the file is the commands' to delete"
+    assert _names_file(isolated_home).exists()
+
+
+def test_finish_removal_says_busy_while_a_pending_removal_is_left_unfinished(
+    launcher: ModuleType,
+    run_cli: Any,
+    monkeypatch: pytest.MonkeyPatch,
+    isolated_home: Path,
+) -> None:
+    """Deleting the Python now would leave the list with nothing to finish it."""
+    _left_for_the_commands(launcher, isolated_home)
+    held = _write(isolated_home / "toolchains" / "0.23.1" / "bin" / "s0ma-mcp").parents[1]
+    pending = _write_pending_list(isolated_home, "all", held)
+    _asked_for(monkeypatch, isolated_home)
+    monkeypatch.setattr(launcher, "_delete_target", lambda path, **_k: path)  # still in use
+    code, out, err = run_cli("finish-removal")
+    assert code == launcher.EXIT_REMOVAL_BUSY
+    assert out == "" and err == ""
+    assert held.exists()
+    assert json.loads(pending.read_text(encoding="utf-8"))["paths"] == [held.as_posix()]
+    assert _trigger(isolated_home).exists()
+    assert not _names_file(isolated_home).exists(), "no list of names, so the commands delete nothing"
 
 
 def test_finish_removal_is_not_in_the_command_list(run_cli: Any) -> None:
@@ -2049,3 +2090,319 @@ def test_the_answers_have_names_and_only_one_is_yes(launcher: ModuleType) -> Non
     }
     assert answers <= others
     assert 0 not in others
+
+
+@pytest.mark.parametrize(
+    "named",
+    ("missing", "blank", "another folder", "a folder inside", "the folder above"),
+)
+def test_finish_removal_says_no_unless_the_commands_name_the_same_folder(
+    launcher: ModuleType,
+    run_cli: Any,
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    isolated_home: Path,
+    named: str,
+) -> None:
+    """The Windows commands delete in the folder they worked out, so it must be this one."""
+    _left_for_the_commands(launcher, isolated_home)
+    other = _write(tmp_path / "other" / "python" / PY / "bin" / "python3").parents[3]
+    _left_for_the_commands(launcher, other)
+    value = {
+        "missing": None,
+        "blank": "",
+        "another folder": str(other),
+        "a folder inside": str(isolated_home / "python"),
+        "the folder above": str(tmp_path),
+    }[named]
+    if value is None:
+        monkeypatch.delenv("S0MA_FINISH_FOLDER", raising=False)
+    else:
+        monkeypatch.setenv("S0MA_FINISH_FOLDER", value)
+    before = tree(tmp_path)
+    code, out, err = run_cli("finish-removal")
+    assert code == launcher.EXIT_REMOVAL_REFUSED
+    assert out == "" and err == ""
+    assert tree(tmp_path) == before, "no lock file and no list of names either"
+
+
+@pytest.mark.parametrize("spelling", ("trailing separator", "with a dot-dot part"))
+def test_the_same_folder_written_another_way_is_the_same_folder(
+    launcher: ModuleType,
+    run_cli: Any,
+    monkeypatch: pytest.MonkeyPatch,
+    isolated_home: Path,
+    spelling: str,
+) -> None:
+    _left_for_the_commands(launcher, isolated_home)
+    value = {
+        "trailing separator": str(isolated_home) + os.sep,
+        "with a dot-dot part": str(isolated_home / "python" / ".."),
+    }[spelling]
+    monkeypatch.setenv("S0MA_FINISH_FOLDER", value)
+    code, _, _ = run_cli("finish-removal")
+    assert code == launcher.EXIT_OK
+
+
+def test_the_folder_check_compares_each_path_the_commands_build(
+    launcher: ModuleType, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """A bare drive names one folder alone and another with a name after it."""
+    places = launcher.remove_places(home=tmp_path / "s0ma")
+    assert launcher._names_the_same_folder(str(tmp_path / "s0ma"), places)
+    assert not launcher._names_the_same_folder("", places)
+    seen: list[tuple[str, str]] = []
+
+    def differs_for_python(first: Path, second: Path) -> bool:
+        seen.append((first.name, second.name))
+        return first.name != "python"
+
+    monkeypatch.setattr(launcher, "_same_path", differs_for_python)
+    assert not launcher._names_the_same_folder(str(tmp_path / "s0ma"), places)
+    assert ("launcher", "launcher") in seen and ("python", "python") in seen
+
+
+#: Names uv gives what it keeps in its Python folder, on every system.
+UV_ENTRIES = (
+    "cpython-3.12.12-windows-x86_64-none",
+    "cpython-3.12-windows-x86_64-none",
+    "cpython-3.13.0RC1-windows-x86_64-none",
+    "cpython-3.13.1+freethreaded-windows-x86_64-none",
+    "cpython-3.11.9-windows-x86_64-none.removing",
+    "pypy-3.10.14-windows-x86_64-none",
+    "graalpy-3.11.0-windows-x86_64-none",
+    PY,
+    ".lock",
+    ".temp",
+    ".gitignore",
+    ".lock.removing",
+)
+
+#: Names in the same folder that are not uv's.
+NOT_UV_ENTRIES = (
+    "notes",
+    "cpython",
+    "Downloads",
+    "python.exe",
+    "CPython-3.12.12-windows-x86_64-none",
+    "cpython-3.12.12-Windows-x86_64-none",
+    ".LOCK",
+    ".lock.removing.removing",
+    "cpython-3.12.12-windows-x86_64-none.bak",
+    "cpython-3.12.12-windows-x86_64-none ",
+    "cpython-3.12#-windows-x86_64-none",
+)
+
+
+def test_the_names_file_holds_exactly_what_uv_made_in_the_python_folder(
+    launcher: ModuleType,
+    run_cli: Any,
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    isolated_home: Path,
+) -> None:
+    python = isolated_home / "python"
+    for name in UV_ENTRIES + NOT_UV_ENTRIES:
+        if name.startswith("."):
+            _write(python / name, "")
+        else:
+            _write(python / name / "bin" / "python3", "p")
+    # The same names outside the python folder are never listed.
+    _write(isolated_home / "cpython-3.12.12-macos-x86_64-none" / "bin" / "python3")
+    _write(python / PY / "cpython-3.11.1-macos-x86_64-none" / "bin" / "python3")
+    _write(tmp_path / "beside" / "cpython-3.10.1-macos-x86_64-none" / "bin" / "python3")
+    _write(isolated_home / "launcher" / "cpython-3.10.2-macos-x86_64-none")
+    _write(_trigger(isolated_home), launcher.REMOVE_PYTHON_TEXT)
+    _asked_for(monkeypatch, isolated_home)
+    on_disk = set(os.listdir(python))
+    expected = sorted(n for n in on_disk if launcher.is_uv_python_entry(n))
+    assert len(expected) >= len(UV_ENTRIES) - 1, "a case-blind disk may fold one pair"
+    code, _, _ = run_cli("finish-removal")
+    assert code == launcher.EXIT_OK
+    data = _names_file(isolated_home).read_bytes()
+    assert data.isascii()
+    assert data.endswith(b"\r\n") and b"\n" not in data.replace(b"\r\n", b"")
+    listed = data.decode("ascii").split("\r\n")[:-1]
+    assert listed == expected
+    for name in listed:
+        assert name in on_disk, f"{name!r} is not spelled as the folder lists it"
+        assert launcher.is_uv_python_entry(name)
+        assert "/" not in name and "\\" not in name and ":" not in name
+        assert name not in (".", "..")
+    assert "cpython-3.13.0RC1-windows-x86_64-none" in listed, "spelled with its own capitals"
+    assert "cpython-3.11.1-macos-x86_64-none" not in listed
+    assert "cpython-3.12.12-macos-x86_64-none" not in listed
+    assert launcher.python_names_to_finish(launcher.remove_places()) == listed
+
+
+def test_the_names_file_is_made_new_and_never_written_through_a_link(
+    launcher: ModuleType,
+    run_cli: Any,
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    isolated_home: Path,
+) -> None:
+    _left_for_the_commands(launcher, isolated_home)
+    victim = _write(tmp_path / "victim.txt", "theirs")
+    try:
+        os.symlink(victim, _names_file(isolated_home))
+    except (OSError, NotImplementedError):
+        pytest.skip("this machine cannot make symbolic links")
+    _asked_for(monkeypatch, isolated_home)
+    code, _, _ = run_cli("finish-removal")
+    assert code == launcher.EXIT_OK
+    assert victim.read_text(encoding="utf-8") == "theirs"
+    assert not _names_file(isolated_home).is_symlink()
+    assert _names_file(isolated_home).read_bytes() == f".lock\r\n{PY}\r\n".encode("ascii")
+
+
+def test_finish_removal_says_no_when_the_names_cannot_be_written(
+    launcher: ModuleType,
+    run_cli: Any,
+    monkeypatch: pytest.MonkeyPatch,
+    isolated_home: Path,
+) -> None:
+    _left_for_the_commands(launcher, isolated_home)
+    _write(_names_file(isolated_home) / "inside", "a folder in the way")
+    _asked_for(monkeypatch, isolated_home)
+    code, out, err = run_cli("finish-removal")
+    assert code == launcher.EXIT_REMOVAL_FAILED
+    assert out == "" and err == ""
+    assert (_names_file(isolated_home) / "inside").exists()
+
+
+def test_with_no_python_folder_the_names_file_is_empty(
+    launcher: ModuleType,
+    run_cli: Any,
+    monkeypatch: pytest.MonkeyPatch,
+    isolated_home: Path,
+) -> None:
+    _write(_trigger(isolated_home), launcher.REMOVE_PYTHON_TEXT)
+    _asked_for(monkeypatch, isolated_home)
+    code, _, _ = run_cli("finish-removal")
+    assert code == launcher.EXIT_OK
+    assert _names_file(isolated_home).read_bytes() == b""
+
+
+def test_the_names_file_is_launcher_bookkeeping(
+    launcher: ModuleType, run_cli: Any, isolated_home: Path
+) -> None:
+    entry = next(
+        item for item in launcher.REMOVABLE if item.parts == ("launcher", "remove-python-names")
+    )
+    assert entry.mode == launcher.REMOVE_SOFTWARE
+    assert entry.how == launcher.HOW_LAST
+    assert launcher.REMOVE_PYTHON_NAMES_FILENAME == "remove-python-names"
+    assert launcher.remove_python_names_path(Path("h")) == Path("h") / "launcher" / "remove-python-names"
+    _write(isolated_home / "launcher" / "state.json", LAUNCHER_STATE)
+    _write(_names_file(isolated_home), "")
+    code, out, _ = run_cli("remove", "--check", "--format", "json")
+    assert json.loads(out)["unknown"] == []
+
+
+def test_an_install_or_a_removal_elsewhere_deletes_the_names_file(
+    launcher: ModuleType,
+    run_cli: Any,
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    isolated_home: Path,
+) -> None:
+    names = _write(_names_file(isolated_home), ".lock\r\n")
+    trigger = _write(_trigger(isolated_home), launcher.REMOVE_PYTHON_TEXT)
+    launcher.forget_pending_removal(isolated_home)
+    assert not names.exists() and not trigger.exists()
+    _write(_names_file(isolated_home), ".lock\r\n")
+    _write(_trigger(isolated_home), launcher.REMOVE_PYTHON_TEXT)
+    elsewhere = _write(tmp_path / "elsewhere" / PY / "bin" / "python3").parents[1]
+    _runs_on(launcher, monkeypatch, elsewhere)
+    code, _, err = run_cli("remove", "--all", "--yes")
+    assert code == 0, err
+    assert not isolated_home.exists()
+
+
+# ---------------------------------------------------------------------------
+# The launcher's own files never go through a linked launcher folder
+# ---------------------------------------------------------------------------
+
+LAUNCHER_FILES = ("remove-pending", "remove-python", "remove-python-names")
+
+
+def _linked_launcher(launcher: ModuleType, tmp_path: Path, home: Path) -> tuple[Path, dict[str, str]]:
+    """s0ma's ``launcher`` folder as a link to a scratch folder holding the three files."""
+    theirs = tmp_path / "theirs"
+    listed = {
+        "schema": "s0ma-launch-remove-pending@1",
+        "mode": "all",
+        "paths": [(home / "launcher" / "state.json").as_posix()],
+    }
+    _write(theirs / "remove-pending", json.dumps(listed))
+    _write(theirs / "remove-python", launcher.REMOVE_PYTHON_TEXT)
+    _write(theirs / "remove-python-names", ".lock\r\n")
+    _write(theirs / "state.json", LAUNCHER_STATE)
+    (home / "launcher").parent.mkdir(parents=True, exist_ok=True)
+    _symlink_or_skip(home / "launcher", theirs)
+    return theirs, tree(theirs)
+
+
+@pytest.mark.parametrize(
+    "how",
+    (
+        "forget_pending_removal",
+        "_drop_pending",
+        "_drop_python_trigger",
+        "_settle_python_trigger",
+        "take_off_pending_removal",
+        "_drop_launcher_file",
+    ),
+)
+def test_no_launcher_file_is_deleted_through_a_linked_launcher_folder(
+    launcher: ModuleType, tmp_path: Path, isolated_home: Path, how: str
+) -> None:
+    theirs, before = _linked_launcher(launcher, tmp_path, isolated_home)
+    places = launcher.remove_places()
+    if how == "forget_pending_removal":
+        launcher.forget_pending_removal(isolated_home)
+    elif how == "_drop_pending":
+        launcher._drop_pending(places)
+    elif how == "_drop_python_trigger":
+        launcher._drop_python_trigger(isolated_home)
+    elif how == "_settle_python_trigger":
+        launcher._settle_python_trigger(places, None, allowed=True)
+    elif how == "take_off_pending_removal":
+        launcher.take_off_pending_removal(isolated_home, isolated_home / "launcher" / "state.json")
+    else:
+        for name in LAUNCHER_FILES:
+            launcher._drop_launcher_file(isolated_home, name)
+    assert tree(theirs) == before
+    for name in LAUNCHER_FILES:
+        assert (theirs / name).is_file(), name
+
+
+def test_the_same_files_go_from_a_real_launcher_folder(
+    launcher: ModuleType, isolated_home: Path
+) -> None:
+    """The control for the test above."""
+    for name in LAUNCHER_FILES:
+        _write(isolated_home / "launcher" / name, "x")
+    launcher.forget_pending_removal(isolated_home)
+    assert sorted(os.listdir(isolated_home / "launcher")) == []
+    _write_pending_list(isolated_home, "all", isolated_home / "launcher" / "state.json")
+    launcher.take_off_pending_removal(isolated_home, isolated_home / "launcher" / "state.json")
+    assert not (isolated_home / "launcher" / "remove-pending").exists()
+
+
+def test_finish_removal_writes_no_names_through_a_linked_launcher_folder(
+    launcher: ModuleType,
+    run_cli: Any,
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    isolated_home: Path,
+) -> None:
+    _write(isolated_home / "python" / PY / "bin" / "python3", "p")
+    theirs, before = _linked_launcher(launcher, tmp_path, isolated_home)
+    _asked_for(monkeypatch, isolated_home)
+    code, _, _ = run_cli("finish-removal")
+    assert code == launcher.EXIT_REMOVAL_REFUSED
+    assert tree(theirs) == before
+    assert launcher._write_python_names(launcher.remove_places()) is False
+    assert tree(theirs) == before
