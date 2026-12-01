@@ -153,7 +153,6 @@ LIVING_DOCS: tuple[str, ...] = (
     "README.md",
     "docs/getting-started.md",
     "docs/walkthrough.md",
-    "docs/hosting-getting-started.md",
     "docs/RELEASING.md",
     "AGENTS.md",
     # The contributor front door and the five package front doors. Each is the

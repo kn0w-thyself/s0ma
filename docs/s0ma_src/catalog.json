@@ -1543,29 +1543,6 @@
     },
     {
       "audiences": [
-        "user"
-      ],
-      "authority": "",
-      "canonical_source": "docs/hosting-getting-started.md",
-      "covers": [
-        "cli:s0ma/feedback",
-        "cli:s0ma/feedback/delete",
-        "cli:s0ma/feedback/drafts",
-        "cli:s0ma/feedback/enroll",
-        "cli:s0ma/feedback/list",
-        "concept:feedback",
-        "config:authoring",
-        "mcp:prompt/feedback"
-      ],
-      "governed_by": [],
-      "id": "doc:guide/hosting-getting-started",
-      "kind": "tutorial",
-      "prose_locator": "docs/hosting-getting-started.md",
-      "status": "living",
-      "title": "s0ma — getting started as a free tester"
-    },
-    {
-      "audiences": [
         "agent",
         "contributor"
       ],
@@ -2142,7 +2119,6 @@
         "cli:s0ma/doctor",
         "cli:s0ma/feedback",
         "cli:s0ma/feedback/drafts",
-        "cli:s0ma/feedback/enroll",
         "cli:s0ma/studi0",
         "concept:feedback",
         "config:build_dir"
