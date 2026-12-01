@@ -554,6 +554,120 @@ def test_a_launcher_at_another_version_stops_the_leg_before_anything_runs(
     assert driver.check_launcher_is_at(brings) == brings
 
 
+class QuietPlane:
+    """A stand-in for the control plane that nothing asks."""
+
+    host = "127.0.0.1:9"
+    requests: list[object] = []
+
+    def __init__(self, **kwargs: object) -> None:
+        pass
+
+    def start(self) -> None:
+        pass
+
+    def stop(self) -> None:
+        pass
+
+
+def test_the_real_index_leg_walks_the_sample_with_the_installed_s0ma(
+    driver: ModuleType,
+    launcher: ModuleType,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """After the fresh project, the leg runs the show-me walk with the s0ma it
+    installed from the index, in a folder of its own, and then removes it."""
+    version = driver.launcher_version_line(driver.LAUNCHER_FILE)
+    work = tmp_path / "work"
+    work.mkdir()
+    home = work / "s0ma-home"
+    toolchain = tmp_path / "toolchain"
+    cli = toolchain / "bin" / "s0ma"
+    state = tmp_path / "state.json"
+    state.write_text(json.dumps({"installed": [version]}), encoding="utf-8")
+    exported = tmp_path / "exported"
+    (exported / "launcher").mkdir(parents=True)
+    (exported / "launcher" / "s0ma_launch.py").write_text(
+        f'LAUNCHER_VERSION = "{version}"\n', encoding="utf-8"
+    )
+    fake_launcher = ModuleType("fake_launcher")
+    fake_launcher.managed_toolchain_dir = lambda home, v: toolchain
+    fake_launcher.state_path = lambda home: state
+    fake_launcher.installed_version_of = lambda tc, distribution: version
+    fake_launcher.venv_python = lambda tc: Path(sys.executable)
+    fake_launcher.bin_dir_of = lambda tc: cli.parent
+    fake_launcher.find_program = lambda bin_dir, name: cli
+    fake_launcher.KIND_NONE = launcher.KIND_NONE
+
+    remove = driver.launch_command(exported, "remove", "--all", "--yes")
+    status = driver.launch_command(exported, "status", "--json")
+    ran: list[tuple[object, dict[str, str]]] = []
+
+    def fake_run(command: object, env: dict[str, str], _cwd: object, **_kwargs: object) -> object:
+        """Each command answers as the real one would."""
+        ran.append((command, dict(env)))
+        if command == remove:
+            driver.check_removal_env(env, work)
+            driver.shutil.rmtree(env["S0MA_HOME"])
+            return driver.Ran(0, "", "")
+        if command == status:
+            return driver.Ran(0, status_json([], launcher.KIND_NONE), "")
+        return driver.Ran(0, "uv 0.0.0", "")
+
+    def fake_install(
+        _plugin: Path, _version: str, env: dict[str, str], _cwd: Path, **_kwargs: object
+    ) -> str:
+        (Path(env["S0MA_HOME"]) / "launcher").mkdir(parents=True)
+        return "installed"
+
+    fake_plane = ModuleType("fake_control_plane")
+    fake_plane.FakeControlPlane = QuietPlane
+    monkeypatch.setitem(sys.modules, "fake_control_plane", fake_plane)
+    monkeypatch.setattr(driver, "load_launcher", lambda: fake_launcher)
+    monkeypatch.setattr(driver.shutil, "which", lambda name, path=None: "/fake/uv")
+    monkeypatch.setattr(driver, "run", fake_run)
+    monkeypatch.setattr(driver, "export_tree", lambda *args, **kwargs: exported)
+    monkeypatch.setattr(driver, "install_from_real_index", fake_install)
+    monkeypatch.setattr(driver, "installed_distributions", lambda *args: "listed")
+    monkeypatch.setattr(driver, "check_doctor_versions", lambda output, v: "versions")
+    monkeypatch.setattr(driver, "check_real_server", lambda *args, **kwargs: "served")
+
+    called: list[tuple[str, object, object, Path]] = []
+    monkeypatch.setattr(
+        driver,
+        "run_fresh_project_steps",
+        lambda c, env, parent, results: called.append(("fresh", c, env, parent)),
+    )
+    monkeypatch.setattr(
+        driver,
+        "run_show_me_walk",
+        lambda c, env, parent, results: called.append(("walk", c, env, parent)),
+    )
+
+    opts = driver.argparse.Namespace(version=version)
+    results = driver.Results("real-index")
+    driver.leg_real_index(opts, work, results)
+
+    assert [name for name, *_ in called] == ["fresh", "walk"]
+    (_, fresh_cli, fresh_env, fresh_parent), (_, walk_cli, walk_env, walk_parent) = called
+    assert walk_cli == cli == fresh_cli
+    assert walk_env is fresh_env
+    assert walk_env["S0MA_HOME"] == str(home)
+    assert walk_parent.parent == work
+    assert walk_parent.is_dir()
+    assert walk_parent != fresh_parent
+
+    # Then s0ma comes off through the plugin, and status says nothing is left.
+    assert [command for command, _ in ran][-2:] == [remove, status]
+    assert ran[-2][1]["HOME"] == ran[-2][1]["USERPROFILE"] == str(work / "person")
+    assert ran[-1][1]["UV_PYTHON_DOWNLOADS"] == "never"
+    assert not home.exists()
+    assert results.lines[-1].endswith(
+        "| s0ma-launch status after the removal | exit 0, installed: none, runs here: nothing"
+    )
+
+
 def test_doctor_versions_are_read(driver: ModuleType) -> None:
     output = (
         "s0ma doctor\n\nversions\n  python           3.13.1\n"

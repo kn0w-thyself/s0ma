@@ -2370,6 +2370,11 @@ NOT_UV_ENTRIES = (
 )
 
 
+def _can_be_made_here(name: str) -> bool:
+    """Windows drops a trailing space or dot from a name, so no such entry can be made there."""
+    return os.name != "nt" or not name.endswith((" ", "."))
+
+
 def test_the_names_file_holds_exactly_what_uv_made_in_the_python_folder(
     launcher: ModuleType,
     run_cli: Any,
@@ -2377,8 +2382,12 @@ def test_the_names_file_holds_exactly_what_uv_made_in_the_python_folder(
     tmp_path: Path,
     isolated_home: Path,
 ) -> None:
+    # Every name, read as a name, on every system, including the ones
+    # Windows cannot make on disk.
+    assert [n for n in UV_ENTRIES if not launcher.is_uv_python_entry(n)] == []
+    assert [n for n in NOT_UV_ENTRIES if launcher.is_uv_python_entry(n)] == []
     python = isolated_home / "python"
-    for name in UV_ENTRIES + NOT_UV_ENTRIES:
+    for name in filter(_can_be_made_here, UV_ENTRIES + NOT_UV_ENTRIES):
         if name.startswith("."):
             _write(python / name, "")
         else:

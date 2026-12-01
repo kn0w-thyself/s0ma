@@ -5,16 +5,17 @@ description: Check for a newer s0ma, move to it, or hold a project on the versio
 
 # Update s0ma, or hold it still
 
-s0ma normally updates itself: it starts the version that is installed, fetches
-a newer one quietly in the background, and uses it the next time a session
-starts. Nothing ever changes underneath a session in progress. The update
-setting decides that: `auto` is the default, `notify` only says when something
-is waiting, `off` never looks. To change it, the person asks you and you run
+How s0ma gets newer depends on how it was installed here, and
+`s0ma-launch status` says which applies. On most machines a newer s0ma comes
+with a newer version of the plugin. The line a session begins with then says
+so, and step 3 below is what installs it. Where s0ma is fetched from the s0ma
+service, it also fetches a newer version quietly in the background and uses it
+the next time a session starts, and the update setting decides that: `auto` is
+the default, `notify` only says when something is waiting, `off` never looks.
+To change it, the person asks you and you run
 `s0ma-launch set update <auto|notify|off>`, which saves it on this machine.
-This skill is for the times someone wants to do it deliberately.
-
-A newer s0ma can also come with a newer version of the plugin. The line a
-session begins with then says so, and step 3 below is what installs it.
+Nothing ever changes underneath a session in progress. This skill is for the
+times someone wants to do it deliberately.
 
 If any command answers that it is not built yet, this is a preview build: say
 exactly what it printed and stop.
