@@ -93,6 +93,18 @@ Historical entries describe artifacts as they were named at the time.
   person says yes, and, when the person asks for everything to go, the
   tool-call log s0ma-mcp writes when telemetry is on. No principle and no
   invariant changes.
+- **Inside Claude, `s0ma doctor`, `s0ma new project` and the `AGENTS.md` it
+  writes no longer tell anyone to register the s0ma server by hand.** The
+  plugin's `s0ma` command and its server now tell s0ma that the plugin ran
+  them. There, `s0ma doctor` says the plugin starts the server and there is
+  nothing to register, looks for the server in the plugin's own install, and
+  sends you to `/s0ma:setup` when it is missing. `s0ma new project` says the
+  same in its next steps and in its `--format json` answer. In Claude Code
+  without the plugin, both say to add the plugin, and `s0ma doctor` and
+  `s0ma --help` end with a short passage on how s0ma works in Claude, which
+  `s0ma doctor --format json` carries as `claude_note`. In both cases the
+  `AGENTS.md` a new project gets says the plugin brings the server. In a
+  terminal everything reads as before.
 
 ### Fixed
 
