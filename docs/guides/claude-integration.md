@@ -235,7 +235,10 @@ you between its steps. In the order you meet it:
    beside the chat, it gives you studi0's address instead.
 7. **It tells you what you can say next**: what to change, how any part works,
    and two preferences you can set by saying them, "always use s0ma" and
-   "always show studi0".
+   "always show studi0". When this conversation installed s0ma, it also tells
+   you that s0ma works through Claude in this session already, that its own
+   tools in Claude are there from the next session you start, and that there
+   is nothing you need to do for that.
 
 If you say "show me", Claude first says in two sentences what s0ma is: it
 keeps what you want from your software inside the code, next to the part each

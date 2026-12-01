@@ -887,6 +887,18 @@ FRONT_DOOR_SENTENCES: tuple[tuple[str, str], ...] = (
         'any time: "always use s0ma" and "always show studi0".',
     ),
     (
+        "start",
+        "s0ma works through me in this session already. Its own tools in Claude "
+        "are there from the next session you start, and there is nothing you need "
+        "to do for that.",
+    ),
+    (
+        "setup",
+        "s0ma works through me in this session already. Its own tools in Claude "
+        "are there from the next session you start, and there is nothing you need "
+        "to do for that.",
+    ),
+    (
         "build",
         "Want to watch changes like this land in studi0? It opens beside the chat.",
     ),
