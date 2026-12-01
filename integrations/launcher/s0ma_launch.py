@@ -4629,6 +4629,9 @@ class RemovePlaces:
     #: s0ma's folder must prove it is s0ma's: it was named with S0MA_HOME, or
     #: it is ``~/.s0ma`` but that is a link to somewhere else.
     custom: bool = False
+    #: ``HOME``, or ``USERPROFILE`` on Windows, is set to a full path. When it
+    #: is not, the tool-call log is not looked for at all.
+    user_is_full_path: bool = True
 
     @property
     def separate(self) -> bool:
@@ -4646,6 +4649,7 @@ def remove_places(env: Mapping[str, str] | None = None, home: Path | None = None
     """Where this machine's s0ma lives. Reads the environment and touches nothing."""
     values = environ(env)
     person = user_home(values)
+    named = values.get("USERPROFILE") if is_windows() else values.get("HOME")
     default = person / DEFAULT_HOME_DIRNAME
     chosen = s0ma_home(values) if home is None else home
     return RemovePlaces(
@@ -4653,6 +4657,7 @@ def remove_places(env: Mapping[str, str] | None = None, home: Path | None = None
         feedback=default,
         user=person,
         custom=not _same_path(chosen, default) or _is_link(chosen),
+        user_is_full_path=bool(named and os.path.isabs(named)),
     )
 
 
@@ -5255,9 +5260,13 @@ def telemetry_log(places: RemovePlaces) -> TelemetryLog:
     Each name is matched by listing its folder, with exact case, as every
     other path ``uninstall`` deletes is. A folder that cannot be listed, or a
     name that is there only under another case, means the log is not looked
-    at any further. Never raises.
+    at any further. When ``HOME``, or ``USERPROFILE`` on Windows, is empty or
+    not a full path, the log is not looked for at all, and nothing says
+    anything about it. Never raises.
     """
     path = places.user.joinpath(*TELEMETRY_PARTS)
+    if not places.user_is_full_path:
+        return TelemetryLog(path=path)
     current = places.user
     for part in TELEMETRY_PARTS:
         names = _names(current)

@@ -1026,6 +1026,60 @@ def test_a_log_that_will_not_go_is_named_and_never_put_on_the_pending_list(
     assert log.read_text(encoding="utf-8") == "{}\n"
 
 
+@pytest.mark.parametrize("value", ["", "relative/home"])
+@pytest.mark.parametrize("variable", ["HOME", "USERPROFILE"])
+def test_a_home_folder_that_is_not_a_full_path_is_never_searched_for_the_log(
+    launcher: ModuleType,
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    isolated_home: Path,
+    person: Path,
+    variable: str,
+    value: str,
+) -> None:
+    """Only the launcher's reading of the variable is empty or relative.
+
+    The process keeps its home folder inside the test's folder, and a
+    relative one is read from the test's working folder, so every path here
+    stays inside the test's folder.
+    """
+    _homes_are_scratch(tmp_path)
+    monkeypatch.setattr(launcher, "is_windows", lambda: variable == "USERPROFILE")
+    env = {
+        "HOME": str(person),
+        "USERPROFILE": str(person),
+        "S0MA_HOME": str(isolated_home),
+        variable: value,
+    }
+    places = launcher.remove_places(env)
+    assert places.user_is_full_path is False
+    assert _inside(places.user, tmp_path)
+    log = _write(places.user.joinpath(*launcher.TELEMETRY_PARTS), "{}\n")
+    found = launcher.telemetry_log(places)
+    assert (found.there, found.goes, found.link) == (False, False, None)
+    report = launcher.remove_report(places)
+    assert report["telemetry_file"] is None
+    assert report["telemetry_file_goes_with_all"] is False
+    lines = launcher.remove_check_lines(report, places)
+    assert not any("tool-call log" in line.lower() for line in lines)
+    found, removed = launcher._delete_telemetry_log(places)
+    assert removed is False
+    assert launcher._telemetry_outcome_lines(found, removed=removed) == []
+    assert log.read_text(encoding="utf-8") == "{}\n"
+
+
+def test_a_full_home_path_is_searched_for_the_log(
+    launcher: ModuleType, tmp_path: Path, isolated_home: Path, person: Path
+) -> None:
+    _homes_are_scratch(tmp_path)
+    _write(_log(person), "{}\n")
+    places = launcher.remove_places(
+        {"HOME": str(person), "USERPROFILE": str(person), "S0MA_HOME": str(isolated_home)}
+    )
+    assert places.user_is_full_path is True
+    assert launcher.telemetry_log(places).goes is True
+
+
 # ---------------------------------------------------------------------------
 # A pending removal never deletes what s0ma has written since
 # ---------------------------------------------------------------------------
