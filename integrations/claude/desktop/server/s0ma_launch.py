@@ -46,6 +46,8 @@ machine's preferences, ``prefs`` reports both, and ``session-hint`` tells
 Claude what they add up to. ``before-edit`` and ``after-edit`` answer the
 plugin's two edit hooks: no edits under a s0ma project's build folder, and
 what ``s0ma check`` finds in a ``.s0ma`` file Claude has just edited.
+``remove`` takes s0ma off the machine again: by name, never the whole folder,
+and only on the person's yes.
 """
 
 from __future__ import annotations
@@ -60,6 +62,7 @@ import os
 import re
 import shutil
 import signal
+import stat
 import subprocess
 import sys
 import tempfile
@@ -138,6 +141,11 @@ DOWNLOADS_DIRNAME = "downloads"
 UPDATE_LOCK_FILENAME = "update.lock"
 UPDATE_LOG_FILENAME = "update.log"
 PYTHON_DIRNAME = "python"
+#: Written by ``remove`` when something could not be deleted yet, and read by
+#: ``serve`` and ``install`` to finish the job.
+REMOVE_PENDING_FILENAME = "remove-pending"
+#: The suffix :func:`_quarantine` gives a file it could not understand.
+CORRUPT_SUFFIX = ".corrupt"
 
 #: Written last inside a toolchain directory. A directory without it is
 #: half-built: it is never used, and a later run sweeps it away.
@@ -390,15 +398,21 @@ def s0ma_home(env: Mapping[str, str] | None = None) -> Path:
 
     Nothing is created. The directory is shared with the feedback function,
     which owns ``feedback-token`` and ``feedback-receipts.jsonl`` there; the
-    launcher never reads or writes either.
+    launcher never reads or writes either. ``remove --all`` is the one command
+    that deletes them, by name, when the person asks for everything to go.
     """
     values = environ(env)
     override = values.get(ENV_HOME, "").strip()
     if override:
         return Path(override).expanduser()
+    return user_home(values) / DEFAULT_HOME_DIRNAME
+
+
+def user_home(env: Mapping[str, str] | None = None) -> Path:
+    """The person's own home folder: ``HOME``, or ``USERPROFILE`` on Windows."""
+    values = environ(env)
     home = values.get("USERPROFILE") if is_windows() else values.get("HOME")
-    base = Path(home).expanduser() if home else Path.home()
-    return base / DEFAULT_HOME_DIRNAME
+    return Path(home).expanduser() if home else Path.home()
 
 
 def launcher_dir(home: Path) -> Path:
@@ -444,6 +458,11 @@ def update_lock_path(home: Path) -> Path:
 def update_log_path(home: Path) -> Path:
     """Where a background update writes what it did."""
     return launcher_dir(home) / UPDATE_LOG_FILENAME
+
+
+def remove_pending_path(home: Path) -> Path:
+    """Where ``remove`` lists what it could not delete yet."""
+    return launcher_dir(home) / REMOVE_PENDING_FILENAME
 
 
 def managed_toolchain_dir(home: Path, version: str) -> Path:
@@ -517,6 +536,10 @@ def write_json_file(path: Path, data: Mapping[str, Any]) -> None:
     on Windows alike. A reader never sees a half-written file.
     """
     parent = path.parent
+    if parent.name == LAUNCHER_DIRNAME:
+        # A file in the launcher's folder: written again, it is not one a
+        # pending removal may delete any more.
+        take_off_pending_removal(parent.parent, path)
     parent.mkdir(parents=True, exist_ok=True)
     _chmod_best_effort(parent, DIR_MODE)
     text = json.dumps(data, indent=2, sort_keys=True) + "\n"
@@ -1309,6 +1332,7 @@ def status_report(
         "last_check": state.get("last_check"),
         "last_error": state.get("last_error"),
         "next_step": next_step(resolution, values, base, where),
+        "removal_pending": removal_pending(base),
     }
 
 
@@ -1371,7 +1395,7 @@ def status_lines(report: Mapping[str, Any]) -> list[str]:
         }[report["update"]]
         source = "the s0ma control plane, with the license key"
 
-    return [
+    lines = [
         f"Runs here:    {runs}",
         f"Why:          {resolved['reason']}",
         f"Project:      {report['project']} ({pinned})",
@@ -1383,6 +1407,9 @@ def status_lines(report: Mapping[str, Any]) -> list[str]:
         f"uv:           {report['uv'] or 'not found on this machine'}",
         f"Next step:    {report['next_step']}",
     ]
+    if report.get("removal_pending"):
+        lines.insert(-1, f"Removal:      {REMOVAL_PENDING_WORDS}")
+    return lines
 
 
 def cmd_status(args: argparse.Namespace) -> int:
@@ -1525,6 +1552,9 @@ def cmd_serve(args: argparse.Namespace) -> int:
     person rather than showing them a server that would not start.
     """
     del args
+    # A removal the person asked for, left unfinished because a file was in
+    # use, is finished here, before anything is started from that folder.
+    finish_pending_removal()
     resolution = resolve_toolchain()
     program = toolchain_program(resolution, MCP_PROGRAM)
     if program is None:
@@ -2990,6 +3020,7 @@ def install_version(
     state["entitlement"] = "ok"
     state["last_error"] = None
     save_state(home, state)
+    forget_pending_removal(home)
     return resolved
 
 
@@ -3105,6 +3136,7 @@ def install_from_index(
     state["current"] = state["installed"][-1] if state["installed"] else resolved
     state["last_error"] = None
     save_state(home, state)
+    forget_pending_removal(home)
     return resolved
 
 
@@ -3126,6 +3158,7 @@ def cmd_install(args: argparse.Namespace) -> int:
             "like 0.18.0."
         )
         return EXIT_USAGE
+    finish_pending_removal(values, home)
     try:
         with UpdateLock(home) as taken:
             if not taken:
@@ -3246,10 +3279,38 @@ class UpdateLock:
         self.taken = take_file_lock(
             self.fileno, windows=self.windows, import_module=self.import_module
         )
+        if self.taken and not self.windows and not self._still_the_locked_file():
+            # Someone deleted or replaced the file between our opening it and
+            # locking it, so this lock guards nothing. Let it go.
+            release_file_lock(
+                self.fileno, windows=self.windows, import_module=self.import_module
+            )
+            self.taken = False
         if not self.taken:
             os.close(self.fileno)
             self.fileno = -1
         return self.taken
+
+    def _still_the_locked_file(self) -> bool:
+        """Whether the lock's path still names the file this run locked.
+
+        No when the path is gone. Otherwise no only when the device and inode
+        differ and the modification time does too: some network and FUSE file
+        systems give a new inode on every look, and they must still lock.
+        """
+        try:
+            named = os.stat(self.path)
+        except FileNotFoundError:
+            return False
+        except OSError:
+            return True
+        try:
+            held = os.fstat(self.fileno)
+        except OSError:
+            return True
+        if (held.st_dev, held.st_ino) == (named.st_dev, named.st_ino):
+            return True
+        return held.st_mtime_ns == named.st_mtime_ns
 
     def __exit__(self, *_exc: Any) -> None:
         if self.fileno == -1:
@@ -4162,6 +4223,7 @@ def _stdin_is_a_terminal() -> bool:
 
 def write_license_key(home: Path, key: str) -> Path:
     """Save the key, readable by its owner and nobody else where that is possible."""
+    take_off_pending_removal(home, license_path(home))
     home.mkdir(parents=True, exist_ok=True)
     _chmod_best_effort(home, DIR_MODE)
     path = license_path(home)
@@ -4251,6 +4313,1311 @@ def cmd_activate(args: argparse.Namespace) -> int:
     if notice:
         say(notice)
     say(f"Run `{PROG} install` to get s0ma, or {START_SKILL} in Claude.")
+    return EXIT_OK
+
+
+# ---------------------------------------------------------------------------
+# remove: taking s0ma off this machine again, on the person's yes.
+#
+# Six rules shape everything below:
+#
+# * **Only s0ma's own folder.** A removal refuses, and deletes nothing, when
+#   s0ma's folder is the top of a disk, the person's home folder or a folder
+#   above it, or a folder named with S0MA_HOME that the launcher never wrote
+#   to. ``~/.s0ma`` is always s0ma's.
+# * **By name, entry by entry.** Every path this command may delete is in
+#   :data:`REMOVABLE`. Inside ``toolchains``, ``downloads`` and ``python`` only
+#   entries whose names s0ma or uv makes there are deleted, one at a time.
+#   Names are matched by listing the folder and comparing with exact case, so
+#   ``downloads`` never matches ``Downloads``. Anything else is left where it
+#   is and named, and its folder stays.
+# * **A link is removed as a link.** On Windows a junction counts as one. No
+#   walk and no delete goes through either.
+# * **One run at a time.** The update lock is taken first.
+# * **Nothing is half deleted.** A folder is renamed to ``<name>.removing``
+#   before it is deleted. One that will not rename is in use: it stays whole,
+#   and ``serve`` and ``install`` finish the job from
+#   ``launcher/remove-pending``. The Python the launcher itself runs on is
+#   deleted last, and on Windows not at all.
+# * **What is written again is the person's again.** A file the launcher
+#   writes after a removal comes off the pending list, and a successful
+#   install or update drops the list.
+#
+# ``status``, ``session-hint`` and the edit hooks never write or delete
+# anything here.
+# ---------------------------------------------------------------------------
+
+#: The two things ``remove --yes`` can mean: the software only, or everything.
+REMOVE_SOFTWARE = "software"
+REMOVE_ALL = "all"
+
+#: The schema tags on ``remove --check --format json`` and on the pending file.
+REMOVE_CHECK_SCHEMA = "s0ma-launch-remove-check@1"
+REMOVE_PENDING_SCHEMA = "s0ma-launch-remove-pending@1"
+
+#: What a folder is renamed to just before it is deleted.
+REMOVING_SUFFIX = ".removing"
+
+#: The feedback function's files. It keeps them in ``~/.s0ma`` always, even
+#: when ``S0MA_HOME`` moves the launcher's part elsewhere. A test holds these
+#: names equal to the ones ``s0ma_dsl.feedback`` uses.
+FEEDBACK_TOKEN_FILENAME = "feedback-token"
+FEEDBACK_INSTALLATION_ID_FILENAME = "installation_id"
+FEEDBACK_DRAFTS_DIRNAME = "feedback-drafts"
+FEEDBACK_RECEIPTS_FILENAME = "feedback-receipts.jsonl"
+#: One draft is one file named like this, in the drafts folder.
+FEEDBACK_DRAFT_PATTERN = re.compile(r"\Afbd_[0-9a-f]{8}\.json\Z")
+
+#: The log s0ma-mcp keeps in the person's cache folder when its telemetry is
+#: switched on, relative to their home folder. ``remove --check`` names it, and
+#: nothing here deletes it: it is outside s0ma's folders.
+TELEMETRY_PARTS = (".cache", "s0ma-mcp", "telemetry.jsonl")
+
+#: The file that says a folder is s0ma's own. ``remove`` writes it into
+#: ``launcher/`` before a software-only removal deletes ``state.json``, so a
+#: later ``remove --all`` still knows the folder. ``--all`` deletes it.
+HOME_MARKER_FILENAME = "s0ma-launch-home"
+HOME_MARKER_TEXT = "This folder holds s0ma, and s0ma-launch put it here.\n"
+
+#: A wheel being downloaded: ``tempfile.mkstemp`` in :func:`download_wheel`
+#: names it ``<wheel>.<random>.part``.
+_DOWNLOAD_PART_RE = re.compile(r"\A[A-Za-z0-9][A-Za-z0-9._+-]*\.whl\.[A-Za-z0-9_]+\.part\Z")
+
+#: A Python uv installed: ``<implementation>-<version>-<os>-<arch>-<libc>``,
+#: for example ``cpython-3.12.12-macos-aarch64-none``. uv also makes a link
+#: with the minor version only, ``cpython-3.12-macos-aarch64-none``.
+_UV_PYTHON_RE = re.compile(
+    r"\A(?:cpython|pypy|graalpy|pyodide)-[0-9]+\.[0-9]+[A-Za-z0-9.+]*"
+    r"-[a-z0-9_]+-[a-z0-9_]+-[a-z0-9_]+\Z"
+)
+
+#: What uv keeps beside the Pythons in its install folder.
+UV_PYTHON_BOOKKEEPING = (".gitignore", ".lock", ".temp")
+
+#: Where a removable path is measured from.
+PLACE_HOME = "home"  # s0ma's folder: S0MA_HOME, or ~/.s0ma
+PLACE_FEEDBACK = "feedback"  # ~/.s0ma, always
+PLACE_USER = "user"  # the person's own home folder, read and never written
+
+#: How a removable path goes.
+HOW_DELETE = "delete"  # a file, a folder and all it holds, or a link
+HOW_EACH = "each"  # a folder whose entries go one by one, then the folder if empty
+HOW_LAST = "last"  # the launcher's own bookkeeping, dealt with at the very end
+HOW_IF_EMPTY = "if_empty"  # a folder, removed only when nothing is left in it
+
+#: Windows marks a junction, and any other link, as a reparse point.
+_FILE_ATTRIBUTE_REPARSE_POINT = 0x400
+
+
+def _without_removing(name: str) -> str:
+    return name[: -len(REMOVING_SUFFIX)] if name.endswith(REMOVING_SUFFIX) else name
+
+
+def is_toolchain_entry(name: str) -> bool:
+    """A version folder, or its ``.partial`` or ``.removing`` form."""
+    base = _without_removing(name)
+    if base.endswith(PARTIAL_SUFFIX):
+        base = base[: -len(PARTIAL_SUFFIX)]
+    return looks_like_version(base)
+
+
+def is_download_entry(name: str) -> bool:
+    """A wheel the launcher downloaded, or one it was downloading."""
+    base = _without_removing(name)
+    return bool(_WHEEL_NAME_RE.match(base) or _DOWNLOAD_PART_RE.match(base))
+
+
+def is_uv_python_entry(name: str) -> bool:
+    """A Python uv installed for s0ma, or one of uv's own files beside them."""
+    base = _without_removing(name)
+    return base in UV_PYTHON_BOOKKEEPING or bool(_UV_PYTHON_RE.match(base))
+
+
+@dataclass(frozen=True)
+class Removable:
+    """One path ``remove`` may delete: where it is, and when and how it goes.
+
+    *mode* is :data:`REMOVE_SOFTWARE` for what goes on every removal and
+    :data:`REMOVE_ALL` for what goes only with ``--all``. For a folder whose
+    entries go one by one, *accepts* says which names are s0ma's.
+    """
+
+    place: str
+    parts: tuple[str, ...]
+    mode: str
+    how: str = HOW_DELETE
+    accepts: Callable[[str], bool] | None = None
+
+
+#: Every path ``remove`` may delete, in the order it goes. This is the only
+#: place such a path is named.
+REMOVABLE: tuple[Removable, ...] = (
+    Removable(
+        PLACE_HOME, (TOOLCHAINS_DIRNAME,), REMOVE_SOFTWARE, HOW_EACH, is_toolchain_entry
+    ),
+    Removable(
+        PLACE_HOME, (DOWNLOADS_DIRNAME,), REMOVE_SOFTWARE, HOW_EACH, is_download_entry
+    ),
+    Removable(PLACE_HOME, (PYTHON_DIRNAME,), REMOVE_SOFTWARE, HOW_EACH, is_uv_python_entry),
+    Removable(PLACE_HOME, (LAUNCHER_DIRNAME, STATE_FILENAME), REMOVE_SOFTWARE),
+    Removable(
+        PLACE_HOME, (LAUNCHER_DIRNAME, STATE_FILENAME + CORRUPT_SUFFIX), REMOVE_SOFTWARE
+    ),
+    Removable(
+        PLACE_HOME, (LAUNCHER_DIRNAME, CONFIG_FILENAME + CORRUPT_SUFFIX), REMOVE_SOFTWARE
+    ),
+    Removable(PLACE_HOME, (LAUNCHER_DIRNAME, UPDATE_LOG_FILENAME), REMOVE_SOFTWARE),
+    Removable(
+        PLACE_HOME,
+        (LAUNCHER_DIRNAME, UPDATE_LOG_FILENAME + UPDATE_LOG_OLD_SUFFIX),
+        REMOVE_SOFTWARE,
+    ),
+    Removable(PLACE_HOME, (LICENSE_FILENAME,), REMOVE_ALL),
+    Removable(PLACE_HOME, (LAUNCHER_DIRNAME, CONFIG_FILENAME), REMOVE_ALL),
+    Removable(PLACE_HOME, (LAUNCHER_DIRNAME, HOME_MARKER_FILENAME), REMOVE_ALL),
+    Removable(PLACE_FEEDBACK, (FEEDBACK_TOKEN_FILENAME,), REMOVE_ALL),
+    Removable(PLACE_FEEDBACK, (FEEDBACK_INSTALLATION_ID_FILENAME,), REMOVE_ALL),
+    Removable(PLACE_FEEDBACK, (FEEDBACK_DRAFTS_DIRNAME,), REMOVE_ALL),
+    Removable(PLACE_FEEDBACK, (FEEDBACK_RECEIPTS_FILENAME,), REMOVE_ALL),
+    Removable(PLACE_HOME, (LAUNCHER_DIRNAME, REMOVE_PENDING_FILENAME), REMOVE_SOFTWARE, HOW_LAST),
+    Removable(PLACE_HOME, (LAUNCHER_DIRNAME, UPDATE_LOCK_FILENAME), REMOVE_SOFTWARE, HOW_LAST),
+    Removable(PLACE_HOME, (LAUNCHER_DIRNAME,), REMOVE_SOFTWARE, HOW_IF_EMPTY),
+    Removable(PLACE_HOME, (), REMOVE_ALL, HOW_IF_EMPTY),
+    Removable(PLACE_FEEDBACK, (), REMOVE_ALL, HOW_IF_EMPTY),
+)
+
+REMOVE_NO_YES_MESSAGE = (
+    f"Nothing was deleted. Run `{PROG} remove --check` to see what would go, "
+    "then add --yes."
+)
+REMOVE_BUSY_MESSAGE = "s0ma is updating itself right now. Try again in a minute."
+REMOVE_NOTHING_MESSAGE = (
+    "s0ma is not installed on this machine. There is nothing to remove."
+)
+REMOVAL_PENDING_WORDS = "not finished. What is left goes the next time s0ma starts."
+REMOVE_OUTSIDE_LINE = "Not removed, because it is outside s0ma's folder: {path}"
+REMOVE_TOO_WIDE_LINE = (
+    "Nothing was deleted, because s0ma's folder is set to {path}, and that is "
+    "your home folder, a folder above it, or the top of a disk."
+)
+REMOVE_NOT_OURS_LINE = (
+    f"Nothing was deleted, because nothing in {{path}} was put there by {PROG}."
+)
+REMOVE_UNREADABLE_LINE = "Left alone, because it could not be read: {path}"
+REMOVE_OWN_PYTHON_LINE = (
+    f"Still there, because {PROG} itself runs on it: {{path}}. Close Claude, then "
+    "delete that folder."
+)
+REMOVE_OWN_PYTHON_CHECK_LINE = (
+    f"Will stay, because {PROG} itself runs on it: {{path}}. Close Claude, then "
+    "delete that folder."
+)
+
+
+@dataclass(frozen=True)
+class RemovePlaces:
+    """The folders a removal measures its paths from."""
+
+    home: Path
+    feedback: Path
+    user: Path
+    #: s0ma's folder must prove it is s0ma's: it was named with S0MA_HOME, or
+    #: it is ``~/.s0ma`` but that is a link to somewhere else.
+    custom: bool = False
+
+    @property
+    def separate(self) -> bool:
+        """Whether the feedback files live somewhere other than s0ma's folder."""
+        return not _same_path(self.home, self.feedback)
+
+    def base(self, place: str) -> Path:
+        return {PLACE_HOME: self.home, PLACE_FEEDBACK: self.feedback}.get(place, self.user)
+
+    def path(self, item: Removable) -> Path:
+        return self.base(item.place).joinpath(*item.parts)
+
+
+def remove_places(env: Mapping[str, str] | None = None, home: Path | None = None) -> RemovePlaces:
+    """Where this machine's s0ma lives. Reads the environment and touches nothing."""
+    values = environ(env)
+    person = user_home(values)
+    default = person / DEFAULT_HOME_DIRNAME
+    chosen = s0ma_home(values) if home is None else home
+    return RemovePlaces(
+        home=chosen,
+        feedback=default,
+        user=person,
+        custom=not _same_path(chosen, default) or _is_link(chosen),
+    )
+
+
+def _norm(path: Path | str) -> str:
+    return os.path.normcase(os.path.abspath(path))
+
+
+def _same_path(first: Path, second: Path) -> bool:
+    """Whether two paths name the same place, without following any link."""
+    return _norm(first) == _norm(second)
+
+
+def _shown(path: Path | str) -> str:
+    """A path for a person to read, with forward slashes, as ``status`` prints one."""
+    return fwd(path)
+
+
+def _write_line(line: str, stream: Any) -> None:
+    """Write one line, escaping only what *stream* cannot encode. Never raises for that.
+
+    A name with bytes that are not text, or a console that is not UTF-8, gets
+    a backslash escape for the characters it cannot show, and the rest of the
+    line as it is.
+    """
+    encoding = getattr(stream, "encoding", None) or "utf-8"
+    try:
+        safe = line.encode(encoding, "backslashreplace").decode(encoding)
+    except LookupError:
+        safe = line.encode("ascii", "backslashreplace").decode("ascii")
+    print(safe, file=stream)
+
+
+def _is_link(path: Path) -> bool:
+    """A symbolic link, or on Windows a junction or other reparse point.
+
+    The reparse point is read from the file's attributes, so this holds on
+    Python 3.11 too, where ``os.path.isjunction`` does not exist. Never raises.
+    """
+    try:
+        info = os.lstat(path)
+    except (OSError, ValueError):
+        return False
+    if stat.S_ISLNK(info.st_mode):
+        return True
+    if is_windows():
+        attributes = getattr(info, "st_file_attributes", 0)
+        return bool(attributes & _FILE_ATTRIBUTE_REPARSE_POINT)
+    return False
+
+
+def _lstat_mode(path: Path) -> int | None:
+    try:
+        return os.lstat(path).st_mode
+    except (OSError, ValueError):
+        return None
+
+
+def _is_real_dir(path: Path) -> bool:
+    """A folder that is not a link to one. Never raises."""
+    mode = _lstat_mode(path)
+    return mode is not None and stat.S_ISDIR(mode) and not _is_link(path)
+
+
+def _is_plain_file(path: Path) -> bool:
+    mode = _lstat_mode(path)
+    return mode is not None and stat.S_ISREG(mode)
+
+
+def _names(folder: Path, unreadable: list[Path] | None = None) -> set[str] | None:
+    """The exact names in *folder*, or ``None`` when it cannot be listed."""
+    try:
+        with os.scandir(folder) as entries:
+            return {entry.name for entry in entries}
+    except (OSError, ValueError):
+        if unreadable is not None and os.path.lexists(folder):
+            unreadable.append(folder)
+        return None
+
+
+def _find(base: Path, parts: Sequence[str]) -> Path | None:
+    """The path *parts* names under *base*, matched by listing, with exact case.
+
+    ``None`` when a part is not there, when a folder on the way is a link, or
+    when a folder cannot be read. *base* itself may be a link: it is the folder
+    the person named.
+    """
+    current = base
+    for index, part in enumerate(parts):
+        if index > 0 and _is_link(current):
+            return None
+        names = _names(current)
+        if names is None or part not in names:
+            return None
+        current = current / part
+    return current
+
+
+def _inside_or_same(inner: str, outer: str) -> bool:
+    if inner == outer:
+        return True
+    prefix = outer if outer.endswith(os.sep) else outer + os.sep
+    return inner.startswith(prefix)
+
+
+def _too_wide(places: RemovePlaces) -> bool:
+    """Whether s0ma's folder is a disk's top, the home folder, or above it."""
+    homes = {_norm(places.home), os.path.normcase(os.path.realpath(places.home))}
+    users = {_norm(places.user), os.path.normcase(os.path.realpath(places.user))}
+    for home in homes:
+        if os.path.dirname(home) == home:
+            return True
+        if any(_inside_or_same(user, home) for user in users):
+            return True
+    return False
+
+
+def _read_small(path: Path) -> str | None:
+    """The text of a small plain file, or ``None``. Never raises."""
+    if not _is_plain_file(path):
+        return None
+    try:
+        with open(path, encoding="utf-8") as handle:
+            return handle.read(MAX_JSON_BYTES)
+    except (OSError, ValueError):
+        return None
+
+
+def _recognized(places: RemovePlaces) -> bool:
+    """Whether s0ma's folder is one the launcher wrote to, judged by content.
+
+    ``~/.s0ma`` is, unless it is a link. Any other folder is when its
+    ``launcher`` folder holds one of these, as the launcher writes them:
+    ``state.json`` with every key :func:`default_state` has, a
+    ``remove-pending`` file with the launcher's schema, or the
+    :data:`HOME_MARKER_FILENAME` file with its exact text. A file's name alone
+    proves nothing: other programs use the same names.
+    """
+    if not places.custom:
+        return True
+    launcher = _find(places.home, (LAUNCHER_DIRNAME,))
+    if launcher is None or not _is_real_dir(launcher):
+        return False
+    names = _names(launcher) or set()
+    if HOME_MARKER_FILENAME in names:
+        if _read_small(launcher / HOME_MARKER_FILENAME) == HOME_MARKER_TEXT:
+            return True
+    for name in (STATE_FILENAME, REMOVE_PENDING_FILENAME):
+        if name not in names:
+            continue
+        text = _read_small(launcher / name)
+        try:
+            parsed = json.loads(text) if text is not None else None
+        except ValueError:
+            parsed = None
+        if not isinstance(parsed, dict):
+            continue
+        if name == STATE_FILENAME and set(default_state()) <= set(parsed):
+            return True
+        if name == REMOVE_PENDING_FILENAME and parsed.get("schema") == REMOVE_PENDING_SCHEMA:
+            return True
+    return False
+
+
+def _write_home_marker(places: RemovePlaces) -> None:
+    """Leave the file that keeps a custom folder known as s0ma's. Never raises."""
+    if not places.custom:
+        return
+    launcher = _find(places.home, (LAUNCHER_DIRNAME,))
+    if launcher is None or not _is_real_dir(launcher):
+        return
+    try:
+        with open(launcher / HOME_MARKER_FILENAME, "w", encoding="utf-8", newline="\n") as handle:
+            handle.write(HOME_MARKER_TEXT)
+    except OSError:
+        pass
+
+
+def remove_refusal(places: RemovePlaces) -> str | None:
+    """The sentence that refuses a removal, or ``None`` when it may go ahead."""
+    if _too_wide(places):
+        return REMOVE_TOO_WIDE_LINE.format(path=_shown(places.home))
+    if os.path.lexists(places.home) and _names(places.home) != set() and not _recognized(places):
+        # An empty folder holds nothing to delete, so it needs no refusal.
+        return REMOVE_NOT_OURS_LINE.format(path=_shown(places.home))
+    return None
+
+
+def tree_bytes(path: Path) -> int:
+    """The size of *path* and everything under it.
+
+    Walks with a list, not by recursion, and never through a link. Anything
+    that cannot be read counts as nothing.
+    """
+    total = 0
+    waiting = [path]
+    while waiting:
+        current = waiting.pop()
+        mode = _lstat_mode(current)
+        if mode is None or _is_link(current):
+            continue
+        if stat.S_ISDIR(mode):
+            try:
+                with os.scandir(current) as entries:
+                    waiting.extend(Path(entry.path) for entry in entries)
+            except (OSError, ValueError):
+                continue
+        elif stat.S_ISREG(mode):
+            try:
+                total += os.lstat(current).st_size
+            except (OSError, ValueError):
+                continue
+    return total
+
+
+def size_words(count: int) -> str:
+    """A size for a person to read: 412 MB, 1.2 GB, 830 bytes."""
+    if count < 1024:
+        return "1 byte" if count == 1 else f"{count} bytes"
+    value = float(count)
+    for unit in ("KB", "MB", "GB", "TB"):
+        value /= 1024
+        if value < 1024 or unit == "TB":
+            break
+    if value < 10:
+        return f"{value:.1f} {unit}"
+    return f"{value:.0f} {unit}"
+
+
+def _size_or_none(count: int) -> str:
+    return size_words(count) if count else "none"
+
+
+def _and_list(words: Sequence[str]) -> str:
+    """``a``, ``a and b``, ``a, b and c``."""
+    if len(words) <= 1:
+        return "".join(words)
+    return ", ".join(words[:-1]) + " and " + words[-1]
+
+
+def _selected(item: Removable, mode: str) -> bool:
+    """Whether *item* goes in a removal of this *mode*."""
+    return item.mode == REMOVE_SOFTWARE or mode == REMOVE_ALL
+
+
+def _own_interpreter_paths() -> list[str]:
+    """Where the Python running this launcher lives, links resolved."""
+    found: list[str] = []
+    for text in (sys.base_prefix, sys.executable):
+        if text:
+            found.append(os.path.normcase(os.path.realpath(text)))
+    return found
+
+
+def _keeps_own_python() -> bool:
+    """Whether the Python the launcher runs on must stay: on Windows it is in use."""
+    return is_windows()
+
+
+def _runs_launcher(entry: Path) -> bool:
+    """Whether the launcher itself is running on the Python in *entry*."""
+    real = os.path.normcase(os.path.realpath(entry))
+    return any(_inside_or_same(own, real) for own in _own_interpreter_paths())
+
+
+@dataclass
+class RemovePlan:
+    """What a removal of one mode would do, worked out by listing, deleting nothing."""
+
+    targets: list[tuple[Removable, Path]]
+    unknown: list[Path]
+    unreadable: list[Path]
+    own_python: Path | None = None
+
+
+def plan_removal(places: RemovePlaces, mode: str) -> RemovePlan:
+    """Every path a removal of *mode* would delete, and what it would leave."""
+    plan = RemovePlan(targets=[], unknown=[], unreadable=[])
+    for item in REMOVABLE:
+        if not _selected(item, mode) or item.how not in (HOW_DELETE, HOW_EACH):
+            continue
+        base = places.base(item.place)
+        if not os.path.isdir(base):
+            continue
+        path = _find(base, item.parts)
+        if item.how == HOW_DELETE:
+            if path is not None:
+                plan.targets.append((item, path))
+            parent = _find(base, item.parts[:-1])
+            renamed = item.parts[-1] + REMOVING_SUFFIX
+            if parent is not None and renamed in (_names(parent) or set()):
+                plan.targets.append((item, parent / renamed))
+            continue
+        if path is None:
+            continue
+        if _is_link(path):
+            plan.targets.append((item, path))
+            continue
+        if not _is_real_dir(path):
+            plan.unknown.append(path)
+            continue
+        names = _names(path, plan.unreadable)
+        if names is None:
+            continue
+        accepts = item.accepts or (lambda _name: False)
+        for name in sorted(names):
+            entry = path / name
+            if not accepts(name):
+                plan.unknown.append(entry)
+            elif item.parts == (PYTHON_DIRNAME,) and _runs_launcher(entry):
+                plan.own_python = entry
+                if not _keeps_own_python():
+                    plan.targets.append((item, entry))
+            else:
+                plan.targets.append((item, entry))
+    return plan
+
+
+def _known_names(places: RemovePlaces, folder: Path) -> set[str]:
+    """The names directly inside *folder* that :data:`REMOVABLE` accounts for."""
+    names: set[str] = set()
+    for item in REMOVABLE:
+        for depth in range(len(item.parts)):
+            inside = places.base(item.place).joinpath(*item.parts[:depth])
+            if _same_path(inside, folder):
+                names.add(item.parts[depth])
+                if item.how == HOW_DELETE and depth == len(item.parts) - 1:
+                    names.add(item.parts[depth] + REMOVING_SUFFIX)
+                break
+    return names
+
+
+def unknown_paths(places: RemovePlaces, unreadable: list[Path] | None = None) -> list[Path]:
+    """What s0ma did not put in its own folder, its launcher folder, or ``~/.s0ma``.
+
+    A ``launcher`` folder that is a link counts too: what is behind it is not
+    s0ma's to touch.
+    """
+    found: list[Path] = []
+    folders = [places.home]
+    launcher = _find(places.home, (LAUNCHER_DIRNAME,))
+    if launcher is not None:
+        if _is_link(launcher):
+            found.append(launcher)
+        elif _is_real_dir(launcher):
+            folders.append(launcher)
+    if places.separate:
+        folders.append(places.feedback)
+    for folder in folders:
+        if not os.path.isdir(folder):
+            continue
+        names = _names(folder, unreadable)
+        if names is None:
+            continue
+        known = _known_names(places, folder)
+        found.extend(folder / name for name in sorted(names) if name not in known)
+    return found
+
+
+def _installed_with_sizes(plan: RemovePlan) -> list[dict[str, Any]]:
+    """Each whole version the plan would delete, oldest first, with its size."""
+    versions = []
+    for item, path in plan.targets:
+        if item.parts != (TOOLCHAINS_DIRNAME,) or not _is_real_dir(path):
+            continue
+        name = path.name
+        if name.endswith((PARTIAL_SUFFIX, REMOVING_SUFFIX)):
+            continue
+        if COMPLETE_MARKER in (_names(path) or set()):
+            versions.append(name)
+    by_name = {
+        path.name: path for item, path in plan.targets if item.parts == (TOOLCHAINS_DIRNAME,)
+    }
+    return [
+        {"version": version, "bytes": tree_bytes(by_name[version])}
+        for version in sorted(versions, key=version_sort_key)
+    ]
+
+
+def _bytes_of(plan: RemovePlan, parts: tuple[str, ...] | None = None) -> int:
+    return sum(
+        tree_bytes(path) for item, path in plan.targets if parts is None or item.parts == parts
+    )
+
+
+def _unsent_drafts(feedback: Path) -> int:
+    """How many feedback reports were written here and never sent."""
+    folder = _find(feedback, (FEEDBACK_DRAFTS_DIRNAME,))
+    if folder is None or not _is_real_dir(folder):
+        return 0
+    return sum(1 for name in (_names(folder) or set()) if FEEDBACK_DRAFT_PATTERN.match(name))
+
+
+def _pending_record(home: Path) -> dict[str, Any] | None:
+    """The pending file's contents when they have the right shape, else ``None``."""
+    record = read_json_quietly(remove_pending_path(home))
+    if record.get("schema") != REMOVE_PENDING_SCHEMA:
+        return None
+    if record.get("mode") not in (REMOVE_SOFTWARE, REMOVE_ALL):
+        return None
+    if not isinstance(record.get("paths"), list):
+        return None
+    return record
+
+
+def removal_pending(home: Path) -> bool:
+    """Whether a removal is waiting to finish. A spoiled pending file is none."""
+    return _pending_record(home) is not None
+
+
+def remove_report(places: RemovePlaces) -> dict[str, Any]:
+    """Everything ``remove --check`` knows. Reads only, and never the network.
+
+    The JSON shape is stable, because a skill reads it: the keys below keep
+    their names and meanings, and a new fact gets a new key.
+    """
+    telemetry = places.user.joinpath(*TELEMETRY_PARTS)
+    report: dict[str, Any] = {
+        "schema": REMOVE_CHECK_SCHEMA,
+        "home": fwd(places.home),
+        "home_exists": os.path.lexists(places.home),
+        "feedback_home": fwd(places.feedback),
+        "refused": remove_refusal(places),
+        "installed": [],
+        "downloads_bytes": 0,
+        "python_bytes": 0,
+        "software_bytes": 0,
+        "total_bytes": 0,
+        "key_saved": False,
+        "settings_saved": False,
+        "unsent_feedback_drafts": 0,
+        "telemetry_file": fwd(telemetry) if os.path.lexists(telemetry) else None,
+        "unknown": [],
+        "unreadable": [],
+        "launcher_python": None,
+        "removal_pending": False,
+        "software_present": False,
+        "nothing_to_remove": True,
+    }
+    if report["refused"] is not None:
+        return report
+    software = plan_removal(places, REMOVE_SOFTWARE)
+    everything = plan_removal(places, REMOVE_ALL)
+    unreadable = list(everything.unreadable)
+    unknown = unknown_paths(places, unreadable) + everything.unknown
+    pending = removal_pending(places.home)
+    own = everything.own_python
+    report.update(
+        {
+            "installed": _installed_with_sizes(software),
+            "downloads_bytes": _bytes_of(software, (DOWNLOADS_DIRNAME,)),
+            "python_bytes": _bytes_of(software, (PYTHON_DIRNAME,)),
+            "software_bytes": _bytes_of(software),
+            "total_bytes": _bytes_of(everything),
+            "key_saved": _find(places.home, (LICENSE_FILENAME,)) is not None,
+            "settings_saved": _find(places.home, (LAUNCHER_DIRNAME, CONFIG_FILENAME))
+            is not None,
+            "unsent_feedback_drafts": _unsent_drafts(places.feedback),
+            "unknown": [fwd(path) for path in unknown],
+            "unreadable": [fwd(path) for path in unreadable],
+            "launcher_python": fwd(own) if own is not None and _keeps_own_python() else None,
+            "removal_pending": pending,
+            "software_present": bool(software.targets) or pending,
+            "nothing_to_remove": not everything.targets and not pending,
+        }
+    )
+    return report
+
+
+def _feedback_files_saved(places: RemovePlaces) -> bool:
+    """Whether any of the feedback function's files is on this machine."""
+    return any(
+        _find(places.feedback, item.parts) is not None
+        for item in REMOVABLE
+        if item.place == PLACE_FEEDBACK and item.parts
+    )
+
+
+def remove_check_lines(report: Mapping[str, Any], places: RemovePlaces) -> list[str]:
+    """Render *report* for a person to read."""
+    if report["refused"] is not None:
+        return [report["refused"]]
+    if report["nothing_to_remove"] and not report["unknown"] and not report["unreadable"]:
+        return [REMOVE_NOTHING_MESSAGE]
+    installed = report["installed"]
+    if installed:
+        versions = ", ".join(
+            f"{entry['version']} ({size_words(entry['bytes'])})" for entry in installed
+        )
+    else:
+        versions = "none"
+    drafts = report["unsent_feedback_drafts"]
+    lines = [f"s0ma's folder:  {_shown(report['home'])}"]
+    if places.separate:
+        lines.append(f"Feedback files: {_shown(report['feedback_home'])}")
+    lines += [
+        f"Installed:      {_shown(versions)}",
+        f"Downloads:      {_size_or_none(report['downloads_bytes'])}",
+        f"Python:         {_size_or_none(report['python_bytes'])} (the Python fetched for s0ma)",
+    ]
+    if report["key_saved"]:
+        # Most machines have no key, and a line about one only puzzles them.
+        lines.append("License key:    saved")
+    lines += [
+        f"Settings:       {'saved' if report['settings_saved'] else 'not saved'}",
+        f"Reports:        {drafts} written and not sent",
+    ]
+    if report["telemetry_file"]:
+        lines.append(
+            f"Tool-call log:  {_shown(report['telemetry_file'])} (outside s0ma's folder, "
+            "so it is not removed)"
+        )
+    if report["removal_pending"]:
+        lines.append(f"Removal:        {REMOVAL_PENDING_WORDS}")
+    for path in report["unknown"]:
+        lines.append(f"Not s0ma's:     {_shown(path)} (left alone)")
+    for path in report["unreadable"]:
+        lines.append(f"Not readable:   {_shown(path)} (left alone)")
+    if report["launcher_python"]:
+        lines.append(REMOVE_OWN_PYTHON_CHECK_LINE.format(path=_shown(report["launcher_python"])))
+    kept = []
+    if report["key_saved"]:
+        kept.append("key")
+    if report["settings_saved"]:
+        kept.append("settings")
+    if _feedback_files_saved(places):
+        kept.append("feedback files")
+    keeping = f" and keep your {_and_list(kept)}" if kept else ""
+    lines += [
+        "Nothing was deleted.",
+        f"To remove the software{keeping} "
+        f"({size_words(report['software_bytes'])}): {PROG} remove --yes",
+        f"To remove everything ({size_words(report['total_bytes'])}): "
+        f"{PROG} remove --all --yes",
+    ]
+    return lines
+
+
+def _retry_writable(function: Callable[[str], Any], path: str, error: BaseException) -> None:
+    """Make one read-only file writable and try the failed step once more.
+
+    Windows refuses to delete a file marked read-only. Clearing that mark is
+    all it takes. Only a delete step is tried again. A link is never touched:
+    changing a link's mode changes what it points to, which may be outside
+    s0ma's folder. Anything else that failed fails again, with the error it
+    first gave.
+    """
+    if function not in (os.unlink, os.remove, os.rmdir):
+        raise error  # only a delete is tried again, never a read of a folder
+    if not isinstance(error, PermissionError) or _is_link(Path(path)):
+        raise error
+    try:
+        mode = os.lstat(path).st_mode
+        os.chmod(path, stat.S_IMODE(mode) | stat.S_IWRITE)
+    except OSError:
+        raise error from None
+    function(path)
+
+
+def _remove_tree_writable(path: Path) -> None:
+    """:func:`shutil.rmtree`, with a read-only file made writable and retried."""
+    if sys.version_info >= (3, 12):
+        shutil.rmtree(path, onexc=_retry_writable)
+    else:
+
+        def on_error(function: Callable[[str], Any], name: str, info: Any) -> None:
+            _retry_writable(function, name, info[1])
+
+        shutil.rmtree(path, onerror=on_error)
+
+
+def _unlink_writable(path: Path) -> None:
+    """Delete one file, making it writable once if it is read-only."""
+    try:
+        os.unlink(path)
+    except PermissionError as error:
+        _retry_writable(os.unlink, str(path), error)
+
+
+def _delete_target(path: Path, *, version: bool = False) -> Path | None:
+    """Delete one path by name. ``None`` when it is gone, else what is left.
+
+    A link goes as a link. A folder is renamed to ``<name>.removing`` first
+    and then deleted: if it will not rename it is in use and stays whole, and
+    if it will not delete all the way the renamed folder is what is left. For
+    a version, its ``.complete`` marker goes before anything else, so what is
+    left can never be started. A read-only file is made writable and tried
+    once more.
+    """
+    try:
+        if _is_link(path):
+            try:
+                os.unlink(path)
+            except OSError:
+                os.rmdir(path)  # a junction, or a link to a folder, on Windows
+            return None if not os.path.lexists(path) else path
+        mode = _lstat_mode(path)
+        if mode is None:
+            return None
+        if not stat.S_ISDIR(mode):
+            _unlink_writable(path)
+            return None if not os.path.lexists(path) else path
+    except FileNotFoundError:
+        return None
+    except OSError:
+        return path
+    if version:
+        try:
+            os.unlink(path / COMPLETE_MARKER)
+        except OSError:
+            pass
+    moving = path
+    if not path.name.endswith(REMOVING_SUFFIX):
+        moving = path.with_name(path.name + REMOVING_SUFFIX)
+        if os.path.lexists(moving) and _delete_target(moving) is not None:
+            return path
+        try:
+            os.rename(path, moving)
+        except OSError:
+            return path
+    try:
+        _remove_tree_writable(moving)
+    except FileNotFoundError:
+        return None
+    except OSError:
+        return moving if os.path.lexists(moving) else None
+    return None if not os.path.lexists(moving) else moving
+
+
+def _remove_if_empty(path: Path) -> None:
+    """Remove a folder only when nothing is left in it. Never raises."""
+    if _is_link(path):
+        return
+    try:
+        os.rmdir(path)
+    except OSError:
+        pass
+
+
+@dataclass
+class RemoveOutcome:
+    """What one removal did, for the lines that report it."""
+
+    mode: str
+    busy: bool = False
+    removed_bytes: int = 0
+    versions: tuple[str, ...] = ()
+    left: tuple[Path, ...] = ()
+    failed: tuple[Path, ...] = ()
+    pending_written: bool = True
+    left_alone: tuple[Path, ...] = ()
+    unreadable: tuple[Path, ...] = ()
+    own_python: Path | None = None
+
+
+def _read_pending(places: RemovePlaces) -> tuple[str, list[tuple[Removable, Path]]] | None:
+    """The pending file's mode and the paths it may still delete.
+
+    The file cannot widen what a removal deletes. An entry is taken only when
+    it is absolute, has no ``.`` or ``..`` part, and names either a path
+    :data:`REMOVABLE` lists or an entry, with a name s0ma makes, in one of the
+    folders whose entries go one by one. The path deleted is rebuilt from the
+    list and that name, never taken from the file. Feedback files are never
+    taken: they are not the launcher's to finish. Entries that are gone are
+    dropped.
+    """
+    record = _pending_record(places.home)
+    if record is None:
+        return None
+    taken: list[tuple[Removable, Path]] = []
+    for text in record["paths"]:
+        if not isinstance(text, str) or not text or not os.path.isabs(text):
+            continue
+        parts = [part for part in re.split(r"[\\/]+", text) if part]
+        if not parts or any(part in (".", "..") for part in parts):
+            continue
+        name = parts[-1]
+        key = _norm(text)
+        for item in REMOVABLE:
+            if item.place == PLACE_FEEDBACK or item.how not in (HOW_DELETE, HOW_EACH):
+                continue
+            base = places.base(item.place)
+            whole = places.path(item)
+            if item.how == HOW_DELETE:
+                own = item.parts[-1]
+                if name not in (own, own + REMOVING_SUFFIX):
+                    continue
+                if key != _norm(whole.with_name(name)):
+                    continue
+                parent = _find(base, item.parts[:-1])
+            else:
+                if key != _norm(whole / name) or item.accepts is None or not item.accepts(name):
+                    continue
+                parent = _find(base, item.parts)
+                if parent is not None and not _is_real_dir(parent):
+                    parent = None
+            if parent is not None and name in (_names(parent) or set()):
+                taken.append((item, parent / name))
+            break
+    return str(record["mode"]), taken
+
+
+def _write_pending(places: RemovePlaces, mode: str, paths: Sequence[Path]) -> bool:
+    """Write what is left, for ``serve`` and ``install`` to finish. Never raises."""
+    try:
+        write_json_file(
+            remove_pending_path(places.home),
+            {
+                "schema": REMOVE_PENDING_SCHEMA,
+                "mode": mode,
+                "paths": [fwd(path) for path in paths],
+            },
+        )
+    except OSError:
+        return False
+    return True
+
+
+def _drop_pending(places: RemovePlaces) -> None:
+    try:
+        os.unlink(remove_pending_path(places.home))
+    except OSError:
+        pass
+
+
+def _lock_file_goes(lock: UpdateLock, places: RemovePlaces, *, held: bool) -> None:
+    """Delete the update lock's file at the end of a removal.
+
+    On POSIX it goes while the lock is still held, and every other run checks
+    that the file it locked is still the one at that path. Windows will not
+    delete a file that is open, so there it goes after the lock is given back,
+    and stays if something else has it open.
+    """
+    if held != (not lock.windows):
+        return
+    path = _find(places.home, (LAUNCHER_DIRNAME, UPDATE_LOCK_FILENAME))
+    if path is None:
+        return
+    try:
+        os.unlink(path)
+    except OSError:
+        pass
+
+
+def _empty_folders_go(places: RemovePlaces, mode: str, *, ours: bool) -> None:
+    """Remove s0ma's folders that are left empty, never a folder it cannot vouch for.
+
+    *ours* is :func:`_recognized`, worked out before anything was deleted,
+    since a removal deletes the very files that prove it.
+    """
+    for item in REMOVABLE:
+        if item.how != HOW_IF_EMPTY or not _selected(item, mode):
+            continue
+        if item.place == PLACE_HOME and not ours:
+            continue
+        _remove_if_empty(places.path(item))
+
+
+class _NoLock:
+    """Stands in for the update lock when s0ma's folder does not exist."""
+
+    windows = False
+
+    def __enter__(self) -> bool:
+        return True
+
+    def __exit__(self, *_exc: Any) -> None:
+        return None
+
+
+def remove_now(places: RemovePlaces, mode: str) -> RemoveOutcome:
+    """Delete what a removal of *mode* takes, by name. The caller has the yes."""
+    outcome = RemoveOutcome(mode=mode)
+    home_exists = os.path.isdir(places.home)
+    lock: UpdateLock | _NoLock = UpdateLock(places.home) if home_exists else _NoLock()
+    left: list[Path] = []
+    carried: list[Path] = []
+    failed: list[Path] = []
+    ours = False
+    with lock as taken:
+        if not taken:
+            outcome.busy = True
+            return outcome
+        ours = _recognized(places)
+        if mode == REMOVE_SOFTWARE and ours:
+            _write_home_marker(places)
+        plan = plan_removal(places, mode)
+        unreadable = list(plan.unreadable)
+        outcome.left_alone = tuple(unknown_paths(places, unreadable) + plan.unknown)
+        outcome.unreadable = tuple(unreadable)
+        versions = [entry["version"] for entry in _installed_with_sizes(plan)]
+        pending_exists = os.path.lexists(remove_pending_path(places.home))
+        previous = _read_pending(places) if pending_exists else None
+        # The pending file remembers the wider of the two removals. What is
+        # deleted now is only what this run was asked for: a path an earlier
+        # removal of everything listed, and this one does not take, stays on
+        # the list untouched.
+        pending_mode = REMOVE_ALL if previous is not None and previous[0] == REMOVE_ALL else mode
+        last: tuple[Removable, Path] | None = None
+        for item, path in plan.targets:
+            if plan.own_python is not None and path == plan.own_python:
+                last = (item, path)
+                continue
+            size = tree_bytes(path)
+            rest = _delete_target(path, version=item.parts == (TOOLCHAINS_DIRNAME,))
+            if rest is None:
+                outcome.removed_bytes += size
+            elif item.place == PLACE_FEEDBACK:
+                failed.append(rest)
+            else:
+                left.append(rest)
+        if previous is not None:
+            for item, path in previous[1]:
+                if path in left or not os.path.lexists(path):
+                    continue
+                if not _selected(item, mode):
+                    carried.append(path)
+                    continue
+                if item.parts == (PYTHON_DIRNAME,) and _runs_launcher(path):
+                    continue  # the launcher runs on it: never deleted from under it
+                rest = _delete_target(path, version=item.parts == (TOOLCHAINS_DIRNAME,))
+                if rest is not None:
+                    left.append(rest)
+        if last is not None:
+            size = tree_bytes(last[1])
+            rest = _delete_target(last[1])
+            if rest is None:
+                outcome.removed_bytes += size
+            else:
+                left.append(rest)
+        if plan.own_python is not None and _keeps_own_python():
+            outcome.own_python = plan.own_python
+        for folder_item in REMOVABLE:
+            if folder_item.how == HOW_EACH and _selected(folder_item, mode):
+                folder = _find(places.base(folder_item.place), folder_item.parts)
+                if folder is not None and _is_real_dir(folder):
+                    _remove_if_empty(folder)
+        if left or carried:
+            outcome.pending_written = _write_pending(places, pending_mode, left + carried)
+        elif pending_exists:
+            _drop_pending(places)
+        if isinstance(lock, UpdateLock) and not left and not carried:
+            _lock_file_goes(lock, places, held=True)
+    if isinstance(lock, UpdateLock) and not left and not carried:
+        _lock_file_goes(lock, places, held=False)
+    toolchains = _find(places.home, (TOOLCHAINS_DIRNAME,))
+    remaining = _names(toolchains) if toolchains is not None else None
+    outcome.versions = tuple(v for v in versions if not remaining or v not in remaining)
+    outcome.left = tuple(left)
+    outcome.failed = tuple(failed)
+    _empty_folders_go(places, mode, ours=ours)
+    return outcome
+
+
+def remove_outcome_lines(outcome: RemoveOutcome, places: RemovePlaces) -> list[str]:
+    """Say what a removal did, in the order a person needs it."""
+    if outcome.busy:
+        return [REMOVE_BUSY_MESSAGE]
+    size = size_words(outcome.removed_bytes)
+    home = _shown(places.home)
+    lines: list[str] = []
+    if outcome.mode == REMOVE_ALL:
+        gone = [
+            _shown(folder)
+            for folder in ([places.home, places.feedback] if places.separate else [places.home])
+            if not os.path.lexists(folder)
+        ]
+        headline = f"Removed everything s0ma kept on this machine ({size})."
+        if len(gone) == 1:
+            headline += f" The folder {gone[0]} is gone."
+        elif gone:
+            headline += f" The folders {_and_list(gone)} are gone."
+        lines.append(headline)
+    else:
+        if outcome.versions:
+            lines.append(
+                f"Removed s0ma {_and_list([_shown(v) for v in outcome.versions])} and what "
+                f"it was installed from ({size})."
+            )
+        else:
+            lines.append(f"Removed the files s0ma kept to install and run itself ({size}).")
+        key = _find(places.home, (LICENSE_FILENAME,)) is not None
+        settings = _find(places.home, (LAUNCHER_DIRNAME, CONFIG_FILENAME)) is not None
+        if key and settings:
+            lines.append(f"Your key and settings are still in {home}.")
+        elif key:
+            lines.append(f"Your key is still in {home}.")
+        elif settings:
+            lines.append(f"Your settings are still in {home}.")
+    unreadable = list(dict.fromkeys(outcome.unreadable))
+    for path in outcome.left_alone:
+        lines.append(f"Left alone, because s0ma did not put it there: {_shown(path)}")
+    for path in unreadable:
+        lines.append(REMOVE_UNREADABLE_LINE.format(path=_shown(path)))
+    if outcome.mode == REMOVE_ALL:
+        lines += _outside_lines(places)
+    if outcome.own_python is not None:
+        lines.append(REMOVE_OWN_PYTHON_LINE.format(path=_shown(outcome.own_python)))
+    for path in outcome.left:
+        if outcome.pending_written:
+            lines.append(
+                f"Still there because it is in use: {_shown(path)}. It is removed the "
+                "next time s0ma starts."
+            )
+        else:
+            lines.append(f"Still there, because it could not be removed: {_shown(path)}")
+    for path in outcome.failed:
+        lines.append(f"Still there, because it could not be removed: {_shown(path)}")
+    return lines
+
+
+def _outside_lines(places: RemovePlaces) -> list[str]:
+    """Name what s0ma wrote outside its folders, which ``remove`` never deletes."""
+    telemetry = places.user.joinpath(*TELEMETRY_PARTS)
+    if not os.path.lexists(telemetry):
+        return []
+    return [REMOVE_OUTSIDE_LINE.format(path=_shown(telemetry))]
+
+
+def take_off_pending_removal(home: Path, written: Path) -> None:
+    """A launcher file is about to be written, so a pending removal lets it be.
+
+    ``remove`` may have left a list of paths for ``serve`` and ``install`` to
+    finish. A file the launcher writes again after that, a key saved with
+    ``activate`` say, belongs to the person again, so it comes off the list
+    first. When nothing is left on the list, the list goes. Never raises.
+    """
+    pending = remove_pending_path(home)
+    if written.name == REMOVE_PENDING_FILENAME or not os.path.lexists(pending):
+        return
+    record = read_json_quietly(pending)
+    paths = record.get("paths")
+    if record.get("schema") != REMOVE_PENDING_SCHEMA or not isinstance(paths, list):
+        return
+    key = _norm(written)
+    kept = [text for text in paths if not (isinstance(text, str) and _norm(text) == key)]
+    if len(kept) == len(paths):
+        return
+    try:
+        if kept:
+            write_json_file(pending, {**record, "paths": kept})
+        else:
+            os.unlink(pending)
+    except OSError:
+        pass
+
+
+def forget_pending_removal(home: Path) -> None:
+    """s0ma is installed again, so what an earlier removal left is not its to delete.
+
+    Called when ``install`` or ``update`` succeeds. An old version folder that
+    lost its ``.complete`` marker is swept by the next install, as any
+    half-built one is. Never raises.
+    """
+    try:
+        os.unlink(remove_pending_path(home))
+    except OSError:
+        pass
+
+
+def finish_pending_removal(
+    env: Mapping[str, str] | None = None, home: Path | None = None
+) -> bool:
+    """Finish a removal the person asked for that could not finish at the time.
+
+    The list is read once the update lock is held. Only what it lists is
+    deleted, and for a removal of everything the folders that are then empty.
+    A listed file written after the list was is the person's again: it comes
+    off the list and stays. When a path still will not go, the file is kept,
+    listing what is left, and the run goes on without a word. Returns whether
+    the removal is now finished. Never raises: ``serve`` calls this before it
+    starts anything, and nothing here may stop it.
+    """
+    try:
+        places = remove_places(env, home)
+        pending_path = remove_pending_path(places.home)
+        if _too_wide(places) or not os.path.lexists(pending_path):
+            return False
+        lock = UpdateLock(places.home)
+        finished = False
+        mode = REMOVE_SOFTWARE
+        with lock as taken:
+            if not taken:
+                return False
+            ours = _recognized(places)
+            pending = _read_pending(places)
+            if pending is None:
+                return False
+            mode, listed = pending
+            try:
+                listed_at = os.lstat(pending_path).st_mtime_ns
+            except OSError:
+                return False
+            left: list[Path] = []
+            for item, path in listed:
+                if _is_plain_file(path) and os.lstat(path).st_mtime_ns >= listed_at:
+                    continue  # written since, or at the same moment: the person's again
+                if item.parts == (PYTHON_DIRNAME,) and _runs_launcher(path):
+                    continue  # the launcher runs on it: never deleted from under it
+                rest = _delete_target(path, version=item.parts == (TOOLCHAINS_DIRNAME,))
+                if rest is not None:
+                    left.append(rest)
+                if item.how == HOW_EACH:
+                    _remove_if_empty(path.parent)
+            if left:
+                _write_pending(places, mode, left)
+                return False
+            _drop_pending(places)
+            finished = True
+            _lock_file_goes(lock, places, held=True)
+        if finished:
+            _lock_file_goes(lock, places, held=False)
+            _empty_folders_go(places, mode, ours=ours)
+        return finished
+    except Exception:  # noqa: BLE001  (finishing up must never stop a start)
+        return False
+
+
+def _say(line: str) -> None:
+    """:func:`say` for ``remove``: stderr, escaping only what it cannot encode."""
+    _write_line(line, sys.stderr)
+
+
+def cmd_remove(args: argparse.Namespace) -> int:
+    """Remove s0ma from this machine, by name, on the person's yes."""
+    places = remove_places()
+    json_out = getattr(args, "format", "text") == "json"
+    if args.check:
+        report = remove_report(places)
+        if json_out:
+            print(json.dumps(report, indent=2, sort_keys=True))
+            return EXIT_OK
+        for line in remove_check_lines(report, places):
+            _write_line(line, sys.stdout)
+        return EXIT_OK
+    if json_out:
+        _say(f"--format json goes with --check. Run `{PROG} remove --check --format json`.")
+        return EXIT_USAGE
+    if not args.yes:
+        _say(REMOVE_NO_YES_MESSAGE)
+        return EXIT_USAGE
+    refusal = remove_refusal(places)
+    if refusal is not None:
+        _say(refusal)
+        return EXIT_USAGE
+    mode = REMOVE_ALL if args.all else REMOVE_SOFTWARE
+    plan = plan_removal(places, mode)
+    pending = os.path.lexists(remove_pending_path(places.home))
+    if not plan.targets and not pending:
+        rest = plan_removal(places, REMOVE_ALL).targets
+        if mode == REMOVE_SOFTWARE and rest:
+            _say("s0ma is not installed on this machine, so nothing was deleted.")
+            _say(
+                f"Run `{PROG} remove --all --yes` to remove the rest too: "
+                + _and_list([_shown(path) for _, path in rest])
+                + "."
+            )
+        else:
+            _say(REMOVE_NOTHING_MESSAGE)
+            if mode == REMOVE_ALL:
+                for path in unknown_paths(places) + plan.unknown:
+                    _say(f"Left alone, because s0ma did not put it there: {_shown(path)}")
+                for line in _outside_lines(places):
+                    _say(line)
+                if plan.own_python is not None and _keeps_own_python():
+                    _say(REMOVE_OWN_PYTHON_LINE.format(path=_shown(plan.own_python)))
+                _empty_folders_go(places, mode, ours=_recognized(places))
+        return EXIT_OK
+    outcome = remove_now(places, mode)
+    for line in remove_outcome_lines(outcome, places):
+        _say(line)
     return EXIT_OK
 
 
@@ -5200,6 +6567,58 @@ def build_parser() -> argparse.ArgumentParser:
         epilog=f"example: {PROG} run -- s0ma doctor",
     )
     run.set_defaults(handler=cmd_run, child_argv=[])
+
+    remove = subcommands.add_parser(
+        "remove",
+        help="remove s0ma from this machine, by name, when you say yes",
+        description=(
+            "Remove what s0ma keeps on this machine. Without --yes nothing is "
+            "deleted. --yes removes the installed versions, what they were "
+            "installed from, the Python fetched for s0ma and the launcher's "
+            "state, and keeps what you saved. "
+            "--all --yes removes that too, and the folder itself when nothing "
+            "else is in it. Only files s0ma or uv put there are deleted, one by "
+            "one, even inside s0ma's own folders. Anything else is left alone "
+            "and named. A folder set with S0MA_HOME that s0ma-launch never "
+            "wrote to is refused, and so is your home folder or anything above "
+            "it. A file in use is removed the next time s0ma starts. On Windows "
+            "the Python s0ma-launch runs on stays, and you delete it after "
+            "closing Claude. Nothing outside s0ma's folders is deleted. Nothing "
+            "here uses the network."
+        ),
+        epilog=(
+            f"--check --format json prints one object (schema {REMOVE_CHECK_SCHEMA}) "
+            "with these keys: home, home_exists, feedback_home, installed (a list "
+            "of version and bytes), downloads_bytes, python_bytes, software_bytes, "
+            "total_bytes, key_saved, settings_saved, unsent_feedback_drafts, "
+            "telemetry_file, unknown (a list of paths), unreadable (a list of "
+            "paths), launcher_python, refused, removal_pending, software_present, "
+            "nothing_to_remove."
+        ),
+    )
+    remove.add_argument(
+        "--check", action="store_true", help="say what is there and delete nothing"
+    )
+    remove.add_argument(
+        "--all",
+        action="store_true",
+        help=(
+            "also remove what you saved: settings, feedback files, and anything "
+            "else s0ma keeps for you"
+        ),
+    )
+    remove.add_argument(
+        "--yes",
+        action="store_true",
+        help="delete what is named. Without it nothing is deleted.",
+    )
+    remove.add_argument(
+        "--format",
+        choices=("text", "json"),
+        default="text",
+        help="with --check, json prints the same facts as data",
+    )
+    remove.set_defaults(handler=cmd_remove)
 
     return parser
 
