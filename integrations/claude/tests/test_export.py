@@ -372,16 +372,24 @@ def test_the_readme_says_how_to_install(export: Export) -> None:
     assert "/plugin marketplace add kn0w-thyself/claude-plugins" in readme
     assert "/plugin install s0ma@kn0wthyself" in readme
     assert "Enable auto-update" in readme, "the marketplace toggle is not explained"
-    assert "account.kn0wthyself.ai" in readme, "the one host the network section names"
+    assert "account.kn0wthyself.ai" in readme, "the hosted channel's disclosure"
     lowered = readme.lower()
     assert "monorepo" in lowered, "where changes should be proposed"
 
 
+def test_neither_page_says_anything_about_a_key(export: Export) -> None:
+    """No license key, no `activate`, no subscription, on either page."""
+    for relative in ("README.md", "PRIVACY.md"):
+        lowered = export.text(relative).lower()
+        for word in ("license key", "licence key", "activate", "subscription"):
+            assert word not in lowered, f"{relative} says {word!r}"
+        assert "s0ma_license_key" not in lowered, f"{relative} names the key variable"
+        assert "your key" not in lowered, f"{relative} speaks of a key"
+
+
 def test_the_readme_does_not_walk_a_stranger_through_keys(export: Export) -> None:
-    """Almost nobody has a key, so the landing page does not offer one: no
-    section about where a key goes, no `activate`, and the update and help
-    passages leave a key out. Only the network section names one, because it
-    has to say exactly what is sent."""
+    """The landing page offers no key: no section about where a key goes, no
+    `activate`, and the update and help passages leave a key out."""
     readme = export.text("README.md")
     lowered = readme.lower()
     assert "## where your key goes" not in lowered
@@ -392,28 +400,34 @@ def test_the_readme_does_not_walk_a_stranger_through_keys(export: Export) -> Non
     assert "key" not in help_section.lower() and "license" not in help_section.lower()
 
 
+def test_both_pages_disclose_the_hosted_channel_once(export: Export) -> None:
+    """One neutral sentence on each page, and only one."""
+    sentence = (
+        "also hold code for a hosted channel at account.kn0wthyself.ai that this "
+        "release does not offer; nothing these pages describe turns it on."
+    )
+    for relative in ("README.md", "PRIVACY.md"):
+        text = " ".join(export.text(relative).split())
+        assert text.count(sentence) == 1, f"{relative} does not disclose it once"
+        assert text.count("account.kn0wthyself.ai") == 1, relative
+
+
 def test_privacy_says_what_the_launcher_does_on_the_network(export: Export) -> None:
-    """Specific, not a restated policy: one host, one header, one cadence."""
+    """Specific, not a restated policy: who fetches what, and when."""
     privacy = export.text("PRIVACY.md")
     lowered = privacy.lower()
-    assert "account.kn0wthyself.ai" in privacy, "the one host it talks to"
-    assert "authorization header" in lowered, "where the key travels"
-    assert "at most once a day" in lowered, "how often"
-    assert "s0ma_update=off" in lowered, "how to switch it off"
+    assert "the launcher itself opens no connection" in lowered, "the launcher's part"
+    assert "never on its own" in lowered, "nothing is fetched by itself"
+    assert "s0ma_update=off" in lowered, "what the update setting does"
     assert "no analytics" in lowered, "what it never sends"
     assert "this is not the privacy policy" in lowered, "it must not restate one"
-    # Found at the D1 gate by tracing every request the launcher makes: an
-    # install also has uv fetch s0ma's third-party dependencies from a package
-    # index, and `pin` asks once whether the version exists. A note that said
-    # "one place" and listed `pin` among the commands that open no connection
-    # was not true, and this is the one page where that matters most.
+    # Found at the D1 gate by tracing every request an install makes: uv
+    # fetches s0ma and its third-party dependencies from a package index.
     assert "python package index" in lowered, "uv's own fetch during an install"
-    assert "removes your license key from uv's environment" in lowered
-    assert "`s0ma-launch pin` asks once" in privacy, "pin's existence check"
-    assert "`--offline`" in privacy, "and how to skip it"
     silent = privacy.split("launcher's other commands (", 1)[1].split(")", 1)[0]
-    assert "`pin`" not in silent, "pin is not one of the commands that open no connection"
-    assert "on windows it cannot" in lowered, "the key file's protection, per platform"
+    assert "`pin`" in silent, "pin asks nobody whether the version exists"
+    flowing = " ".join(privacy.split())
+    assert "Sending a report from s0ma is not available yet." in flowing, "feedback"
 
 
 # ---------------------------------------------------------------------------

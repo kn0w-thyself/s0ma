@@ -633,31 +633,29 @@ leave it off.
 
 ## What this sends over the network
 
-With no license key, the plugin's launcher contacts nobody. When you install
-or update s0ma, uv fetches it, the open-source Python packages it depends on,
-and pytest, which `s0ma test` needs, from the Python package index your
-machine uses.
+The plugin's launcher contacts nobody. When you install or update s0ma, uv
+fetches it, the open-source Python packages it depends on, and pytest, which
+`s0ma test` needs, from the Python package index your machine uses. Nothing
+looks for a newer s0ma on its own.
 
-With a key, when the launcher looks for a newer s0ma - by itself at most once a
-day, and only while its update setting is `auto` or `notify` - it asks
-account.kn0wthyself.ai which release exists and where its files are, with your
-key in the request's authorization header rather than in the web address, and
-downloads the files that answer names. While a version is being installed, uv
-also fetches the open-source Python packages s0ma depends on, and pytest, from
-the Python package index your machine uses; your key is never given to it.
+Nothing else is sent: no analytics, no usage counts, and nothing about your
+project, your files or your conversation.
 
-Either way nothing else is sent: no analytics, no usage counts, and nothing
-about your project, your files or your conversation.
+This plugin's launcher and the feedback function also hold code for a hosted
+channel at account.kn0wthyself.ai that this release does not offer; nothing
+these pages describe turns it on.
 
-`PRIVACY.md` in this repository sets that out in full, including how to switch
-it off. The policy it all sits under is at kn0wthyself.ai/legal/privacy.
+`PRIVACY.md` in this repository sets that out in full. The policy it all sits
+under is at kn0wthyself.ai/legal/privacy.
 
 ## Help
 
 - `/s0ma:setup` in Claude, to install s0ma or repair an install
 - `/s0ma:doctor` in Claude, when something is not behaving
-- `/s0ma:feedback` in Claude, to tell us about it - you see and approve the
-  report before any of it is sent
+- `/s0ma:feedback` in Claude, to tell us about it. Sending a report from s0ma
+  is not available yet. Until it is, Claude points you to the public issue
+  tracker, https://github.com/kn0w-thyself/s0ma/issues, where an issue is
+  public.
 - kn0wthyself.ai for everything else
 
 ## About this repository
@@ -678,34 +676,27 @@ PRIVACY_MD = """\
 This is not the privacy policy; the policy is at kn0wthyself.ai/legal/privacy
 and governs everything. This is the short, specific version for the one program
 this plugin carries: the s0ma launcher, which finds the copy of s0ma your
-computer should run, starts it, and fetches newer ones.
+computer should run, starts it, and installs the version this plugin brings
+when you ask.
 
-## The only conversation the launcher has
+## The launcher talks to nobody
 
-With no license key, the launcher itself talks to nobody, and uv fetches s0ma
-from the Python package index, as the next section says. With a key, the
-launcher talks to one place, account.kn0wthyself.ai, and only to find out which
-release of s0ma exists and to fetch it. Two requests, no more:
+The launcher itself opens no connection. When s0ma is installed or updated, uv
+fetches it from the Python package index, as the next section says.
 
-1. It asks which release is current and what files it is made of. Your license
-   key travels in that request's authorization header - never in the web
-   address, never on a command line, never in a log file, and never in anything
-   you or Claude can read back.
-2. If that answer names a release worth having, it downloads those files from
-   the same place and checks each one against the checksum the first answer
-   gave.
+This plugin's launcher and the feedback function also hold code for a hosted
+channel at account.kn0wthyself.ai that this release does not offer; nothing
+these pages describe turns it on.
 
-## The one other place an install reaches
+## The one place an install reaches
 
 s0ma is built on a handful of open-source Python packages, and `s0ma test`
-runs a project's tests with pytest. While a version is being installed, uv -
-the program that builds s0ma's environment - fetches those, pytest included,
-from the Python package index (pypi.org, or whichever index your machine is
-set up to use), exactly as it would for any other Python program. With no
-license key, uv fetches s0ma itself from there too, at the version the plugin
-brings. That request is uv's own: it carries nothing about you or your project,
-and the launcher removes your license key from uv's environment before it
-starts it.
+runs a project's tests with pytest. While a version is being installed, uv,
+the program that builds s0ma's environment, fetches s0ma itself at the version
+the plugin brings, and those packages, pytest included, from the Python
+package index (pypi.org, or whichever index your machine is set up to use),
+exactly as it would for any other Python program. That request is uv's own: it
+carries nothing about you or your project.
 It happens once per installed version, and never when nothing is being
 installed.
 
@@ -721,42 +712,28 @@ server never download one.
 
 ## When
 
-- By itself: only with a license key, at most once a day, and only while the
-  update setting is `auto` or `notify`. Set it to `off` with
-  `s0ma-launch set update off`, or set the environment variable
-  `S0MA_UPDATE=off`, and the launcher never opens a connection on its own. With
-  no key it never does anyway.
-- Never in the middle of a session's work. A newer version is fetched in the
-  background and is used the next time a session starts.
-- When you ask: with a key, `s0ma-launch install`, `s0ma-launch update` and
-  `s0ma-launch activate` talk to the same place at the moment you run them;
-  with none, `install` and `update` have uv fetch s0ma from the package index.
-  `activate` makes one extra request, to tell you straight away whether the key
-  you just typed is good. `s0ma-launch pin` asks once whether the version you
-  named exists, so a typing mistake is caught before it is written down; add
-  `--offline` and it asks nothing.
+- Never on its own, whatever the update setting says. A newer s0ma comes with
+  a newer plugin: the line a session begins with says so, and `/s0ma:update`
+  installs it. Set updates to `off` with `s0ma-launch set update off`, or set
+  the environment variable `S0MA_UPDATE=off`, and s0ma never says so; you can
+  still update by hand.
+- When you ask: `s0ma-launch install` and `s0ma-launch update` have uv fetch
+  s0ma from the package index at the moment you run them.
 
 ## What it never sends
 
 No analytics. No usage counts. No error reports. Nothing about your project,
 your files, your prompts or your conversation - not to us, not to anyone. The
-launcher's other commands (`status`, `prefs`, `session-hint`, `before-edit`,
-`after-edit`, `unpin`, `run`) read local files and open no connection at all,
-which is why they still work with the network unplugged.
+launcher's other commands (`status`, `prefs`, `pin`, `unpin`, `session-hint`,
+`before-edit`, `after-edit`, `run`) read local files and open no connection at
+all, which is why they still work with the network unplugged. `s0ma-launch pin`
+writes the version you name without checking that it exists.
 
-## The one thing you can send on purpose
+## Feedback
 
-`/s0ma:feedback` sends a report about s0ma to us, and only because you asked
-for it. You see the exact report first and approve it. Say no and nothing
-leaves the machine.
-
-## Where your key is kept
-
-In a file in your s0ma home directory, put there by `s0ma-launch activate`;
-the plugin has no key setting of its own. On macOS and Linux the launcher makes
-that file readable by your account and nobody else; on Windows it cannot, says
-so, and asks you to check who can read the folder. It is never written into a
-settings file, never printed, and never shown in a conversation.
+`/s0ma:feedback` sends nothing. Sending a report from s0ma is not available
+yet. Until it is, Claude points you to the public issue tracker,
+https://github.com/kn0w-thyself/s0ma/issues, where an issue is public.
 
 ## Questions
 

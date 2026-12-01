@@ -85,18 +85,11 @@ When you ask for s0ma to be installed or updated (`/s0ma:start`,
 `s0ma-launch update`, and the setup helper's `s0ma_install` runs the same
 install as `s0ma-launch install`):
 
-- **With no license key**, which is the usual case, the launcher contacts
-  nobody. uv fetches s0ma at the version this plugin brings, the
-  open-source packages it depends on, and pytest, which `s0ma test` needs,
-  from the Python package index uv is set up to use: by default pypi.org,
-  which serves its files from files.pythonhosted.org.
-- **With a license key**, the launcher asks account.kn0wthyself.ai what that
-  version is made of, downloads its four files from there, and checks each
-  against the checksum it was given. The key travels in the request's
-  authorization header and nowhere else. uv still fetches the open-source
-  dependencies and pytest from the package index, and never sees the key.
-  With a key, and only with one, the launcher also looks for a newer version
-  on its own at most once a day, unless you set updates to off.
+- **The launcher contacts nobody.** uv fetches s0ma at the version this
+  plugin brings, the open-source packages it depends on, and pytest, which
+  `s0ma test` needs, from the Python package index uv is set up to use: by
+  default pypi.org, which serves its files from files.pythonhosted.org.
+  Nothing looks for a newer version on its own.
 - **If this machine has no Python s0ma supports** (3.11, 3.12 or 3.13), uv
   downloads one the first time `s0ma` or `s0ma-launch` runs, and s0ma's own
   environment is built on it. A newer Python is never used, even when it is
@@ -105,10 +98,8 @@ install as `s0ma-launch install`):
   settings name a mirror. The launcher does not choose that place, only the
   folder it is kept in (below).
 
-`s0ma-launch activate`, which you run yourself to save a key, asks
-account.kn0wthyself.ai once whether the key is good. `s0ma-launch pin` asks it
-once whether the version you named exists, unless you add `--offline` or have
-no key.
+`s0ma-launch pin` contacts nobody either. It writes the version you name into
+the project's `.s0ma-version` file without checking that the version exists.
 
 `/s0ma:start` installs uv when it is missing, only after you say yes, with
 uv's own installer from astral.sh:
@@ -122,10 +113,9 @@ astral.sh serves that script from releases.astral.sh. By uv's documentation
 the installer then downloads uv from uv's releases on github.com. GitHub serves
 release files from its githubusercontent.com hosts.
 
-`/s0ma:feedback` sends one report to account.kn0wthyself.ai, and only after
-you have read the exact report and approved it. It needs feedback access,
-which only a keyed install gives a machine; without it nothing is sent, and
-Claude points you to the issue tracker instead.
+`/s0ma:feedback` sends nothing. Sending a report from s0ma is not available
+yet. Until it is, Claude points you to the public issue tracker,
+https://github.com/kn0w-thyself/s0ma/issues, where an issue is public.
 
 `/s0ma:studi0` starts studi0, s0ma's viewer, which serves on this machine only.
 Claude checks whether one is already running at `localhost` and shows it at
@@ -134,13 +124,17 @@ Claude checks whether one is already running at `localhost` and shows it at
 Nothing sends analytics, usage counts or error reports, and nothing about your
 project, your files or your conversation leaves the machine.
 
+This plugin's launcher and the feedback function also hold code for a hosted
+channel at account.kn0wthyself.ai that this release does not offer; nothing
+this page describes turns it on.
+
 ## What it writes, and where
 
 - **s0ma's own folder** in your home directory, `~/.s0ma` on macOS and Linux
   and `%USERPROFILE%\.s0ma` on Windows: the installed copies of s0ma, the files
   they were installed from, the launcher's settings and state, the update log,
-  a key if you saved one with `s0ma-launch activate`, and feedback drafts and
-  receipts. `S0MA_HOME` moves the launcher's part of it.
+  and feedback drafts and receipts. `S0MA_HOME` moves the launcher's part of
+  it.
 - **The Python uv downloads for s0ma**, in `python` inside s0ma's folder, or
   inside the `S0MA_HOME` folder when that is set. The plugin's scripts and the
   launcher tell uv so with uv's own `UV_PYTHON_INSTALL_DIR`, unless you set it
@@ -161,7 +155,7 @@ project, your files or your conversation leaves the machine.
 `--check --format json` gives the same as data. `s0ma-launch remove --help`
 lists its keys. `remove --yes` deletes the installed copies of s0ma, the files
 they were installed from, the Python in `python`, and the launcher's state and
-update log. It keeps your key, your settings and the feedback files.
+update log. It keeps your settings and the feedback files.
 `remove --all --yes` deletes those too, and s0ma's folder when nothing else is
 in it. It names the tool-call log in `~/.cache/s0ma-mcp`, if s0ma's telemetry
 wrote one, and leaves it, because it is outside s0ma's folder.
@@ -175,10 +169,10 @@ folder, a folder above it, or a folder `s0ma-launch` never wrote to.
 A folder in use, as on Windows while s0ma runs, is left whole and listed in
 `launcher/remove-pending`. The next time the server starts, or you run
 `s0ma-launch install`, the launcher deletes what that file lists and nothing
-else. A file the launcher writes again before then, such as a key you save,
-comes off that list, and a successful install or update drops the list. On
-Windows the Python `s0ma-launch` itself runs on stays: close Claude, then
-delete that folder.
+else. A file the launcher writes again before then, such as a setting you
+change, comes off that list, and a successful install or update drops the
+list. On Windows the Python `s0ma-launch` itself runs on stays: close Claude,
+then delete that folder.
 
 The hooks write nothing, and neither does the stand-in server.
 

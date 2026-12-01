@@ -8,11 +8,10 @@ code. Four of them are worth a gate, and this file is those four:
   reads and nothing else, and a ``name`` that matches the directory - the
   invocation name comes from the front matter, so a mismatch renames the
   skill and silently breaks every ``/s0ma:<name>`` a document promises.
-* **It must never handle a secret.** A license key belongs in
-  ``s0ma-launch activate``'s hidden prompt, or in the Claude Desktop
-  extension's settings screen, and nowhere else. A skill that asks for one in the conversation puts it in a
-  transcript for ever. Both halves are checked: no key-shaped string in the
-  text, and no sentence that asks anybody for one.
+* **It must never handle a secret.** A skill never asks for a key and
+  never handles one. A skill that asks for one in the conversation puts it
+  in a transcript for ever. Both halves are checked: no key-shaped string
+  in the text, and no sentence that asks anybody for one.
 * **Every command it names must exist.** A skill that tells a model to run
   a command nobody wrote wastes a turn and teaches the model to invent
   more. The launcher's command line and the ``s0ma`` CLI's are both read
@@ -448,9 +447,8 @@ class TestNoSkillTouchesALicenseKey:
     ) -> None:
         offending = sentences_asking_for_a_secret(skills[name])
         assert offending == [], (
-            f"{name}: asks for a secret in the conversation. The key goes in "
-            f"`s0ma-launch activate` or the Desktop extension's settings, and "
-            f"nowhere else: {offending}"
+            f"{name}: asks for a secret in the conversation. A skill never "
+            f"asks for a key or handles one: {offending}"
         )
 
     def test_the_scanners_catch_what_they_are_for(self) -> None:
