@@ -600,7 +600,7 @@ def test_the_real_index_leg_walks_the_sample_with_the_installed_s0ma(
     fake_launcher.find_program = lambda bin_dir, name: cli
     fake_launcher.KIND_NONE = launcher.KIND_NONE
 
-    remove = driver.launch_command(exported, "remove", "--all", "--yes")
+    remove = driver.launch_command(exported, "uninstall", "--all", "--yes")
     status = driver.launch_command(exported, "status", "--json")
     ran: list[tuple[object, dict[str, str]]] = []
 
