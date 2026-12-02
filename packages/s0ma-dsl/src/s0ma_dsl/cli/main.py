@@ -52,7 +52,7 @@ from s0ma_dsl.ir.schema import IRSchemaVersionError, validate_ir_schema_version
 from s0ma_dsl.project import S0maProject, is_empty_package_marker
 
 if TYPE_CHECKING:
-    from collections.abc import Collection, Sequence
+    from collections.abc import Callable, Collection, Sequence
 
     from s0ma_dsl.ast_nodes.nodes import S0maModule
     from s0ma_dsl.cache import BuildCache, CacheResult
@@ -585,8 +585,17 @@ def _print_diagnostics(
 # ---------------------------------------------------------------------------
 
 
-def _discover_s0ma_files(path: str) -> list[Path]:
-    """Discover .s0ma files in a file or directory."""
+def _discover_s0ma_files(
+    path: str,
+    *,
+    on_unreadable: Callable[[Path, OSError], None] | None = None,
+) -> list[Path]:
+    """Discover .s0ma files in a file or directory.
+
+    *on_unreadable* is handed each directory the walk cannot read; see
+    :func:`iter_visible_files`. Left out, such a directory is passed over
+    without a word.
+    """
     p = Path(path)
     if p.is_file():
         if p.suffix == ".s0ma":
@@ -600,7 +609,7 @@ def _discover_s0ma_files(path: str) -> list[Path]:
         # hidden subtrees, so a checkout nested inside the tree being built
         # (``.claude/worktrees/<name>/src/`` — a full copy of the same
         # project) cannot collide every module with itself.
-        return iter_visible_files(p, "*.s0ma")
+        return iter_visible_files(p, "*.s0ma", on_unreadable=on_unreadable)
     return []
 
 
@@ -2926,6 +2935,26 @@ def _unreadable_during_resolution(exc: OSError) -> str:
     return (
         f"Cannot read {where} ({reason}) while resolving the project; "
         f"nothing ran."
+    )
+
+
+def _unreadable_check_directory(
+    directory: Path, project_root: Path, exc: OSError,
+) -> str:
+    """The warning line for a directory a bare ``s0ma check`` skipped.
+
+    Names the directory relative to the project root when it lies inside
+    it, forward-slashed on every OS, and the reason the operating system
+    gave. The wording follows ``s0ma migrate grammar``.
+    """
+    try:
+        where = directory.resolve().relative_to(project_root.resolve()).as_posix()
+    except (OSError, ValueError):
+        where = _display_path(directory)
+    reason = exc.strerror or str(exc)
+    return (
+        f"warning: s0ma check: cannot read directory {where or '.'} "
+        f"({reason}); it was skipped, so no .s0ma file under it was checked."
     )
 
 
@@ -5543,8 +5572,17 @@ class S0maCLI:
         # ``--project-root`` wins) and the user gave at least one
         # input path; ``s0ma check`` with no args keeps the cwd-rooted
         # resolution already performed by :func:`_resolve_project`.
+        # A path inside the input that this walk cannot read (the
+        # ``pyproject.toml`` of a directory the user may not search) ends
+        # the command with the same one line as an unreadable path in
+        # :func:`_resolve_project`. Without the catch it reached the
+        # top-level handler as ``Internal error`` and exit 3.
         if source_args and not getattr(args, "project_root", None):
-            self._maybe_reresolve_project_for_check(args, source_args)
+            try:
+                self._maybe_reresolve_project_for_check(args, source_args)
+            except OSError as exc:
+                print(_unreadable_during_resolution(exc), file=sys.stderr)
+                return EXIT_USAGE_ERROR
 
         s0ma_project = getattr(args, "s0ma_project", None)
 
@@ -5585,12 +5623,30 @@ class S0maCLI:
                 )
                 return EXIT_SUCCESS
 
+            # A directory under a root that cannot be read is skipped with
+            # one warning line on stderr, as ``s0ma migrate grammar`` does.
+            # The warning is not a finding: the exit code and the JSON on
+            # stdout are what they would be without that directory.
+            project_root_dir = (
+                s0ma_project.root if s0ma_project is not None else Path.cwd()
+            )
+
+            def _warn_unreadable(directory: Path, exc: OSError) -> None:
+                print(
+                    _unreadable_check_directory(
+                        directory, project_root_dir, exc,
+                    ),
+                    file=sys.stderr,
+                )
+
             any_root_existed = False
             for root in configured_roots:
                 if not root.exists():
                     continue
                 any_root_existed = True
-                _extend_with(_discover_s0ma_files(str(root)))
+                _extend_with(_discover_s0ma_files(
+                    str(root), on_unreadable=_warn_unreadable,
+                ))
 
             if not s0ma_files:
                 if not any_root_existed:
@@ -5989,8 +6045,17 @@ class S0maCLI:
         else:
             source_args = list(raw_source)
 
+        # A path inside the input that this walk cannot read (the
+        # ``pyproject.toml`` of a directory the user may not search) ends
+        # the command with the same one line as an unreadable path in
+        # :func:`_resolve_project`. Without the catch it reached the
+        # top-level handler as ``Internal error`` and exit 3.
         if source_args and not getattr(args, "project_root", None):
-            self._maybe_reresolve_project_for_check(args, source_args)
+            try:
+                self._maybe_reresolve_project_for_check(args, source_args)
+            except OSError as exc:
+                print(_unreadable_during_resolution(exc), file=sys.stderr)
+                return EXIT_USAGE_ERROR
 
         s0ma_project = getattr(args, "s0ma_project", None)
 

@@ -38,6 +38,10 @@ from __future__ import annotations
 import fnmatch
 import os
 from pathlib import Path
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
 
 __all__ = [
     "EXCLUDED_DIR_NAMES",
@@ -89,7 +93,12 @@ def is_in_hidden_subtree(path: Path, root: Path) -> bool:
     return any(is_excluded_dir_name(part) for part in relative.parts[:-1])
 
 
-def iter_visible_files(root: Path, pattern: str = "*") -> list[Path]:
+def iter_visible_files(
+    root: Path,
+    pattern: str = "*",
+    *,
+    on_unreadable: Callable[[Path, OSError], None] | None = None,
+) -> list[Path]:
     """Return sorted files under *root* matching *pattern*, hidden dirs pruned.
 
     A drop-in replacement for ``sorted(root.rglob(pattern))`` when
@@ -104,19 +113,43 @@ def iter_visible_files(root: Path, pattern: str = "*") -> list[Path]:
     case-insensitive and a POSIX run stays case-sensitive.
 
     Returns an empty list when *root* is not a directory.
+
+    With *on_unreadable* left out, a directory the walk cannot list is
+    passed over without a word, as ``os.walk`` does. With it, every
+    directory the walk cannot read, or whose entries it cannot inspect,
+    adds nothing to the result and is handed to *on_unreadable* with the
+    error, once, so the caller can say which directory it skipped.
     """
     if not root.is_dir():
         return []
     matched: list[Path] = []
-    for dirpath, dirnames, filenames in os.walk(root):
+
+    def refused(exc: OSError) -> None:
+        if on_unreadable is not None:
+            where = Path(exc.filename) if exc.filename else root
+            on_unreadable(where, exc)
+
+    for dirpath, dirnames, filenames in os.walk(root, onerror=refused):
         dirnames[:] = [d for d in dirnames if not is_excluded_dir_name(d)]
         here = Path(dirpath)
-        for filename in filenames:
-            if not fnmatch.fnmatch(filename, pattern):
-                continue
-            candidate = here / filename
-            if candidate.is_file():
-                matched.append(candidate)
+        found: list[Path] = []
+        try:
+            for filename in filenames:
+                if not fnmatch.fnmatch(filename, pattern):
+                    continue
+                candidate = here / filename
+                if candidate.is_file():
+                    found.append(candidate)
+        except OSError as exc:
+            if on_unreadable is None:
+                raise
+            # A directory that can be listed but not searched: its entries
+            # cannot be inspected, so neither they nor anything below it
+            # are walked.
+            dirnames[:] = []
+            on_unreadable(here, exc)
+            continue
+        matched.extend(found)
     return sorted(matched)
 
 
