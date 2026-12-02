@@ -90,10 +90,13 @@ CANONICAL = {
     "journey:watch-an-app-being-built": "the watch-an-app guide",
 }
 
-#: The B7 prototype. Eight journeys exist and seven are published; this is
-#: the one that is not, and the plan's own §10 gate note calls it exactly
-#: that.
+#: The B7 prototype, the first journey no document publishes.
 PROTOTYPE = "journey:studi0-viewing"
+
+#: Every journey no catalog document covers, so none is published. Nine
+#: journeys exist and seven are published: the prototype, and the path of
+#: working with s0ma by talking to Claude, which no guide covers yet.
+UNPUBLISHED = frozenset({PROTOTYPE, "journey:s0ma-with-claude"})
 
 #: An absolute POSIX path anywhere in a package. A media package is a
 #: script performed on somebody else's machine, so a path from the machine
@@ -195,14 +198,14 @@ class TestWhichJourneysAreApproved:
             CANONICAL
         )
 
-    def test_the_repository_holds_one_journey_more_than_it_publishes(
+    def test_the_repository_holds_the_unpublished_journeys_besides(
         self, composed: Build
     ) -> None:
         """The count the plan's §10 gate note states, plus what came after it."""
-        assert len(composed.bundle.journeys) == len(CANONICAL) + 1
-        assert {record.id for record in composed.bundle.journeys} == set(CANONICAL) | {
-            PROTOTYPE
-        }
+        assert len(composed.bundle.journeys) == len(CANONICAL) + len(UNPUBLISHED)
+        assert {record.id for record in composed.bundle.journeys} == set(CANONICAL) | (
+            UNPUBLISHED
+        )
 
     def test_the_prototype_is_excluded_because_no_document_publishes_it(
         self, composed: Build
@@ -221,8 +224,8 @@ class TestWhichJourneysAreApproved:
             if covered.startswith(JOURNEY_PREFIX)
         }
         assert published == set(CANONICAL)
-        assert PROTOTYPE not in published
-        assert PROTOTYPE not in {
+        assert not UNPUBLISHED & published
+        assert not UNPUBLISHED & {
             record.id for record in approved_journeys(composed.bundle)
         }
 
