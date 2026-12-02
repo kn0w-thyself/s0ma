@@ -35,8 +35,10 @@ exactly.
 
 from __future__ import annotations
 
+import errno
 import fnmatch
 import os
+import stat
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -132,17 +134,23 @@ def iter_visible_files(
     for dirpath, dirnames, filenames in os.walk(root, onerror=refused):
         dirnames[:] = [d for d in dirnames if not is_excluded_dir_name(d)]
         here = Path(dirpath)
+        if on_unreadable is None:
+            for filename in filenames:
+                if not fnmatch.fnmatch(filename, pattern):
+                    continue
+                candidate = here / filename
+                if candidate.is_file():
+                    matched.append(candidate)
+            continue
         found: list[Path] = []
         try:
             for filename in filenames:
                 if not fnmatch.fnmatch(filename, pattern):
                     continue
                 candidate = here / filename
-                if candidate.is_file():
+                if _is_regular_file(candidate):
                     found.append(candidate)
         except OSError as exc:
-            if on_unreadable is None:
-                raise
             # A directory that can be listed but not searched: its entries
             # cannot be inspected, so neither they nor anything below it
             # are walked.
@@ -151,6 +159,34 @@ def iter_visible_files(
             continue
         matched.extend(found)
     return sorted(matched)
+
+
+# The errors after which ``Path.is_file`` answers ``False`` on every
+# supported Python: the entry is gone, a path component is not a
+# directory, or a link is broken or loops. The Windows codes are the ones
+# pathlib ignores there too.
+_NOT_A_FILE_ERRNOS = frozenset({errno.ENOENT, errno.ENOTDIR, errno.EBADF, errno.ELOOP})
+_NOT_A_FILE_WINERRORS = frozenset({21, 123, 1921})
+
+
+def _is_regular_file(path: Path) -> bool:
+    """``True`` when *path* is a regular file, following links.
+
+    Unlike ``Path.is_file``, any other error, such as a permission error,
+    is raised on every supported Python. From Python 3.14
+    ``Path.is_file`` answers ``False`` on any ``OSError``, which would
+    hide a directory that can be listed but not searched.
+    """
+    try:
+        mode = path.stat().st_mode
+    except OSError as exc:
+        if (
+            exc.errno in _NOT_A_FILE_ERRNOS
+            or getattr(exc, "winerror", None) in _NOT_A_FILE_WINERRORS
+        ):
+            return False
+        raise
+    return stat.S_ISREG(mode)
 
 
 def iter_visible_dirs(root: Path, name: str) -> list[Path]:
