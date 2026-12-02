@@ -1,6 +1,6 @@
 ---
 name: start
-description: Start with s0ma, or learn it: says what s0ma is and how to work with it here, installs what is missing, and builds a first project or walks a small sample step by step in studi0. Use when someone wants to start with s0ma, asks what it is or how to use it, or runs /s0ma:start.
+description: "Start with s0ma, or learn it: says what s0ma is and how to work with it here, installs what is missing, and builds a first project or walks a small sample step by step in studi0. Use when someone wants to start with s0ma, asks what it is or how to use it, or runs /s0ma:start."
 ---
 
 # Start with s0ma

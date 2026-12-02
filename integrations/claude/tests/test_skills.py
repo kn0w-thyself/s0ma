@@ -174,6 +174,11 @@ def parse_front_matter(text: str) -> dict[str, str]:
     Deliberately not a YAML parser: a skill's front matter is three short
     lines, and a value that needs more than one of them is a sign the
     description has become a document.
+
+    One thing is taken from YAML: a value that holds a colon followed by a
+    space is written in double quotes, because a YAML parser reads that pair
+    as the start of another mapping and refuses the whole block. The quotes
+    are not part of the words, so one surrounding pair is taken off.
     """
     front, _ = split_front_matter(text)
     fields: dict[str, str] = {}
@@ -181,7 +186,10 @@ def parse_front_matter(text: str) -> dict[str, str]:
         key, separator, value = line.partition(":")
         if not separator:
             raise AssertionError(f"front-matter line is not `key: value`: {line!r}")
-        fields[key.strip()] = value.strip()
+        value = value.strip()
+        if len(value) >= 2 and value[0] == value[-1] == '"':
+            value = value[1:-1]
+        fields[key.strip()] = value
     return fields
 
 
@@ -189,6 +197,36 @@ def parse_front_matter(text: str) -> dict[str, str]:
 def skills() -> dict[str, str]:
     """Every skill's text, keyed by its directory name."""
     return {name: _read(skill_path(name)) for name in SKILL_NAMES}
+
+
+#: The YAML tag a bare true or false resolves to.
+YAML_BOOL_TAG = "tag:yaml.org,2002:bool"
+
+
+@pytest.fixture(scope="session")
+def yaml_loader() -> type:
+    """PyYAML's safe loader, with YAML 1.2's booleans in place of YAML 1.1's.
+
+    PyYAML follows YAML 1.1, where a bare ``on`` or ``off`` is a boolean,
+    and two skills are named exactly that. YAML 1.2 keeps ``true`` and
+    ``false`` only. Nothing else differs from ``yaml.safe_load``, so a
+    colon followed by a space inside an unquoted value is still refused.
+    """
+    yaml = pytest.importorskip("yaml")
+
+    class Loader(yaml.SafeLoader):
+        pass
+
+    Loader.yaml_implicit_resolvers = {
+        first: [entry for entry in entries if entry[0] != YAML_BOOL_TAG]
+        for first, entries in yaml.SafeLoader.yaml_implicit_resolvers.items()
+    }
+    Loader.add_implicit_resolver(
+        YAML_BOOL_TAG,
+        re.compile(r"^(?:true|True|TRUE|false|False|FALSE)$"),
+        list("tTfF"),
+    )
+    return Loader
 
 
 # ---------------------------------------------------------------------------
@@ -403,6 +441,40 @@ class TestEverySkillLoads:
             f"reads {sorted(FRONT_MATTER_KEYS)} and an unknown field is a "
             f"fact nobody acts on"
         )
+
+    @pytest.mark.parametrize("name", SKILL_NAMES)
+    def test_the_front_matter_loads_as_yaml_with_the_same_words(
+        self, name: str, skills: dict[str, str], yaml_loader: type
+    ) -> None:
+        """A YAML parser reads the same two strings this file reads.
+
+        A colon followed by a space inside an unquoted value makes a strict
+        YAML parser refuse the whole block, and a skill whose front matter
+        does not load is not a skill. :func:`parse_front_matter` cannot see
+        that, because it splits each line at its first colon.
+        """
+        import yaml
+
+        front, _ = split_front_matter(skills[name])
+        try:
+            loaded = yaml.load(front, Loader=yaml_loader)
+        except yaml.YAMLError as error:
+            raise AssertionError(
+                f"{name}: the front matter is not YAML a strict parser reads; "
+                f"a value with a colon followed by a space needs double quotes: "
+                f"{error}"
+            ) from error
+        assert isinstance(loaded, dict), f"{name}: the front matter is not a mapping"
+        fields = parse_front_matter(skills[name])
+        for key in ("name", "description"):
+            value = loaded.get(key)
+            assert isinstance(value, str), (
+                f"{name}: {key} loads as {type(value).__name__}, not as words"
+            )
+            assert value == fields[key], (
+                f"{name}: YAML reads {key} as {value!r}; this file reads "
+                f"{fields[key]!r}"
+            )
 
     @pytest.mark.parametrize("name", SKILL_NAMES)
     def test_the_name_is_the_directory(

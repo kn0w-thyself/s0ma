@@ -1,6 +1,6 @@
 ---
 name: setup
-description: Get s0ma working here: check uv, install the toolchain, and finish with a health check. Use when s0ma is missing, its tools are absent, or it was just installed.
+description: "Get s0ma working here: check uv, install the toolchain, and finish with a health check. Use when s0ma is missing, its tools are absent, or it was just installed."
 ---
 
 # Set s0ma up
