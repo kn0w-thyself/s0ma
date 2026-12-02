@@ -989,6 +989,7 @@ def test_an_install_that_could_not_help_is_not_made(
     assert install_threads() == []
 
 
+@pytest.mark.usefixtures("under_plugin")
 def test_an_install_that_is_not_what_runs_here_says_so(
     launcher: ModuleType,
     isolated_home: Path,

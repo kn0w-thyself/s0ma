@@ -155,6 +155,7 @@ def test_what_is_pinned_is_what_runs(
     assert "s0ma 0.18.0" in out
 
 
+@pytest.mark.usefixtures("under_plugin")
 def test_a_pin_to_something_that_is_not_installed_sends_people_to_setup(
     run_cli: Any, keyed: FakeControlPlane, launcher: ModuleType, monkeypatch: pytest.MonkeyPatch
 ) -> None:

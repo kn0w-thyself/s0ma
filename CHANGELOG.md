@@ -193,6 +193,20 @@ Historical entries describe artifacts as they were named at the time.
   its example, and sends someone who only wants to see a s0ma project to the
   same walk. `/s0ma:doctor` says the plugin starts the server and there is
   nothing to register.
+- **The Claude Desktop extension says it is for Desktop's chat, and that Code
+  mode takes the plugin.** Its description now reads "s0ma for the chat in
+  Claude Desktop" and ends "For Code mode, add the s0ma plugin." Its longer
+  description gains a paragraph saying that Code mode in the same app, like
+  Claude Code, uses the s0ma plugin, with a link to the guide for Claude.
+  With no s0ma installed, the setup helper the extension starts no longer
+  names `/s0ma:start`, a skill only the plugin brings. Claude is told instead
+  that Claude Code and Code mode take the plugin, to tell you to add it and
+  start a new session if you are there, and not to register the server by
+  hand. Its status answer and its log line say to ask Claude to install
+  s0ma, where they named `/s0ma:start` and `s0ma-launch` before, and its
+  line about updates no longer names `s0ma-launch update`. Started by the
+  plugin, the setup helper says what it said before, and so does
+  `s0ma-launch status`.
 
 ### Fixed
 

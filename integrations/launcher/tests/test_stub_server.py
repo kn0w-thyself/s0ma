@@ -4,7 +4,9 @@ The stub is the launcher's answer to the thirty-second rule (plan section 4.4).
 It never installs, never waits for a network, and never leaves the host looking
 at a server that would not start: it completes the handshake at once and says,
 in words a model can pass on to a person, that s0ma is not installed yet and
-that ``/s0ma:start`` fixes it.
+that its install tool fixes it. Under the plugin it names ``/s0ma:start`` too;
+anywhere else, the chat of Claude Desktop above all, it names no skill and no
+command, and says that Claude Code and Code mode take the plugin.
 
 The tests come at it from two directions, because both can break on their own:
 
@@ -105,6 +107,7 @@ def _clean_env(launcher: ModuleType) -> dict[str, str]:
         launcher.ENV_CP_HOST,
         launcher.ENV_PROJECT_DIR,
         launcher.ENV_PLUGIN_DATA,
+        launcher.PLUGIN_VARIABLE,
     }
     return {name: value for name, value in os.environ.items() if name not in ours}
 
@@ -218,6 +221,7 @@ def test_an_initialize_with_no_version_at_all_still_gets_an_answer(
 # ---------------------------------------------------------------------------
 
 
+@pytest.mark.usefixtures("under_plugin")
 def test_the_instructions_say_what_is_missing_and_what_fixes_it(
     launcher: ModuleType, isolated_home: Path, project: Path
 ) -> None:
@@ -233,6 +237,7 @@ def test_the_instructions_say_what_is_missing_and_what_fixes_it(
     assert instructions.endswith(".")
 
 
+@pytest.mark.usefixtures("under_plugin")
 def test_a_pin_that_is_not_installed_is_named_in_the_instructions(
     launcher: ModuleType, isolated_home: Path, project: Path
 ) -> None:
@@ -249,6 +254,7 @@ def test_a_pin_that_is_not_installed_is_named_in_the_instructions(
     assert "s0ma_install" in instructions
 
 
+@pytest.mark.usefixtures("under_plugin")
 def test_the_instructions_are_built_from_the_launchers_own_reason(
     launcher: ModuleType,
 ) -> None:
@@ -304,6 +310,7 @@ def test_the_tool_is_marked_read_only_and_closed_world(launcher: ModuleType) -> 
     assert annotations["title"]
 
 
+@pytest.mark.usefixtures("under_plugin")
 def test_calling_the_tool_reports_the_same_facts_as_status(
     launcher: ModuleType, isolated_home: Path, project: Path
 ) -> None:
@@ -353,6 +360,7 @@ def test_the_tool_notices_when_s0ma_has_arrived_mid_session(
     assert "0.18.0" in text
 
 
+@pytest.mark.usefixtures("under_plugin")
 def test_a_tool_this_server_does_not_have_is_an_error_result_not_a_crash(
     launcher: ModuleType,
 ) -> None:
@@ -658,6 +666,7 @@ def test_no_message_carries_a_newline_inside_it(launcher: ModuleType) -> None:
 # ---------------------------------------------------------------------------
 
 
+@pytest.mark.usefixtures("under_plugin")
 def test_serve_hands_the_session_to_the_stub(
     launcher: ModuleType, run_cli: Any, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -716,6 +725,7 @@ def test_a_real_run_puts_nothing_but_protocol_messages_on_stdout(
         isolated_home,
         project,
         ["{ broken", json.dumps(initialize()), json.dumps(request("ping", 2))],
+        extra_env={launcher.PLUGIN_VARIABLE: launcher.PLUGIN_VALUE},
     )
 
     for line in completed.stdout.splitlines():

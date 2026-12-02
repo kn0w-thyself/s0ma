@@ -17,7 +17,8 @@ Then the lists that several files carry and that must stay one list:
 * where uv is looked for: the launcher's ``uv_candidates``, and the copy in
   every script that finds uv on its own;
 * the front door's name, ``/s0ma:start``, in the launcher's "tools missing"
-  lines, its stub server, its ``status`` and in the plugin's one message;
+  lines, its stub server when the plugin started it, its ``status`` and in the
+  plugin's one message;
 * the lock file beside the launcher, which ``--frozen`` reads, still matching
   the launcher's header;
 * where uv keeps the Pythons it downloads for s0ma: the launcher's
@@ -27,8 +28,9 @@ Then the lists that several files carry and that must stay one list:
   scripts' probe, the Python versions the ``CI`` workflow runs, and the
   packages' classifiers;
 * the variable that tells s0ma the plugin ran it: its name and value in
-  ``bin/s0ma``, ``bin/s0ma.cmd`` and the server entry of ``.mcp.json``, and
-  in ``s0ma_dsl.cli.where``, which reads it.
+  ``bin/s0ma``, ``bin/s0ma.cmd`` and the server entry of ``.mcp.json``, in
+  ``s0ma_dsl.cli.where``, which reads it for the ``s0ma`` command, and in the
+  launcher, which reads it for its stub server.
 
 Everything here reads files, except three kinds of test: the lock test asks
 the local uv, offline, whether the lock file is current, and the python-folder
@@ -353,8 +355,11 @@ def test_everything_that_says_not_set_up_names_the_same_door(
     the stub server's instructions, its status tool and its answer to a tool it
     does not have, and ``status``'s next step all name ``/s0ma:start`` and no
     other skill. ``/s0ma:setup`` is for repairing an install, and none of these
-    is about one.
+    is about one. The stub speaks here as it does when the plugin started it;
+    anywhere else it names no skill at all, which
+    ``integrations/launcher/tests/test_stub_where.py`` holds.
     """
+    monkeypatch.setenv(launcher.PLUGIN_VARIABLE, launcher.PLUGIN_VALUE)
     monkeypatch.setenv("S0MA_HOME", str(tmp_path / "home"))
     monkeypatch.delenv("S0MA_TOOLCHAIN", raising=False)
     monkeypatch.delenv("CLAUDE_PROJECT_DIR", raising=False)
@@ -1079,6 +1084,20 @@ def test_the_batch_shim_tells_s0ma_the_plugin_ran_it(where: ModuleType) -> None:
 def test_the_server_entry_tells_s0ma_the_plugin_started_it(where: ModuleType) -> None:
     server = read_json(MCP_CONFIG)["mcpServers"]["s0ma"]
     assert server["env"] == {where.PLUGIN_VARIABLE: where.PLUGIN_VALUE}
+
+
+def test_the_launcher_reads_the_variable_the_plugin_sets(
+    launcher: ModuleType, where: ModuleType
+) -> None:
+    """The launcher's stub and the ``s0ma`` command read one name and one value."""
+    assert (launcher.PLUGIN_VARIABLE, launcher.PLUGIN_VALUE) == (
+        where.PLUGIN_VARIABLE,
+        where.PLUGIN_VALUE,
+    )
+    server = read_json(MCP_CONFIG)["mcpServers"]["s0ma"]
+    assert launcher.started_by_plugin(server["env"]) is True
+    assert launcher.started_by_plugin({}) is False
+    assert launcher.started_by_plugin({where.PLUGIN_VARIABLE: "Claude"}) is False
 
 
 def test_the_reading_side_wants_what_the_plugin_sets(where: ModuleType) -> None:

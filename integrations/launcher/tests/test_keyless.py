@@ -828,6 +828,7 @@ def test_status_with_a_key_says_the_control_plane(
     assert json.loads(out)["install_route"] == "control_plane"
 
 
+@pytest.mark.usefixtures("under_plugin")
 def test_the_stub_names_the_start_skill_and_no_key(launcher: ModuleType) -> None:
     resolution = launcher.Resolution(
         kind=launcher.KIND_NONE, path=None, version=None, reason="s0ma is not installed."
@@ -956,7 +957,10 @@ def test_nothing_a_keyless_machine_prints_names_a_key(
     # The line Claude is given at session start when s0ma is not installed.
     resolution = launcher.resolve_toolchain()
     assert not resolution.found
-    said.append(launcher.stub_instructions(resolution))
+    # Under the plugin, and in the Desktop extension, which sets nothing.
+    plugin = {launcher.PLUGIN_VARIABLE: launcher.PLUGIN_VALUE}
+    said.append(launcher.stub_instructions(resolution, plugin))
+    said.append(launcher.stub_instructions(resolution, {}))
     collect(run_cli("status"))
     collect(run_cli("install", "--version", "0.18.0"))
     collect(run_cli("status"))

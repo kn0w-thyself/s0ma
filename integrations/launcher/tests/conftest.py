@@ -39,6 +39,7 @@ LAUNCHER_ENV_VARS = (
     "CLAUDE_PLUGIN_DATA",
     "UV",
     "S0MA_FINISH_FOLDER",
+    "S0MA_PLUGIN",
 )
 
 #: An obviously fake key. Never a real shape, never a real value. Its last four
@@ -86,6 +87,16 @@ def isolated_home(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     monkeypatch.setenv("S0MA_HOME", str(home))
     monkeypatch.chdir(project)
     return home
+
+
+@pytest.fixture
+def under_plugin(launcher: ModuleType, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Run the way the s0ma plugin runs the launcher: with its variable set.
+
+    Without this fixture a test runs the way the Claude Desktop extension
+    does, because :func:`isolated_home` clears the variable.
+    """
+    monkeypatch.setenv(launcher.PLUGIN_VARIABLE, launcher.PLUGIN_VALUE)
 
 
 @pytest.fixture
