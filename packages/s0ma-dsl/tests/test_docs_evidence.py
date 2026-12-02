@@ -93,6 +93,7 @@ EXPECTED_FIXTURES: tuple[tuple[str, str, str], ...] = (
         CHANNEL_CLI,
         "journey:retrofit-existing-codebase",
     ),
+    ("example:transcript/s0ma-with-claude", CHANNEL_CLI, "journey:s0ma-with-claude"),
     ("example:transcript/studi0-feedback", CHANNEL_CLI, "journey:studi0-feedback"),
     ("example:transcript/studi0-viewing", CHANNEL_CLI, "journey:studi0-viewing"),
     (
@@ -113,7 +114,7 @@ EXPECTED_FIXTURES: tuple[tuple[str, str, str], ...] = (
 #: rather than against EXPECTED_FIXTURES. The two differ by one since
 #: ``journey:watch-an-app-being-built`` cites two fixtures, one for each
 #: project its reader makes.
-EXPECTED_JOURNEY_COUNT = 8
+EXPECTED_JOURNEY_COUNT = 9
 
 has_server = importlib.util.find_spec("s0ma_mcp") is not None
 

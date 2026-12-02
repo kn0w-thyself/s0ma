@@ -25,13 +25,15 @@ It should report every s0ma package at the same version; they are released as a 
 
 The fact your host needs is a small one: `s0ma-mcp` is a **stdio MCP server**, started by running `uv run s0ma-mcp` in the app directory (or plain `s0ma-mcp` when the wheels are installed globally). Every MCP-capable host has somewhere to record that — a project-level `.mcp.json`, a settings file, a configuration UI. Add it there under the name `s0ma`.
 
-Worked example, Claude Code — from the app directory:
+In Claude Code and the Code mode of the Claude Desktop app, the s0ma plugin does this for you: it starts the server itself, so there is nothing to register. [The Claude guide](guides/claude-integration.md#install-in-claude-code) installs it.
+
+Without the plugin, for example from a source checkout or in a project that pins s0ma with `uv add`, register the server yourself. Worked example, Claude Code, from the app directory:
 
 ```bash
 claude mcp add s0ma --scope project -- uv run s0ma-mcp
 ```
 
-From a monorepo checkout the same command works from the repo root. With a globally installed wheel it is just `claude mcp add s0ma -- s0ma-mcp` — which is what `s0ma doctor` prints as its registration hint and what the installer runs, so the hint you will see quoted by the tooling is this one. `--scope project` writes `.mcp.json` into the repo so every session (and teammate) inherits the server; that file is the portable form, and a host that reads `.mcp.json` needs nothing further. Omit the flag for user-scope.
+From a monorepo checkout the same command works from the repo root. With a globally installed wheel it is just `claude mcp add s0ma -- s0ma-mcp`, which is what `s0ma doctor` prints as its registration hint in a terminal, so the hint you will see quoted by the tooling there is this one. Inside Claude, doctor says instead that the s0ma plugin starts the server. `--scope project` writes `.mcp.json` into the repo so every session (and teammate) inherits the server; that file is the portable form, and a host that reads `.mcp.json` needs nothing further. Omit the flag for user-scope.
 
 However you registered it, verify the same way: have your host list its connected servers (`/mcp` in Claude Code) — you should see server `s0ma-authoring` — then compare its served names and schemas with the generated inventory in the [`s0ma-lang-mcp` README](../packages/s0ma-mcp/README.md#served-surface).
 

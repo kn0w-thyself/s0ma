@@ -6,6 +6,7 @@
         "journey:first-module",
         "journey:first-project",
         "journey:mcp-authoring-loop",
+        "journey:s0ma-with-claude",
         "journey:studi0-viewing"
       ],
       "surfaces": [
@@ -152,6 +153,7 @@
     {
       "id": "view-the-project",
       "journeys": [
+        "journey:s0ma-with-claude",
         "journey:studi0-feedback",
         "journey:studi0-viewing",
         "journey:watch-an-app-being-built"

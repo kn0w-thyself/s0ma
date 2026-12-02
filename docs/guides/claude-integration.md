@@ -3,19 +3,21 @@
 s0ma gives Claude a self-model of the software you are building — an accurate,
 queryable account of what each part is for, what it depends on, and why — so
 answers about your project come from the project itself. Installed through
-Claude it is one plugin (Claude Code) or one extension (Claude Desktop), and
-after that it tells you when a newer s0ma arrives.
+Claude it is one plugin (Claude Code, and the Code mode of the Claude Desktop
+app) or one extension (the chat in the Claude Desktop app), and after that it
+tells you when a newer s0ma arrives.
 
 This page is the whole route: what to install, how updates behave, how to hold
 a project still, and how to take it all off again.
 
 **The short version.**
 
-- **Claude Code**: add the kn0wthyself marketplace (from a checkout today,
-  from the public catalog once it opens), install `s0ma@kn0wthyself`, run
-  `/s0ma:start`. The plugin asks nothing at install.
-- **Claude Desktop**: open the s0ma extension file and answer one setting.
-  Claude then offers to install s0ma, and you say yes.
+- **Claude Code, and the Code mode of the Claude Desktop app**: add the
+  kn0wthyself marketplace (from a checkout today, from the public catalog once
+  it opens), install `s0ma@kn0wthyself`, run `/s0ma:start`. The plugin asks
+  nothing at install.
+- **The chat in the Claude Desktop app**: open the s0ma extension file and
+  answer one setting. Claude then offers to install s0ma, and you say yes.
 - **Updates** are never fetched on their own. A newer s0ma comes with a newer
   plugin or extension, the line a session begins with says so, and
   `/s0ma:update` installs it. The newer one is used from your *next* session,
@@ -27,6 +29,17 @@ a project still, and how to take it all off again.
 [The quick start](../quick-start.md) is the same route with Claude doing the
 installing: you paste one line into Claude Code, and Claude installs uv and the
 plugin after one question.
+
+## Which one to install
+
+- **Claude Code**, in a terminal or an editor, and **the Code mode of the
+  Claude Desktop app**: [the s0ma plugin](#install-in-claude-code). It brings
+  `/s0ma:start`, the `s0ma` command, and the s0ma server.
+- **The chat in the Claude Desktop app**:
+  [the s0ma extension](#install-in-claude-desktop). It brings the s0ma server.
+
+The extension brings nothing to Code mode: no commands and no guided start. If
+you use both parts of the Desktop app, install both.
 
 ## What the next release holds
 
@@ -132,6 +145,9 @@ in s0ma's own folder. A newer Python is not used until s0ma is tested on it.
 
 ## Install in Claude Code
 
+The plugin does not serve the chat in the Claude Desktop app, which takes
+[the extension](#install-in-claude-desktop).
+
 Step 1 names the public catalog, which opens once the next release has passed
 its first-run test. Until it is open, add the marketplace from a checkout
 instead, as [What the next release holds](#what-the-next-release-holds) shows;
@@ -233,6 +249,10 @@ you between its steps. In the order you meet it:
    tools in Claude are there from the next session you start, and that there
    is nothing you need to do for that.
 
+You can also begin by asking what s0ma is or how to use it. Claude then gives
+a short introduction in place of the question in step 4, and ends it by
+offering to build a small support agent step by step: the "show me" walk below.
+
 If you say "show me", Claude first says in two sentences what s0ma is: it
 keeps what you want from your software inside the code, next to the part each
 piece belongs to, and makes that available to AI models like Claude. It lays
@@ -253,7 +273,10 @@ building what you ask.
 
 ## Install in Claude Desktop
 
-Claude Desktop takes an extension file rather than a plugin. Open it, drag it
+The extension does not serve the Code mode of the Claude Desktop app, which
+takes [the plugin](#install-in-claude-code).
+
+For its chat, Claude Desktop takes an extension file rather than a plugin. Open it, drag it
 onto the Claude Desktop window, or use **Settings → Extensions → Advanced
 settings → Install Extension**. Claude Desktop shows you what the extension is
 and what it asks for before anything is installed.
@@ -484,7 +507,7 @@ The plugin adds thirteen commands. Type the name, or just say what you want.
 
 | Command | What it does |
 |---|---|
-| `/s0ma:start` | The quick way in: installs what is missing after one question, asks what to build, builds it, and shows it in studi0. |
+| `/s0ma:start` | Start with s0ma, or learn it: says what s0ma is and how to work with it here, installs what is missing, and builds a first project or walks a small sample step by step in studi0. |
 | `/s0ma:build` | How Claude works on a s0ma project: edits the `.s0ma` sources, checks, builds and tests, and shows studi0 after a build as your preference says. Claude uses it when you ask for changes to a s0ma project. |
 | `/s0ma:studi0` | Starts studi0 for this project and shows it, beside the chat or as a link. Say "show me studi0". |
 | `/s0ma:setup` | Gets s0ma working here: checks uv, installs the toolchain, ends with a health check. The recovery path when anything is wrong. |
