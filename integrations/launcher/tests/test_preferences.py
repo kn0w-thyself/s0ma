@@ -27,7 +27,7 @@ from types import ModuleType
 from typing import Any
 
 import pytest
-from hint_reading import OFF_LINE, parts, quiet_for_the_person
+from hint_reading import OFF_LINE, TOOLS_MISSING_NOTE, parts, quiet_for_the_person
 
 # ---------------------------------------------------------------------------
 # The exact words of the standing note.
@@ -71,9 +71,15 @@ IN_PROJECT = (
     "`s0ma check` after an edit."
 )
 DOORS = (
-    "/s0ma:start begins something new with s0ma, and the /s0ma:build skill is "
-    "how to work in a s0ma project."
+    "/s0ma:start begins something new, and /s0ma:build is how to work in a "
+    "s0ma project."
 )
+COMES_WITH = "The `s0ma` command and the s0ma server already come with this plugin."
+NOTHING_TO_SET_UP = (
+    "Never tell the person to register a server, activate an environment, or "
+    "change their PATH."
+)
+TEACH = "If they ask what s0ma is or how to use it, use /s0ma:start."
 CHANGES = (
     "Any of this changes when the person says so: the /s0ma:preferences skill "
     "sets these preferences, /s0ma:off turns s0ma off in this project, and "
@@ -82,7 +88,19 @@ CHANGES = (
 
 #: The note on a machine nobody has changed, in a folder that is not a s0ma
 #: project. The pull request quotes this one.
-DEFAULT_NOTE = " ".join([PURPOSE, NOT_PROJECT, USE_ASKED, STUDI0["offer"], DOORS, CHANGES])
+DEFAULT_NOTE = " ".join(
+    [
+        PURPOSE,
+        NOT_PROJECT,
+        USE_ASKED,
+        STUDI0["offer"],
+        DOORS,
+        COMES_WITH,
+        NOTHING_TO_SET_UP,
+        TEACH,
+        CHANGES,
+    ]
+)
 
 
 def expected_note(use: str, studi0: str, *, in_project: bool, use_here: bool = False) -> str:
@@ -94,6 +112,7 @@ def expected_note(use: str, studi0: str, *, in_project: bool, use_here: bool = F
     if in_project:
         sentences.append(IN_PROJECT)
     sentences.append(DOORS)
+    sentences += [COMES_WITH, NOTHING_TO_SET_UP, TEACH]
     sentences.append(CHANGES)
     return " ".join(sentences)
 
@@ -630,10 +649,57 @@ def test_the_note_is_never_shown_to_the_person(
 
 
 def test_no_note_when_s0ma_cannot_be_used_here(run_cli: Any) -> None:
+    """No standing note; only the two sentences for a machine with no s0ma."""
     message, context, note = parts(run_cli("session-hint")[1])
     assert message is not None and message.startswith("s0ma's tools are not available")
     assert context is not None
-    assert note is None
+    assert note == TOOLS_MISSING_NOTE
+    assert PURPOSE not in note
+
+
+#: Words that would send the person off to set s0ma up by hand. The note may
+#: name them only in the one sentence that says never to.
+SETUP_WORDS = (
+    "register",
+    "activate",
+    "PATH",
+    "claude mcp add",
+    "virtualenv",
+    "venv",
+    "source ",
+    "export ",
+)
+
+
+@pytest.mark.parametrize("in_project", [False, True], ids=["elsewhere", "s0ma project"])
+def test_the_note_says_the_plugin_brings_s0ma_and_where_to_learn_it(
+    run_cli: Any, project: Path, make_toolchain: Any, in_project: bool
+) -> None:
+    """In a s0ma project and outside one: the three sentences, word for word,
+    next to the front door, and nothing else about setting s0ma up."""
+    make_toolchain("0.18.0")
+    if in_project:
+        make_s0ma_project(project)
+    note = quiet_for_the_person(run_cli("session-hint"))
+    assert f"{DOORS} {COMES_WITH} {NOTHING_TO_SET_UP} {TEACH} {CHANGES}" in note
+    assert note.endswith(f"{TEACH} {CHANGES}")
+    assert note.count(NOTHING_TO_SET_UP) == 1
+    rest = note.replace(NOTHING_TO_SET_UP, "")
+    for word in SETUP_WORDS:
+        assert word not in rest, f"the note says {word!r} outside the never sentence"
+
+
+def test_every_note_holds_the_three_sentences(launcher: ModuleType, tmp_path: Path) -> None:
+    """Every combination the launcher can produce, read off its own function."""
+    own = launcher.read_project_preferences(tmp_path)
+    for use in launcher.USE_MODES:
+        for studi0 in launcher.STUDI0_MODES:
+            for root in (None, tmp_path):
+                prefs = launcher.Preferences(
+                    use, studi0, own, use, "machine", studi0, "machine", root
+                )
+                note = launcher.standing_note(prefs)
+                assert f"{COMES_WITH} {NOTHING_TO_SET_UP} {TEACH}" in note
 
 
 def test_every_note_fits_its_own_limit(launcher: ModuleType, tmp_path: Path) -> None:

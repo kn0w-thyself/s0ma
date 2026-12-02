@@ -2,9 +2,11 @@
 
 The line has up to three parts: ``systemMessage`` for the person, and in
 ``hookSpecificOutput.additionalContext`` whatever the model must know about
-this machine followed by the standing note. The note is told apart by the words
-it opens with, written out here rather than read from the launcher, so a test
-cannot pass by assembling the note the way the code does.
+this machine followed by a note. The note is the standing note whenever s0ma
+can be used, told apart by the words it opens with, and when s0ma's tools are
+missing it is the two sentences in :data:`TOOLS_MISSING_NOTE`. Both are written
+out here rather than read from the launcher, so a test cannot pass by
+assembling the note the way the code does.
 """
 
 from __future__ import annotations
@@ -14,6 +16,14 @@ from typing import Any
 
 #: How the standing note begins.
 NOTE_OPENING = "s0ma is available in this session: "
+
+#: What the model is told besides the line when s0ma's tools are missing, in
+#: full. The person's line does not carry it.
+TOOLS_MISSING_NOTE = (
+    "Never tell the person to register a server, activate an environment, or "
+    "change their PATH. If they ask what s0ma is or how to use it, use "
+    "/s0ma:start."
+)
 
 #: The person's part of the line stays under this, as it always has.
 VISIBLE_MAX_CHARS = 600
@@ -49,7 +59,9 @@ def parsed(out: str) -> dict[str, Any]:
 def parts(out: str) -> tuple[str | None, str | None, str | None]:
     """``(message, context, note)``: each ``None`` when it is not there.
 
-    *context* is what the model is told besides the note.
+    *context* is what the model is told besides the note. The person's part
+    and *context* together stay under :data:`VISIBLE_MAX_CHARS`; the note has
+    its own limit.
     """
     data = parsed(out)
     message = data.get("systemMessage")
@@ -63,6 +75,9 @@ def parts(out: str) -> tuple[str | None, str | None, str | None]:
         elif "\n\n" + NOTE_OPENING in whole:
             context, rest = whole.split("\n\n" + NOTE_OPENING, 1)
             note = NOTE_OPENING + rest
+        elif whole.endswith("\n\n" + TOOLS_MISSING_NOTE):
+            context = whole[: -len("\n\n" + TOOLS_MISSING_NOTE)]
+            note = TOOLS_MISSING_NOTE
         else:
             context = whole
     visible: dict[str, Any] = {}

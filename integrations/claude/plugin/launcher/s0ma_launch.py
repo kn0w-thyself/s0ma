@@ -7474,14 +7474,33 @@ NOTE_IN_PROJECT = (
     "`s0ma check` after an edit."
 )
 NOTE_DOORS = (
-    f"{START_SKILL} begins something new with s0ma, and the {BUILD_SKILL} "
-    "skill is how to work in a s0ma project."
+    f"{START_SKILL} begins something new, and {BUILD_SKILL} is how to work in a "
+    "s0ma project."
+)
+#: Said beside the front door: the plugin brings everything s0ma needs to run,
+#: so a session never sends the person off to set it up by hand.
+NOTE_NOTHING_TO_SET_UP = (
+    "Never tell the person to register a server, activate an environment, or "
+    "change their PATH."
+)
+NOTE_TEACH = f"If they ask what s0ma is or how to use it, use {START_SKILL}."
+NOTE_COMES_WITH = (
+    "The `s0ma` command and the s0ma server already come with this plugin. "
+    + NOTE_NOTHING_TO_SET_UP
+    + " "
+    + NOTE_TEACH
 )
 NOTE_CHANGES = (
     "Any of this changes when the person says so: the "
     f"{PREFERENCES_SKILL} skill sets these preferences, {OFF_SKILL} turns s0ma "
     f"off in this project, and {ON_SKILL} turns it back on."
 )
+
+#: Cases 1 and 2 add the same two sentences for the model alone; the person's
+#: line does not carry them. They go in the hint's note, so they never push the
+#: person's line past :data:`HINT_MAX_CHARS`, and they stay when that line is
+#: too long to print.
+NOTE_TOOLS_MISSING = NOTE_NOTHING_TO_SET_UP + " " + NOTE_TEACH
 
 
 @dataclass(frozen=True)
@@ -7492,7 +7511,8 @@ class Hint:
     and it is ``None`` when the person has nothing to hear. *context* is for the
     model, and is filled in when s0ma's tools are missing - knowing that saves
     the model from offering work it cannot do - or when s0ma is off here.
-    *note* is the standing note for the model, added beside the rest.
+    *note* is for the model too, added beside the rest: the standing note, or,
+    when s0ma's tools are missing, :data:`NOTE_TOOLS_MISSING`.
     """
 
     message: str | None
@@ -7552,7 +7572,8 @@ def standing_note(prefs: Preferences) -> str:
     Plain ASCII sentences, within :data:`NOTE_MAX_CHARS`: what s0ma is for,
     whether this folder is a s0ma project, how the person wants s0ma and studi0
     used, how to work in a s0ma project, which skill begins something new and
-    which one works in a project, and how any of it changes.
+    which one works in a project, that the plugin brings everything s0ma needs
+    and which skill answers what s0ma is, and how any of it changes.
     """
     in_project = prefs.s0ma_root is not None
     if prefs.use == "always":
@@ -7574,6 +7595,7 @@ def standing_note(prefs: Preferences) -> str:
     if in_project:
         parts.append(NOTE_IN_PROJECT)
     parts.append(NOTE_DOORS)
+    parts.append(NOTE_COMES_WITH)
     parts.append(NOTE_CHANGES)
     return " ".join(parts)
 
@@ -7586,16 +7608,21 @@ def tools_missing_hint(reason: str) -> Hint:
     somebody named in ``S0MA_TOOLCHAIN``. When saying why would push the line
     past what a person will read, the why is what goes: the symptom and the fix
     are what matter, and ``s0ma-launch status`` prints the whole story anyway.
+
+    The model is also given :data:`NOTE_TOOLS_MISSING` as the hint's note,
+    which the length guard does not count.
     """
     full = Hint(
         message=f"{HINT_TOOLS_MISSING} {reason} {HINT_START_ACTION}",
         context=f"{HINT_TOOLS_MISSING} {reason} {HINT_START_SKILL}",
+        note=NOTE_TOOLS_MISSING,
     )
     if hint_fits(full):
         return full
     return Hint(
         message=f"{HINT_TOOLS_MISSING} {HINT_START_ACTION}",
         context=f"{HINT_TOOLS_MISSING} {HINT_START_SKILL}",
+        note=NOTE_TOOLS_MISSING,
     )
 
 
