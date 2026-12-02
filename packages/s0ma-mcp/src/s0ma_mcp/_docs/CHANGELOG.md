@@ -226,6 +226,15 @@ Historical entries describe artifacts as they were named at the time.
   declaration's header line, so the report landed early by the length of
   the header. The line inside the body is still in the diagnostic's
   `body_line` context.
+- **`s0ma build` reads a file once when `--include` also reaches it.** A
+  build whose `--include` directory held the files being built, such as
+  `s0ma build src/ordering --include src` or `s0ma build . --include src`,
+  reported `MODULE_NAME_COLLISION` for each of them, "found in both" the same
+  path twice, and exited 1. A file reached both ways is now built once, and
+  the `--include` copy is not read again. Two overlapping `--include` paths
+  read a file once too. This is the rule `s0ma check` has followed since
+  0.23.0. Two different files that declare one module name still report
+  `MODULE_NAME_COLLISION` as before.
 
 ## [0.23.1] — 2026-11-25
 
