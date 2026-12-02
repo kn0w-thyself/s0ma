@@ -1,0 +1,436 @@
+{
+  "record": {
+    "channel": "cli",
+    "covers": [
+      "cli:s0ma/build",
+      "cli:s0ma/check",
+      "cli:s0ma/inspect",
+      "cli:s0ma/new"
+    ],
+    "id": "example:transcript/s0ma-with-claude",
+    "intent": "Walk the sample the way Claude does after \"show me\", as far as a machine honestly can. The scaffold lays down step 0, as the walk begins, and the graph command shows that nothing is built yet. Steps 1 and 2 are laid down one at a time, as two answers of \"next\" would, and step 5 lays down the rest in one command, as \"finish\" would. Then the finished sample is checked, built and inspected, and the module that answers its example question is read back. Nothing here runs a model: these are the commands Claude runs, and their output is what it reads.",
+    "journey": "journey:s0ma-with-claude",
+    "not_covered": [
+      {
+        "reason": "Launching the viewer binds a loopback port and serves until it is interrupted, so there is no terminating replay of it. What this transcript shows instead is that each build the viewer would draw is there.",
+        "surface": "cli:s0ma/studi0"
+      },
+      {
+        "reason": "The route answers only while the viewer is running. Before step 1 it answers that nothing is built, and the graph command at the start of this transcript fails the same way for the same reason: there is no build yet.",
+        "surface": "studi0:action/api/graph"
+      },
+      {
+        "reason": "The poll answers only while the viewer is running, so it shares the launch step's boundary. What it notices is a newer build, and each step this transcript lays down lands one.",
+        "surface": "studi0:action/api/state"
+      }
+    ],
+    "scaffold": {
+      "argv": [
+        "s0ma",
+        "new",
+        "project",
+        "--sample",
+        "--step",
+        "0",
+        "--format",
+        "json"
+      ],
+      "kind": "new-project",
+      "workdir": "support-agent"
+    },
+    "steps": [
+      {
+        "argv": [
+          "s0ma",
+          "graph",
+          ".",
+          "--format",
+          "json",
+          "--detail",
+          "full"
+        ],
+        "exit_code": 2,
+        "stderr": [
+          {
+            "match": "line",
+            "text": "No .s0ma.json files found at: ."
+          },
+          {
+            "match": "absent",
+            "text": "Traceback"
+          }
+        ],
+        "stdout": [
+          {
+            "match": "absent",
+            "text": "Traceback"
+          }
+        ]
+      },
+      {
+        "argv": [
+          "s0ma",
+          "new",
+          "project",
+          "{project}",
+          "--sample",
+          "--step",
+          "1",
+          "--format",
+          "json"
+        ],
+        "exit_code": 0,
+        "stderr": [
+          {
+            "match": "absent",
+            "text": "Traceback"
+          }
+        ],
+        "stdout": [
+          {
+            "match": "line",
+            "text": "  \"ok\": true,"
+          },
+          {
+            "match": "line",
+            "text": "  \"project_root\": \"{project}\","
+          },
+          {
+            "match": "line",
+            "text": "  \"called\": \"a small agent\","
+          },
+          {
+            "match": "line",
+            "text": "  \"noun\": \"agent\","
+          },
+          {
+            "match": "line",
+            "text": "  \"example_question\": \"what is this agent never allowed to do?\","
+          },
+          {
+            "match": "line",
+            "text": "  \"modules\": 3,"
+          },
+          {
+            "match": "line",
+            "text": "  \"parts\": 3,"
+          },
+          {
+            "match": "line",
+            "text": "    \"of\": 5,"
+          },
+          {
+            "match": "line",
+            "text": "  \"line\": \"Step 1 of 5: What it hears. A customer's message, and the order number in it if there is one.\","
+          },
+          {
+            "match": "line",
+            "text": "  \"finished\": false,"
+          },
+          {
+            "match": "absent",
+            "text": "Traceback"
+          }
+        ]
+      },
+      {
+        "argv": [
+          "s0ma",
+          "new",
+          "project",
+          "{project}",
+          "--sample",
+          "--step",
+          "2",
+          "--format",
+          "json"
+        ],
+        "exit_code": 0,
+        "stderr": [
+          {
+            "match": "absent",
+            "text": "Traceback"
+          }
+        ],
+        "stdout": [
+          {
+            "match": "line",
+            "text": "  \"ok\": true,"
+          },
+          {
+            "match": "line",
+            "text": "  \"project_root\": \"{project}\","
+          },
+          {
+            "match": "line",
+            "text": "  \"modules\": 5,"
+          },
+          {
+            "match": "line",
+            "text": "  \"parts\": 6,"
+          },
+          {
+            "match": "line",
+            "text": "    \"of\": 5,"
+          },
+          {
+            "match": "line",
+            "text": "  \"line\": \"Step 2 of 5: What it must and must never do. It answers or hands off to a person, and it never promises a refund.\","
+          },
+          {
+            "match": "line",
+            "text": "  \"finished\": false,"
+          },
+          {
+            "match": "absent",
+            "text": "Traceback"
+          }
+        ]
+      },
+      {
+        "argv": [
+          "s0ma",
+          "new",
+          "project",
+          "{project}",
+          "--sample",
+          "--step",
+          "5",
+          "--format",
+          "json"
+        ],
+        "exit_code": 0,
+        "stderr": [
+          {
+            "match": "absent",
+            "text": "Traceback"
+          }
+        ],
+        "stdout": [
+          {
+            "match": "line",
+            "text": "  \"ok\": true,"
+          },
+          {
+            "match": "line",
+            "text": "  \"project_root\": \"{project}\","
+          },
+          {
+            "match": "line",
+            "text": "  \"modules\": 14,"
+          },
+          {
+            "match": "line",
+            "text": "  \"parts\": 16,"
+          },
+          {
+            "match": "line",
+            "text": "    \"of\": 5,"
+          },
+          {
+            "match": "line",
+            "text": "  \"line\": \"Step 5 of 5: The check that watches it. It counts how many messages get handed to a person.\","
+          },
+          {
+            "match": "line",
+            "text": "  \"finished\": true,"
+          },
+          {
+            "match": "absent",
+            "text": "Traceback"
+          }
+        ]
+      },
+      {
+        "argv": [
+          "s0ma",
+          "check"
+        ],
+        "exit_code": 0,
+        "stderr": [
+          {
+            "match": "absent",
+            "text": "Traceback"
+          }
+        ],
+        "stdout": [
+          {
+            "match": "absent",
+            "text": "WARNING"
+          },
+          {
+            "match": "line",
+            "text": "14 file(s) checked. No errors."
+          },
+          {
+            "match": "absent",
+            "text": "Traceback"
+          }
+        ]
+      },
+      {
+        "argv": [
+          "s0ma",
+          "build",
+          "."
+        ],
+        "exit_code": 0,
+        "stderr": [
+          {
+            "match": "absent",
+            "text": "Traceback"
+          }
+        ],
+        "stdout": [
+          {
+            "match": "absent",
+            "text": "WARNING"
+          },
+          {
+            "match": "absent",
+            "text": "Results:"
+          },
+          {
+            "match": "line",
+            "text": "Build complete: 14 module(s) → {project}/build (manifest: build.s0ma.json)"
+          },
+          {
+            "match": "absent",
+            "text": "Traceback"
+          }
+        ]
+      },
+      {
+        "argv": [
+          "s0ma",
+          "inspect",
+          "--all"
+        ],
+        "exit_code": 0,
+        "stderr": [
+          {
+            "match": "absent",
+            "text": "Traceback"
+          }
+        ],
+        "stdout": [
+          {
+            "match": "line",
+            "text": "Module                Layer           Components  Kind counts"
+          },
+          {
+            "match": "line",
+            "text": "--------------------  --------------  ----------  -----------"
+          },
+          {
+            "match": "line",
+            "text": "app_map               PRESENTATION             0  —"
+          },
+          {
+            "match": "line",
+            "text": "inbox                 DOMAIN                   2  FUNCTION=1, MODEL=1"
+          },
+          {
+            "match": "line",
+            "text": "inbox_tests           DOMAIN                   1  None=1"
+          },
+          {
+            "match": "line",
+            "text": "model                 DOMAIN                   1  ADAPTER=1"
+          },
+          {
+            "match": "line",
+            "text": "rules                 DOMAIN                   2  FUNCTION=1, MODEL=1"
+          },
+          {
+            "match": "line",
+            "text": "rules_tests           DOMAIN                   1  None=1"
+          },
+          {
+            "match": "line",
+            "text": "scripted_model        INFRASTRUCTURE           1  ADAPTER=1"
+          },
+          {
+            "match": "line",
+            "text": "scripted_model_tests  INFRASTRUCTURE           1  None=1"
+          },
+          {
+            "match": "line",
+            "text": "tools                 INFRASTRUCTURE           2  ADAPTER=2"
+          },
+          {
+            "match": "line",
+            "text": "tools_tests           INFRASTRUCTURE           1  None=1"
+          },
+          {
+            "match": "line",
+            "text": "triage                APPLICATION              1  ORCHESTRATOR=1"
+          },
+          {
+            "match": "line",
+            "text": "triage_tests          APPLICATION              1  None=1"
+          },
+          {
+            "match": "line",
+            "text": "watch                 APPLICATION              1  None=1"
+          },
+          {
+            "match": "line",
+            "text": "watch_tests           APPLICATION              1  None=1"
+          },
+          {
+            "match": "absent",
+            "text": "Traceback"
+          }
+        ]
+      },
+      {
+        "argv": [
+          "s0ma",
+          "inspect",
+          "rules",
+          "--format",
+          "json"
+        ],
+        "exit_code": 0,
+        "stderr": [
+          {
+            "match": "absent",
+            "text": "Traceback"
+          }
+        ],
+        "stdout": [
+          {
+            "match": "contains",
+            "text": "\"canonical_id\": \"rules::keep_the_rules\""
+          },
+          {
+            "match": "contains",
+            "text": "\"value\": \"Never lets out a reply that promises a refund.\""
+          },
+          {
+            "match": "contains",
+            "text": "\"value\": \"Gives back the reply unchanged when it keeps the rules, and a hand-off to a person when it does not.\""
+          },
+          {
+            "match": "contains",
+            "text": "\"value\": \"Checks a reply against the rules before it goes out.\""
+          },
+          {
+            "match": "contains",
+            "text": "\"value\": \"This file holds what the agent must do and what it must never do.\""
+          },
+          {
+            "match": "contains",
+            "text": "\"name\": \"rules\""
+          },
+          {
+            "match": "absent",
+            "text": "Traceback"
+          }
+        ]
+      }
+    ]
+  },
+  "schema": "s0ma-docs-evidence@1"
+}

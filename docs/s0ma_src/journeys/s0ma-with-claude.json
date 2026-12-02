@@ -1,0 +1,79 @@
+{
+  "record": {
+    "concepts_required": [
+      "concept:s0ma"
+    ],
+    "concepts_taught": [
+      "concept:intent",
+      "concept:contract",
+      "concept:layer",
+      "concept:module"
+    ],
+    "evidence": [
+      {
+        "id": "example:transcript/s0ma-with-claude",
+        "source": "docs/s0ma_src/evidence/s0ma-with-claude.json"
+      }
+    ],
+    "id": "journey:s0ma-with-claude",
+    "intent": "Work with s0ma by talking to Claude: add the s0ma plugin, ask Claude what s0ma is, and watch it build the support-agent sample one step at a time in studi0, with nothing to type in a terminal.",
+    "recovery_paths": [
+      {
+        "action": "studi0 opened before step 1, so there is no build for it to draw yet, and the page says nothing is built. That is expected. Say \"next\", and the first step builds and appears.",
+        "next_surface": "cli:s0ma/new",
+        "when": "NOT_BUILT"
+      }
+    ],
+    "steps": [
+      {
+        "approval_boundary": "",
+        "expected_outcome": "The sample at step 0: its project file and no module, with nothing built yet. Claude keeps what the command printed: the folder, what the sample is, and how many steps it has, which is five.",
+        "purpose": "After the introduction, say \"show me\". Claude lays down s0ma's own sample, a small support agent, in a new folder inside the one the session is in.",
+        "surface": "cli:s0ma/new"
+      },
+      {
+        "approval_boundary": "",
+        "expected_outcome": "studi0 opens beside the chat where the session can show a page, and as a link where it cannot. It runs on your own machine and never runs the agent.",
+        "purpose": "Claude starts studi0 on the new folder, so you can watch each step arrive.",
+        "surface": "cli:s0ma/studi0"
+      },
+      {
+        "approval_boundary": "",
+        "expected_outcome": "Nothing is built yet, so the page says so and stays empty. That is expected at step 0.",
+        "purpose": "The page asks for the graph of the last build, which is what it draws.",
+        "surface": "studi0:action/api/graph"
+      },
+      {
+        "approval_boundary": "",
+        "expected_outcome": "Each step adds its files and builds them. Step 1 is what the agent hears, in three modules and three parts. The last step says it is finished, at fourteen modules and sixteen parts.",
+        "purpose": "Claude lays down step 1 and builds it, says what the step added, and waits. Say \"next\" for each step after it, or \"finish\" for all the rest in one command.",
+        "surface": "cli:s0ma/new"
+      },
+      {
+        "approval_boundary": "",
+        "expected_outcome": "Each step appears in studi0 as it lands, with no reload.",
+        "purpose": "The page asks, about once a second, whether a new build has landed.",
+        "surface": "studi0:action/api/state"
+      },
+      {
+        "approval_boundary": "",
+        "expected_outcome": "No errors in any of its fourteen files.",
+        "purpose": "After the last step, Claude checks the whole sample.",
+        "surface": "cli:s0ma/check"
+      },
+      {
+        "approval_boundary": "",
+        "expected_outcome": "All fourteen modules are built with no error and no warning, so Claude says that all checks pass.",
+        "purpose": "Claude builds the finished sample and reads the result from what the build printed.",
+        "surface": "cli:s0ma/build"
+      },
+      {
+        "approval_boundary": "",
+        "expected_outcome": "The parts the question touches, each with what it is for, what it guarantees and what it forbids. For that question, one part never lets out a reply that promises a refund.",
+        "purpose": "Claude asks you to ask a question about the agent, such as what it is never allowed to do, and answers from what the sample declares about itself. In the session that installed s0ma, it reads that with this command.",
+        "surface": "cli:s0ma/inspect"
+      }
+    ]
+  },
+  "schema": "s0ma-docs-journeys@1"
+}

@@ -1025,7 +1025,7 @@
         }
       },
       "complete": true,
-      "covered": 18,
+      "covered": 19,
       "enforced_by": [
         "validate.check_journeys",
         "resolve.check_journey_coverage"
@@ -1190,7 +1190,7 @@
         "DOC_JOURNEY_UNRESOLVED",
         "DOC_JOURNEY_UNTESTED"
       ],
-      "required": 18,
+      "required": 19,
       "set": "journeys",
       "uncovered": []
     },
@@ -1255,12 +1255,12 @@
     "build_channel": "preview",
     "model_schema": "s0ma-docs-model@1",
     "release_version": "0.23.1",
-    "snapshot_hash": "sha256:bbb8d1b6fd8b2fa5"
+    "snapshot_hash": "sha256:416a15c6f8dead27"
   },
   "totals": {
-    "covered": 355,
+    "covered": 356,
     "exceptions": 207,
-    "required": 528,
+    "required": 529,
     "sets": 5,
     "uncovered": 0
   }

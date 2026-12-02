@@ -19,7 +19,13 @@ replayed against the real server before it ships.
 
 ## Point the agent at the server
 
-With an installed wheel, one command:
+In Claude Code and the Code mode of the Claude Desktop app, add
+[the s0ma plugin](claude-integration.md#install-in-claude-code). It starts the
+server itself, so there is nothing to register.
+
+Without the plugin, for example from a source checkout or in a project that
+pins s0ma with `uv add`, register the server yourself. With an installed
+wheel, one command:
 
 ```bash
 claude mcp add s0ma -- s0ma-mcp

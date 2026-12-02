@@ -1545,6 +1545,7 @@ class TestWhatTheCorpusDoesNotHaveYet:
             "journey:first-project",
             "journey:mcp-authoring-loop",
             "journey:retrofit-existing-codebase",
+            "journey:s0ma-with-claude",
             "journey:studi0-feedback",
             "journey:studi0-viewing",
             "journey:watch-an-app-being-built",

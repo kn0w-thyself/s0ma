@@ -432,7 +432,16 @@ reports that it could not start a server.
 **What it usually means:** either the registration never happened, or it
 happened somewhere other than where you are working.
 
-**What to do**, in this order:
+**With the s0ma plugin**, in Claude Code or the Code mode of the Claude Desktop
+app, there is no registration to check: the plugin starts the server itself.
+Run `/s0ma:setup`, which works without the server and says what is missing.
+[The Claude guide](guides/claude-integration.md#install-in-claude-code) has the
+plugin's install steps.
+
+**Without the plugin**, for example from a source checkout or in a project that
+pins s0ma with `uv add`, you register the server yourself.
+
+**What to do** without the plugin, in this order:
 
 1. **Confirm the software is there.** `uv run s0ma doctor`, and look at the
    `mcp` section: it says whether it can find the server and prints the exact
