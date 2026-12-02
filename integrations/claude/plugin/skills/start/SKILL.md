@@ -1,15 +1,16 @@
 ---
 name: start
-description: The quick way in. Install what is missing, ask what to build, build it and show it in studi0, in one conversation. Use when someone wants to start with s0ma, or runs /s0ma:start.
+description: Start with s0ma, or learn it: says what s0ma is and how to work with it here, installs what is missing, and builds a first project or walks a small sample step by step in studi0. Use when someone wants to start with s0ma, asks what it is or how to use it, or runs /s0ma:start.
 ---
 
 # Start with s0ma
 
 This goes from nothing to a built project with studi0 open, in one
 conversation. Stop for the person at most twice: once to install what is
-missing, if anything is, and once to ask what to build. Everything else you
-do, then say. The "show me" walk at the end also waits for them between its
-steps.
+missing, if anything is, and once to ask what to build. For someone who wants
+to learn s0ma, the introduction in step 4 is that second stop. Everything else
+you do, then say. The "show me" walk at the end also waits for them between
+its steps.
 
 The sentences in quotation blocks are said word for word. In them, say "this
 Mac" on macOS, "this PC" on Windows and "this computer" on Linux.
@@ -91,6 +92,38 @@ When step 1 found nothing missing, begin the conversation here, and leave out
 For "show me", follow "Show me, one step at a time" at the end of this skill
 instead of steps 5 to 7.
 
+### When they want to learn s0ma
+
+Someone may ask what s0ma is, how to use it, or to be taught or shown it,
+rather than ask to build something. Steps 1 to 3 run for them as they do for
+anyone. Then, in place of the question above, give this introduction. It ends
+with its own offer, so do not ask the question as well.
+
+> s0ma makes each part of your software say what it is for, what it promises, and what it must never do. I read that instead of guessing from the code, and the build refuses when the code and its description drift apart.
+>
+> Here you work with s0ma by talking to me. You say what you want built, and what must always or never happen. I write that into the project, check it, and build it. studi0 opens beside this chat and shows the parts and how they connect as they arrive.
+>
+> When I need a rule from you I will ask in plain words: what is this for, what must it always do, what must it never do. You never have to write the format yourself.
+>
+> Things you can ask for at any time:
+> - "show me studi0", for the map of the project
+> - "what is this part for?", and I answer from the project's own model
+> - "bring s0ma into my existing code", and I start with one module and leave the rest alone
+>
+> The quickest way to see it is a small example. Shall I build a support agent step by step, so you can watch each part arrive in studi0? Say "show me", or tell me what you want to build.
+
+Where there is no pane beside the chat, as in the terminal, the sentence
+"studi0 opens beside this chat and shows the parts and how they connect as
+they arrive." is "studi0 runs in your browser and shows the parts and how they
+connect as they arrive." instead, and the rest is the same.
+
+Then wait for them, as you would for the answer to the question.
+
+- **"show me"**: follow "Show me, one step at a time" at the end of this
+  skill, and skip its step 1, because the introduction already said what s0ma
+  is.
+- **What they want to build**: go on from step 5.
+
 ## 5. Create and build, without another question
 
 1. **Name the folder.** Pick a short, plain name from what they said, in
@@ -161,7 +194,8 @@ with `"ok": false` and an `error` in its JSON, say plainly what it printed and
 stop the walk there. The one exception is a sample that is already in this
 folder, in step 2.
 
-1. **Say what s0ma is.**
+1. **Say what s0ma is.** Skip this step when the person heard the
+   introduction in step 4, which already said it.
 
    > s0ma does two things. It keeps what you want from your software, its intent, requirements, and guidelines, inside the code itself, next to the part each one belongs to. And it makes that available to AI models like me, so I work from a live, accurate picture of your system instead of guessing.
 

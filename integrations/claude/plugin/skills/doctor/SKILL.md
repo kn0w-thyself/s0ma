@@ -47,7 +47,8 @@ sections in this order:
 - **project** — the project it found, or a plain statement that there is none.
   No project is only a problem if the person expected one; otherwise offer
   `/s0ma:new` or `/s0ma:retrofit`.
-- **mcp** — whether the server program exists and how it would be registered.
+- **mcp**: whether the server program is there. The plugin starts the server
+  itself, so there is nothing to register.
 - **findings** — each one marked `info`, `warning` or `error`, most with a
   `->` line saying what to do. Work errors first, then warnings, and say out
   loud which `info` lines are expected rather than listing them all.

@@ -8,6 +8,10 @@ description: Start a new s0ma project and prove it works, using `s0ma new projec
 `/s0ma:start` is the quick way in: it picks the name and the template from one
 sentence and builds straight away. This skill agrees every choice first.
 
+When someone wants to see what a s0ma project looks like, rather than start
+their own, follow the "show me" walk in `/s0ma:start`. It builds the
+`support-agent` sample step by step in studi0.
+
 This writes a directory of files. Agree what it will be before you write
 anything.
 
@@ -38,7 +42,7 @@ Say exactly what will appear: the directory, a `pyproject.toml` with a
 generated `build/` directory. Wait for a yes.
 
 ```bash
-s0ma new project my-app --template service
+s0ma new project my-app
 ```
 
 ## 4. Prove it

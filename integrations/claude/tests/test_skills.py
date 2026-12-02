@@ -78,6 +78,14 @@ FRONT_MATTER_KEYS: frozenset[str] = frozenset({"name", "description"})
 #: it is deciding whether to invoke the skill at all.
 MAX_DESCRIPTION = 200
 
+#: Skills whose description the owner decided word for word, and which is
+#: longer than :data:`MAX_DESCRIPTION`. Each is held to its exact words by its
+#: own test, and still to Claude Code's own limit on what it lists.
+DESCRIPTION_DECIDED_LONGER: frozenset[str] = frozenset({"start"})
+
+#: What Claude Code lists of a skill's description at most.
+CLAUDE_CODE_DESCRIPTION_LIMIT = 1536
+
 #: Skills whose description is not this plugin's to word. ``feedback``
 #: carries the one ``s0ma new project`` scaffolds, so that a project skill
 #: and the plugin skill introduce themselves identically; rewording it here
@@ -409,9 +417,14 @@ class TestEverySkillLoads:
     ) -> None:
         description = parse_front_matter(skills[name])["description"]
         assert description, f"{name}: the description is empty"
-        assert len(description) <= MAX_DESCRIPTION, (
+        limit = (
+            CLAUDE_CODE_DESCRIPTION_LIMIT
+            if name in DESCRIPTION_DECIDED_LONGER
+            else MAX_DESCRIPTION
+        )
+        assert len(description) <= limit, (
             f"{name}: the description is {len(description)} characters; the "
-            f"limit is {MAX_DESCRIPTION}"
+            f"limit is {limit}"
         )
         if name in DESCRIPTION_WRITTEN_ELSEWHERE:
             return
@@ -765,7 +778,7 @@ class TestThePreferenceSkills:
         self, name: str, skills: dict[str, str]
     ) -> None:
         description = parse_front_matter(skills[name])["description"]
-        assert len(description) <= 1536
+        assert len(description) <= CLAUDE_CODE_DESCRIPTION_LIMIT
         for phrase in TRIGGER_PHRASES[name]:
             assert phrase in description, f"{name}: the description never says {phrase!r}"
 
@@ -1061,6 +1074,174 @@ class TestTheFrontDoor:
         assert "a clean build prints none" in text
         assert "the build's `Results:` line shows" not in text
         assert "A warning is not a failure, but it was printed, so say it" in text
+
+
+# ---------------------------------------------------------------------------
+# Someone who wants to learn s0ma
+# ---------------------------------------------------------------------------
+
+#: The start skill's description, as the owner decided it.
+START_DESCRIPTION = (
+    "Start with s0ma, or learn it: says what s0ma is and how to work with it "
+    "here, installs what is missing, and builds a first project or walks a "
+    "small sample step by step in studi0. Use when someone wants to start with "
+    "s0ma, asks what it is or how to use it, or runs /s0ma:start."
+)
+
+#: The introduction the start skill gives someone who wants to learn s0ma, as
+#: the owner decided it, line by line as the skill's quotation block holds it.
+INTRODUCTION: tuple[str, ...] = (
+    "> s0ma makes each part of your software say what it is for, what it "
+    "promises, and what it must never do. I read that instead of guessing from "
+    "the code, and the build refuses when the code and its description drift "
+    "apart.",
+    ">",
+    "> Here you work with s0ma by talking to me. You say what you want built, "
+    "and what must always or never happen. I write that into the project, check "
+    "it, and build it. studi0 opens beside this chat and shows the parts and how "
+    "they connect as they arrive.",
+    ">",
+    "> When I need a rule from you I will ask in plain words: what is this for, "
+    "what must it always do, what must it never do. You never have to write the "
+    "format yourself.",
+    ">",
+    "> Things you can ask for at any time:",
+    '> - "show me studi0", for the map of the project',
+    '> - "what is this part for?", and I answer from the project\'s own model',
+    '> - "bring s0ma into my existing code", and I start with one module and '
+    "leave the rest alone",
+    ">",
+    "> The quickest way to see it is a small example. Shall I build a support "
+    "agent step by step, so you can watch each part arrive in studi0? Say "
+    '"show me", or tell me what you want to build.',
+)
+
+#: The one sentence the terminal says differently, and what it says instead.
+IN_THE_PANE = (
+    "studi0 opens beside this chat and shows the parts and how they connect as "
+    "they arrive."
+)
+IN_THE_BROWSER = (
+    "studi0 runs in your browser and shows the parts and how they connect as "
+    "they arrive."
+)
+
+
+def _step_4(text: str) -> str:
+    """The start skill's step 4, from its heading to step 5's."""
+    return text[text.index("## 4. ") : text.index("## 5. ")]
+
+
+class TestTeachMe:
+    """``/s0ma:start`` for someone who asks what s0ma is or how to use it."""
+
+    def test_the_description_is_the_decided_one(self, skills: dict[str, str]) -> None:
+        assert parse_front_matter(skills["start"])["description"] == START_DESCRIPTION
+
+    def test_the_introduction_is_there_word_for_word(self, skills: dict[str, str]) -> None:
+        assert "\n".join(INTRODUCTION) + "\n" in skills["start"]
+
+    def test_it_is_said_in_step_4_in_place_of_the_question(
+        self, skills: dict[str, str]
+    ) -> None:
+        step4 = _step_4(skills["start"])
+        assert "\n".join(INTRODUCTION) in step4
+        text = _one_line(step4)
+        assert "ask what s0ma is, how to use it, or to be taught or shown it" in text
+        assert "Steps 1 to 3 run for them as they do for anyone." in text
+        assert "in place of the question above, give this introduction" in text
+        assert "do not ask the question as well" in text
+        # The question comes first in step 4, and the introduction after it.
+        question = "s0ma is ready. What do you want to build?"
+        assert step4.index(question) < step4.index(INTRODUCTION[0])
+
+    def test_the_introduction_is_the_second_stop(self, skills: dict[str, str]) -> None:
+        text = _one_line(skills["start"])
+        assert "Stop for the person at most twice" in text
+        assert "the introduction in step 4 is that second stop" in text
+
+    def test_the_terminal_says_studi0_runs_in_the_browser(
+        self, skills: dict[str, str]
+    ) -> None:
+        text = _one_line(_step_4(skills["start"]))
+        assert (
+            f'Where there is no pane beside the chat, as in the terminal, the sentence "{IN_THE_PANE}" '
+            f'is "{IN_THE_BROWSER}" instead, and the rest is the same.'
+        ) in text
+        assert IN_THE_PANE in " ".join(INTRODUCTION)
+
+    def test_show_me_after_it_skips_the_walks_first_step(
+        self, skills: dict[str, str]
+    ) -> None:
+        text = skills["start"]
+        step4 = _one_line(_step_4(text))
+        assert (
+            '**"show me"**: follow "Show me, one step at a time" at the end of this '
+            "skill, and skip its step 1, because the introduction already said what "
+            "s0ma is."
+        ) in step4
+        assert "**What they want to build**: go on from step 5." in step4
+        walk = _one_line(text[text.index("## Show me, one step at a time") :])
+        assert (
+            "1. **Say what s0ma is.** Skip this step when the person heard the "
+            "introduction in step 4, which already said it."
+        ) in walk
+
+    def test_what_it_offers_is_there_to_ask_for(self, skills: dict[str, str]) -> None:
+        """Each thing the introduction says can be asked for has a skill."""
+        studi0 = parse_front_matter(skills["studi0"])["description"]
+        assert '"show me studi0"' in studi0
+        retrofit = skills["retrofit"]
+        assert "one module at a time" in parse_front_matter(retrofit)["description"]
+        assert "Never convert more than one module before its check comes back clean." in (
+            _one_line(retrofit)
+        )
+        walk = _one_line(skills["start"])
+        assert "Answer from the project's own model." in walk
+
+
+class TestTheNewSkillSendsLookersToTheWalk:
+    """``/s0ma:new``: the smallest starter as its example, and the walk for
+    someone who only wants to see what a project looks like."""
+
+    def test_no_example_command_names_a_template(self, skills: dict[str, str]) -> None:
+        commands = [" ".join(words) for words in _s0ma_command_lines(skills["new"])]
+        assert "s0ma new project my-app" in commands
+        assert not any("--template service" in command for command in commands), commands
+
+    def test_the_shapes_keep_the_service_template(self, skills: dict[str, str]) -> None:
+        text = _one_line(skills["new"])
+        assert "`--template service` for a multi-feature application" in text
+
+    def test_seeing_a_project_is_the_walk(self, skills: dict[str, str]) -> None:
+        text = _one_line(skills["new"])
+        assert (
+            "When someone wants to see what a s0ma project looks like, rather than "
+            'start their own, follow the "show me" walk in `/s0ma:start`. It builds '
+            "the `support-agent` sample step by step in studi0."
+        ) in text
+
+    def test_the_sample_it_names_is_the_one_the_walk_builds(self) -> None:
+        templates = importlib.import_module("s0ma_dsl.cli.templates")
+        sample = templates.get_archetype(templates.FIRST_RUN_SAMPLE)
+        assert sample.default_project_name == "support-agent"
+
+
+def test_the_doctor_skill_says_the_plugin_starts_the_server(
+    skills: dict[str, str],
+) -> None:
+    """``s0ma doctor`` says the same under the plugin: nothing to register."""
+    doctor = importlib.import_module("s0ma_dsl.cli.doctor")
+    assert "There is nothing to register." in doctor.PLUGIN_HINT
+    lines = [line for line in skills["doctor"].splitlines() if "**mcp**" in line]
+    assert len(lines) == 1
+    assert "\u2014" not in lines[0], "no em-dash"
+    text = _one_line(skills["doctor"])
+    assert (
+        "- **mcp**: whether the server program is there. The plugin starts the "
+        "server itself, so there is nothing to register."
+    ) in text
+    assert "how it would be registered" not in text
 
 
 # ---------------------------------------------------------------------------
