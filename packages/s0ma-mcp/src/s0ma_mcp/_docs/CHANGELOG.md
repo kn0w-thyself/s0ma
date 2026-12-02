@@ -235,6 +235,25 @@ Historical entries describe artifacts as they were named at the time.
   read a file once too. This is the rule `s0ma check` has followed since
   0.23.0. Two different files that declare one module name still report
   `MODULE_NAME_COLLISION` as before.
+- **`s0ma check` on a folder it may not read ends in one line and exit 2.**
+  Given a folder locked with mode 000, `s0ma check <folder> --format json`
+  outside a project, and `s0ma check src/<folder>` inside one, with or
+  without `--format json`, ended with `Internal error: [Errno 13] Permission
+  denied` and exit 3. They now print the line `s0ma check <folder>` already
+  printed outside a project, `Cannot read <path> (<reason>) while resolving
+  the project; nothing ran.`, on stderr, and exit 2. A script that read
+  exit 3 here now sees exit 2.
+- **A bare `s0ma check` says which folder it could not read.** When a
+  folder under a source or test root could not be read, `s0ma check` with
+  no paths skipped it without a word and reported the rest as checked. A
+  folder that could be listed but not searched, such as one with mode 400,
+  ended the run as `Internal error` and exit 3. Both are now skipped, and
+  `s0ma check` prints one line on stderr for each such folder,
+  `warning: s0ma check: cannot read directory <folder> (<reason>); it was
+  skipped, so no .s0ma file under it was checked.`, with the folder named
+  from the project root. This follows what `s0ma migrate grammar` does. The
+  exit code is the same, and `--format json` prints the same JSON on
+  stdout. The warning is not a finding and is not in the JSON.
 
 ## [0.23.1] — 2026-11-25
 
