@@ -6033,9 +6033,11 @@ class S0maCLI:
 
         Standalone reporter for the POST-12f deferred-surface feature.
         Same payload as ``s0ma check --report-deferred`` but without
-        the diagnostics pass. Always exits 0 — the report is
-        informational; deferred bodies are explicitly *not* a build
-        blocker.
+        the diagnostics pass. Exits 0 whatever the report holds, since
+        the report is informational and deferred bodies are not a build
+        blocker. A path given to it whose ``pyproject.toml`` cannot
+        be read ends in one line on stderr and exit 2, as in
+        ``s0ma check``.
         """
         raw_source = args.source
         if isinstance(raw_source, str):

@@ -197,6 +197,19 @@ def test_a_locked_folder_inside_a_project_with_json_ends_in_one_line(
     _assert_one_plain_line(proc, locked / "pyproject.toml")
 
 
+@_needs_lock
+def test_deferred_surface_on_a_locked_folder_inside_a_project_ends_in_one_line(
+    tmp_path: Path,
+) -> None:
+    """``s0ma deferred-surface`` resolves the project from its path as check does."""
+
+    project = _project(tmp_path / "proj")
+    locked = _add_locked_folder(project)
+    with _mode(locked, 0):
+        proc = _run_s0ma(["deferred-surface", "src/locked"], cwd=project)
+    _assert_one_plain_line(proc, locked / "pyproject.toml")
+
+
 # ---------------------------------------------------------------------------
 # A bare check skips a locked folder under src with one warning
 # ---------------------------------------------------------------------------
