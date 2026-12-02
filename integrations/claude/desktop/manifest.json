@@ -9,7 +9,7 @@
       "win32"
     ]
   },
-  "description": "Gives Claude a living model of what your project is made of - what each part is for, what it depends on, and why - so answers about your software come from the software itself.",
+  "description": "s0ma for the chat in Claude Desktop. It gives Claude a living model of what your project is made of, so answers about your software come from the software itself. For Code mode, add the s0ma plugin.",
   "display_name": "s0ma",
   "homepage": "https://kn0wthyself.ai",
   "keywords": [
@@ -21,7 +21,7 @@
     "python"
   ],
   "license": "Apache-2.0",
-  "long_description": "s0ma gives Claude a living model of the software you are building: what each part is for, what it depends on, and why it is there. Answers about your project then come from the project itself, rather than from a guess made while reading its files.\n\nThis extension is a thin wrapper. It carries one small program that finds the copy of s0ma this computer should use and starts it. If s0ma is not installed yet the extension still starts, says so plainly, and installs s0ma when you say yes, in its own folder in your home directory, without changing anything in your projects.",
+  "long_description": "s0ma gives Claude a living model of the software you are building: what each part is for, what it depends on, and why it is there. Answers about your project then come from the project itself, rather than from a guess made while reading its files.\n\nThis extension is a thin wrapper. It carries one small program that finds the copy of s0ma this computer should use and starts it. If s0ma is not installed yet the extension still starts, says so plainly, and installs s0ma when you say yes, in its own folder in your home directory, without changing anything in your projects.\n\nThis extension works in the chat of Claude Desktop. Code mode in the same app, like Claude Code, uses the s0ma plugin instead, which brings s0ma's commands and a guided start. Add the plugin there and start a new session. The steps are in the s0ma guide for Claude: https://github.com/kn0w-thyself/s0ma/blob/main/docs/guides/claude-integration.md",
   "manifest_version": "0.4",
   "name": "s0ma",
   "privacy_policies": [

@@ -194,6 +194,50 @@ def test_the_install_screen_does_not_talk_about_a_key() -> None:
     assert "thin wrapper" in text
 
 
+#: What the install screen says the extension is, word for word: for Desktop's
+#: chat, with Code mode sent to the plugin.
+EXTENSION_DESCRIPTION = (
+    "s0ma for the chat in Claude Desktop. It gives Claude a living model of what "
+    "your project is made of, so answers about your software come from the "
+    "software itself. For Code mode, add the s0ma plugin."
+)
+
+#: The guide the install screen sends Code mode to, and where it lives here.
+CLAUDE_GUIDE = "docs/guides/claude-integration.md"
+
+#: The long description's last paragraph, word for word.
+CODE_MODE_PARAGRAPH = (
+    "This extension works in the chat of Claude Desktop. Code mode in the same "
+    "app, like Claude Code, uses the s0ma plugin instead, which brings s0ma's "
+    "commands and a guided start. Add the plugin there and start a new session. "
+    "The steps are in the s0ma guide for Claude: "
+    f"https://github.com/kn0w-thyself/s0ma/blob/main/{CLAUDE_GUIDE}"
+)
+
+
+def test_the_description_says_it_is_for_the_chat_and_code_mode_takes_the_plugin() -> None:
+    assert manifest()["description"] == EXTENSION_DESCRIPTION
+
+
+def test_the_long_description_ends_by_sending_code_mode_to_the_plugin() -> None:
+    paragraphs = manifest()["long_description"].split("\n\n")
+    assert len(paragraphs) == 3
+    assert paragraphs[0].startswith("s0ma gives Claude a living model")
+    assert paragraphs[1].startswith("This extension is a thin wrapper.")
+    assert paragraphs[2] == CODE_MODE_PARAGRAPH
+    assert (REPO_ROOT / CLAUDE_GUIDE).is_file()
+
+
+def test_the_install_screen_names_no_skill_and_no_command() -> None:
+    """An extension brings no skill and no ``s0ma-launch`` to Desktop's chat."""
+    data = manifest()
+    for field in ("description", "long_description"):
+        text = data[field]
+        assert "/s0ma:" not in text, field
+        assert "s0ma-launch" not in text, field
+        assert "claude mcp add" not in text.lower(), field
+
+
 def test_version_is_the_lockstep_version() -> None:
     """The extension moves with the rest of s0ma, not on a schedule of its own.
 
