@@ -380,6 +380,7 @@ def test_serve_passes_on_the_servers_own_exit_code(
     assert code == 17
 
 
+@pytest.mark.usefixtures("under_plugin")
 def test_serve_with_nothing_installed_explains_itself_on_stderr(run_cli: Any) -> None:
     """stdout is the MCP channel: a stray line there breaks the session."""
     code, out, err = run_cli("serve")
