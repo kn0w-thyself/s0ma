@@ -61,22 +61,78 @@ Historical entries describe artifacts as they were named at the time.
   which way it will go, and `--check --format json` has a new field for it,
   `launcher_python_removed_later`.
 
+- **Claude installs s0ma when you say yes, and s0ma's tools arrive in the
+  same conversation.** A person who installed only the Claude Desktop
+  extension had no way to install s0ma, because Claude Desktop's chat has no
+  skills and no terminal. When s0ma is not installed, the server Claude
+  starts is the launcher's setup helper, and it now offers a second tool,
+  `s0ma_install`, beside `s0ma_setup_status`. The tool's own description
+  tells Claude to ask you before calling it, and Claude Desktop asks you to
+  allow the call unless you have told it to always allow that tool. The
+  install is the same as
+  `s0ma-launch install`: into s0ma's own folder in your home directory, with
+  nothing in any project changed. It can take a minute or two.
+  One call waits up to 45 seconds and then answers either way, and
+  `s0ma_setup_status` says how a longer install is going. An install that
+  has started finishes even if Claude is closed. When it ends, the setup
+  helper starts the real s0ma server, passes the session to it, and tells
+  Claude its tools, prompts and resources changed, so nothing restarts. A
+  host that does not refresh its list is told to start a new session, or in
+  Claude Desktop to turn the extension off and on. With `S0MA_TOOLCHAIN`
+  naming a folder with no s0ma in it, or a `.s0ma-version` file that names no
+  version, nothing is installed and the answer says what would help. Nothing
+  is installed or fetched until the tool is called, and `serve` still starts
+  nothing on its own. In Claude Code, `/s0ma:start` is still the way in.
+- **A quick start where Claude installs s0ma, and the setup file it reads.**
+  `docs/quick-start.md` is the page for a person: it holds one line to paste
+  into Claude Code, "Set up s0ma for me. Follow the setup instructions at
+  https://raw.githubusercontent.com/kn0w-thyself/s0ma/refs/heads/main/docs/setup.md
+  and walk me through each step." `docs/setup.md` is the page that line sends
+  Claude to, written for the agent. Claude asks one question, installs uv if
+  it is missing and the s0ma plugin for Claude Code, says what it installed,
+  and hands over: the person starts a new session and types `/s0ma:start`.
+  Until the public plugin catalog opens, the catalog step stops with a plain
+  message saying so. Both pages are in the documentation build, and a test
+  holds the address, the catalog, the plugin id and the uv installer lines to
+  the Claude guide and the marketplace file.
+
 ### Changed
 
-- **The Claude plugin no longer mentions a license key to someone who has
-  none.** A key is optional and almost nobody has one, so the words only
-  puzzled people. On a machine with no key, `s0ma-launch status` leaves out
-  its `License key` and `Subscription` lines, and its `Fetched from` line
-  says only "the package index". An install, `update`, `update --check` and
-  `pin` say what they do without naming a key. `activate` is no longer in the
-  command list of `s0ma-launch --help`, and `install --help` gives the
-  version this plugin brings as the default. The line Claude reads at the
-  start of a session when s0ma is not installed, the setup, start, update and
-  doctor skills, the setup skill's description, the Claude Desktop
-  extension's description, and the marketplace README no longer bring up a
-  key. Nothing about how a key works has changed: `activate`, the saved key,
-  `S0MA_LICENSE_KEY` and the Desktop extension's key field all work as
-  before, and with a key saved `status` still shows both lines.
+- **The launcher also finds the uv that started it.** After the path and the
+  places uv's own installers use, it takes the uv that uv names in the `UV`
+  environment variable for every program it runs. That uv is one that works,
+  and a host can start the launcher with a uv that is on no path and in none
+  of the usual places; without this the install above could not find that
+  one.
+- **The Claude plugin, the Claude Desktop extension and the documentation
+  describe one way in: the public package index.** The Desktop extension
+  asks for one setting, how s0ma keeps itself current, and says what each
+  answer does: under `auto` and `notify` alike, s0ma says when a newer
+  extension brings a newer s0ma, and `s0ma-launch update` installs it.
+  `s0ma-launch status` and its `--json` show only what applies to the
+  machine they run on: their lines and fields about the hosted channel
+  appear only on a machine set up for it. The Claude guide, the
+  troubleshooting, uninstall, trust model, studi0 feedback and walkthrough
+  pages, the plugin README, the setup, start, update and doctor skills, and
+  the public catalog's README and privacy page describe what a machine set
+  up this way meets, and the trust model and both catalog pages name the
+  hosted channel's host once, as code this release does not offer. The page for the hosted channel's installer,
+  `docs/hosting-getting-started.md`, is removed from the documentation. A
+  test holds every one of these surfaces, and this section of the changelog,
+  to it.
+- **Sending a feedback report from s0ma is not available yet.**
+  `/s0ma:feedback`, `s0ma feedback` and the `prepare_feedback` and
+  `submit_feedback` tools still write a report up on your machine and show
+  it to you. When the machine cannot send it, they say so and point to the
+  public issue tracker, https://github.com/kn0w-thyself/s0ma/issues, where
+  an issue is public. The command that set a machine up to send is no longer
+  in `s0ma feedback --help` or in the CLI reference.
+- **`s0ma doctor` no longer prints a `license` line,** and its `--json` has
+  no `license` field. The `update check` line stays.
+- **The release runbook needs nothing from the hosted channel.** Its
+  deployment and served-release checks live in the control plane's own
+  operating manual, and the verify-served job still skips, with a notice,
+  when it has nothing to check with.
 - **PRD v1.21: s0ma is easy to install, remove, and adjust (owner ruling
   2026-11-30).** A new requirement, FR-X-6, says that on each surface where
   s0ma is offered a person can install s0ma, remove it, and change how it
@@ -93,18 +149,22 @@ Historical entries describe artifacts as they were named at the time.
   person says yes, and, when the person asks for everything to go, the
   tool-call log s0ma-mcp writes when telemetry is on. No principle and no
   invariant changes.
-- **Inside Claude, `s0ma doctor`, `s0ma new project` and the `AGENTS.md` it
-  writes no longer tell anyone to register the s0ma server by hand.** The
-  plugin's `s0ma` command and its server now tell s0ma that the plugin ran
-  them. There, `s0ma doctor` says the plugin starts the server and there is
-  nothing to register, looks for the server in the plugin's own install, and
-  sends you to `/s0ma:setup` when it is missing. `s0ma new project` says the
-  same in its next steps and in its `--format json` answer. In Claude Code
-  without the plugin, both say to add the plugin, and `s0ma doctor` and
-  `s0ma --help` end with a short passage on how s0ma works in Claude, which
-  `s0ma doctor --format json` carries as `claude_note`. In both cases the
-  `AGENTS.md` a new project gets says the plugin brings the server. In a
-  terminal everything reads as before.
+- **PRD v1.22: FR-COM-4 (b) is clarified, not changed.** *Never
+  mid-session* protects a session from having its toolchain changed
+  underneath it, and a session that began with no toolchain has none to
+  change. When you ask, in that session, for s0ma to be installed, the
+  launcher may start the version just installed in that same session, which
+  is what lets the setup helper hand the session to the real server with no
+  restart. An update to a toolchain that is already running still waits for
+  the next start. No principle and no invariant changes.
+- **PRD v1.23: the hosted channel is kept as infrastructure and offered by
+  no surface.** Section 7.5 gains a note recording the owner's ruling of
+  2026-11-30, FR-COM-1's built list says the Desktop extension has no
+  setting for the channel, FR-COM-4's closing note drops `doctor`'s license
+  line, and NFR-8 says the channel, its installer and the feedback
+  function's way of setting a machine up to send are offered and described
+  nowhere, so until sending a report needs no account, s0ma drafts it and
+  points to the issue tracker. No principle and no invariant changes.
 
 ### Fixed
 

@@ -16,7 +16,6 @@ from typing import Any
 import pytest
 
 from s0ma_dsl.cli.doctor import (
-    LICENSE_PLACEHOLDER,
     MCP_HINT,
     STUDI0_HINT,
     UPDATE_CHECK_PLACEHOLDER,
@@ -27,7 +26,7 @@ from s0ma_dsl.cli.main import EXIT_SUCCESS, S0maCLI
 #: check.py — every doctor invocation passes --project-root explicitly).
 REPO_ROOT = Path(__file__).resolve().parents[3]
 
-SECTION_KEYS = {"ok", "versions", "project", "mcp", "license", "update_check", "findings"}
+SECTION_KEYS = {"ok", "versions", "project", "mcp", "update_check", "findings"}
 
 
 @pytest.fixture
@@ -81,16 +80,25 @@ class TestDoctorOnTheMonorepo:
     def test_placeholders_are_labeled_exactly(
         self, cli: S0maCLI, capsys: pytest.CaptureFixture[str]
     ) -> None:
-        """The FR-COM placeholders ship with these exact strings (D-2)."""
+        """The FR-COM placeholder ships with this exact string (D-2)."""
         _, report = _doctor_json(cli, capsys, REPO_ROOT)
 
-        assert report["license"] == "not required in this version"
         assert report["update_check"] == (
             "offline in this version — see PRD §7.5 (FR-COM-4)"
         )
-        # The module constants the CLI renders from match, too.
-        assert report["license"] == LICENSE_PLACEHOLDER
+        # The module constant the CLI renders from matches, too.
         assert report["update_check"] == UPDATE_CHECK_PLACEHOLDER
+
+    def test_there_is_no_license_section(
+        self, cli: S0maCLI, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        """Nothing doctor reports concerns a license, in JSON or in text."""
+        _, report = _doctor_json(cli, capsys, REPO_ROOT)
+        assert "license" not in report
+
+        assert cli.run(["--project-root", str(REPO_ROOT), "doctor"]) == EXIT_SUCCESS
+        out = capsys.readouterr().out
+        assert "license" not in out.lower()
 
     def test_mcp_section_is_consistent_and_carries_the_hint(
         self, cli: S0maCLI, capsys: pytest.CaptureFixture[str]
@@ -462,7 +470,6 @@ class TestDoctorTextRendering:
             "mcp SDK",
         ):
             assert f"\n  {label:<12}" in out
-        assert "license       not required in this version" in out
         assert (
             "update check  offline in this version — see PRD §7.5 (FR-COM-4)"
             in out

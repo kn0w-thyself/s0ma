@@ -45,8 +45,8 @@ The more of this you can give us, the faster the fix:
 - **How you would like to be credited**, if you would like to be.
 
 Please take out anything from your own project that you would not want us to
-have, and never send us a key, a token or a password of any kind. We do not need
-your source code to fix a bug in ours.
+have, and never send us an API key, a token or a password of any kind. We do not
+need your source code to fix a bug in ours.
 
 ## What to expect, and when
 
@@ -125,9 +125,9 @@ this summary:
 - **Nothing about your project is sent anywhere.** Not a file, not a name, not a
   count, by any part of s0ma.
   ([every connection s0ma can make](docs/trust-model.md#every-connection-s0ma-can-make))
-- **Nothing checks a licence or an entitlement in order to run.** There is no
-  check before s0ma starts and nothing that switches it off, and nothing built
-  from this repository contacts a service unless you ask it to.
+- **Nothing asks a server for permission in order to run.** There is no check
+  before s0ma starts and nothing that switches it off, and nothing built from
+  this repository contacts a service unless you ask it to.
   ([what never happens](docs/trust-model.md#what-never-happens))
 - **The feedback function is the only part of s0ma that sends your words
   anywhere, and you read and approve the exact report first.** Silence is no,

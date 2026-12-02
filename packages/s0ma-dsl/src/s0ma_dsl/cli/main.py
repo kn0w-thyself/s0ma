@@ -4395,8 +4395,8 @@ class S0maCLI:
                 "versions, project detection, build freshness, MCP "
                 "registration hint. Diagnoses, does not gate — exit 0 "
                 "with findings; non-zero only when the environment "
-                "itself is broken. License/update sections are offline "
-                "placeholders in this version."
+                "itself is broken. The update section is an offline "
+                "placeholder in this version."
             ),
         )
         dct.add_argument(
@@ -4798,7 +4798,11 @@ class S0maCLI:
             metavar="IMPACT",
             help=f"How much this is affecting your work (default: {DEFAULT_IMPACT})",
         )
-        fb_subs = fb.add_subparsers(dest="feedback_command")
+        # The metavar lists the commands a person is offered. It leaves out
+        # `enroll`, whose parser below has no `help` for the same reason.
+        fb_subs = fb.add_subparsers(
+            dest="feedback_command", metavar="{drafts,submit,list,delete}"
+        )
         fb_subs.add_parser(
             "drafts",
             help="List the reports written here but not yet sent",
@@ -4827,10 +4831,12 @@ class S0maCLI:
             action="store_true",
             help="Delete every one of your reports (asks for confirmation first)",
         )
-        fb_enroll = fb_subs.add_parser(
-            "enroll",
-            help="Connect this machine to your s0ma account so it can send feedback",
-        )
+        # Not in the command list on purpose: it is infrastructure that
+        # sending a report does not ask anyone to run. It works exactly the
+        # same, and `s0ma feedback enroll --help` still answers. With no
+        # `help`, argparse lists nothing, and the docs model reads a command
+        # argparse does not list as not part of the documented surface.
+        fb_enroll = fb_subs.add_parser("enroll")
         fb_enroll.add_argument(
             "--key",
             default=None,
@@ -9121,9 +9127,8 @@ class S0maCLI:
                 "  - Install `s0ma-lang-studi0` next to the other s0ma "
                 "packages, the way they arrived: from PyPI, "
                 "`pip install s0ma-lang-studi0` (or `uv add "
-                "s0ma-lang-studi0` in a uv project); from the keyed "
-                "installer, run it again; from a source checkout, build "
-                "and install the studi0 wheel.\n"
+                "s0ma-lang-studi0` in a uv project); from a source "
+                "checkout, build and install the studi0 wheel.\n"
                 f"  - Then re-run `s0ma studi0 {project_root}`.",
                 file=sys.stderr,
             )
@@ -10001,8 +10006,8 @@ class S0maCLI:
         Implementation lives in ``s0ma_dsl.cli.feedback_commands`` per the
         doctor/examples separate-module precedent. The family carries its
         own exit-code contract (plan §5.9): 0 sent · 2 declined · 3 the
-        service could not be reached or refused · 4 not enrolled · 5 the
-        report or the invocation cannot be used as written.
+        service could not be reached or refused · 4 this machine cannot
+        send · 5 the report or the invocation cannot be used as written.
         """
         from s0ma_dsl.cli.feedback_commands import run_feedback
 

@@ -2178,25 +2178,28 @@ class TestLaunchConfig:
         ) in out
 
 
-class TestFeedbackSkillWithNoKey:
-    """What the skill says when the tool reports no license key."""
+class TestFeedbackSkillWhenSendingIsUnavailable:
+    """What the skill says when the tool reports it cannot send yet."""
 
     def test_it_points_to_the_public_issue_tracker(self) -> None:
         from s0ma_dsl.cli import new_project
 
         skill = " ".join(new_project._feedback_skill_md().split())
-        assert "https://github.com/kn0w-thyself/s0ma/issues" in skill
         assert (
             "If the tool says this machine is not set up to send feedback, "
-            "there are two cases and you cannot tell which, so say both "
-            "briefly."
+            "say in one sentence that sending a report from s0ma is not "
+            "available yet, and point them to the public issue tracker, "
+            "https://github.com/kn0w-thyself/s0ma/issues."
         ) in skill
-        # A user with a key only has to enroll; the tracker is for no key.
-        assert (
-            "With a s0ma license key, the command the tool names connects "
-            "this machine, and the user runs it in a terminal."
-        ) in skill
-        assert "With no license key, the feedback channel cannot take this report" in skill
         assert "an issue there is public" in skill
         assert "never paste the drafted report into an issue yourself" in skill
-        assert "Do not look for a key file, and never read or ask for a key." in skill
+        assert "if they ask for help wording one, leave out anything private" in skill
+        assert "Never look for, read or ask for a secret of any kind." in skill
+
+    def test_it_never_mentions_what_sending_once_needed(self) -> None:
+        """No key, no enrolment, no subscription: the skill speaks of none of them."""
+        from s0ma_dsl.cli import new_project
+
+        skill = new_project._feedback_skill_md().lower()
+        for word in ("license", "key", "enroll", "subscription", "entitle"):
+            assert word not in skill, word

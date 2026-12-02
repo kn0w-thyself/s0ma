@@ -13,13 +13,10 @@ command that stopped working cannot keep sitting in this guide looking correct.
 **Before you start.** You have a s0ma project you have built at least once, and
 you have met the words *module*, *intent*, *self-model* and *registry snapshot*
 — the first-project guide is where those are taught. Reading the picture needs
-nothing but the project. Sending feedback from inside s0ma is the hosted
-channel's feedback function, which the public repository's first release does
-not offer: it needs the feedback access a keyed install gives a machine, and
-[§4 of the hosting guide](../hosting-getting-started.md#4-sending-feedback) says
-how that works. Without it the sending step refuses and says so, and
-a [bug report](https://github.com/kn0w-thyself/s0ma/issues/new/choose) or a
-[discussion](https://github.com/kn0w-thyself/s0ma/discussions) on the repository carries the same observation with nothing to set up.
+nothing but the project. Sending a report from s0ma is not available yet. Until
+it is, Claude points you to the public issue tracker,
+https://github.com/kn0w-thyself/s0ma/issues, where an issue is public. The
+sending step below refuses and says so.
 
 ---
 
@@ -154,16 +151,17 @@ anything outside it.
 **What is never sent, by construction** (§5 again): your source code, your file
 contents, your prompts, your conversations with an agent, raw command output,
 error traces, git remotes, repository or organization names, your account email,
-your license key, and hardware identifiers. These are not filtered out at the
-end; there is no path by which they get in.
+and hardware identifiers. These are not filtered out at the end; there is no
+path by which they get in.
 
 **What is removed before you even see it**
 ([§7, redaction profile v1](../contracts/feedback-v1.md#7-redaction-profile-v1-plan-57--deterministic-ordered-idempotent)):
-if the line you typed happens to contain a key, a token, an email address, a web
-address, an absolute file path, your user name, a machine identifier or an error
-trace, s0ma replaces it before the report is shown to you — and the report tells
-you what it removed, under *What was removed*. You approve the redacted report,
-because that is the one that travels.
+if the line you typed happens to contain a secret such as an API key or a token,
+an email address, a web address, an absolute file path, your user name, a
+machine identifier or an error trace, s0ma replaces it before the report is
+shown to you, and the report tells you what it removed, under *What was
+removed*. You approve the redacted report, because that is the one that
+travels.
 
 **Pseudonymous, not anonymous**
 ([§12](../contracts/feedback-v1.md#12-user-facing-voice-and-recognition-rules-plan-512-owner-adjustments-a-1a-3-2026-08-27)):
@@ -172,9 +170,9 @@ tell two reports from one person apart without knowing who that person is. s0ma
 does not claim anonymity it cannot deliver, and there is no `--anonymous` flag.
 
 **Where it all sits** ([§8](../contracts/feedback-v1.md#8-local-state-layout-plan-58--client-machines)):
-unsent reports, the record of what you have sent, and this machine's feedback
-access live in `~/.s0ma` (`%USERPROFILE%\.s0ma` on Windows) — outside every
-project, and never in a repository.
+unsent reports and the record of what you have sent live in `~/.s0ma`
+(`%USERPROFILE%\.s0ma` on Windows), outside every project, and never in a
+repository.
 
 ## 5. If you said no, or it could not get through
 
@@ -208,13 +206,11 @@ exactly what would travel.
 - **The viewer draws nothing.** Nothing has been built yet. Build once, reload.
 - **`s0ma studi0` says the viewer is not installed.** The viewer ships as its
   own optional package, `s0ma-lang-studi0`.
-- **A feedback command says this machine is not connected**, or reports
-  `INVALID_TOKEN`. The access code for feedback is not your license key, and it
-  can expire or be withdrawn. Run `s0ma feedback enroll` to connect this machine
-  again — nothing you wrote is lost, and unsent reports stay in
-  `s0ma feedback drafts`. The full table of what the service can answer, and
-  what to do about each answer, is
-  [§5 of the hosting guide](../hosting-getting-started.md#5-troubleshooting).
+- **A feedback command says sending is not available.** Sending a report from
+  s0ma is not available yet. Until it is, Claude points you to the public issue
+  tracker, https://github.com/kn0w-thyself/s0ma/issues, where an issue is
+  public. Nothing you wrote is lost: unsent reports stay in
+  `s0ma feedback drafts`.
 - **Everything after the install** — check failures, stale builds, the viewer —
   is in [`docs/troubleshooting.md`](../troubleshooting.md).
 

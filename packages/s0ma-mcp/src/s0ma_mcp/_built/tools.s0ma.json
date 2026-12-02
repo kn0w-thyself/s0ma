@@ -1303,7 +1303,7 @@
       },
       "kind": "FUNCTION",
       "location": {
-        "end_line": 2953,
+        "end_line": 2956,
         "start_line": 2796
       },
       "visibility": "PUBLIC"
@@ -1378,8 +1378,8 @@
       },
       "kind": "FUNCTION",
       "location": {
-        "end_line": 3163,
-        "start_line": 2955
+        "end_line": 3168,
+        "start_line": 2958
       },
       "visibility": "PUBLIC"
     },
@@ -1413,8 +1413,8 @@
       },
       "kind": null,
       "location": {
-        "end_line": 3193,
-        "start_line": 3165
+        "end_line": 3198,
+        "start_line": 3170
       },
       "visibility": null
     },
@@ -1444,8 +1444,8 @@
       },
       "kind": null,
       "location": {
-        "end_line": 3233,
-        "start_line": 3195
+        "end_line": 3238,
+        "start_line": 3200
       },
       "visibility": null
     },
@@ -1483,8 +1483,8 @@
       },
       "kind": null,
       "location": {
-        "end_line": 3265,
-        "start_line": 3235
+        "end_line": 3270,
+        "start_line": 3240
       },
       "visibility": null
     }
@@ -1556,8 +1556,8 @@
         "value": "How the s0ma authoring MCP server hosts itself: its tools, resources, and prompts are authored as s0ma modules, registered at bootstrap, served from the self-model registry — and the running server will tell you so."
       },
       "location": {
-        "end_line": 3302,
-        "start_line": 3286
+        "end_line": 3307,
+        "start_line": 3291
       },
       "module": "tools",
       "name": "selfhost_walkthrough",
@@ -1593,8 +1593,8 @@
         "value": "Generated reference of every PUBLIC nerve the s0ma authoring MCP server registers — served tools, resource providers, and prompt renderers with their contracts — rendered from the registry so it cannot drift from the served surface."
       },
       "location": {
-        "end_line": 3272,
-        "start_line": 3267
+        "end_line": 3277,
+        "start_line": 3272
       },
       "module": "tools",
       "name": "mcp_public_surface_reference",
@@ -1820,8 +1820,8 @@
         "value": "Asks the self-hosted authoring server what it is: the describe_server tool answers from the live self-model registry that the package's own built modules populate at import."
       },
       "location": {
-        "end_line": 3284,
-        "start_line": 3274
+        "end_line": 3289,
+        "start_line": 3279
       },
       "module": "tools",
       "name": "describe_the_running_server",
@@ -2528,7 +2528,7 @@
   },
   "integrations": [],
   "module": {
-    "content_hash": "sha256:9d58e782e7d30f95cfd6589ca2ff6a0d4ebe4f207ab66851ed90024fe99c30f2",
+    "content_hash": "sha256:52992e4e5392b02287d20091c249c6b712a67e105b36192ce45a3a4ef4b55a09",
     "exports_helpers": {
       "state": "none"
     },
@@ -2544,6 +2544,6 @@
     "version": "0.7.0"
   },
   "schema_version": "3.0.0",
-  "source_hash": "sha256:9d58e782e7d30f95",
+  "source_hash": "sha256:52992e4e5392b022",
   "transpiler_version": "1.0.0"
 }

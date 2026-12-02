@@ -167,15 +167,15 @@ _MESSAGES = {
         "you approved, so this is not counted as sent."
     ),
     "INVALID_TOKEN": "The s0ma feedback service did not accept this machine's access.",
-    "NOT_ENTITLED": "This s0ma account cannot send feedback at the moment.",
+    "NOT_ENTITLED": "The s0ma feedback service cannot take a report from this machine.",
     "SCHEMA_INVALID": "The s0ma feedback service could not accept this feedback report as written.",
     "PAYLOAD_TOO_LARGE": "This feedback report is too large to send.",
     "SENSITIVE_CONTENT": (
         "The s0ma feedback service found something sensitive in this feedback report "
         "and did not store it."
     ),
-    "RATE_LIMITED": "This account has sent as much feedback as it can for now.",
-    "NOT_FOUND": "No feedback report with that id belongs to this account.",
+    "RATE_LIMITED": "This machine has sent as much feedback as it can for now.",
+    "NOT_FOUND": "You have no feedback report with that id.",
     "BAD_REQUEST": "The s0ma feedback service could not accept this request.",
 }
 
@@ -198,8 +198,8 @@ _FALLBACK_REMEDIATION = {
         "Nothing you wrote was lost. Try sending the report again, and tell the s0ma "
         "team if it happens a second time."
     ),
-    "INVALID_TOKEN": "Run `s0ma feedback enroll` to set this machine up again.",
-    "NOT_ENTITLED": "Check your s0ma subscription at https://account.kn0wthyself.ai",
+    "INVALID_TOKEN": tokens.SENDING_UNAVAILABLE,
+    "NOT_ENTITLED": tokens.SENDING_UNAVAILABLE,
     "PAYLOAD_TOO_LARGE": (
         "Shorten the description, or remove a few reproduction steps, then try again."
     ),
@@ -687,7 +687,7 @@ def list_reports(
     home: Path | None = None,
     timeout: float = DEFAULT_TIMEOUT_SECONDS,
 ) -> FeedbackResult:
-    """List this account's own feedback reports, newest first.
+    """List your own feedback reports, newest first.
 
     The service answers ``{ok, count, reports}`` and omits deleted reports
     entirely (contract r4 item 3), so an absent report is a deleted one.
@@ -731,7 +731,7 @@ def delete_report(
     home: Path | None = None,
     timeout: float = DEFAULT_TIMEOUT_SECONDS,
 ) -> FeedbackResult:
-    """Delete exactly one of this account's own feedback reports.
+    """Delete exactly one of your own feedback reports.
 
     An id that belongs to someone else is answered ``NOT_FOUND``, exactly
     as an unknown id is: ownership failure and non-existence are

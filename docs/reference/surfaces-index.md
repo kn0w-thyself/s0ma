@@ -2,13 +2,13 @@
 
 This page is generated. Every line below is read from s0ma itself when the documentation is built, so editing it here would be undone by the next build — the place to make a change is the thing being described.
 
-s0ma serves 266 capabilities across 9 channels. Each row names one of them: what it is called, the id the model addresses it by, what it does, what calling it touches, and whether the model can point at the code behind it. 92 of the 266 reach a registered component; the rest carry a written reason instead, and both are listed with their reasons in `docs/_generated/inventory-surfaces.json`.
+s0ma serves 265 capabilities across 9 channels. Each row names one of them: what it is called, the id the model addresses it by, what it does, what calling it touches, and whether the model can point at the code behind it. 92 of the 265 reach a registered component; the rest carry a written reason instead, and both are listed with their reasons in `docs/_generated/inventory-surfaces.json`.
 
 Effects are read from the thing itself wherever the thing declares them: `none`, `read`, `write`, `network`, `subprocess`, `credential`, `approval`. Where a capability declares nothing, the row says so rather than guessing.
 
 ## Command line
 
-44 of the 266. Channel: `cli`.
+43 of the 265. Channel: `cli`.
 
 | Name | Id | What it does | Effects | Binding |
 | --- | --- | --- | --- | --- |
@@ -32,13 +32,12 @@ Effects are read from the thing itself wherever the thing declares them: `none`,
 | s0ma docs search | `cli:s0ma/docs/search` | Find every topic a word or phrase could mean, strongest match first | read | bound |
 | s0ma docs show | `cli:s0ma/docs/show` | Show one topic in full, by its id or by a name it goes by | read | bound |
 | s0ma docs verify | `cli:s0ma/docs/verify` | Run doc-subsystem validation layers without rendering | read | bound |
-| s0ma doctor | `cli:s0ma/doctor` | Environment and project health report: package versions, project detection, build freshness, MCP registration hint. Diagnoses, does not gate — exit 0 with findings; non-zero only when the environment itself is broken. License/update sections are offline placeholders in this version. | read | bound |
+| s0ma doctor | `cli:s0ma/doctor` | Environment and project health report: package versions, project detection, build freshness, MCP registration hint. Diagnoses, does not gate — exit 0 with findings; non-zero only when the environment itself is broken. The update section is an offline placeholder in this version. | read | bound |
 | s0ma examples | `cli:s0ma/examples` | Run registered .s0ma example declarations | read | bound |
 | s0ma examples run | `cli:s0ma/examples/run` | Run every example, or one named example | read, subprocess, write | bound |
 | s0ma feedback | `cli:s0ma/feedback` | Send feedback about s0ma, and manage the reports you have sent | approval, network, read, write | bound |
 | s0ma feedback delete | `cli:s0ma/feedback/delete` | Delete one of your feedback reports, or all of them | approval, network, read | exception |
 | s0ma feedback drafts | `cli:s0ma/feedback/drafts` | List the reports written here but not yet sent | read, write | exception |
-| s0ma feedback enroll | `cli:s0ma/feedback/enroll` | Connect this machine to your s0ma account so it can send feedback | credential, network, read, write | exception |
 | s0ma feedback list | `cli:s0ma/feedback/list` | List the feedback reports you have sent | network, read | exception |
 | s0ma feedback submit | `cli:s0ma/feedback/submit` | Show a saved draft again and send it if you approve | approval, network, read, write | exception |
 | s0ma graph | `cli:s0ma/graph` | Emit dependency graph data for a module or project | read | bound |
@@ -59,7 +58,7 @@ Effects are read from the thing itself wherever the thing declares them: `none`,
 
 ## Tools an agent can call
 
-27 of the 266. Channel: `mcp_tool`.
+27 of the 265. Channel: `mcp_tool`.
 
 | Name | Id | What it does | Effects | Binding |
 | --- | --- | --- | --- | --- |
@@ -93,7 +92,7 @@ Effects are read from the thing itself wherever the thing declares them: `none`,
 
 ## Resources an agent can read
 
-24 of the 266. Channel: `mcp_resource`.
+24 of the 265. Channel: `mcp_resource`.
 
 | Name | Id | What it does | Effects | Binding |
 | --- | --- | --- | --- | --- |
@@ -124,7 +123,7 @@ Effects are read from the thing itself wherever the thing declares them: `none`,
 
 ## Prompts an agent can start from
 
-5 of the 266. Channel: `mcp_prompt`.
+5 of the 265. Channel: `mcp_prompt`.
 
 | Name | Id | What it does | Effects | Binding |
 | --- | --- | --- | --- | --- |
@@ -136,7 +135,7 @@ Effects are read from the thing itself wherever the thing declares them: `none`,
 
 ## The studi0 viewer
 
-5 of the 266. Channel: `studi0`.
+5 of the 265. Channel: `studi0`.
 
 | Name | Id | What it does | Effects | Binding |
 | --- | --- | --- | --- | --- |
@@ -148,7 +147,7 @@ Effects are read from the thing itself wherever the thing declares them: `none`,
 
 ## The self-description interface
 
-14 of the 266. Channel: `rest`.
+14 of the 265. Channel: `rest`.
 
 | Name | Id | What it does | Effects | Binding |
 | --- | --- | --- | --- | --- |
@@ -169,7 +168,7 @@ Effects are read from the thing itself wherever the thing declares them: `none`,
 
 ## Project settings
 
-19 of the 266. Channel: `config`.
+19 of the 265. Channel: `config`.
 
 | Name | Id | What it does | Effects | Binding |
 | --- | --- | --- | --- | --- |
@@ -195,7 +194,7 @@ Effects are read from the thing itself wherever the thing declares them: `none`,
 
 ## Reports s0ma can make
 
-119 of the 266. Channel: `diagnostic`.
+119 of the 265. Channel: `diagnostic`.
 
 | Name | Id | What it does | Effects | Binding |
 | --- | --- | --- | --- | --- |
@@ -321,7 +320,7 @@ Effects are read from the thing itself wherever the thing declares them: `none`,
 
 ## The Python interface
 
-9 of the 266. Channel: `python`.
+9 of the 265. Channel: `python`.
 
 | Name | Id | What it does | Effects | Binding |
 | --- | --- | --- | --- | --- |

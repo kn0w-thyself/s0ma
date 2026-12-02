@@ -256,12 +256,17 @@ class TestPrepareIsPure:
             result["envelope"]
         )
 
-    def test_an_unenrolled_machine_is_warned_before_anyone_composes_more(
+    def test_a_machine_that_cannot_send_is_warned_before_anyone_composes_more(
         self, state_home: Path
     ) -> None:
         result = tools.prepare_feedback_tool(**REPORT)
 
-        assert any("s0ma feedback enroll" in w for w in result["warnings"])
+        (warning,) = [w for w in result["warnings"] if "not set up to send" in w]
+        assert "Sending a report from s0ma is not available yet." in warning
+        assert "https://github.com/kn0w-thyself/s0ma/issues" in warning
+        assert "where an issue is public" in warning
+        for word in ("enroll", "license", "key", "account", "subscription", "entitle"):
+            assert word not in warning.lower(), word
 
     def test_the_context_carries_the_calling_client_over_a_session(
         self, state_home: Path
@@ -535,6 +540,14 @@ class TestFailuresKeepTheUsersWords:
         assert result["code"] == "INVALID_TOKEN"
         assert callback.seen == []  # type: ignore[attr-defined]
         assert _drafts(state_home) == []
+        assert "not set up to send feedback" in result["error"]
+        assert result["remediation"].startswith(
+            "Sending a report from s0ma is not available yet."
+        )
+        assert "https://github.com/kn0w-thyself/s0ma/issues" in result["remediation"]
+        said = f"{result['error']} {result['remediation']}".lower()
+        for word in ("enroll", "license", "key", "account", "subscription", "entitle"):
+            assert word not in said, word
 
     def test_a_direct_python_call_never_sends_without_an_approval(
         self, enrolled: Path, sent: list[dict[str, Any]]

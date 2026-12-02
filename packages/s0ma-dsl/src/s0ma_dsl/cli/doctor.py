@@ -1,6 +1,6 @@
 """``s0ma doctor`` — environment and project health report (FR-DSL-5 v1.1).
 
-Answers "is my environment healthy and what should I do next" in five
+Answers "is my environment healthy and what should I do next" in four
 sections, machine-first (PRD P-5: the text rendering is derived from
 the same structured report ``--format json`` emits):
 
@@ -25,13 +25,10 @@ the same structured report ``--format json`` emits):
     (``shutil.which``) and the registration hint. Under the s0ma plugin
     for Claude the server is looked for beside the Python running this
     command first, and the hint says the plugin starts the server.
-``license``
-    Placeholder, clearly labeled: licensing ships with FR-COM (PRD
-    §7.5), after the 20-user testing round.
 ``update_check``
     Placeholder, clearly labeled: the update notification arrives with
-    the FR-COM-4 entitlement ping. **No network I/O happens here or
-    anywhere in this command** (PRD P-6 / INV-9).
+    FR-COM-4 (PRD §7.5). **No network I/O happens here or anywhere in
+    this command** (PRD P-6 / INV-9).
 
 What the report says about the server and its registration follows
 where s0ma runs (:mod:`s0ma_dsl.cli.where`): in a terminal it is the
@@ -99,8 +96,7 @@ _SERVER_NAMES = ("s0ma-mcp", "s0ma-mcp.exe")
 #: block in ``cli/main.py`` — one wording for one door).
 STUDI0_HINT = "s0ma studi0 <project_root>"
 
-#: FR-COM placeholders (PRD §7.5) — offline, clearly labeled (D-2).
-LICENSE_PLACEHOLDER = "not required in this version"
+#: FR-COM placeholder (PRD §7.5): offline, clearly labeled (D-2).
 UPDATE_CHECK_PLACEHOLDER = "offline in this version — see PRD §7.5 (FR-COM-4)"
 
 #: Where a person standing in front of a health report goes to learn what
@@ -612,7 +608,6 @@ def _render_text(report: dict[str, Any], place: Place) -> str:
     lines.append(f"  register    {mcp['registration_hint']}")
 
     lines.append("")
-    lines.append(f"license       {report['license']}")
     lines.append(f"update check  {report['update_check']}")
     lines.append(f"learn         {report['learn']}")
 
@@ -655,7 +650,6 @@ def run_doctor(args: argparse.Namespace) -> int:
         "versions": versions,
         "project": project,
         "mcp": mcp,
-        "license": LICENSE_PLACEHOLDER,
         "update_check": UPDATE_CHECK_PLACEHOLDER,
         "learn": LEARN_HINT,
         "findings": findings,

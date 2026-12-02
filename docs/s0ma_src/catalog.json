@@ -1557,29 +1557,6 @@
     },
     {
       "audiences": [
-        "user"
-      ],
-      "authority": "",
-      "canonical_source": "docs/hosting-getting-started.md",
-      "covers": [
-        "cli:s0ma/feedback",
-        "cli:s0ma/feedback/delete",
-        "cli:s0ma/feedback/drafts",
-        "cli:s0ma/feedback/enroll",
-        "cli:s0ma/feedback/list",
-        "concept:feedback",
-        "config:authoring",
-        "mcp:prompt/feedback"
-      ],
-      "governed_by": [],
-      "id": "doc:guide/hosting-getting-started",
-      "kind": "tutorial",
-      "prose_locator": "docs/hosting-getting-started.md",
-      "status": "living",
-      "title": "s0ma — getting started as a free tester"
-    },
-    {
-      "audiences": [
         "agent",
         "contributor"
       ],
@@ -1711,6 +1688,20 @@
       "prose_locator": ".github/PULL_REQUEST_TEMPLATE.md",
       "status": "living",
       "title": "Offering a change during the beta"
+    },
+    {
+      "audiences": [
+        "user"
+      ],
+      "authority": "",
+      "canonical_source": "docs/quick-start.md",
+      "covers": [],
+      "governed_by": [],
+      "id": "doc:guide/quick-start",
+      "kind": "tutorial",
+      "prose_locator": "docs/quick-start.md",
+      "status": "living",
+      "title": "Quick start: ask Claude to set s0ma up"
     },
     {
       "audiences": [
@@ -2011,6 +2002,20 @@
     },
     {
       "audiences": [
+        "agent"
+      ],
+      "authority": "",
+      "canonical_source": "docs/setup.md",
+      "covers": [],
+      "governed_by": [],
+      "id": "doc:guide/setup",
+      "kind": "guide",
+      "prose_locator": "docs/setup.md",
+      "status": "living",
+      "title": "Set up s0ma in Claude: steps for the agent"
+    },
+    {
+      "audiences": [
         "contributor",
         "user"
       ],
@@ -2128,7 +2133,6 @@
         "cli:s0ma/doctor",
         "cli:s0ma/feedback",
         "cli:s0ma/feedback/drafts",
-        "cli:s0ma/feedback/enroll",
         "cli:s0ma/studi0",
         "concept:feedback",
         "config:build_dir"

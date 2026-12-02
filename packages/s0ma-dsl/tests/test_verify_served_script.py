@@ -604,7 +604,7 @@ def test_missing_key_refuses_before_touching_the_network() -> None:
     out = _combined(result)
     assert result.returncode == EXIT_REFUSAL, out
     assert "S0MA_SMOKE_KEY" in result.stderr
-    assert "hosting-getting-started" in result.stderr
+    assert "operating manual" in result.stderr
     # Nothing was checked, so no summary and no verdict were printed.
     assert "VERDICT:" not in out
     assert "PASS:" not in out

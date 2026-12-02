@@ -73,6 +73,8 @@ from s0ma_dsl.feedback.model import (
 )
 from s0ma_dsl.feedback.tokens import (
     DEFAULT_CP_HOST,
+    ISSUE_TRACKER_URL,
+    SENDING_UNAVAILABLE,
     TOKEN_ABSENT,
     TOKEN_ENV_VAR,
     TOKEN_EXPIRED,
@@ -708,7 +710,7 @@ def test_a_result_serializes_for_a_json_surface(enrolled: Plane) -> None:
     assert refused == {
         "ok": False,
         "code": "RATE_LIMITED",
-        "message": "This account has sent as much feedback as it can for now.",
+        "message": "This machine has sent as much feedback as it can for now.",
         "remediation": "Try later.",
         "status_code": 429,
         "retry_after": 60,
@@ -824,6 +826,23 @@ def test_an_error_status_without_a_body_still_reads_as_its_code(
     assert result.remediation is not None
 
 
+@pytest.mark.parametrize(("status", "code"), [(401, "INVALID_TOKEN"), (403, "NOT_ENTITLED")])
+def test_an_auth_refusal_without_a_body_says_sending_is_not_available(
+    enrolled: Plane, status: int, code: str
+) -> None:
+    """The fallbacks name no subscription, no enrolment and no account."""
+    enrolled.queue(status, b"")
+
+    result = send(enrolled)
+
+    assert result.ok is False
+    assert result.code == code
+    assert result.remediation == SENDING_UNAVAILABLE
+    said = f"{result.message} {result.remediation}".lower()
+    for word in ("enroll", "license", "account", "subscription", "entitle"):
+        assert word not in said, word
+
+
 def test_a_five_hundred_without_a_body_reads_as_a_service_problem(
     enrolled: Plane,
 ) -> None:
@@ -916,13 +935,12 @@ def test_an_unreachable_service_is_reported_in_plain_language(
     assert "payload" not in result.remediation.lower()
 
 
-def test_a_machine_with_no_token_is_told_how_to_set_one_up(plane: Plane) -> None:
+def test_a_machine_with_no_token_is_told_sending_is_not_available(plane: Plane) -> None:
     result = send(plane)
 
     assert result.ok is False
     assert result.code == "INVALID_TOKEN"
-    assert result.remediation is not None
-    assert "s0ma feedback enroll" in result.remediation
+    assert result.remediation == SENDING_UNAVAILABLE
     assert plane.requests == [], "nothing is sent without a token"
 
 
@@ -1062,8 +1080,7 @@ def test_an_expired_token_reads_as_absent_with_a_reason() -> None:
     assert lookup.ok is False
     assert lookup.token is None
     assert lookup.reason == TOKEN_EXPIRED
-    assert lookup.remediation is not None
-    assert "s0ma feedback enroll" in lookup.remediation
+    assert lookup.remediation == SENDING_UNAVAILABLE
     assert read_token(now_ms=NOW - 1).ok is True
 
 
@@ -1072,8 +1089,7 @@ def test_a_missing_token_reads_as_absent_with_a_reason() -> None:
 
     assert lookup.token is None
     assert lookup.reason == TOKEN_ABSENT
-    assert lookup.remediation is not None
-    assert "not set up" in lookup.remediation
+    assert lookup.remediation == SENDING_UNAVAILABLE
 
 
 @pytest.mark.parametrize(
@@ -1088,6 +1104,18 @@ def test_an_unreadable_token_file_reads_as_absent_with_a_reason(content: str) ->
 
     assert lookup.token is None
     assert lookup.reason == TOKEN_UNREADABLE
+    assert lookup.remediation == SENDING_UNAVAILABLE
+
+
+def test_sending_unavailable_points_to_the_tracker_and_names_nothing_else() -> None:
+    """The one remediation for every way this machine cannot send yet."""
+    assert SENDING_UNAVAILABLE.startswith("Sending a report from s0ma is not available yet.")
+    assert ISSUE_TRACKER_URL == "https://github.com/kn0w-thyself/s0ma/issues"
+    assert ISSUE_TRACKER_URL in SENDING_UNAVAILABLE
+    assert "where an issue is public" in SENDING_UNAVAILABLE
+    lowered = SENDING_UNAVAILABLE.lower()
+    for word in ("enroll", "license", "key", "account", "subscription", "entitle"):
+        assert word not in lowered, word
 
 
 def test_clearing_the_token_reports_whether_one_was_there() -> None:

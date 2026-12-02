@@ -75,10 +75,11 @@ happened (leave out "Installed uv" when uv was already there):
 If any step fails, say plainly what it printed and hand over to `/s0ma:setup`,
 which holds the detailed checks. Do not try another way round.
 
-This is for you, not for the person: s0ma's own tools in Claude arrive with the
-next session. For the rest of this one, do everything through the `s0ma`
-command in the terminal. There is nothing to restart for what follows, so do
-not ask them to.
+s0ma's own tools in Claude arrive with the next session. For the rest of this
+one, do everything through the `s0ma` command in the terminal. There is
+nothing to restart for what follows, so do not ask them to. The close at the
+end tells them about the next session in one sentence, which informs and asks
+for nothing.
 
 ## 4. Ask what to build
 
@@ -139,6 +140,10 @@ printed, and the rest is the same.
 ## 7. Close
 
 > Tell me what to change, or ask how any part works. Two things you can say any time: "always use s0ma" and "always show studi0".
+
+When this session installed s0ma, say this after it:
+
+> s0ma works through me in this session already. Its own tools in Claude are there from the next session you start, and there is nothing you need to do for that.
 
 From here on, work in the project as `/s0ma:build` says. When they say either
 of those two things, do what the `/s0ma:preferences` skill says.
@@ -262,6 +267,11 @@ folder, in step 2.
 9. **Close.**
 
    > Tell me what to change, or ask how any part works. Or tell me what you want to build. Two things you can say any time: "always use s0ma" and "always show studi0".
+
+   When this session installed s0ma, say this after it, as step 7 of this
+   skill does:
+
+   > s0ma works through me in this session already. Its own tools in Claude are there from the next session you start, and there is nothing you need to do for that.
 
    From here on, work in the project as `/s0ma:build` says. When they say
    either of those two things, do what the `/s0ma:preferences` skill says.

@@ -21,7 +21,7 @@
     "python"
   ],
   "license": "Apache-2.0",
-  "long_description": "s0ma gives Claude a living model of the software you are building: what each part is for, what it depends on, and why it is there. Answers about your project then come from the project itself, rather than from a guess made while reading its files.\n\nThis extension is a thin wrapper. It carries one small program that finds the copy of s0ma this computer should use and starts it. If s0ma is not installed yet the extension still starts, says so plainly, and names the one step that fixes it.",
+  "long_description": "s0ma gives Claude a living model of the software you are building: what each part is for, what it depends on, and why it is there. Answers about your project then come from the project itself, rather than from a guess made while reading its files.\n\nThis extension is a thin wrapper. It carries one small program that finds the copy of s0ma this computer should use and starts it. If s0ma is not installed yet the extension still starts, says so plainly, and installs s0ma when you say yes, in its own folder in your home directory, without changing anything in your projects.",
   "manifest_version": "0.4",
   "name": "s0ma",
   "privacy_policies": [
@@ -43,7 +43,6 @@
       ],
       "command": "uv",
       "env": {
-        "S0MA_LICENSE_KEY": "${user_config.license_key}",
         "S0MA_UPDATE": "${user_config.update}"
       }
     },
@@ -96,6 +95,10 @@
       "name": "run_example"
     },
     {
+      "description": "Install s0ma on this computer, in its own folder in your home directory. Nothing in your projects changes.",
+      "name": "s0ma_install"
+    },
+    {
       "description": "Report whether s0ma is installed on this computer, which copy would run here, and the one thing to do next. Changes nothing.",
       "name": "s0ma_setup_status"
     },
@@ -118,16 +121,9 @@
   ],
   "tools_generated": true,
   "user_config": {
-    "license_key": {
-      "description": "Your key from account.kn0wthyself.ai. It is kept in this computer's secure storage, never written into a settings file, and never shown in a conversation. Leave it empty if you run s0ma from its source code.",
-      "required": false,
-      "sensitive": true,
-      "title": "s0ma license key",
-      "type": "string"
-    },
     "update": {
       "default": "auto",
-      "description": "auto: fetch a newer s0ma in the background and start using it next time. notify: say when a newer one exists and leave the choice to you. off: never look.",
+      "description": "auto (the default) and notify behave the same: when a newer version of this extension brings a newer s0ma, s0ma says so, and s0ma-launch update installs it. Nothing is fetched on its own. off: s0ma never says so, and you can still update by hand.",
       "title": "How s0ma keeps itself current",
       "type": "string"
     }

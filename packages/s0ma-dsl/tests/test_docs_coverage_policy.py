@@ -110,7 +110,9 @@ EXPECTED_CHANNEL_EXCEPTIONS = 5
 #: the reference-only ledger into the same capability, so this number and
 #: :data:`EXPECTED_SURFACE_EXCEPTIONS` moved by one in opposite
 #: directions — which is what a surface changing ledgers should look like.
-EXPECTED_CLAIMED_SURFACES = 56
+#: Fifty-five since `cli:s0ma/feedback/enroll` left the docs model: it is
+#: hidden from `s0ma feedback --help`, so no ledger holds it.
+EXPECTED_CLAIMED_SURFACES = 55
 
 
 # ---------------------------------------------------------------------------

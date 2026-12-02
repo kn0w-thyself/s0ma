@@ -183,6 +183,10 @@ compiler and the `s0ma` command, `s0ma-lang-mcp` adds the authoring server, and
 `s0ma-lang-core` are `[api]` for REST, `[mcp]` for the introspection MCP
 server, and `[all]`.
 
+To have Claude install s0ma for you from one line pasted into Claude Code, see
+[the quick start](docs/quick-start.md). That route needs the public plugin
+catalog, which is not open yet.
+
 <details>
 <summary><b>Or work from a checkout of this repository</b></summary>
 <br>

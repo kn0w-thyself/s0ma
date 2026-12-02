@@ -111,7 +111,9 @@ def test_missing_package_prints_one_hint_block(
     # packages are published there (PRD NFR-8), so it is the route most
     # readers of this hint arrived by.
     assert "pip install s0ma-lang-studi0" in err
-    assert err.index("pip install s0ma-lang-studi0") < err.index("keyed installer")
+    assert err.index("pip install s0ma-lang-studi0") < err.index("source checkout")
+    # No route the product does not offer is named (PRD section 7.5's note).
+    assert "installer" not in err
     assert "not on PyPI" not in err
     assert "s0ma studi0: the optional `s0ma-lang-studi0` package" in err
     # It says what studi0 is, not merely that something failed.

@@ -24,8 +24,6 @@ these lines:
 - **Project** — the directory s0ma treats as the project, and whether it is
   pinned. A pin that names a version nobody installed is a common cause of
   "s0ma stopped working": `/s0ma:update` covers pinning.
-- **License key** and **Subscription** appear only when a key is saved. They
-  show its last four characters and the account service's last answer.
 - **uv** — the path in use. Missing uv is the one failure that stops everything,
   including the s0ma server itself; `/s0ma:setup` step 1 fixes it.
 
