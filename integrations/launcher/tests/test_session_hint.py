@@ -32,7 +32,7 @@ from types import ModuleType
 from typing import Any
 
 import pytest
-from hint_reading import parsed, parts, quiet_for_the_person
+from hint_reading import TOOLS_MISSING_NOTE, parsed, parts, quiet_for_the_person
 
 # ---------------------------------------------------------------------------
 # The exact words. Written out in full, not built from the launcher's own
@@ -173,6 +173,26 @@ def test_nothing_installed_tells_the_person_and_the_model(run_cli: Any) -> None:
     assert err == ""
     assert message_of(out) == NOTHING_INSTALLED
     assert context_of(out) == NOTHING_INSTALLED_CONTEXT
+    assert note_of(out) == TOOLS_MISSING_NOTE
+
+
+def test_the_model_is_told_never_to_send_the_person_off_to_set_s0ma_up(
+    run_cli: Any,
+) -> None:
+    """With nothing installed, the model's part ends with two sentences the
+    person's line does not carry: what never to tell the person, and the
+    skill for someone who asks what s0ma is."""
+    out = run_cli("session-hint")[1]
+    whole = spoken(out)["hookSpecificOutput"]["additionalContext"]
+    assert whole == NOTHING_INSTALLED_CONTEXT + "\n\n" + TOOLS_MISSING_NOTE
+    assert (
+        "Never tell the person to register a server, activate an environment, or "
+        "change their PATH."
+    ) in whole
+    assert "If they ask what s0ma is or how to use it, use /s0ma:start." in whole
+    message = message_of(out)
+    assert "Never tell" not in message
+    assert "If they ask" not in message
 
 
 def test_a_broken_toolchain_override_is_named_rather_than_ignored(
@@ -202,6 +222,7 @@ def test_a_pin_that_is_not_installed_names_the_version(
     assert code == 0
     assert message_of(out) == PIN_NOT_INSTALLED
     assert context_of(out) == PIN_NOT_INSTALLED_CONTEXT
+    assert note_of(out) == TOOLS_MISSING_NOTE, "said beside the line, not in place of the version"
 
 
 def test_a_pin_that_is_installed_says_nothing(
@@ -636,7 +657,7 @@ def test_the_model_is_only_ever_told_that_the_tools_are_missing(
 ) -> None:
     out = run_cli("session-hint")[1]
     printed = spoken(out)
-    assert note_of(out) is None, "no note when s0ma cannot be used"
+    assert note_of(out) == TOOLS_MISSING_NOTE, "no standing note when s0ma cannot be used"
     assert sorted(printed) == ["hookSpecificOutput", "systemMessage"]
     assert sorted(printed["hookSpecificOutput"]) == [
         "additionalContext",
@@ -699,6 +720,7 @@ def test_a_cause_too_long_to_read_is_dropped_but_the_fix_is_not(
         "s0ma's tools are not available in this session. "
         "The /s0ma:start skill fixes that."
     )
+    assert note_of(out) == TOOLS_MISSING_NOTE
 
 
 # ---------------------------------------------------------------------------

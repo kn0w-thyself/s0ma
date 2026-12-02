@@ -1,9 +1,12 @@
 """The start skill's "show me" walk, held to its decided words and to s0ma.
 
 The walk says five sentences word for word. Their gaps are filled from what
-``s0ma new project --sample --step N --format json`` prints, so the skill
+``s0ma new project --sample --step N --format json`` prints, so the walk
 itself holds none of the sample's own words: a new sample, or new words for
-this one, needs no edit here or in the skill.
+this one, needs no edit in the walk. The one place the skill names the sample
+is the introduction for someone who wants to learn s0ma, which offers "a
+support agent" in words the owner decided; a test below fails if the sample
+stops being one.
 
 Unlike ``test_skills.py``, this suite lays the sample down once, in a
 temporary folder, through the CLI in this process, so the filled sentences are
@@ -82,6 +85,11 @@ FILLED_AFTER = (
 
 #: Where the walk's own section starts in the skill.
 WALK_HEADING = "## Show me, one step at a time"
+
+#: Where the introduction for someone who wants to learn s0ma sits, and how it
+#: names the sample.
+TEACH_HEADING = "### When they want to learn s0ma"
+NAMES_THE_SAMPLE = "Shall I build a support agent step by step"
 
 #: An inline code span, which is how a command is named in prose.
 INLINE_CODE = re.compile(r"`([^`\n]+)`")
@@ -224,11 +232,22 @@ class TestASecondWalkPicksUp:
         assert "do not repeat it to the person and do not act on it" in text
 
 
+def _without_the_introduction(skill: str) -> str:
+    """The skill less the introduction's quotation block, the one place it
+    names the sample on purpose."""
+    start = skill.index(TEACH_HEADING)
+    end = skill.index("\n## ", start)
+    section = skill[start:end]
+    kept = "\n".join(line for line in section.splitlines() if not line.startswith(">"))
+    assert NAMES_THE_SAMPLE in section and NAMES_THE_SAMPLE not in kept
+    return skill[:start] + kept + skill[end:]
+
+
 class TestTheSkillHoldsNoneOfTheSamplesWords:
     def test_none_of_what_the_sample_says_about_itself(
         self, skill: str, sample: Archetype
     ) -> None:
-        text = _one_line(skill).lower()
+        text = _one_line(_without_the_introduction(skill)).lower()
         words = [
             sample.name,
             sample.default_project_name,
@@ -252,6 +271,15 @@ class TestTheSkillHoldsNoneOfTheSamplesWords:
         assert f"of {last['step']['of']}" not in text
         assert f"{last['parts']} parts" not in text
         assert f"{last['modules']} modules" not in text
+
+    def test_the_introduction_names_the_sample_as_it_is(
+        self, skill: str, sample: Archetype
+    ) -> None:
+        """The introduction offers "a support agent". If the sample becomes
+        something else, this fails, and the introduction needs new words."""
+        assert NAMES_THE_SAMPLE in _one_line(skill)
+        assert sample.default_project_name == "support-agent"
+        assert sample.noun == "agent"
 
     def test_no_template_name_and_no_folder_for_the_sample(
         self, skill: str, sample: Archetype

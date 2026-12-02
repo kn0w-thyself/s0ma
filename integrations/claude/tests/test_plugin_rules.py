@@ -370,6 +370,7 @@ def test_everything_that_says_not_set_up_names_the_same_door(
         "not-set-up.txt": plugin_message(),
         "hint for the person": hint.message,
         "hint for the model": hint.context,
+        "note for the model": hint.note,
         "hint when too long": launcher.HINT_TOO_LONG_CONTEXT,
         "stub instructions": launcher.stub_instructions(resolution),
         "stub status": launcher.stub_status_text(report),
