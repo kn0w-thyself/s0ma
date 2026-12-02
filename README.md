@@ -145,6 +145,13 @@ left out of it. More languages are on the roadmap. Hardware starts at
 
 ## Install
 
+For Claude: in Claude Code and the Code mode of the Claude Desktop app, install
+the s0ma plugin. In the chat of the Claude Desktop app, install the s0ma
+extension.
+[Which one to install](docs/guides/claude-integration.md#which-one-to-install)
+says what each one brings, and the guide around it says how to install it. The
+rest of this section installs s0ma from the command line.
+
 s0ma is on [PyPI](https://pypi.org/project/s0ma-lang/), as four packages that
 share one version and an umbrella, `s0ma-lang`, that installs all four. It runs
 on macOS, Linux and Windows with native CPython 3.11 or newer.
@@ -506,7 +513,11 @@ Agents meet s0ma in two ways.
 - **Building a s0ma application.** A coding agent reads what each part
   declares instead of reconstructing the system from source, and the
   guardrails refuse an undeclared or drifted change before a person sees it.
-  It works with the `s0ma` command line, or through the authoring MCP server:
+  It works with the `s0ma` command line, or through the authoring MCP server.
+  In Claude Code and the Code mode of the Claude Desktop app,
+  [the s0ma plugin](docs/guides/claude-integration.md#install-in-claude-code)
+  starts that server, so there is nothing to register. Without the plugin,
+  where `s0ma-lang-mcp` is installed, register it yourself:
   `claude mcp add s0ma -- s0ma-mcp`.
 - **Operating a s0ma application.** Every build emits a self-context. The
   running application loads it with `s0ma.runtime.self_context()` and hands

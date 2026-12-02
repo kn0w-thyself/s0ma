@@ -207,6 +207,26 @@ Historical entries describe artifacts as they were named at the time.
   line about updates no longer names `s0ma-launch update`. Started by the
   plugin, the setup helper says what it said before, and so does
   `s0ma-launch status`.
+- **The guide for Claude opens with which one to install.** Claude Code and
+  the Code mode of the Claude Desktop app take the s0ma plugin, which brings
+  `/s0ma:start`, the `s0ma` command and the s0ma server. The chat in the
+  Claude Desktop app takes the s0ma extension, which brings the server and
+  nothing in Code mode. The guide's opening lines and short version say the
+  same, each install section says what it does not cover, its table of
+  commands describes `/s0ma:start` as the skill does, and "Your first
+  conversation" says that asking what s0ma is brings a short introduction and
+  the offer to walk the sample. The root README's "Install" section starts
+  with the same choice. The pages that told you to run `claude mcp add` now
+  lead with the plugin, which starts the server, and keep that line for
+  working without it: the README, the guide to authoring over MCP,
+  troubleshooting, the walkthrough, the `s0ma-lang-mcp` README and the core
+  user guide. The walkthrough also says that `s0ma doctor` prints that line in
+  a terminal, and inside Claude says the plugin starts the server. A new
+  journey, `journey:s0ma-with-claude`, walks working with s0ma by talking to
+  Claude, from saying "show me" to a question answered from the sample's own
+  model, and `s0ma docs` lists it. Its transcript replays the commands Claude
+  runs on the sample. The page on maintaining the documentation now lists the
+  copy of `CHANGELOG.md` that the `s0ma-lang-mcp` wheel serves.
 
 ### Fixed
 

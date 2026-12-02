@@ -71,6 +71,7 @@ EXPECTED_JOURNEYS: tuple[tuple[str, int, int], ...] = (
     ("journey:first-project", 7, 2),
     ("journey:mcp-authoring-loop", 5, 3),
     ("journey:retrofit-existing-codebase", 9, 1),
+    ("journey:s0ma-with-claude", 8, 1),
     ("journey:studi0-feedback", 5, 1),
     ("journey:studi0-viewing", 3, 1),
     ("journey:watch-an-app-being-built", 7, 1),

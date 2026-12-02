@@ -760,7 +760,10 @@ Requires the `mcp` extra (see §1.1).
 > exposes its core authoring and operating journeys as MCP prompts (among them
 > `author_module`, `fix_check_failures`, `migrate_project`, `diagnose_fault`),
 > and — eating its own dog food — publishes its own live component graph at
-> `s0ma://self/model`. Register it with `claude mcp add s0ma -- s0ma-mcp`.
+> `s0ma://self/model`. In Claude Code and the Code mode of the Claude Desktop
+> app, the s0ma plugin starts it, so there is nothing to register
+> ([the Claude guide](../../../docs/guides/claude-integration.md#install-in-claude-code)).
+> Without the plugin, register it with `claude mcp add s0ma -- s0ma-mcp`.
 >
 > If you are an agent looking for the s0ma **concepts** rather than a running
 > system's shape, the authoring server's `learn_s0ma` tool is the front door.
