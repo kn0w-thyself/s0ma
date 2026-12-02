@@ -241,8 +241,9 @@ Historical entries describe artifacts as they were named at the time.
   without `--format json`, ended with `Internal error: [Errno 13] Permission
   denied` and exit 3. They now print the line `s0ma check <folder>` already
   printed outside a project, `Cannot read <path> (<reason>) while resolving
-  the project; nothing ran.`, on stderr, and exit 2. A script that read
-  exit 3 here now sees exit 2.
+  the project; nothing ran.`, on stderr, and exit 2. So does `s0ma
+  deferred-surface`, which finds the project from its path the same way. A
+  script that read exit 3 here now sees exit 2.
 - **A bare `s0ma check` says which folder it could not read.** When a
   folder under a source or test root could not be read, `s0ma check` with
   no paths skipped it without a word and reported the rest as checked. A
