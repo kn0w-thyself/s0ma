@@ -101,10 +101,13 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 from s0ma_dsl.cli.migrate_grammar import current_grammar_source
+from s0ma_dsl.cli.where import CLAUDE_WITHOUT_PLUGIN, UNDER_PLUGIN, where_s0ma_runs
 
 if TYPE_CHECKING:
     import argparse
     from collections.abc import Callable
+
+    from s0ma_dsl.cli.where import Place
 
 EXIT_SUCCESS = 0
 EXIT_VALIDATION_ERROR = 1
@@ -130,6 +133,27 @@ STARTER_NERVE = "describe_self"
 #: The MCP registration hint (FR-DSL-5 / FR-MCP); quoted verbatim in docs.
 MCP_HINT = "claude mcp add s0ma -- s0ma-mcp"
 GETTING_STARTED_URI = "s0ma://guide/getting-started"
+
+#: Step 4 and ``mcp_hint`` under the s0ma plugin for Claude.
+PLUGIN_MCP_HINT = (
+    "the s0ma plugin for Claude starts the s0ma server; nothing to register"
+)
+
+#: Step 4 and ``mcp_hint`` in Claude with no plugin.
+ADD_PLUGIN_MCP_HINT = "add the s0ma plugin for Claude, which starts the s0ma server"
+
+#: The AGENTS.md sentence about connecting the server, in a terminal.
+AGENTS_REGISTER_LINE = (
+    f"Register the server with `{MCP_HINT}` if it is not already connected."
+)
+
+#: The same sentence in Claude, with the plugin or without it.
+AGENTS_PLUGIN_LINE = (
+    "In Claude Code and in the Code mode of the Claude Desktop app, the "
+    "s0ma plugin brings this server and the `s0ma` command. If the "
+    "server's tools are missing, make sure the s0ma plugin is added, then "
+    "start a new session. Do not register the server by hand."
+)
 
 #: The human documentation route this command names when it finishes
 #: (architecture §9.3 entry point 4: a successful setup result names the
@@ -426,8 +450,21 @@ def _app_map_source(nerve: str, layer: str) -> str:
     )
 
 
+def _mcp_hint(place: Place) -> str:
+    """Step 4 of the next steps, and ``mcp_hint``, for *place*."""
+    if place == UNDER_PLUGIN:
+        return PLUGIN_MCP_HINT
+    if place == CLAUDE_WITHOUT_PLUGIN:
+        return ADD_PLUGIN_MCP_HINT
+    return MCP_HINT
+
+
 def _agents_md(
-    project_name: str, feature: str, module_name: str, authoring: str
+    project_name: str,
+    feature: str,
+    module_name: str,
+    authoring: str,
+    place: Place | None = None,
 ) -> str:
     """The canonical, agent-agnostic AGENTS.md (STD-M6).
 
@@ -440,7 +477,19 @@ def _agents_md(
     who would otherwise silently decline the import keeps the guidance.
 
     The AGENTS.md writer reused by M7's ``--template`` archetypes.
+
+    *place* is where s0ma runs (read from the environment when not given).
+    In Claude, with the plugin or without it, the sentence about
+    connecting the server sends the reader to the plugin instead of the
+    ``claude mcp add`` line.
     """
+    if place is None:
+        place = where_s0ma_runs()
+    register_line = (
+        AGENTS_PLUGIN_LINE
+        if place in (UNDER_PLUGIN, CLAUDE_WITHOUT_PLUGIN)
+        else AGENTS_REGISTER_LINE
+    )
     handshake_line = (
         "- When you orient, `project_status` returns this confirmation "
         "handshake (authoring is ON):\n"
@@ -471,8 +520,7 @@ def _agents_md(
         "\n"
         "- **Author components as `.s0ma` declarations via the "
         "`s0ma-authoring` MCP server — never as bare Python files.** The "
-        "build emits the `.py`; you edit the `.s0ma`. Register the server "
-        f"with `{MCP_HINT}` if it is not already connected.\n"
+        f"build emits the `.py`; you edit the `.s0ma`. {register_line}\n"
         "- **Orient before authoring.** On the first session read the "
         "outcome-first `s0ma://guide/getting-started`, then read "
         "`s0ma://guide/system-prompt` and keep `s0ma://guide/survival-card` "
@@ -1212,6 +1260,7 @@ def _print_archetype_summary(
     )
 
     check_command = "s0ma check"
+    mcp_hint = _mcp_hint(where_s0ma_runs())
     s0ma_files = [f.relpath for f in files if f.relpath.endswith(".s0ma")]
     bootstrap_files = [f.relpath for f in files if f.relpath.endswith(".py")]
     if tuple(files) == archetype.files:
@@ -1269,7 +1318,7 @@ def _print_archetype_summary(
                 "check": check_command,
                 "build": "s0ma build src",
                 "test": "s0ma test",
-                "mcp_hint": MCP_HINT,
+                "mcp_hint": mcp_hint,
                 "getting_started": GETTING_STARTED_URI,
                 "learn": LEARN_HINT,
             },
@@ -1353,7 +1402,7 @@ def _print_archetype_summary(
     print("  2. Run the tests:                s0ma test")
     if archetype.run_hint:
         print(f"  3. {archetype.run_hint}")
-    print(f"  4. Agent authoring over MCP:     {MCP_HINT}")
+    print(f"  4. Agent authoring over MCP:     {mcp_hint}")
     print(f"     Cold journey:                 {GETTING_STARTED_URI}")
     print("     (Claude Code: approve the one-time @AGENTS.md import "
           "when prompted.)")
@@ -1631,6 +1680,7 @@ def run_new_project(args: argparse.Namespace) -> int:
         f'modules = bootstrap_imports("{build_dir.as_posix()}")'
     )
     check_command = "s0ma check"
+    mcp_hint = _mcp_hint(where_s0ma_runs())
 
     # Project-root-relative POSIX display paths for the new files (stable
     # across machines; never absolute in the printed/JSON summary body).
@@ -1677,7 +1727,7 @@ def run_new_project(args: argparse.Namespace) -> int:
                         "check": check_command,
                         "build": "s0ma build src",
                         "bootstrap_snippet": bootstrap_snippet,
-                        "mcp_hint": MCP_HINT,
+                        "mcp_hint": mcp_hint,
                         "getting_started": GETTING_STARTED_URI,
                         "learn": LEARN_HINT,
                     },
@@ -1738,7 +1788,7 @@ def run_new_project(args: argparse.Namespace) -> int:
     print("  3. Import the built modules at runtime:")
     for line in bootstrap_snippet.splitlines():
         print(f"       {line}")
-    print(f"  4. Agent authoring over MCP:                 {MCP_HINT}")
+    print(f"  4. Agent authoring over MCP:                 {mcp_hint}")
     print(f"     Cold journey:                             {GETTING_STARTED_URI}")
     print("     (Claude Code: approve the one-time @AGENTS.md import "
           "when prompted.)")

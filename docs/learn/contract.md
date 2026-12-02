@@ -71,4 +71,4 @@ nerve <name> :: <LAYER>
 
 - Topic id: `concept:contract`
 - Release: `0.23.1 (preview)`
-- Documentation snapshot: `sha256:538c670bf05a4704`
+- Documentation snapshot: `sha256:0a0c9ac4694c7989`

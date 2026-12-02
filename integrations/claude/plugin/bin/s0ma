@@ -103,4 +103,10 @@ if [ -z "${UV_PYTHON_INSTALL_DIR:-}" ]; then
 fi
 # END s0ma home
 
+# Tell the s0ma this runs that the plugin ran it, so that what it prints fits
+# here: the plugin starts the s0ma server, so there is nothing to register.
+# The plugin sets this every time, whatever value was there before.
+S0MA_PLUGIN=claude
+export S0MA_PLUGIN
+
 exec "$uv" run --frozen --script "$launcher" run -- s0ma "$@"

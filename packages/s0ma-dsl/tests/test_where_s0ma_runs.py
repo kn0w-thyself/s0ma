@@ -1,0 +1,486 @@
+"""Where s0ma runs, and what ``doctor``, ``--help`` and ``new project`` say there.
+
+Three places (:mod:`s0ma_dsl.cli.where`): under the s0ma plugin for Claude,
+in Claude with no plugin, and in a terminal. The conftest starts every test
+in a terminal; each test here sets the variables for its own place. What a
+terminal sees is held by the doctor, help and new project tests that were
+here before, which run unchanged.
+"""
+
+from __future__ import annotations
+
+import json
+import sys
+from typing import TYPE_CHECKING, Any
+
+import pytest
+
+from s0ma_dsl.cli import doctor, new_project
+from s0ma_dsl.cli.docs_commands import topic_index
+from s0ma_dsl.cli.main import EXIT_SUCCESS, S0maCLI
+from s0ma_dsl.cli.where import (
+    CLAUDE_CODE_VALUE,
+    CLAUDE_CODE_VARIABLE,
+    CLAUDE_GUIDE,
+    CLAUDE_NOTE,
+    CLAUDE_NOTE_HEADING,
+    CLAUDE_WITHOUT_PLUGIN,
+    PLUGIN_VALUE,
+    PLUGIN_VARIABLE,
+    TERMINAL,
+    UNDER_PLUGIN,
+    where_s0ma_runs,
+)
+from s0ma_dsl.docs_model.bundle import INSTALLED, checkout_root, load_snapshot
+from s0ma_dsl.docs_model.providers_cli import _walk
+from s0ma_dsl.docs_model.resolve import resolve
+
+if TYPE_CHECKING:
+    from pathlib import Path
+
+#: Nothing s0ma prints or writes under the plugin may hold any of these. The
+#: plugin's toolchain is on no PATH and needs no environment switched on.
+NOT_UNDER_PLUGIN: tuple[str, ...] = ("claude mcp add", "PATH", "activate", ".venv")
+
+#: The ``claude mcp add`` line, which nothing in Claude tells anyone to run.
+REGISTER = "claude mcp add"
+
+
+def _under_plugin(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The plugin's commands run inside Claude Code, so both are set."""
+    monkeypatch.setenv(PLUGIN_VARIABLE, PLUGIN_VALUE)
+    monkeypatch.setenv(CLAUDE_CODE_VARIABLE, CLAUDE_CODE_VALUE)
+
+
+def _in_claude(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv(CLAUDE_CODE_VARIABLE, CLAUDE_CODE_VALUE)
+
+
+def _held(text: str) -> list[str]:
+    """The words from :data:`NOT_UNDER_PLUGIN` that *text* holds."""
+    return [word for word in NOT_UNDER_PLUGIN if word in text]
+
+
+def _run(argv: list[str], capsys: pytest.CaptureFixture[str]) -> tuple[int, str]:
+    code = S0maCLI().run(argv)
+    return code, capsys.readouterr().out
+
+
+def _help(capsys: pytest.CaptureFixture[str], *argv: str) -> str:
+    with pytest.raises(SystemExit) as exited:
+        S0maCLI().run([*argv, "--help"])
+    assert exited.value.code == 0
+    return capsys.readouterr().out
+
+
+def _doctor(
+    root: Path, capsys: pytest.CaptureFixture[str]
+) -> tuple[str, dict[str, Any]]:
+    """Doctor's text and its JSON, for *root*."""
+    code, text = _run(["--project-root", str(root), "doctor"], capsys)
+    assert code == EXIT_SUCCESS
+    code, raw = _run(["--project-root", str(root), "doctor", "--format", "json"], capsys)
+    assert code == EXIT_SUCCESS
+    return text, json.loads(raw)
+
+
+@pytest.fixture
+def work(tmp_path: Path) -> Path:
+    """A folder that is not a s0ma project."""
+    folder = tmp_path / "work"
+    folder.mkdir()
+    return folder
+
+
+def _toolchain(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, *, server: bool) -> Path:
+    """A toolchain folder whose Python runs doctor, with the server beside it or not.
+
+    Nothing finds ``s0ma-mcp`` on the PATH, so only the folder can answer.
+    """
+    folder = tmp_path / "toolchain" / "bin"
+    folder.mkdir(parents=True)
+    python = folder / ("python.exe" if sys.platform == "win32" else "python")
+    python.write_text("", encoding="utf-8")
+    monkeypatch.setattr(sys, "executable", str(python))
+    monkeypatch.setattr(doctor.shutil, "which", lambda *_args, **_kwargs: None)
+    program = folder / ("s0ma-mcp.exe" if sys.platform == "win32" else "s0ma-mcp")
+    if server:
+        program.write_text("#!/bin/sh\n", encoding="utf-8")
+        program.chmod(0o755)
+    return program
+
+
+def _without_mcp_package(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Report s0ma-lang-mcp as absent, leaving every other lookup real."""
+    installed = doctor._dist_version
+    monkeypatch.setattr(
+        doctor,
+        "_dist_version",
+        lambda name: None if name == "s0ma-lang-mcp" else installed(name),
+    )
+
+
+def _remediations(report: dict[str, Any], section: str) -> list[str]:
+    return [
+        str(item.get("remediation"))
+        for item in report["findings"]
+        if item["section"] == section
+    ]
+
+
+# ---------------------------------------------------------------------------
+# Which place this is
+# ---------------------------------------------------------------------------
+
+
+class TestWhichPlace:
+    @pytest.mark.parametrize(
+        ("env", "place"),
+        [
+            ({}, TERMINAL),
+            ({"CLAUDECODE": "1"}, CLAUDE_WITHOUT_PLUGIN),
+            ({"S0MA_PLUGIN": "claude"}, UNDER_PLUGIN),
+            ({"S0MA_PLUGIN": "claude", "CLAUDECODE": "1"}, UNDER_PLUGIN),
+            ({"S0MA_PLUGIN": "other", "CLAUDECODE": "1"}, CLAUDE_WITHOUT_PLUGIN),
+            ({"S0MA_PLUGIN": "Claude"}, TERMINAL),
+            ({"S0MA_PLUGIN": ""}, TERMINAL),
+            ({"CLAUDECODE": "0"}, TERMINAL),
+            ({"CLAUDECODE": "true"}, TERMINAL),
+        ],
+    )
+    def test_each_environment_is_one_place(self, env: dict[str, str], place: str) -> None:
+        assert where_s0ma_runs(env) == place
+
+    def test_the_names_are_the_ones_the_plugin_and_claude_code_set(self) -> None:
+        assert (PLUGIN_VARIABLE, PLUGIN_VALUE) == ("S0MA_PLUGIN", "claude")
+        assert (CLAUDE_CODE_VARIABLE, CLAUDE_CODE_VALUE) == ("CLAUDECODE", "1")
+
+    def test_with_no_environment_given_it_reads_this_process(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        assert where_s0ma_runs() == TERMINAL
+        _in_claude(monkeypatch)
+        assert where_s0ma_runs() == CLAUDE_WITHOUT_PLUGIN
+        _under_plugin(monkeypatch)
+        assert where_s0ma_runs() == UNDER_PLUGIN
+
+
+# ---------------------------------------------------------------------------
+# Under the plugin
+# ---------------------------------------------------------------------------
+
+
+class TestUnderThePlugin:
+    def test_doctor_finds_the_server_beside_its_python(
+        self,
+        work: Path,
+        tmp_path: Path,
+        monkeypatch: pytest.MonkeyPatch,
+        capsys: pytest.CaptureFixture[str],
+    ) -> None:
+        _under_plugin(monkeypatch)
+        program = _toolchain(tmp_path, monkeypatch, server=True)
+
+        text, report = _doctor(work, capsys)
+
+        mcp = report["mcp"]
+        assert mcp["found"] is True
+        assert mcp["server_executable"] == str(program)
+        assert mcp["registration_hint"] == doctor.PLUGIN_HINT
+        assert f"  s0ma-mcp    found at {program}" in text
+        assert f"  register    {doctor.PLUGIN_HINT}" in text
+        assert _remediations(report, "mcp") == []
+        assert _held(text) == []
+        assert _held(json.dumps(report)) == []
+        # The JSON keeps its shape, and the text still ends where the
+        # plugin's doctor skill says it does.
+        assert "claude_note" not in report
+        assert text.rstrip("\n").splitlines()[-1].startswith("ok")
+
+    def test_doctor_with_no_server_sends_the_reader_to_setup(
+        self,
+        work: Path,
+        tmp_path: Path,
+        monkeypatch: pytest.MonkeyPatch,
+        capsys: pytest.CaptureFixture[str],
+    ) -> None:
+        _under_plugin(monkeypatch)
+        _toolchain(tmp_path, monkeypatch, server=False)
+
+        text, report = _doctor(work, capsys)
+
+        assert report["mcp"]["found"] is False
+        assert report["mcp"]["server_executable"] is None
+        assert report["mcp"]["registration_hint"] == doctor.PLUGIN_HINT
+        (finding,) = [f for f in report["findings"] if f["section"] == "mcp"]
+        assert finding["message"] == "this s0ma install is missing its server, s0ma-mcp"
+        assert finding["remediation"] == "Run /s0ma:setup."
+        assert "  s0ma-mcp    missing from this s0ma install" in text
+        assert "      -> Run /s0ma:setup." in text
+        assert _held(text) == []
+        assert _held(json.dumps(report)) == []
+
+    def test_a_missing_server_package_also_sends_the_reader_to_setup(
+        self,
+        work: Path,
+        tmp_path: Path,
+        monkeypatch: pytest.MonkeyPatch,
+        capsys: pytest.CaptureFixture[str],
+    ) -> None:
+        _under_plugin(monkeypatch)
+        _toolchain(tmp_path, monkeypatch, server=False)
+        _without_mcp_package(monkeypatch)
+
+        text, report = _doctor(work, capsys)
+
+        assert _remediations(report, "versions")[0] == "Run /s0ma:setup."
+        assert _held(text) == []
+        assert _held(json.dumps(report)) == []
+
+    def test_new_project_says_the_plugin_starts_the_server(
+        self,
+        tmp_path: Path,
+        monkeypatch: pytest.MonkeyPatch,
+        capsys: pytest.CaptureFixture[str],
+    ) -> None:
+        _under_plugin(monkeypatch)
+        target = tmp_path / "app"
+
+        code, out = _run(["new", "project", str(target)], capsys)
+
+        assert code == EXIT_SUCCESS
+        assert (
+            "  4. Agent authoring over MCP:                 "
+            "the s0ma plugin for Claude starts the s0ma server; nothing to register"
+        ) in out
+        assert _held(out) == []
+        agents = (target / "AGENTS.md").read_text(encoding="utf-8")
+        assert new_project.AGENTS_PLUGIN_LINE in agents
+        assert _held(agents) == []
+
+    def test_new_project_json_holds_the_same_words(
+        self,
+        tmp_path: Path,
+        monkeypatch: pytest.MonkeyPatch,
+        capsys: pytest.CaptureFixture[str],
+    ) -> None:
+        code, terminal = _run(
+            ["new", "project", str(tmp_path / "one"), "--format", "json"], capsys
+        )
+        assert code == EXIT_SUCCESS
+        _under_plugin(monkeypatch)
+        code, out = _run(["new", "project", str(tmp_path / "two"), "--format", "json"], capsys)
+
+        assert code == EXIT_SUCCESS
+        report = json.loads(out)
+        assert report["next_steps"]["mcp_hint"] == new_project.PLUGIN_MCP_HINT
+        assert set(report) == set(json.loads(terminal))
+        assert set(report["next_steps"]) == set(json.loads(terminal)["next_steps"])
+        assert _held(out) == []
+        assert _held((tmp_path / "two" / "AGENTS.md").read_text(encoding="utf-8")) == []
+
+    def test_a_template_project_says_it_too(
+        self,
+        tmp_path: Path,
+        monkeypatch: pytest.MonkeyPatch,
+        capsys: pytest.CaptureFixture[str],
+    ) -> None:
+        _under_plugin(monkeypatch)
+        target = tmp_path / "shop"
+
+        code, out = _run(["new", "project", str(target), "--template", "service"], capsys)
+
+        assert code == EXIT_SUCCESS
+        assert (
+            "  4. Agent authoring over MCP:     "
+            "the s0ma plugin for Claude starts the s0ma server; nothing to register"
+        ) in out
+        assert _held(out) == []
+        assert _held((target / "AGENTS.md").read_text(encoding="utf-8")) == []
+
+        argv = ["new", "project", str(tmp_path / "shop2"), "--template", "service"]
+        code, out = _run([*argv, "--format", "json"], capsys)
+        assert code == EXIT_SUCCESS
+        assert json.loads(out)["next_steps"]["mcp_hint"] == new_project.PLUGIN_MCP_HINT
+        assert _held(out) == []
+
+    def test_the_help_reads_as_in_a_terminal(
+        self, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        terminal = _help(capsys)
+        _under_plugin(monkeypatch)
+
+        under_plugin = _help(capsys)
+
+        assert under_plugin == terminal
+        assert _held(under_plugin) == []
+
+
+# ---------------------------------------------------------------------------
+# Claude with no plugin
+# ---------------------------------------------------------------------------
+
+
+class TestClaudeWithoutThePlugin:
+    def test_doctor_ends_with_the_passage_and_points_at_the_plugin(
+        self, work: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        _in_claude(monkeypatch)
+
+        text, report = _doctor(work, capsys)
+
+        lines = text.rstrip("\n").splitlines()
+        assert lines[-3:] == ["", CLAUDE_NOTE_HEADING, f"  {CLAUDE_NOTE}"]
+        assert report["claude_note"] == CLAUDE_NOTE
+        assert report["mcp"]["registration_hint"] == (
+            "Add the s0ma plugin for Claude, which starts the s0ma server. "
+            "Do not register the server by hand."
+        )
+        assert REGISTER not in text
+        assert REGISTER not in json.dumps(report)
+
+    def test_every_fix_that_said_register_points_at_the_plugin(
+        self, work: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        _in_claude(monkeypatch)
+        monkeypatch.setattr(doctor.shutil, "which", lambda *_args, **_kwargs: None)
+        _without_mcp_package(monkeypatch)
+
+        text, report = _doctor(work, capsys)
+
+        assert _remediations(report, "mcp") == [doctor.ADD_PLUGIN_HINT]
+        assert _remediations(report, "versions")[0] == doctor.ADD_PLUGIN_HINT
+        assert REGISTER not in text
+        assert REGISTER not in json.dumps(report)
+
+    def test_the_top_level_help_ends_with_the_passage(
+        self, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        terminal = _help(capsys)
+        _in_claude(monkeypatch)
+
+        printed = _help(capsys)
+
+        assert printed == f"{terminal}\n{CLAUDE_NOTE}\n"
+
+    def test_a_subcommands_help_does_not_carry_it(
+        self, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        terminal = _help(capsys, "doctor")
+        _in_claude(monkeypatch)
+
+        assert _help(capsys, "doctor") == terminal
+
+    def test_new_project_tells_them_to_add_the_plugin(
+        self,
+        tmp_path: Path,
+        monkeypatch: pytest.MonkeyPatch,
+        capsys: pytest.CaptureFixture[str],
+    ) -> None:
+        _in_claude(monkeypatch)
+        target = tmp_path / "app"
+
+        code, out = _run(["new", "project", str(target)], capsys)
+
+        assert code == EXIT_SUCCESS
+        assert (
+            "  4. Agent authoring over MCP:                 "
+            "add the s0ma plugin for Claude, which starts the s0ma server"
+        ) in out
+        assert REGISTER not in out
+        agents = (target / "AGENTS.md").read_text(encoding="utf-8")
+        assert new_project.AGENTS_PLUGIN_LINE in agents
+        assert REGISTER not in agents
+
+        code, out = _run(["new", "project", str(tmp_path / "two"), "--format", "json"], capsys)
+        assert code == EXIT_SUCCESS
+        assert json.loads(out)["next_steps"]["mcp_hint"] == new_project.ADD_PLUGIN_MCP_HINT
+        assert REGISTER not in out
+
+    def test_agents_md_reads_the_same_with_the_plugin_or_without(self) -> None:
+        args = ("demo", "core", "core_domain", "on")
+        assert new_project._agents_md(*args, place=CLAUDE_WITHOUT_PLUGIN) == (
+            new_project._agents_md(*args, place=UNDER_PLUGIN)
+        )
+
+
+# ---------------------------------------------------------------------------
+# A terminal
+# ---------------------------------------------------------------------------
+
+
+class TestATerminal:
+    def test_doctor_keeps_its_hint_and_its_shape(
+        self, work: Path, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        text, report = _doctor(work, capsys)
+
+        assert report["mcp"]["registration_hint"] == doctor.MCP_HINT
+        assert "claude_note" not in report
+        assert CLAUDE_NOTE not in text
+        assert text.rstrip("\n").splitlines()[-1].startswith("ok")
+
+    def test_agents_md_keeps_the_register_line(self) -> None:
+        args = ("demo", "core", "core_domain", "on")
+        agents = new_project._agents_md(*args)
+        assert agents == new_project._agents_md(*args, place=TERMINAL)
+        assert (
+            "Register the server with `claude mcp add s0ma -- s0ma-mcp` "
+            "if it is not already connected."
+        ) in agents
+        assert new_project.AGENTS_PLUGIN_LINE not in agents
+
+
+# ---------------------------------------------------------------------------
+# What is generated does not move
+# ---------------------------------------------------------------------------
+
+
+class TestWhatIsGeneratedDoesNotMove:
+    """The documentation reads the parser, so the parser reads the same everywhere."""
+
+    def test_the_parser_text_is_the_same_in_every_place(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        terminal = S0maCLI().build_parser().format_help()
+        terminal_walk = _walk(S0maCLI().build_parser())
+        _in_claude(monkeypatch)
+        assert S0maCLI().build_parser().format_help() == terminal
+        assert _walk(S0maCLI().build_parser()) == terminal_walk
+        _under_plugin(monkeypatch)
+        assert S0maCLI().build_parser().format_help() == terminal
+        assert _walk(S0maCLI().build_parser()) == terminal_walk
+
+
+# ---------------------------------------------------------------------------
+# The guide the passage names
+# ---------------------------------------------------------------------------
+
+
+class TestThePassageNamesAGuideThatShips:
+    def test_the_installed_snapshot_answers_it(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """Read the way an installed s0ma reads it: no checkout around."""
+        assert f"`s0ma docs show {CLAUDE_GUIDE}`" in CLAUDE_NOTE
+        outside = tmp_path / "elsewhere"
+        outside.mkdir()
+        assert checkout_root(outside) is None
+        monkeypatch.chdir(outside)
+
+        found = load_snapshot()
+
+        assert found.origin == INSTALLED
+        assert resolve(topic_index(found), CLAUDE_GUIDE).topic is not None
+
+    def test_docs_show_opens_it(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        outside = tmp_path / "elsewhere"
+        outside.mkdir()
+        monkeypatch.chdir(outside)
+
+        code, out = _run(["docs", "show", CLAUDE_GUIDE], capsys)
+
+        assert code == EXIT_SUCCESS
+        assert "s0ma in Claude" in out

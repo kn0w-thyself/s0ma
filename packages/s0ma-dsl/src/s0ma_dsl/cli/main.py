@@ -32,6 +32,7 @@ from typing import TYPE_CHECKING, Any
 from s0ma.decorators import component
 from s0ma.types import ComponentKind, Layer
 
+from s0ma_dsl.cli.where import CLAUDE_NOTE, CLAUDE_WITHOUT_PLUGIN, where_s0ma_runs
 from s0ma_dsl.config import StrictnessMode, get_severity
 from s0ma_dsl.discovery import (
     is_in_hidden_subtree,
@@ -3046,6 +3047,21 @@ def _resolve_mode(
 # ---------------------------------------------------------------------------
 
 
+class _TopLevelParser(argparse.ArgumentParser):
+    """The ``s0ma`` parser, whose help says one more thing in Claude with no plugin.
+
+    The passage is written after the help when it is printed. The parser's
+    own text stays the same everywhere, because the documentation is read
+    from it.
+    """
+
+    def print_help(self, file: Any = None) -> None:
+        stream = sys.stdout if file is None else file
+        super().print_help(stream)
+        if where_s0ma_runs() == CLAUDE_WITHOUT_PLUGIN:
+            stream.write(f"\n{CLAUDE_NOTE}\n")
+
+
 @component(
     name="S0maDSL_S0maCLI",
     kind=ComponentKind.SERVICE,
@@ -3063,7 +3079,7 @@ class S0maCLI:
 
     def build_parser(self) -> argparse.ArgumentParser:
         """Build the argparse parser with all subcommands."""
-        parser = argparse.ArgumentParser(
+        parser = _TopLevelParser(
             prog="s0ma",
             description=(
                 "s0ma DSL transpiler — compiles .s0ma source files "
@@ -3081,7 +3097,13 @@ class S0maCLI:
                 "(default: current working directory)"
             ),
         )
-        subparsers = parser.add_subparsers(dest="command", help="Available commands")
+        # The subcommands' parsers are plain ones: only the top-level help
+        # carries the passage _TopLevelParser adds.
+        subparsers = parser.add_subparsers(
+            dest="command",
+            help="Available commands",
+            parser_class=argparse.ArgumentParser,
+        )
 
         # --- transpile ---
         tp = subparsers.add_parser(

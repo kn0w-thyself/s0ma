@@ -25,7 +25,10 @@ Then the lists that several files carry and that must stay one list:
   uv before the launcher does;
 * the Pythons s0ma supports: the launcher's ``SUPPORTED_PYTHON``, the server
   scripts' probe, the Python versions the ``CI`` workflow runs, and the
-  packages' classifiers.
+  packages' classifiers;
+* the variable that tells s0ma the plugin ran it: its name and value in
+  ``bin/s0ma``, ``bin/s0ma.cmd`` and the server entry of ``.mcp.json``, and
+  in ``s0ma_dsl.cli.where``, which reads it.
 
 Everything here reads files, except three kinds of test: the lock test asks
 the local uv, offline, whether the lock file is current, and the python-folder
@@ -1018,3 +1021,83 @@ def test_a_name_must_pass_every_check_before_it_is_used() -> None:
     assert sorted(allowed) == sorted(
         "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789._+-"
     )
+
+
+# ---------------------------------------------------------------------------
+# The plugin tells s0ma that the plugin ran it.
+# ---------------------------------------------------------------------------
+
+S0MA_SHIM = PLUGIN_DIR / "bin" / "s0ma"
+S0MA_SHIM_CMD = PLUGIN_DIR / "bin" / "s0ma.cmd"
+
+
+@pytest.fixture(scope="module")
+def where() -> ModuleType:
+    """``s0ma_dsl.cli.where``, the one place that reads the variable."""
+    return importlib.import_module("s0ma_dsl.cli.where")
+
+
+def sh_signal(text: str) -> list[tuple[str, str]]:
+    """Every ``NAME=value`` the POSIX shim sets at its top level before it runs uv.
+
+    Only unindented lines count, so an assignment inside an ``if`` (one that
+    might not happen) is not read as one that always does.
+    """
+    head = text[: text.index('exec "$uv" run')]
+    return re.findall(r"^([A-Za-z_][A-Za-z0-9_]*)=(\S*)$", head, flags=re.MULTILINE)
+
+
+def cmd_signal(text: str) -> list[tuple[str, str]]:
+    """Every ``set "NAME=value"`` the batch shim makes, at its top level, between
+    ``setlocal`` and the line that runs uv, with no variable in the value."""
+    start = text.index("\nsetlocal\n")
+    end = text.index('"%uv%" run')
+    return re.findall(
+        r'^set "([A-Za-z_][A-Za-z0-9_]*)=([^"%]*)"$', text[start:end], flags=re.MULTILINE
+    )
+
+
+def test_the_posix_shim_tells_s0ma_the_plugin_ran_it(where: ModuleType) -> None:
+    """Set and exported, at the top level, before the ``exec``, whatever was set before."""
+    text = S0MA_SHIM.read_text(encoding="utf-8")
+    name, value = where.PLUGIN_VARIABLE, where.PLUGIN_VALUE
+    assert [pair for pair in sh_signal(text) if pair[0] == name] == [(name, value)]
+    exported = re.findall(rf"^export {name}$", text, flags=re.MULTILINE)
+    assert len(exported) == 1
+    assert text.index(f"\nexport {name}\n") < text.index('exec "$uv" run')
+
+
+def test_the_batch_shim_tells_s0ma_the_plugin_ran_it(where: ModuleType) -> None:
+    """After ``setlocal``, so it never leaks into the shell that ran it."""
+    text = S0MA_SHIM_CMD.read_text(encoding="utf-8")
+    name, value = where.PLUGIN_VARIABLE, where.PLUGIN_VALUE
+    assert [pair for pair in cmd_signal(text) if pair[0] == name] == [(name, value)]
+    assert text.count(f'set "{name}=') == 1
+
+
+def test_the_server_entry_tells_s0ma_the_plugin_started_it(where: ModuleType) -> None:
+    server = read_json(MCP_CONFIG)["mcpServers"]["s0ma"]
+    assert server["env"] == {where.PLUGIN_VARIABLE: where.PLUGIN_VALUE}
+
+
+def test_the_reading_side_wants_what_the_plugin_sets(where: ModuleType) -> None:
+    """The value the shims set is the one value ``where_s0ma_runs`` takes as the plugin."""
+    env = {where.PLUGIN_VARIABLE: where.PLUGIN_VALUE}
+    assert where.where_s0ma_runs(env) == where.UNDER_PLUGIN
+    assert where.where_s0ma_runs({}) == where.TERMINAL
+
+
+def test_the_signal_check_catches_a_drift(where: ModuleType) -> None:
+    """Anti-vacuity: a shim with the value changed, or the line made conditional,
+    does not pass."""
+    name, value = where.PLUGIN_VARIABLE, where.PLUGIN_VALUE
+    text = S0MA_SHIM.read_text(encoding="utf-8")
+    changed = text.replace(f"\n{name}={value}\n", f"\n{name}={value}x\n")
+    assert [pair for pair in sh_signal(changed) if pair[0] == name] != [(name, value)]
+    indented = text.replace(f"\n{name}={value}\n", f"\n    {name}={value}\n")
+    assert [pair for pair in sh_signal(indented) if pair[0] == name] == []
+    batch = S0MA_SHIM_CMD.read_text(encoding="utf-8")
+    moved = batch.replace(f'set "{name}={value}"\n', "", 1).replace(
+        "exit /b %ERRORLEVEL%", f'set "{name}={value}"\nexit /b %ERRORLEVEL%'
+    )
+    assert [pair for pair in cmd_signal(moved) if pair[0] == name] == []

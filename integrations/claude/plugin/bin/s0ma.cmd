@@ -11,6 +11,11 @@ rem endings this repository commits, reliably as long as it has neither.
 
 setlocal
 
+rem Tell the s0ma this runs that the plugin ran it, so that what it prints
+rem fits here: the plugin starts the s0ma server, so there is nothing to
+rem register. The plugin sets this every time, whatever value was there before.
+set "S0MA_PLUGIN=claude"
+
 set "launcher=%~dp0..\launcher\s0ma_launch.py"
 if not exist "%launcher%" echo s0ma is missing a file it needs, %launcher% - installing the s0ma plugin again should put it back. 1>&2
 if not exist "%launcher%" exit /b 1
