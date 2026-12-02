@@ -17,11 +17,6 @@ from s0ma_dsl.config import StrictnessMode
 from s0ma_dsl.errors import S0maError
 from s0ma_dsl.parser.s0ma_parser import parse_s0ma_with_warnings
 
-pytestmark = pytest.mark.xfail(
-    strict=True,
-    reason="the parser counts body lines from the declaration's header line",
-)
-
 _MODULE = """\
 module body_lines
     layer: DOMAIN

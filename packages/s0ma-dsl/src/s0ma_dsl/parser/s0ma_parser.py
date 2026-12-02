@@ -6469,30 +6469,41 @@ def _require_field(
 # ---------------------------------------------------------------------------
 
 
-def _decl_body_start_line(decl: ExampleDecl) -> int:
-    """Return a reasonable source line for an example's python body start."""
-    return decl.location.start_line if decl.location is not None else 1
+#: The first body line of each raw declaration, keyed on its type and
+#: header line. Built once per parse by :func:`_body_start_lines`.
+_BodyStarts = dict[tuple[str, int], int]
+
+
+def _body_start_lines(raw_decls: list[_RawDeclaration]) -> _BodyStarts:
+    """Map each raw declaration with a body to the line its body starts on.
+
+    The splitter records ``body_start_line`` as the line right after the
+    ``---`` separator. The typed declarations keep only their header line,
+    so the body checks look the start up here, keyed the same way as
+    :func:`_finalize_semantic_states`.
+    """
+    return {
+        (raw.decl_type, raw.start_line): raw.body_start_line
+        for raw in raw_decls
+        if raw.body_start_line is not None
+    }
 
 
 def _body_start_line(
-    decl: NerveDecl | CellDecl | GanglionDecl | TestDecl | HelperDecl,
+    decl: NerveDecl | CellDecl | GanglionDecl | TestDecl | HelperDecl | ExampleDecl,
+    decl_type: str,
+    starts: _BodyStarts,
 ) -> int:
-    """Estimate the .s0ma source line where a declaration's body starts.
+    """The ``.s0ma`` line that holds line 1 of *decl*'s body.
 
-    The body starts after the ``---`` separator. Since we don't track the
-    separator line exactly, we use the declaration's location end_line as
-    a reasonable approximation (the body follows immediately after fields
-    and the separator).
+    Body diagnostics add the line inside the body to this, so it must be
+    the first line after the separator, not the header line. An inline
+    helper has no raw declaration of its own. Its body sits on the line
+    its location names, so that line is the answer.
     """
-    if decl.location is not None:
-        # The body is captured after the separator; the end_line of the
-        # declaration's location is set to the last line of the entire
-        # declaration block (including body). We approximate body start
-        # by scanning the body text position — but since we preserved
-        # exact body text, we use the declaration start_line as a
-        # conservative base for error reporting.
-        return decl.location.start_line
-    return 1
+    if decl.location is None:
+        return 1
+    return starts.get((decl_type, decl.location.start_line), decl.location.start_line)
 
 
 # ---------------------------------------------------------------------------
@@ -6875,6 +6886,7 @@ def parse_s0ma(
     # same collection point as body-level findings. The description-line
     # reports (``UNKNOWN_FIELD``, ``UNRECOGNIZED_LINE``) join them here for
     # the same reason: their severity ladders with the mode.
+    body_starts = _body_start_lines(raw_decls)
     body_errors: list[S0maParseError | S0maSemanticError] = [
         *_check_declaration_lines(raw_decls, filename, mode),
         *_pending_prose_diagnostics,
@@ -6882,53 +6894,56 @@ def parse_s0ma(
 
     for i, nerve in enumerate(nerves):
         if nerve.body is not None:
-            body_info = extract_body(nerve.body, filename, _body_start_line(nerve))
+            start = _body_start_line(nerve, "nerve", body_starts)
+            body_info = extract_body(nerve.body, filename, start)
             nerves[i] = _dc_replace(
                 nerve, body=body_info.dedented_text, raw_body=body_info.source_text,
             )
             body_errors.extend(validate_body(
                 body_info, "nerve", nerve.name, nerve.kind,
-                filename, _body_start_line(nerve), mode,
+                filename, start, mode,
             ))
 
     for i, cell in enumerate(cells):
         if cell.body is not None:
-            body_info = extract_body(cell.body, filename, _body_start_line(cell))
+            start = _body_start_line(cell, "cell", body_starts)
+            body_info = extract_body(cell.body, filename, start)
             cells[i] = _dc_replace(
                 cell, body=body_info.dedented_text, raw_body=body_info.source_text,
             )
             body_errors.extend(validate_body(
                 body_info, "cell", cell.name, cell.kind,
-                filename, _body_start_line(cell), mode,
+                filename, start, mode,
             ))
 
     for i, ganglion in enumerate(ganglia):
         if ganglion.body is not None:
-            body_info = extract_body(ganglion.body, filename, _body_start_line(ganglion))
+            start = _body_start_line(ganglion, "ganglion", body_starts)
+            body_info = extract_body(ganglion.body, filename, start)
             ganglia[i] = _dc_replace(
                 ganglion, body=body_info.dedented_text, raw_body=body_info.source_text,
             )
             body_errors.extend(validate_body(
                 body_info, "ganglion", ganglion.name, None,
-                filename, _body_start_line(ganglion), mode,
+                filename, start, mode,
             ))
 
     for i, test in enumerate(tests):
         if test.body is not None:
-            body_info = extract_body(test.body, filename, _body_start_line(test))
+            start = _body_start_line(test, "test", body_starts)
+            body_info = extract_body(test.body, filename, start)
             tests[i] = _dc_replace(
                 test, body=body_info.dedented_text, raw_body=body_info.source_text,
             )
             body_errors.extend(validate_body(
                 body_info, "test", test.name, None,
-                filename, _body_start_line(test), mode,
+                filename, start, mode,
             ))
 
     for i, helper in enumerate(helpers):
         if helper.body is not None:
-            body_info = extract_body(
-                helper.body, filename, _body_start_line(helper),
-            )
+            start = _body_start_line(helper, "helper", body_starts)
+            body_info = extract_body(helper.body, filename, start)
             # POST-4a (0.15.0): reconcile body_kind from the AST-derived
             # BodyType (``CLASS`` vs ``FUNCTION``) so the canonical value
             # always matches the validator's classification. Inline
@@ -6958,18 +6973,19 @@ def parse_s0ma(
                 )
             body_errors.extend(validate_body(
                 body_info, "helper", helper.name, None,
-                filename, _body_start_line(helper), mode,
+                filename, start, mode,
             ))
 
     for i, example in enumerate(examples):
-        body_info = extract_body(example.python_body, filename, _decl_body_start_line(example))
+        start = _body_start_line(example, "example", body_starts)
+        body_info = extract_body(example.python_body, filename, start)
         examples[i] = _dc_replace(
             example,
             python_body=body_info.dedented_text,
             raw_python_body=body_info.source_text,
         )
         body_errors.extend(validate_example_body(
-            body_info, example.name, filename, _decl_body_start_line(example), mode,
+            body_info, example.name, filename, start, mode,
         ))
 
     # M-14 (POST-10f): refine ``BARE_IMPORT`` remediation text now
@@ -7134,6 +7150,7 @@ def parse_s0ma_with_warnings(
     # See ``parse_s0ma`` above for the F1 invariant: the parser dedents
     # bodies exactly once here; downstream consumers read the canonical
     # value via ``decl.body`` / ``example.python_body``.
+    body_starts = _body_start_lines(raw_decls)
     body_errors: list[S0maParseError | S0maSemanticError] = [
         *_check_declaration_lines(raw_decls, filename, mode),
         *_pending_prose_diagnostics,
@@ -7141,53 +7158,56 @@ def parse_s0ma_with_warnings(
 
     for i, nerve in enumerate(nerves):
         if nerve.body is not None:
-            body_info = extract_body(nerve.body, filename, _body_start_line(nerve))
+            start = _body_start_line(nerve, "nerve", body_starts)
+            body_info = extract_body(nerve.body, filename, start)
             nerves[i] = _dc_replace(
                 nerve, body=body_info.dedented_text, raw_body=body_info.source_text,
             )
             body_errors.extend(validate_body(
                 body_info, "nerve", nerve.name, nerve.kind,
-                filename, _body_start_line(nerve), mode,
+                filename, start, mode,
             ))
 
     for i, cell in enumerate(cells):
         if cell.body is not None:
-            body_info = extract_body(cell.body, filename, _body_start_line(cell))
+            start = _body_start_line(cell, "cell", body_starts)
+            body_info = extract_body(cell.body, filename, start)
             cells[i] = _dc_replace(
                 cell, body=body_info.dedented_text, raw_body=body_info.source_text,
             )
             body_errors.extend(validate_body(
                 body_info, "cell", cell.name, cell.kind,
-                filename, _body_start_line(cell), mode,
+                filename, start, mode,
             ))
 
     for i, ganglion in enumerate(ganglia):
         if ganglion.body is not None:
-            body_info = extract_body(ganglion.body, filename, _body_start_line(ganglion))
+            start = _body_start_line(ganglion, "ganglion", body_starts)
+            body_info = extract_body(ganglion.body, filename, start)
             ganglia[i] = _dc_replace(
                 ganglion, body=body_info.dedented_text, raw_body=body_info.source_text,
             )
             body_errors.extend(validate_body(
                 body_info, "ganglion", ganglion.name, None,
-                filename, _body_start_line(ganglion), mode,
+                filename, start, mode,
             ))
 
     for i, test in enumerate(tests):
         if test.body is not None:
-            body_info = extract_body(test.body, filename, _body_start_line(test))
+            start = _body_start_line(test, "test", body_starts)
+            body_info = extract_body(test.body, filename, start)
             tests[i] = _dc_replace(
                 test, body=body_info.dedented_text, raw_body=body_info.source_text,
             )
             body_errors.extend(validate_body(
                 body_info, "test", test.name, None,
-                filename, _body_start_line(test), mode,
+                filename, start, mode,
             ))
 
     for i, helper in enumerate(helpers):
         if helper.body is not None:
-            body_info = extract_body(
-                helper.body, filename, _body_start_line(helper),
-            )
+            start = _body_start_line(helper, "helper", body_starts)
+            body_info = extract_body(helper.body, filename, start)
             # POST-4a (0.15.0): reconcile body_kind from the AST-derived
             # BodyType (``CLASS`` vs ``FUNCTION``) so the canonical value
             # always matches the validator's classification. Inline
@@ -7217,18 +7237,19 @@ def parse_s0ma_with_warnings(
                 )
             body_errors.extend(validate_body(
                 body_info, "helper", helper.name, None,
-                filename, _body_start_line(helper), mode,
+                filename, start, mode,
             ))
 
     for i, example in enumerate(examples):
-        body_info = extract_body(example.python_body, filename, _decl_body_start_line(example))
+        start = _body_start_line(example, "example", body_starts)
+        body_info = extract_body(example.python_body, filename, start)
         examples[i] = _dc_replace(
             example,
             python_body=body_info.dedented_text,
             raw_python_body=body_info.source_text,
         )
         body_errors.extend(validate_example_body(
-            body_info, example.name, filename, _decl_body_start_line(example), mode,
+            body_info, example.name, filename, start, mode,
         ))
 
     # M-14 (POST-10f): refine ``BARE_IMPORT`` remediation text now
