@@ -275,6 +275,19 @@ Historical entries describe artifacts as they were named at the time.
   from the project root. This follows what `s0ma migrate grammar` does. The
   exit code is the same, and `--format json` prints the same JSON on
   stdout. The warning is not a finding and is not in the JSON.
+- **A syntax error in a body is reported on the line it is on.** When the
+  Python in a declaration's body did not parse, `s0ma check` reported
+  `PARSE_ERROR` on a line counted from the declaration's header, so the
+  report landed early by the length of the header, for example on line 16
+  for an error on line 36. It now names the line of the `.s0ma` file where
+  the error sits, in the text output and in the `line` of `--format json`.
+  The other body checks counted from the header the same way and now name
+  the true line too: `BARE_IMPORT` and `PROHIBITED_CONSTRUCT` name the
+  line of the import or the call, and a body of the wrong shape
+  (`PARSE_ERROR`) and `CLASS_BODY_IN_NERVE` name the first line after the
+  `---` separator. This holds for `example` bodies too. The check baseline
+  is not affected, since it matches a finding on its code, module, and
+  symbol, never on its line.
 
 ## [0.23.1] — 2026-11-25
 
