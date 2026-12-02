@@ -604,6 +604,30 @@ def _discover_s0ma_files(path: str) -> list[Path]:
     return []
 
 
+def _discover_include_files(
+    include_paths: list[str], seen: set[Path],
+) -> list[Path]:
+    """Discover the context files that ``--include`` paths add, each once.
+
+    *seen* holds the real paths of the files already read as targets.
+    A file found there is skipped, so a target is not read a second
+    time as context. Real paths are compared, so a relative path, an
+    absolute path, and a symlinked directory all name one file. A file
+    reached through two overlapping ``--include`` paths is kept once.
+    *seen* is updated with every file returned. Two different files
+    that declare one module name still collide later.
+    """
+    context_files: list[Path] = []
+    for include_path in include_paths:
+        for path in _discover_s0ma_files(str(include_path)):
+            resolved = path.resolve()
+            if resolved in seen:
+                continue
+            seen.add(resolved)
+            context_files.append(path)
+    return context_files
+
+
 # ---------------------------------------------------------------------------
 # Pipeline helpers
 # ---------------------------------------------------------------------------
@@ -5595,20 +5619,9 @@ class S0maCLI:
                 return EXIT_USAGE_ERROR
 
         # Discover context modules from --include paths. A file that is
-        # already a target (compared by real path, so a relative path,
-        # an absolute path, or a symlinked directory all name one file)
-        # is checked once as a target and is not read again as context;
-        # nor is a file reached through two overlapping --include paths.
-        # Two different files that declare one module name still
-        # collide below.
-        context_files: list[Path] = []
-        for include_path in args.include or []:
-            for path in _discover_s0ma_files(str(include_path)):
-                resolved = path.resolve()
-                if resolved in seen:
-                    continue
-                seen.add(resolved)
-                context_files.append(path)
+        # already a target is checked once as a target and is not read
+        # again as context (see ``_discover_include_files``).
+        context_files = _discover_include_files(args.include or [], seen)
 
         # A check given paths inside a real project resolves against the
         # whole project, as the bare check does: every other ``.s0ma``
@@ -6485,10 +6498,13 @@ class S0maCLI:
             print(f"No .s0ma files found in: {searched}", file=sys.stderr)
             return EXIT_USAGE_ERROR
 
-        # Discover context modules from --include paths
-        context_files: list[Path] = []
-        for include_path in args.include or []:
-            context_files.extend(_discover_s0ma_files(str(include_path)))
+        # Discover context modules from --include paths. A file that is
+        # already a target is built once as a target and is not read
+        # again as context, the rule ``s0ma check`` follows.
+        seen_targets = {path.resolve() for path in target_files}
+        context_files = _discover_include_files(
+            args.include or [], seen_targets,
+        )
 
         all_diagnostics: list[S0maError] = []
         all_outputs: list[str] = []
