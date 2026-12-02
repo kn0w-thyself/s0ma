@@ -177,6 +177,22 @@ Historical entries describe artifacts as they were named at the time.
   `s0ma doctor --format json` carries as `claude_note`. In both cases the
   `AGENTS.md` a new project gets says the plugin brings the server. In a
   terminal everything reads as before.
+- **Asking Claude to teach you s0ma starts with a short introduction.** When
+  you ask what s0ma is, how to use it, or to be shown it, `/s0ma:start`
+  installs what is missing as before. Then it says what s0ma does, that you
+  work with it by talking to Claude, and what you can ask for at any time,
+  and it offers to build a small support agent step by step while studi0
+  shows each part arrive. Say "show me" for that, or say what you want to
+  build. The skill's description now says it does this. The note Claude
+  reads at the start of a session says the `s0ma` command and the s0ma
+  server come with the plugin, tells Claude never to ask you to register a
+  server, activate an environment, or change your PATH, and sends a question
+  about what s0ma is to `/s0ma:start`. On a machine without s0ma, Claude's
+  part of that note says the same, and the line you see does not change.
+  `/s0ma:new` now gives the smallest starter, `s0ma new project my-app`, as
+  its example, and sends someone who only wants to see a s0ma project to the
+  same walk. `/s0ma:doctor` says the plugin starts the server and there is
+  nothing to register.
 
 ### Fixed
 

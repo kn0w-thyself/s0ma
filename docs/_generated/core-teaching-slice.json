@@ -350,7 +350,7 @@
     "build_channel": "preview",
     "model_schema": "s0ma-docs-model@1",
     "release_version": "0.23.1",
-    "snapshot_hash": "sha256:0a0c9ac4694c7989"
+    "snapshot_hash": "sha256:affaa2dd7210a70d"
   },
   "topics": [
     {
