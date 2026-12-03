@@ -95,6 +95,10 @@ Historical entries describe artifacts as they were named at the time.
   message saying so. Both pages are in the documentation build, and a test
   holds the address, the catalog, the plugin id and the uv installer lines to
   the Claude guide and the marketplace file.
+- **studi0 follows your system's light or dark setting.** With the system set
+  to dark, the page draws on a dark ground, from the first paint. There is
+  no switch, and nothing is stored. Stale is still amber, and the selection
+  is still blue. The light page is the same as before.
 
 ### Changed
 

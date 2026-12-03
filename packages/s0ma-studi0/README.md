@@ -57,7 +57,7 @@ Programmatic use is the same call the subcommand makes: `launch(Path("path/to/pr
 
 ## What the page shows
 
-The canvas is organized the way the project's own declarations are. **Layer bands** run top to bottom — `PRESENTATION`, `APPLICATION`, `DOMAIN`, `INFRASTRUCTURE` — with `FRAMEWORK` appearing only when the project has a `FRAMEWORK` module and you ask for it. **Organs** are modules, placed in the band each one declares. **Nodes** are components, on a grid inside their organ, with shape and a type letter carrying the declaration type, so color is never the only carrier of meaning. **Edges** are authored solid, derived dashed, verification dotted.
+The canvas is organized the way the project's own declarations are. **Layer bands** run top to bottom — `PRESENTATION`, `APPLICATION`, `DOMAIN`, `INFRASTRUCTURE` — with `FRAMEWORK` appearing only when the project has a `FRAMEWORK` module and you ask for it. **Organs** are modules, placed in the band each one declares. **Nodes** are components, on a grid inside their organ, with shape and a type letter carrying the declaration type, so color is never the only carrier of meaning. **Edges** are authored solid, derived dashed, verification dotted. The page follows your system's light or dark setting.
 
 A project with nothing built yet is not a lost connection, and the page does not say it is. Once the server has answered that nothing is built, the canvas draws the same layer bands, empty, with one sentence in the middle, "Nothing is built yet. Parts appear here when the first build lands.", the command to run under it, and the status line saying nothing is built yet. Until the server has answered, the canvas stays blank rather than guess. When the first build lands, its parts arrive the way an added part arrives on any later build, and no reload is needed. Until then there is no `terms` button either, because s0ma's definitions arrive with the graph.
 
@@ -98,7 +98,7 @@ studi0's whole job is to be honest about what a project did and did not declare,
 v1 is deliberately a pure viewer, and the honest list of what it is not is short:
 
 - **Viewer only.** studi0 shows; it does not edit, scaffold, refactor, or run anything. Authoring stays in your editor and in `s0ma-lang-mcp`.
-- **Deferred, not stubbed:** proposal "ghosts", evidence badges, the pause protocol, session summary and retention, multi-agent views, host theme matching, replay, and 3D. None of them are half-present in the UI.
+- **Deferred, not stubbed:** proposal "ghosts", evidence badges, the pause protocol, session summary and retention, multi-agent views, replay, and 3D. None of them are half-present in the UI.
 - **One project per process.** `launch()` serves one project root and blocks until interrupted.
 - **The page needs JavaScript.** With scripting off it says so and points at `s0ma graph --format json --detail full`, which is the same data.
 - **Local only.** The server is loopback-bound by construction; there is no flag to offer it to another machine.
