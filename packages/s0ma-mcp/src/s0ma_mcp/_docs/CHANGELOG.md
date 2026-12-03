@@ -364,6 +364,13 @@ Historical entries describe artifacts as they were named at the time.
   `get_registry()` persist to `.s0ma/registry.db` by default) that holds a
   constant under the module it used to live in now raises the same error;
   delete that file or pass `persist=False`.
+- **The patterns guide no longer says `soft_requires:` gives
+  `MISSING_PACKAGE`.** Its §28.3 table now says the check skips a
+  `soft_requires:` entry and the name is `None` when the package is absent,
+  names it as the place for a platform-only package, and shows the
+  `if winreg is None: return None` guard. `runtime_only_requires:` gets its
+  own row, since it is not checked for `MISSING_PACKAGE` or
+  `VESTIGIAL_IMPORT` either.
 
 ## [0.23.1] — 2026-11-25
 
