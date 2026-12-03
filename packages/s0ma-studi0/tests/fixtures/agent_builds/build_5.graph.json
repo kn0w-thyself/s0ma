@@ -794,7 +794,7 @@
         "origin": "inline_depends_on",
         "relation": "CONSTRUCTS",
         "source": "scripted_model::ScriptedModel",
-        "target": "scripted_model::ReplyModel"
+        "target": "model::ReplyModel"
       },
       {
         "carries": "the reply, to check it against the rules",
@@ -904,7 +904,7 @@
     "manifest_found": true,
     "stale_modules": [],
     "status": "fresh",
-    "transpiler_version": "0.23.0"
+    "transpiler_version": "0.23.1"
   },
   "integrations": [],
   "modules": [

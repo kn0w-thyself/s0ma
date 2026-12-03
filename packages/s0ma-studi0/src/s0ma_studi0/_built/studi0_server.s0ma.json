@@ -933,7 +933,7 @@
         "origin": "inline_depends_on",
         "relation": "READS",
         "source": "studi0_server::route_request",
-        "target": "studi0_server::APP_CSS"
+        "target": "studi0_assets::APP_CSS"
       },
       {
         "carries": "the page's script",
@@ -942,7 +942,16 @@
         "origin": "inline_depends_on",
         "relation": "READS",
         "source": "studi0_server::route_request",
-        "target": "studi0_server::APP_JS"
+        "target": "studi0_assets::APP_JS"
+      },
+      {
+        "carries": "the studi0 page served at the root",
+        "coupling": "TIGHT",
+        "intent": "route_request READS INDEX_HTML: the studi0 page served at the root",
+        "origin": "inline_depends_on",
+        "relation": "READS",
+        "source": "studi0_server::route_request",
+        "target": "studi0_assets::INDEX_HTML"
       },
       {
         "carries": "the answer to a request addressed to another name",
@@ -952,15 +961,6 @@
         "relation": "READS",
         "source": "studi0_server::route_request",
         "target": "studi0_server::FOREIGN_HOST_ERROR"
-      },
-      {
-        "carries": "the studi0 page served at the root",
-        "coupling": "TIGHT",
-        "intent": "route_request READS INDEX_HTML: the studi0 page served at the root",
-        "origin": "inline_depends_on",
-        "relation": "READS",
-        "source": "studi0_server::route_request",
-        "target": "studi0_server::INDEX_HTML"
       },
       {
         "carries": "the unbuilt-project answer",

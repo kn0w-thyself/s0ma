@@ -328,6 +328,18 @@ Historical entries describe artifacts as they were named at the time.
   `---` separator. This holds for `example` bodies too. The check baseline
   is not affected, since it matches a finding on its code, module, and
   symbol, never on its line.
+- **A bare `depends_on:` target imported through `uses:` names the imported
+  component.** In a module `ordering_application` with
+  `uses: [catalog_domain.price_of]`, a nerve's `depends_on:` entry
+  `price_of: {relation: CALLS, ...}` was recorded in the module's
+  `.s0ma.json` as an edge to `ordering_application::price_of`, a component
+  that does not exist, and `self_context.json` listed that name in the
+  nerve's `dependencies`. Both now say `catalog_domain::price_of`, the
+  component `s0ma check` already resolved the name to. A local declaration
+  with the name still comes first, as it does in the check. Qualified
+  targets such as `catalog_domain.price_of` are unchanged, and the emitted
+  Python's `dependencies=[...]` still holds the bare name. Rebuild to pick
+  it up.
 
 ## [0.23.1] — 2026-11-25
 
