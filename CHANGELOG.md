@@ -340,6 +340,25 @@ Historical entries describe artifacts as they were named at the time.
   targets such as `catalog_domain.price_of` are unchanged, and the emitted
   Python's `dependencies=[...]` still holds the bare name. Rebuild to pick
   it up.
+- **Two CONSTANT cells of one name in two modules no longer lose one
+  without a word.** In a project where `catalog_domain` and `probe_domain`
+  each declare a CONSTANT cell `MARKER`, `s0ma check` passed in every mode,
+  and bootstrapping the build kept one constant and dropped the other: the
+  registry held one `MARKER`, from `catalog_domain`, and nothing was
+  printed. `s0ma check` now reports `CONSTANT_NAME_COLLISION` on the first
+  of them, naming each module and the line of each declaration. It is an
+  error in every mode, so such a project, which passed `check` and built,
+  now fails both. Bootstrapping a build that already holds the two now
+  raises `RegistrationError` naming both modules, the error a second
+  component of one name from another module already got. The fix is to
+  rename one of them. The runtime part comes with `s0ma-lang-core` and needs
+  no rebuild, since built code has passed each constant's module since
+  0.14.0. A constant registered again from its own module is fine, as
+  before, and code built before 0.14.0, which passes no module, behaves as
+  before. A registry persisted by an earlier run (`s0ma.initialize()` and
+  `get_registry()` persist to `.s0ma/registry.db` by default) that holds a
+  constant under the module it used to live in now raises the same error;
+  delete that file or pass `persist=False`.
 
 ## [0.23.1] — 2026-11-25
 
