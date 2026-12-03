@@ -35,9 +35,15 @@ exactly.
 
 from __future__ import annotations
 
+import errno
 import fnmatch
 import os
+import stat
 from pathlib import Path
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
 
 __all__ = [
     "EXCLUDED_DIR_NAMES",
@@ -89,7 +95,12 @@ def is_in_hidden_subtree(path: Path, root: Path) -> bool:
     return any(is_excluded_dir_name(part) for part in relative.parts[:-1])
 
 
-def iter_visible_files(root: Path, pattern: str = "*") -> list[Path]:
+def iter_visible_files(
+    root: Path,
+    pattern: str = "*",
+    *,
+    on_unreadable: Callable[[Path, OSError], None] | None = None,
+) -> list[Path]:
     """Return sorted files under *root* matching *pattern*, hidden dirs pruned.
 
     A drop-in replacement for ``sorted(root.rglob(pattern))`` when
@@ -104,20 +115,78 @@ def iter_visible_files(root: Path, pattern: str = "*") -> list[Path]:
     case-insensitive and a POSIX run stays case-sensitive.
 
     Returns an empty list when *root* is not a directory.
+
+    With *on_unreadable* left out, a directory the walk cannot list is
+    passed over without a word, as ``os.walk`` does. With it, every
+    directory the walk cannot read, or whose entries it cannot inspect,
+    adds nothing to the result and is handed to *on_unreadable* with the
+    error, once, so the caller can say which directory it skipped.
     """
     if not root.is_dir():
         return []
     matched: list[Path] = []
-    for dirpath, dirnames, filenames in os.walk(root):
+
+    def refused(exc: OSError) -> None:
+        if on_unreadable is not None:
+            where = Path(exc.filename) if exc.filename else root
+            on_unreadable(where, exc)
+
+    for dirpath, dirnames, filenames in os.walk(root, onerror=refused):
         dirnames[:] = [d for d in dirnames if not is_excluded_dir_name(d)]
         here = Path(dirpath)
-        for filename in filenames:
-            if not fnmatch.fnmatch(filename, pattern):
-                continue
-            candidate = here / filename
-            if candidate.is_file():
-                matched.append(candidate)
+        if on_unreadable is None:
+            for filename in filenames:
+                if not fnmatch.fnmatch(filename, pattern):
+                    continue
+                candidate = here / filename
+                if candidate.is_file():
+                    matched.append(candidate)
+            continue
+        found: list[Path] = []
+        try:
+            for filename in filenames:
+                if not fnmatch.fnmatch(filename, pattern):
+                    continue
+                candidate = here / filename
+                if _is_regular_file(candidate):
+                    found.append(candidate)
+        except OSError as exc:
+            # A directory that can be listed but not searched: its entries
+            # cannot be inspected, so neither they nor anything below it
+            # are walked.
+            dirnames[:] = []
+            on_unreadable(here, exc)
+            continue
+        matched.extend(found)
     return sorted(matched)
+
+
+# The errors after which ``Path.is_file`` answers ``False`` on every
+# supported Python: the entry is gone, a path component is not a
+# directory, or a link is broken or loops. The Windows codes are the ones
+# pathlib ignores there too.
+_NOT_A_FILE_ERRNOS = frozenset({errno.ENOENT, errno.ENOTDIR, errno.EBADF, errno.ELOOP})
+_NOT_A_FILE_WINERRORS = frozenset({21, 123, 1921})
+
+
+def _is_regular_file(path: Path) -> bool:
+    """``True`` when *path* is a regular file, following links.
+
+    Unlike ``Path.is_file``, any other error, such as a permission error,
+    is raised on every supported Python. From Python 3.14
+    ``Path.is_file`` answers ``False`` on any ``OSError``, which would
+    hide a directory that can be listed but not searched.
+    """
+    try:
+        mode = path.stat().st_mode
+    except OSError as exc:
+        if (
+            exc.errno in _NOT_A_FILE_ERRNOS
+            or getattr(exc, "winerror", None) in _NOT_A_FILE_WINERRORS
+        ):
+            return False
+        raise
+    return stat.S_ISREG(mode)
 
 
 def iter_visible_dirs(root: Path, name: str) -> list[Path]:
