@@ -531,7 +531,11 @@ class TestGanglionTestBodyValidation:
     def test_test_body_opening_with_def_may_add_a_class_and_a_constant(self):
         """A test body whose first statement is a def may go on with a class
         and a constant. Strict checking accepts it, and the build writes all
-        three at module scope, where the test function can reach them."""
+        three at module scope, where the test function can reach them.
+
+        The ``test`` entry of ``docs/s0ma_src/quick-reference.json`` says:
+        "Every function, class and constant in it is emitted at module
+        scope." If this changes, change that sentence too."""
         source = (
             "module greeter\n"
             "    layer: DOMAIN\n"

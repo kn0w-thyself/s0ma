@@ -341,6 +341,34 @@ class TestNoBaseline:
         assert "PROVIDES_KEY_MISMATCH" in codes
         assert _manifest_path(root).is_file()
 
+    def test_a_build_that_stops_on_errors_records_no_baseline(
+        self, tmp_path: Path, capsys: pytest.CaptureFixture[str],
+    ) -> None:
+        """With no baseline file, a build that stops on an error does not write one.
+
+        ``docs/guides/packaging.md`` §4 says a check given paths does not
+        record a baseline, "and neither does a build that stops on
+        errors." Here ``validate`` is named in ``provides:`` but never
+        defined, which is an error in every mode, so the dev build stops.
+        Once the source is fixed, the same build records the baseline.
+        """
+        stops = (
+            _HEAD.replace("        def validate():\n            return 1\n", "")
+            + "        return {'assemble': assemble}\n"
+        )
+        root = _make_project(tmp_path / "p", stops)
+        assert not baseline_path(root).exists()
+
+        rc, doc = _build_json(root)
+        assert rc != 0
+        assert "MISSING_PROVIDED_FUNCTION" in {e["code"] for e in doc["errors"]}
+        assert not _manifest_path(root).exists()
+        assert not baseline_path(root).exists()
+
+        _write(root, _GREEN)
+        assert _build(root, "--quiet") == 0
+        assert baseline_path(root).is_file()
+
 
 # ---------------------------------------------------------------------------
 # CM6 shape, end to end

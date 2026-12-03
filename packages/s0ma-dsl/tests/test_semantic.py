@@ -908,6 +908,99 @@ class TestRaisesFieldValidation:
         )
         assert "spelling" not in finding.remediation.lower()
 
+    def test_both_fixes_for_a_builtin_in_raises_check_clean(self):
+        """Each fix the guide gives for ``raises: [ValueError]`` passes strict checking.
+
+        ``packages/s0ma-dsl/docs/references/dsl_patterns_guide.md`` §8 says:
+        "Writing `raises: [ValueError]` fails the check with
+        `DOES_NOT_EXIST`. Write `raises: none` and say it in `guarantees:`,
+        or declare an `EXCEPTION` cell (it may subclass `ValueError`) and
+        list that." The test above pins the failure and its remediation
+        text. This one pins that both fixes check clean, with the cell
+        subclassing ``ValueError``, and that listing ``ValueError`` in the
+        same source fails. If either changes, change the guide too.
+        """
+        nerve_tail = (
+            "    forbids: none\n"
+            "    evaluates_at: FUNCTION_BOUNDARY\n"
+            "    provides: none\n"
+            "    returns: none\n"
+            "    interface: none\n"
+            "    latency_ms: none\n"
+            "    depends_on: none\n"
+            "    internal: none\n"
+            "    expected_exceptions: none\n"
+            "    consumes_via_dict: none\n"
+            "    declares_attributes: none\n"
+            "    covered_by: none\n"
+            "    ---\n"
+        )
+        template = (
+            "module counts\n"
+            "    layer: DOMAIN\n"
+            "    version: 0.1.0\n"
+            '    intent: "Reads counts from text."\n'
+            "    exports: [CountError, parse_count, parse_count_or_fail]\n"
+            "    requires: none\n"
+            "    uses: none\n"
+            "    soft_requires: none\n"
+            "    runtime_only_requires: none\n"
+            "    deferred_requires: none\n"
+            "    exports_helpers: none\n"
+            "cell CountError :: DOMAIN\n"
+            "    kind: EXCEPTION\n"
+            "    visibility: PUBLIC\n"
+            '    intent: "Raised when a count is not a whole number."\n'
+            '    schema: "message: str"\n'
+            "    invariants: none\n"
+            "    covered_by: none\n"
+            "    ---\n"
+            "    class CountError(ValueError):\n"
+            "        pass\n"
+            "nerve parse_count :: DOMAIN\n"
+            "    kind: FUNCTION\n"
+            "    visibility: PUBLIC\n"
+            '    intent: "Reads a count from text."\n'
+            '    expects: "text: str"\n'
+            '    guarantees: "Returns the count; raises ValueError when the text '
+            'is not a whole number."\n'
+            "    raises: none\n"
+            + nerve_tail
+            + "    def parse_count(text: str) -> int:\n"
+            "        if not text.isdigit():\n"
+            "            raise ValueError(text)\n"
+            "        return int(text)\n"
+            "nerve parse_count_or_fail :: DOMAIN\n"
+            "    kind: FUNCTION\n"
+            "    visibility: PUBLIC\n"
+            '    intent: "Reads a count from text, failing with CountError."\n'
+            '    expects: "text: str"\n'
+            '    guarantees: "Returns the count."\n'
+            "    raises: [LISTED]\n"
+            + nerve_tail
+            + "    def parse_count_or_fail(text: str) -> int:\n"
+            "        if not text.isdigit():\n"
+            "            raise CountError(text)\n"
+            "        return int(text)\n"
+        )
+        from s0ma_dsl.parser import parse_s0ma
+
+        def findings(listed: str) -> list[tuple[str, str]]:
+            source = template.replace("LISTED", listed)
+            module = parse_s0ma(source, "counts.s0ma", mode=StrictnessMode.STRICT)
+            return [
+                (e.code, e.message)
+                for e in validate_module(
+                    module, mode=StrictnessMode.STRICT, filename="counts.s0ma",
+                )
+                if e.severity == "error"
+            ]
+
+        assert findings("CountError") == []
+        failed = findings("ValueError")
+        assert [code for code, _ in failed] == ["DOES_NOT_EXIST"]
+        assert "'parse_count_or_fail' raises 'ValueError'" in failed[0][1]
+
     def test_raises_unknown_non_builtin_keeps_generic_text(self):
         """A missing name that is not a builtin keeps today's remediation."""
         nerve = _make_nerve("thrower", raises=("GhostError",), line=20)

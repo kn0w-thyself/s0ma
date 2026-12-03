@@ -23,6 +23,8 @@ Covers:
 
 from __future__ import annotations
 
+from typing import TYPE_CHECKING
+
 import pytest
 
 from s0ma_dsl.ast_nodes.enums import (
@@ -36,6 +38,7 @@ from s0ma_dsl.ast_nodes.enums import (
 from s0ma_dsl.ast_nodes.nodes import (
     CellDecl,
     GanglionDecl,
+    HelperDecl,
     InlineAxon,
     ModuleDecl,
     NerveDecl,
@@ -46,6 +49,7 @@ from s0ma_dsl.ast_nodes.nodes import (
     TestDecl,
     UsesEntry,
 )
+from s0ma_dsl.cli.main import EXIT_SUCCESS, EXIT_VALIDATION_ERROR, S0maCLI
 from s0ma_dsl.config import StrictnessMode
 from s0ma_dsl.resolver.dependency import (
     DependencyResolver,
@@ -56,6 +60,9 @@ from s0ma_dsl.resolver.namespaces import (
     NamespaceService,
     build_namespaces,
 )
+
+if TYPE_CHECKING:
+    from pathlib import Path
 
 # ---------------------------------------------------------------------------
 # Helpers for constructing test S0maModules
@@ -1446,6 +1453,53 @@ class TestEvidenceRules:
                           and "helper" in e.message and "CALLS" in e.message]
         assert len(evidence_errors) == 1
 
+    def test_a_call_inside_a_helper_is_not_evidence_for_calls(self):
+        """A call the nerve makes only through a helper leaves its CALLS edge vestigial.
+
+        ``packages/s0ma-dsl/docs/references/dsl_patterns_guide.md`` §5.2
+        says: "A call made inside a `helper` is not evidence for it, and a
+        helper cannot carry `depends_on:`, so such an edge is reported as
+        `VESTIGIAL_IMPORT`." If a helper's calls start to count, change
+        that sentence too.
+        """
+        helper = HelperDecl(
+            name="_run",
+            layer=Layer.APPLICATION,
+            intent="Runs the processing step.",
+            body="def _run(data):\n    return process(data)",
+            location=_loc(5),
+        )
+        process = _make_nerve_with_body(
+            "process", "def process(data):\n    return data", line=10,
+        )
+        orchestrate = _make_nerve_with_body(
+            "orchestrate",
+            "def orchestrate(data):\n    return _run(data)",
+            line=20,
+            depends_on=(
+                InlineAxon(
+                    target="process",
+                    relation=Relation.CALLS,
+                    carries="raw input",
+                    coupling=Coupling.LOOSE,
+                    location=_loc(22),
+                ),
+            ),
+        )
+        module = S0maModule(
+            module=_make_module(name="pipeline", exports=("process", "orchestrate")),
+            nerves=(process, orchestrate),
+            helpers=(helper,),
+        )
+
+        errors = resolve_dependencies({"pipeline": module}, check_imports=False)
+
+        vestigial = [e for e in errors if e.code == "VESTIGIAL_IMPORT"]
+        assert len(vestigial) == 1, [e.message for e in vestigial]
+        assert "'orchestrate' → 'process'" in vestigial[0].message
+        assert "CALLS" in vestigial[0].message
+        assert vestigial[0].line == 22
+
     def test_reads_relation_accepts_name_reference(self):
         """READS relation requires any name reference (not necessarily a call)."""
         mod_a = _simple_s0ma_module(
@@ -2551,6 +2605,132 @@ class TestProducesConsumesEvidence:
 # ===========================================================================
 
 
+# The storage example of the patterns guide's §9.3, written out in full: an
+# abstract port in one module and, in another, a file-backed concrete that
+# defines ``save`` and ``load`` and leaves ``delete`` out.
+_STORAGE_PORT_SOURCE = """\
+module storage_domain
+    layer: DOMAIN
+    version: 1.0.0
+    intent: "Storage port."
+    exports: [StorageAdapter]
+    requires: none
+    uses: none
+    soft_requires: none
+    runtime_only_requires: none
+    deferred_requires: none
+    exports_helpers: none
+
+nerve StorageAdapter :: DOMAIN
+    kind: ADAPTER
+    visibility: PUBLIC
+    intent: "Abstract interface for persistent storage backends."
+    expects: "A concrete adapter implements every method."
+    guarantees: "Calls dispatch to the concrete adapter."
+    forbids: none
+    evaluates_at: FUNCTION_BOUNDARY
+    abstract: true
+    interface: [save, load, delete]
+    provides: none
+    returns: none
+    raises: none
+    latency_ms: none
+    depends_on: none
+    internal: none
+    expected_exceptions: none
+    consumes_via_dict: none
+    declares_attributes: none
+    covered_by: none
+    ---
+"""
+
+_STANDALONE_CONSTRUCTS = """
+axon FileStorageAdapter -> StorageAdapter
+    relation: CONSTRUCTS
+    intent: "FileStorageAdapter implements the storage port."
+    carries: "concrete impl of the port"
+    coupling: TIGHT
+"""
+
+
+def _file_storage_source(inline_target: str | None) -> str:
+    """The concrete module, tied to the port in one of two ways.
+
+    With *inline_target* ``None`` the edge is a standalone ``axon``; given a
+    target, it is an inline ``CONSTRUCTS`` in ``depends_on:`` naming it.
+    """
+    depends_on = (
+        "none"
+        if inline_target is None
+        else (
+            f"\n        {inline_target}: {{relation: CONSTRUCTS, "
+            'carries: "concrete impl of the port", coupling: TIGHT}'
+        )
+    )
+    source = f"""\
+module storage_infrastructure
+    layer: INFRASTRUCTURE
+    version: 1.0.0
+    intent: "File storage."
+    exports: [FileStorageAdapter]
+    requires: none
+    uses: [storage_domain.StorageAdapter]
+    soft_requires: none
+    runtime_only_requires: none
+    deferred_requires: none
+    exports_helpers: none
+
+nerve FileStorageAdapter :: INFRASTRUCTURE
+    kind: ADAPTER
+    visibility: PUBLIC
+    intent: "File-system implementation of the storage adapter."
+    expects: "A base path."
+    guarantees: "Saves and loads bytes."
+    forbids: none
+    evaluates_at: FUNCTION_BOUNDARY
+    abstract: false
+    interface: none
+    provides: none
+    returns: none
+    raises: none
+    latency_ms: none
+    depends_on: {depends_on}
+    internal: none
+    expected_exceptions: none
+    consumes_via_dict: none
+    declares_attributes: none
+    covered_by: none
+    ---
+    def FileStorageAdapter(base_path: str):
+        def save(key: str, data: bytes) -> None:
+            pass
+
+        def load(key: str) -> bytes:
+            return b""
+
+        return {{"save": save, "load": load}}
+"""
+    return source if inline_target is not None else source + _STANDALONE_CONSTRUCTS
+
+
+def _check_storage_project(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    inline_target: str | None,
+) -> tuple[int, str]:
+    """Run ``s0ma check --mode strict`` on the two storage modules."""
+    src = tmp_path / "src"
+    src.mkdir()
+    (src / "storage_domain.s0ma").write_text(_STORAGE_PORT_SOURCE, encoding="utf-8")
+    (src / "storage_infrastructure.s0ma").write_text(
+        _file_storage_source(inline_target), encoding="utf-8",
+    )
+    monkeypatch.chdir(tmp_path)
+    rc = S0maCLI().run(["check", "src", "--mode", "strict"])
+    return rc, capsys.readouterr().out
+
+
 class TestCrossModuleAbstractInterfaceValidation:
     """Tests for cross-module CONSTRUCTS validation against abstract interfaces."""
 
@@ -2952,6 +3132,64 @@ class TestCrossModuleAbstractInterfaceValidation:
         assert len(missing) == 1
         assert "disconnect" in missing[0].message
         assert missing[0].context["target_module"] == "base_adapters"
+
+    def test_check_prints_the_missing_methods_error_the_guide_quotes(
+        self,
+        tmp_path: Path,
+        monkeypatch: pytest.MonkeyPatch,
+        capsys: pytest.CaptureFixture[str],
+    ):
+        """``s0ma check`` prints the MISSING_INTERFACE_METHODS error the guide quotes.
+
+        ``packages/s0ma-dsl/docs/references/dsl_patterns_guide.md`` §9.3
+        quotes this error for a ``FileStorageAdapter`` that is tied to its
+        port in another module by a standalone ``axon`` and leaves
+        ``delete`` out. The guide wraps the error over two lines and the
+        check prints it after the file and line, so the comparison ignores
+        line breaks and indentation. If the wording changes, change the
+        quoted block in the guide too.
+        """
+        rc, out = _check_storage_project(tmp_path, monkeypatch, capsys, None)
+
+        assert rc == EXIT_VALIDATION_ERROR, out
+        quoted_in_the_guide = (
+            "ERROR [MISSING_INTERFACE_METHODS] Nerve 'FileStorageAdapter' "
+            "in module 'storage_infrastructure'\n"
+            "      CONSTRUCTS abstract nerve 'StorageAdapter' in module "
+            "'storage_domain' but is missing interface methods: delete."
+        )
+        assert " ".join(quoted_in_the_guide.split()) in " ".join(out.split()), out
+
+    @pytest.mark.parametrize(
+        "inline_target", ["StorageAdapter", "storage_domain.StorageAdapter"],
+    )
+    def test_check_does_not_compare_an_inline_cross_module_constructs(
+        self,
+        tmp_path: Path,
+        monkeypatch: pytest.MonkeyPatch,
+        capsys: pytest.CaptureFixture[str],
+        inline_target: str,
+    ):
+        """An inline ``CONSTRUCTS`` to a port in another module is not compared.
+
+        This test pins a known limit, not a wanted behavior.
+        ``packages/s0ma-dsl/docs/references/dsl_patterns_guide.md`` says so
+        twice. §9.3: "The check does not reach a `CONSTRUCTS` edge written
+        in `depends_on:` to a port in another module: a concrete written
+        that way can leave a method out and still check clean." §18.1, of
+        the ``AnthropicAdapter`` example: its edge "is inline and the port
+        is in another module, so `s0ma check` does not compare its methods
+        with the port's `interface:`."
+
+        The concrete here leaves ``delete`` out, and the same concrete with
+        a standalone ``axon`` fails the check (the test above). When the
+        check learns this case, this test fails: change it and both guide
+        sentences together.
+        """
+        rc, out = _check_storage_project(tmp_path, monkeypatch, capsys, inline_target)
+
+        assert "MISSING_INTERFACE_METHODS" not in out
+        assert rc == EXIT_SUCCESS, out
 
 
 # ===========================================================================
