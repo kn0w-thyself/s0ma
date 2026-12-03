@@ -1112,28 +1112,20 @@ class S0maProject:
             return declared_name
         return f"{prefix}_{declared_name}"
 
-    def health_echo(self) -> str:
-        """Render the one-line post-build health nudge (0.13.0 M4).
+    def health_echo(self) -> str | None:
+        """Render the line a green build shows to verify the project.
 
-        Ship-without-running was the common thread of batch-01c's worst
-        outcomes (a green build, no runtime probe, a service left down), so
-        a green build now points the author at the way to verify it. When a
-        verification command is declared under ``[tool.s0ma]`` — preferring
-        :attr:`health_command`, falling back to :attr:`run_command` (O1,
-        0.11.0) — this returns ``"verify: <command>"``; when neither is
-        declared it returns the not-a-fault nudge to declare one (worded in
-        the 0.12.0 M1 style so an absent command never reads as an error).
-        The single canonical source of the echo wording — the CLI's
-        ``build`` summary and the MCP ``build_project`` result both render
-        it from here so the two surfaces can never drift.
+        When ``[tool.s0ma]`` declares a command, preferring
+        :attr:`health_command` and falling back to :attr:`run_command`,
+        this returns ``"verify: <command>"``. When neither is declared it
+        returns ``None`` and the build shows nothing. The CLI's ``build``
+        summary and the MCP ``build_project`` result both use this, so the
+        two say the same thing.
         """
         command = self.health_command or self.run_command
         if command:
             return f"verify: {command}"
-        return (
-            "no health_command declared — declare one in [tool.s0ma] "
-            "so builds can point at it"
-        )
+        return None
 
 
 # ---------------------------------------------------------------------------

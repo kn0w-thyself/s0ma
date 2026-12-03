@@ -2079,6 +2079,28 @@ class TestFreshProjectIsClean:
             assert _DIAGNOSTIC_LINE.findall(printed) == [], (argv, printed)
             assert "HOST_RUNTIME_UNDECLARED" not in printed, argv
 
+    def test_a_build_with_no_command_declared_ends_without_a_verify_line(
+        self,
+        cli: S0maCLI,
+        tmp_path: Path,
+        capsys: pytest.CaptureFixture[str],
+    ) -> None:
+        """No health_command or run_command: the green build prints no
+        line about one, neither a nudge to declare it nor a verify line."""
+        target = tmp_path / "service-no-command"
+        assert cli.run(_new_project_argv(target, "service")) == EXIT_SUCCESS
+        pyproject = (target / "pyproject.toml").read_text(encoding="utf-8")
+        assert "health_command" not in pyproject
+        assert "run_command" not in pyproject
+        capsys.readouterr()
+
+        argv = ["--project-root", str(target), "build", str(target)]
+        assert cli.run(argv) == EXIT_SUCCESS
+        captured = capsys.readouterr()
+        printed = captured.out + captured.err
+        assert "health_command" not in printed
+        assert "verify:" not in printed
+
     @pytest.mark.parametrize("template", _EVERY_SCAFFOLD)
     def test_the_created_pyproject_names_the_runtime(
         self, cli: S0maCLI, tmp_path: Path, template: str | None
