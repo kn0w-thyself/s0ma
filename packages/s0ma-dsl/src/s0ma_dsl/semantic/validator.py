@@ -350,6 +350,7 @@ class IntraModuleValidator:
         errors.extend(self._check_returns_fields(module))
         errors.extend(self._check_test_helper_collisions(module))
         errors.extend(self._check_test_collection(module))
+        errors.extend(self._check_test_name_collisions(module))
         errors.extend(self._check_constant_cell_body_assigns_cell_name(module))
         errors.extend(self._check_placeholders(module))
         errors.extend(self._check_mocks_key_mismatch(module))
@@ -1851,6 +1852,103 @@ class IntraModuleValidator:
                     "defined": list(function_names),
                     "collected_patterns": list(functions),
                     "suggestion": suggested,
+                },
+            ))
+
+        return errors
+
+    # -------------------------------------------------------------------
+    # 10.5 — Two tests that define one test function
+    # -------------------------------------------------------------------
+
+    def _check_test_name_collisions(
+        self, module: S0maModule,
+    ) -> list[S0maSemanticError]:
+        """Report ``test`` declarations that define one test function.
+
+        ``TEST_NAME_COLLISION``. Every ``test`` body in a module is emitted
+        into one Python file, so a top-level function that two bodies
+        define is defined twice there, and the later definition replaces
+        the earlier one. When pytest collects that name, it runs only the
+        later test. The earlier one is still registered as coverage for
+        the parts it names and never runs.
+
+        This finding is made beside ``HELPER_NAME_COLLISION``, which
+        :meth:`_check_test_helper_collisions` reports as a warning for
+        every top-level clash, tests and helpers alike. It adds that a
+        test is lost. Which names pytest collects is decided the way
+        ``TEST_NOT_COLLECTED`` decides it (:func:`_runner_name_patterns`,
+        :func:`_runner_collects`). The finding sits on the line of the last
+        ``def``, the one that replaces the others.
+        """
+        severity = get_severity("TEST_NAME_COLLISION", self.mode)
+        if severity is None or len(module.tests) < 2:
+            return []
+
+        functions, _classes = _runner_name_patterns(self.filename)
+        # {function name: [(declaring test, line of its def), ...]}, in
+        # declaration order, which is the order the bodies are emitted in.
+        definers: dict[str, list[tuple[str, int]]] = {}
+        for test_decl in module.tests:
+            if not test_decl.body:
+                continue
+            defined = _top_level_function_lines(test_decl.body)
+            if defined is None:
+                continue
+            first_line = _body_first_line(test_decl.location, test_decl.body)
+            for name, body_line in defined.items():
+                line = first_line + body_line - 1 if first_line else 0
+                definers.setdefault(name, []).append((test_decl.name, line))
+
+        wanted = " or ".join(f"`{pattern}`" for pattern in functions)
+        errors: list[S0maSemanticError] = []
+        for name, places in sorted(definers.items()):
+            if len(places) < 2 or not _runner_collects(name, functions):
+                continue
+            tests = [test for test, _line in places]
+            lines = [line for _test, line in places]
+            listed = [_test_at_line(test, line) for test, line in places]
+            first = listed[0]
+            if len(places) == 2:
+                message = (
+                    f"Two tests in this module define the same function, "
+                    f"'{name}': {listed[0]} and {listed[1]}. pytest runs "
+                    f"only the later one, so test '{tests[0]}' never runs, "
+                    f"while it still counts as coverage for the parts it "
+                    f"names."
+                )
+                remediation = (
+                    f"Give one of the two functions another name that "
+                    f"starts with {wanted}, for example the one in {first}. "
+                    f"Then pytest runs both tests."
+                )
+            else:
+                lost = _and_join([f"'{test}'" for test in tests[:-1]])
+                message = (
+                    f"{len(places)} tests in this module define the same "
+                    f"function, '{name}': {_and_join(listed)}. pytest runs "
+                    f"only the last one, so tests {lost} never run, while "
+                    f"they still count as coverage for the parts they name."
+                )
+                remediation = (
+                    f"Give all but one of these functions another name that "
+                    f"starts with {wanted}, a different name for each. Then "
+                    f"pytest runs every test."
+                )
+            errors.append(S0maSemanticError(
+                code="TEST_NAME_COLLISION",
+                message=message,
+                file=self.filename,
+                line=lines[-1],
+                column=0,
+                severity=severity,
+                remediation=remediation,
+                context={
+                    "function": name,
+                    "declaring_tests": tests,
+                    "lines": lines,
+                    "tests_not_run": tests[:-1],
+                    "collected_patterns": list(functions),
                 },
             ))
 
@@ -4384,6 +4482,38 @@ def _top_level_definitions(
                 if isinstance(item, (ast.FunctionDef, ast.AsyncFunctionDef))
             ]
     return functions, classes
+
+
+def _top_level_function_lines(body: str) -> dict[str, int] | None:
+    """The top-level functions a body defines, each with its ``def`` line.
+
+    Lines count from 1 within the body. A name defined twice keeps its
+    later line, the definition that stands once the body has run. The
+    same top-level reading as :func:`_extract_top_level_def_names`:
+    methods and inner functions are not included. ``None`` for a body
+    that does not parse, which is the body validator's finding.
+    """
+    try:
+        tree = ast.parse(body)
+    except SyntaxError:
+        return None
+    return {
+        node.name: node.lineno
+        for node in tree.body
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))
+    }
+
+
+def _test_at_line(test: str, line: int) -> str:
+    """``test 'name' at line N``, or ``test 'name'`` when the line is unknown."""
+    return f"test '{test}' at line {line}" if line else f"test '{test}'"
+
+
+def _and_join(items: list[str]) -> str:
+    """``a``, ``a and b``, ``a, b and c``."""
+    if len(items) < 2:
+        return "".join(items)
+    return f"{', '.join(items[:-1])} and {items[-1]}"
 
 
 def _is_fixture_decorator(node: ast.expr) -> bool:

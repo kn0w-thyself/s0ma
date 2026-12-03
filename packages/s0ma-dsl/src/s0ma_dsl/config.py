@@ -915,6 +915,21 @@ SEVERITY_MATRIX: dict[str, dict[StrictnessMode, str | None]] = {
         StrictnessMode.STRICT: "error",
         StrictnessMode.RELEASE: "error",
     },
+    # ``TEST_NAME_COLLISION``: two ``test`` declarations in one module
+    # define the same top-level function, and pytest collects that name.
+    # Both bodies are emitted into one file, so the later definition
+    # replaces the earlier one: pytest runs only the later test, and the
+    # earlier one still counts as coverage for the parts it names. Ranked
+    # like ``TEST_NOT_COLLECTED``, the other test that never runs. Reported
+    # beside ``HELPER_NAME_COLLISION``, which stays a warning for every
+    # top-level clash. Single emit site:
+    # ``semantic/validator.py::_check_test_name_collisions``.
+    "TEST_NAME_COLLISION": {
+        StrictnessMode.MIGRATION: "warning",
+        StrictnessMode.DEV: "warning",
+        StrictnessMode.STRICT: "error",
+        StrictnessMode.RELEASE: "error",
+    },
 
     # --- Release-only checks ---
     "MISSING_TEST_COVERAGE": {
@@ -1495,6 +1510,12 @@ ERROR_CODE_DESCRIPTIONS: dict[str, str] = {
         "never runs it, while the declaration still counts as coverage for the parts it names. "
         "Name the function `test_<something>`; when the block holds fixtures or several "
         "definitions, declare each one as a `helper` instead of renaming it."
+    ),
+    "TEST_NAME_COLLISION": (
+        "Two `test` declarations in one module define a function with the same `test...` "
+        "name, so the test runner runs only the later one. The earlier one never runs, while "
+        "it still counts as coverage for the parts it names. Give one of the two functions "
+        "another name."
     ),
     "MISSING_TEST_COVERAGE": (
         "A PUBLIC nerve has no `test` declaration covering it (release-mode only)."
