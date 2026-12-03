@@ -1189,10 +1189,10 @@
     },
     {
       "dependencies": [
-        "studi0_server::APP_CSS",
-        "studi0_server::APP_JS",
+        "studi0_assets::APP_CSS",
+        "studi0_assets::APP_JS",
+        "studi0_assets::INDEX_HTML",
         "studi0_server::FOREIGN_HOST_ERROR",
-        "studi0_server::INDEX_HTML",
         "studi0_server::NOT_BUILT_ERROR",
         "studi0_server::NOT_FOUND_ERROR",
         "studi0_server::_CSS_CONTENT_TYPE",
@@ -1206,14 +1206,21 @@
           "carries": "the page's stylesheet",
           "origin": "inline_depends_on",
           "relation": "READS",
-          "target": "studi0_server::APP_CSS"
+          "target": "studi0_assets::APP_CSS"
         },
         {
           "authored": true,
           "carries": "the page's script",
           "origin": "inline_depends_on",
           "relation": "READS",
-          "target": "studi0_server::APP_JS"
+          "target": "studi0_assets::APP_JS"
+        },
+        {
+          "authored": true,
+          "carries": "the studi0 page served at the root",
+          "origin": "inline_depends_on",
+          "relation": "READS",
+          "target": "studi0_assets::INDEX_HTML"
         },
         {
           "authored": true,
@@ -1221,13 +1228,6 @@
           "origin": "inline_depends_on",
           "relation": "READS",
           "target": "studi0_server::FOREIGN_HOST_ERROR"
-        },
-        {
-          "authored": true,
-          "carries": "the studi0 page served at the root",
-          "origin": "inline_depends_on",
-          "relation": "READS",
-          "target": "studi0_server::INDEX_HTML"
         },
         {
           "authored": true,
@@ -1444,7 +1444,7 @@
     },
     {
       "path": "studi0_server.s0ma.json",
-      "sha256": "sha256:5543dfe6ff3e7da452b0e4a870ef671eb5b53fb0eb62d0985d8c4474b62881aa"
+      "sha256": "sha256:c53639b59710e11eb0362c07dacaf892dcd5656b3039fb801dcbf8317aa56368"
     },
     {
       "path": "studi0_state.s0ma.json",
