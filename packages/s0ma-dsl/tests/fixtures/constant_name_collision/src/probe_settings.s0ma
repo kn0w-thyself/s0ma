@@ -1,0 +1,21 @@
+module probe_settings
+    layer: DOMAIN
+    version: 0.1.0
+    intent: "Settings the probe publishes, the second module that declares a CONSTANT named MARKER."
+    requires: none
+    exports: [MARKER]
+
+    uses: none
+    soft_requires: none
+    runtime_only_requires: none
+    deferred_requires: none
+    exports_helpers: none
+cell MARKER :: DOMAIN
+    kind: CONSTANT
+    visibility: PUBLIC
+    intent: "A marker string the probe publishes."
+    schema: "str"
+    invariants: none
+    covered_by: none
+    ---
+    MARKER = "probe"

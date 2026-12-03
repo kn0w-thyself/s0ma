@@ -5,7 +5,7 @@ module: "common_errors"
 format: "markdown"
 intent: "Derived table of every s0ma-lang-dsl error code, severity by mode, and a one-sentence description. Auto-generated from the canonical error-code registry (`SEVERITY_MATRIX` + `OUT_OF_MATRIX_CODES_THAT_MUST_STILL_BE_TRACEABLE` + `ERROR_CODE_DESCRIPTIONS` in `s0ma_dsl.config`)."
 schema_version: "3.0.0"
-content_hash: "1:11d54f32a1eb31c5c74f81e1243eb933efb13b80a7152164483ea9e2a0fa7ae9"
+content_hash: "1:92d6cf28927144e8aa6e22cacad01d1ab484f0f9a7c476d63a147e8ff282c7e4"
 ---
 
 # CommonErrorsTable
@@ -27,6 +27,7 @@ Derived table of every s0ma-lang-dsl error code, severity by mode, and a one-sen
 | `CIRCULAR_DEPENDENCY` | error | error | error | error | The four-phase resolver's DFS detected a cycle in the declared cross-module architecture edges (`uses:` entries plus qualified `depends_on:` targets). |
 | `CLASS_BODY_IN_NERVE` | error | error | error | error | A nerve body contains a `class` definition (nerves must be functions). |
 | `CONFLICTING_PACKAGE_DECLARATION` | — | — | — | — | A file path appears in both `[tool.s0ma].bootstrap_files` and `[tool.s0ma].package_markers`. |
+| `CONSTANT_NAME_COLLISION` | error | error | error | error | Two CONSTANT cells in two modules of one project have the same name. The registry keeps a constant by its name alone, so the built application raises `RegistrationError` at bootstrap when the second one registers. Give one of them another name. |
 | `CONSTANT_NAME_MISMATCH` | error | error | error | error | A `kind: CONSTANT` cell's declaration name does not match the Python identifier its body assigns to. |
 | `CONSUMES_VIA_DICT_INVALID` | error | error | error | error | A nerve's `consumes_via_dict:` entry names a `contract:` that resolves to no known cell or `uses:` target, or a `param:` that is not a parameter of the nerve body's outer function. The field declares a real dependency, so both halves must exist: declare the contract, or correct the param name. |
 | `COVERED_BY_EMPTY` | error | error | error | error | A `covered_by:` field is present with an empty list, or an entry is empty/whitespace — the field is the release gate's external test-evidence credit and an empty claim credits coverage with no auditable evidence. |

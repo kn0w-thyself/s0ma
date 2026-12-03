@@ -2,12 +2,12 @@
   "counts": {
     "by_binding": {
       "bound": 92,
-      "exception": 174
+      "exception": 175
     },
     "by_channel": {
       "cli": 43,
       "config": 19,
-      "diagnostic": 120,
+      "diagnostic": 121,
       "mcp_prompt": 5,
       "mcp_resource": 24,
       "mcp_tool": 27,
@@ -18,12 +18,12 @@
     "by_side_effect": {
       "approval": 5,
       "network": 6,
-      "none": 147,
+      "none": 148,
       "read": 81,
       "subprocess": 6,
       "write": 28
     },
-    "surfaces": 266,
+    "surfaces": 267,
     "undeclared_side_effects": 29
   },
   "entries": [
@@ -1238,6 +1238,25 @@
       "id": "diagnostic:CONFLICTING_PACKAGE_DECLARATION",
       "intent": "A file path appears in both `[tool.s0ma].bootstrap_files` and `[tool.s0ma].package_markers`.",
       "public_name": "CONFLICTING_PACKAGE_DECLARATION",
+      "side_effects": [
+        "none"
+      ]
+    },
+    {
+      "binding": "exception",
+      "channel": "diagnostic",
+      "component_refs": [],
+      "errors": [
+        "dev=error",
+        "migration=error",
+        "registry=severity_matrix",
+        "release=error",
+        "strict=error"
+      ],
+      "governed_by": [],
+      "id": "diagnostic:CONSTANT_NAME_COLLISION",
+      "intent": "Two CONSTANT cells in two modules of one project have the same name. The registry keeps a constant by its name alone, so the built application raises `RegistrationError` at bootstrap when the second one registers. Give one of them another name.",
+      "public_name": "CONSTANT_NAME_COLLISION",
       "side_effects": [
         "none"
       ]
@@ -4410,6 +4429,6 @@
   "source": {
     "model_schema": "s0ma-docs-model@1",
     "release_version": "0.23.1",
-    "snapshot_hash": "sha256:328834044c8052a6"
+    "snapshot_hash": "sha256:5144644c8e37dfc6"
   }
 }

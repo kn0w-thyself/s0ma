@@ -2,7 +2,7 @@
 
 This page is generated. Every line below is read from s0ma itself when the documentation is built, so editing it here would be undone by the next build — the place to make a change is the thing being described.
 
-Every report s0ma can make about a project, with what it means and how seriously it is taken. This build registers 120 of them: 106 get more serious as a project tightens its strictness, and 14 are the same whatever mode the project is in.
+Every report s0ma can make about a project, with what it means and how seriously it is taken. This build registers 121 of them: 107 get more serious as a project tightens its strictness, and 14 are the same whatever mode the project is in.
 
 Each report has an entry of its own further down, so a build that stopped on one can send you straight to it.
 
@@ -35,6 +35,7 @@ Read from `packages/s0ma-dsl/src/s0ma_dsl/config.py` when the documentation was 
 | [`CIRCULAR_DEPENDENCY`](#circular_dependency) | `error` | `error` | `error` | `error` |
 | [`CLASS_BODY_IN_NERVE`](#class_body_in_nerve) | `error` | `error` | `error` | `error` |
 | [`CONFLICTING_PACKAGE_DECLARATION`](#conflicting_package_declaration) | — | — | — | — |
+| [`CONSTANT_NAME_COLLISION`](#constant_name_collision) | `error` | `error` | `error` | `error` |
 | [`CONSTANT_NAME_MISMATCH`](#constant_name_mismatch) | `error` | `error` | `error` | `error` |
 | [`CONSUMES_VIA_DICT_INVALID`](#consumes_via_dict_invalid) | `error` | `error` | `error` | `error` |
 | [`COVERED_BY_EMPTY`](#covered_by_empty) | `error` | `error` | `error` | `error` |
@@ -235,6 +236,13 @@ A file path appears in both `[tool.s0ma].bootstrap_files` and `[tool.s0ma].packa
 
 - **Severity by mode** — not in the table. The strictness mode a project is in does not change how this one is reported.
 - **Addressed as** — `diagnostic:CONFLICTING_PACKAGE_DECLARATION`
+
+### CONSTANT_NAME_COLLISION
+
+Two CONSTANT cells in two modules of one project have the same name. The registry keeps a constant by its name alone, so the built application raises `RegistrationError` at bootstrap when the second one registers. Give one of them another name.
+
+- **Severity by mode** — migration `error`, dev `error`, strict `error`, release `error`
+- **Addressed as** — `diagnostic:CONSTANT_NAME_COLLISION`
 
 ### CONSTANT_NAME_MISMATCH
 
