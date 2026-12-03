@@ -14,11 +14,16 @@ The plugin wins when both are set, because the plugin's commands run
 inside Claude Code. ``s0ma doctor``, ``s0ma --help`` and ``s0ma new
 project`` ask :func:`where_s0ma_runs`; nothing else reads the two
 variables.
+
+In a terminal, ``s0ma doctor`` and ``s0ma new project`` also ask whether
+the server's command is on ``PATH``. Both ask :func:`server_on_path`, so
+the two always agree.
 """
 
 from __future__ import annotations
 
 import os
+import shutil
 from typing import TYPE_CHECKING, Final, Literal
 
 if TYPE_CHECKING:
@@ -40,6 +45,9 @@ UNDER_PLUGIN: Final[Place] = "plugin"
 CLAUDE_WITHOUT_PLUGIN: Final[Place] = "claude"
 #: Anything else.
 TERMINAL: Final[Place] = "terminal"
+
+#: The command the ``s0ma-lang-mcp`` package installs to start the server.
+SERVER_COMMAND: Final = "s0ma-mcp"
 
 #: The heading the passage below sits under in ``s0ma doctor``'s text.
 CLAUDE_NOTE_HEADING: Final = "claude"
@@ -70,3 +78,11 @@ def where_s0ma_runs(env: Mapping[str, str] | None = None) -> Place:
     if values.get(CLAUDE_CODE_VARIABLE) == CLAUDE_CODE_VALUE:
         return CLAUDE_WITHOUT_PLUGIN
     return TERMINAL
+
+
+def server_on_path() -> str | None:
+    """Where the ``s0ma-mcp`` command is on ``PATH``, or ``None``.
+
+    The one lookup ``s0ma doctor`` and ``s0ma new project`` share.
+    """
+    return shutil.which(SERVER_COMMAND)

@@ -15,7 +15,7 @@ from typing import TYPE_CHECKING, Any
 
 import pytest
 
-from s0ma_dsl.cli import doctor, new_project
+from s0ma_dsl.cli import doctor, new_project, where
 from s0ma_dsl.cli.docs_commands import topic_index
 from s0ma_dsl.cli.main import EXIT_SUCCESS, S0maCLI
 from s0ma_dsl.cli.where import (
@@ -37,6 +37,8 @@ from s0ma_dsl.docs_model.resolve import resolve
 
 if TYPE_CHECKING:
     from pathlib import Path
+
+    from s0ma_dsl.cli.where import Place
 
 #: Nothing s0ma prints or writes under the plugin may hold any of these. The
 #: plugin's toolchain is on no PATH and needs no environment switched on.
@@ -92,6 +94,30 @@ def work(tmp_path: Path) -> Path:
     return folder
 
 
+def _server_on_path(monkeypatch: pytest.MonkeyPatch, *, found: bool) -> None:
+    """Make the shared ``s0ma-mcp`` lookup answer *found*, whatever is installed."""
+    real_which = where.shutil.which
+
+    def which(command: str, *args: Any, **kwargs: Any) -> str | None:
+        if command != where.SERVER_COMMAND:
+            return real_which(command, *args, **kwargs)
+        return "/somewhere/bin/s0ma-mcp" if found else None
+
+    monkeypatch.setattr(where.shutil, "which", which)
+
+
+def _new_project(target: Path, template: str | None) -> list[str]:
+    argv = ["new", "project", str(target)]
+    return argv if template is None else [*argv, "--template", template]
+
+
+def _step_4(out: str) -> str:
+    """What step 4 of the next steps says, after its label."""
+    lines = [line for line in out.splitlines() if "4. Agent authoring over MCP:" in line]
+    assert len(lines) == 1
+    return lines[0].split(":", 1)[1].strip()
+
+
 def _toolchain(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, *, server: bool) -> Path:
     """A toolchain folder whose Python runs doctor, with the server beside it or not.
 
@@ -102,7 +128,7 @@ def _toolchain(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, *, server: bool)
     python = folder / ("python.exe" if sys.platform == "win32" else "python")
     python.write_text("", encoding="utf-8")
     monkeypatch.setattr(sys, "executable", str(python))
-    monkeypatch.setattr(doctor.shutil, "which", lambda *_args, **_kwargs: None)
+    monkeypatch.setattr(where.shutil, "which", lambda *_args, **_kwargs: None)
     program = folder / ("s0ma-mcp.exe" if sys.platform == "win32" else "s0ma-mcp")
     if server:
         program.write_text("#!/bin/sh\n", encoding="utf-8")
@@ -343,7 +369,7 @@ class TestClaudeWithoutThePlugin:
         self, work: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
     ) -> None:
         _in_claude(monkeypatch)
-        monkeypatch.setattr(doctor.shutil, "which", lambda *_args, **_kwargs: None)
+        monkeypatch.setattr(where.shutil, "which", lambda *_args, **_kwargs: None)
         _without_mcp_package(monkeypatch)
 
         text, report = _doctor(work, capsys)
@@ -426,9 +452,94 @@ class TestATerminal:
         assert agents == new_project._agents_md(*args, place=TERMINAL)
         assert (
             "Register the server with `claude mcp add s0ma -- s0ma-mcp` "
-            "if it is not already connected."
+            "if it is not already connected. The `s0ma-mcp` command comes "
+            "with the `s0ma-lang-mcp` package, so install that first if the "
+            "command is missing."
         ) in agents
         assert new_project.AGENTS_PLUGIN_LINE not in agents
+
+    def test_agents_md_does_not_depend_on_the_server_being_installed(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        args = ("demo", "core", "core_domain", "on")
+        _server_on_path(monkeypatch, found=True)
+        with_server = new_project._agents_md(*args)
+        _server_on_path(monkeypatch, found=False)
+        assert new_project._agents_md(*args) == with_server
+
+    @pytest.mark.parametrize("template", [None, "service"])
+    def test_step_4_leads_with_the_install_when_the_server_is_missing(
+        self,
+        template: str | None,
+        tmp_path: Path,
+        monkeypatch: pytest.MonkeyPatch,
+        capsys: pytest.CaptureFixture[str],
+    ) -> None:
+        _server_on_path(monkeypatch, found=False)
+
+        code, out = _run(_new_project(tmp_path / "app", template), capsys)
+
+        assert code == EXIT_SUCCESS
+        assert _step_4(out) == (
+            "install s0ma-lang-mcp, then claude mcp add s0ma -- s0ma-mcp"
+        )
+        code, out = _run(
+            [*_new_project(tmp_path / "two", template), "--format", "json"], capsys
+        )
+        assert code == EXIT_SUCCESS
+        assert json.loads(out)["next_steps"]["mcp_hint"] == (
+            new_project.INSTALL_MCP_HINT
+        )
+
+    @pytest.mark.parametrize("template", [None, "service"])
+    def test_step_4_is_the_register_line_when_the_server_is_there(
+        self,
+        template: str | None,
+        tmp_path: Path,
+        monkeypatch: pytest.MonkeyPatch,
+        capsys: pytest.CaptureFixture[str],
+    ) -> None:
+        _server_on_path(monkeypatch, found=True)
+
+        code, out = _run(_new_project(tmp_path / "app", template), capsys)
+
+        assert code == EXIT_SUCCESS
+        assert _step_4(out) == "claude mcp add s0ma -- s0ma-mcp"
+        code, out = _run(
+            [*_new_project(tmp_path / "two", template), "--format", "json"], capsys
+        )
+        assert code == EXIT_SUCCESS
+        assert json.loads(out)["next_steps"]["mcp_hint"] == new_project.MCP_HINT
+
+    @pytest.mark.parametrize("found", [True, False])
+    def test_new_project_and_doctor_agree_on_the_server(
+        self,
+        found: bool,
+        work: Path,
+        monkeypatch: pytest.MonkeyPatch,
+        capsys: pytest.CaptureFixture[str],
+    ) -> None:
+        _server_on_path(monkeypatch, found=found)
+
+        _text, report = _doctor(work, capsys)
+
+        assert report["mcp"]["found"] is found
+        assert (new_project._mcp_hint(TERMINAL) == new_project.MCP_HINT) is found
+
+    @pytest.mark.parametrize("found", [True, False])
+    @pytest.mark.parametrize(
+        ("place", "hint"),
+        [
+            (UNDER_PLUGIN, new_project.PLUGIN_MCP_HINT),
+            (CLAUDE_WITHOUT_PLUGIN, new_project.ADD_PLUGIN_MCP_HINT),
+        ],
+    )
+    def test_claude_places_do_not_look_for_the_server(
+        self, found: bool, place: Place, hint: str, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        _server_on_path(monkeypatch, found=found)
+
+        assert new_project._mcp_hint(place) == hint
 
 
 # ---------------------------------------------------------------------------

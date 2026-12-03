@@ -26,6 +26,7 @@ from typing import TYPE_CHECKING, Any
 
 import pytest
 
+from s0ma_dsl.cli import where
 from s0ma_dsl.cli.main import (
     EXIT_SUCCESS,
     EXIT_USAGE_ERROR,
@@ -586,8 +587,24 @@ class TestUsageErrors:
 
 class TestJsonShapes:
     def test_success_shape(
-        self, cli: S0maCLI, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+        self,
+        cli: S0maCLI,
+        tmp_path: Path,
+        capsys: pytest.CaptureFixture[str],
+        monkeypatch: pytest.MonkeyPatch,
     ) -> None:
+        # The server is on PATH here, whatever this machine has installed;
+        # test_where_s0ma_runs.py holds the hint when it is not.
+        real_which = where.shutil.which
+        monkeypatch.setattr(
+            where.shutil,
+            "which",
+            lambda command, *args, **kwargs: (
+                "/somewhere/bin/s0ma-mcp"
+                if command == where.SERVER_COMMAND
+                else real_which(command, *args, **kwargs)
+            ),
+        )
         target = tmp_path / "jsonproj"
 
         rc = cli.run(["new", "project", str(target), "--format", "json"])
