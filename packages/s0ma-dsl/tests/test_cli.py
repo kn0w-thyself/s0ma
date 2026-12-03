@@ -2308,6 +2308,91 @@ class TestCheckNamedPathsProjectContext:
         assert "module 'source_mod' does not exist" in out
 
 
+class TestBuildIncludeOverlap:
+    """``s0ma build --include`` reads each file once when paths overlap.
+
+    An ``--include`` that holds the build target used to read the target
+    a second time as context and report it as colliding with itself.
+    """
+
+    @pytest.fixture
+    def shop(
+        self, cli: S0maCLI, tmp_path: Path, monkeypatch, capsys
+    ) -> Path:
+        """A scaffolded service project."""
+        target = tmp_path / "shop"
+        assert cli.run(
+            ["new", "project", str(target), "--template", "service", "--quiet"]
+        ) == EXIT_SUCCESS
+        monkeypatch.chdir(target)
+        capsys.readouterr()
+        return target
+
+    @staticmethod
+    def _build(capsys, *argv: str) -> tuple[int, str]:
+        rc = S0maCLI().run(["build", *argv])
+        captured = capsys.readouterr()
+        return rc, captured.out + captured.err
+
+    @pytest.mark.parametrize(
+        "argv",
+        [
+            ("src/ordering", "--include", "src"),
+            (".", "--include", "src"),
+            ("src/ordering", "--include", "src", "--include", "src/ordering"),
+        ],
+        ids=["include-holds-target", "target-is-project", "two-includes"],
+    )
+    def test_overlapping_include_builds(
+        self, shop: Path, capsys, argv: tuple[str, ...]
+    ):
+        """A target inside an --include path is built once, with no collision."""
+        rc, out = self._build(capsys, *argv)
+        assert "MODULE_NAME_COLLISION" not in out, out
+        assert rc == EXIT_SUCCESS, out
+
+    def test_include_beside_the_target_still_builds(
+        self, shop: Path, capsys
+    ):
+        """An --include that does not hold the target builds as before."""
+        rc, out = self._build(
+            capsys, "src/ordering", "--include", "src/catalog",
+        )
+        assert "MODULE_NAME_COLLISION" not in out, out
+        assert rc == EXIT_SUCCESS, out
+        assert (shop / "build" / "ordering_application.py").is_file()
+
+    def test_include_only_module_is_not_built(
+        self, shop: Path, capsys
+    ):
+        """A module reached only through --include is context, not output."""
+        import shutil
+
+        # The scaffold builds the whole project once. Start from no build.
+        shutil.rmtree(shop / "build")
+        rc, out = self._build(capsys, "src/ordering", "--include", "src")
+        assert rc == EXIT_SUCCESS, out
+        assert (shop / "build" / "ordering_application.py").is_file()
+        assert not (shop / "build" / "catalog_domain.py").exists()
+
+    def test_two_files_with_one_module_name_still_collide(
+        self, shop: Path, capsys
+    ):
+        """A different file that declares the target's module name collides."""
+        extra = shop / "elsewhere"
+        extra.mkdir()
+        (extra / "ordering_application.s0ma").write_text(
+            (shop / "src" / "ordering" / "ordering_application.s0ma")
+            .read_text(encoding="utf-8"),
+            encoding="utf-8",
+        )
+        rc, out = self._build(
+            capsys, "src/ordering", "--include", "elsewhere",
+        )
+        assert rc != EXIT_SUCCESS, out
+        assert "MODULE_NAME_COLLISION" in out, out
+
+
 # ===========================================================================
 # Test: s0ma transpile output-dir mismatch info message (Task 10.2)
 # ===========================================================================
