@@ -55,7 +55,11 @@ Pinned here:
 * each view toggle has something to act on or is hidden: on the real
   pipeline graphs the tests toggle has parts and the framework toggle is
   hidden, on the synthetic fixture the framework toggle shows, and the
-  stale banner says the decided words.
+  stale banner says the decided words;
+* the page follows the system's light or dark setting: the dark set
+  redefines exactly the light block's color tokens, with the decided
+  values, and in both palettes every text and mark pair meets its
+  contrast target or is a named exception that really is under it.
 
 Whether the graph *looks* right is not decidable here; that is the
 browser pass over ``tests/fixtures/dev_harness.html``.
@@ -159,17 +163,52 @@ def test_reduced_motion_keeps_the_beat_and_drops_its_motion() -> None:
     assert reduced.count("animation: none !important") == 4
 
 
+# The two palettes. The light one is the ``:root`` block. The dark one is
+# the same color tokens again, under the system's dark setting.
+LIGHT_OPENING = ":root {"
+DARK_OPENING = "@media (prefers-color-scheme: dark) {"
+
+COLOR_VALUE = re.compile(r"#[0-9A-Fa-f]{3,8}|rgba?\([^)]*\)")
+DECLARATION = re.compile(r"(--[A-Za-z0-9-]+)\s*:\s*([^;]+);")
+
+
+def _block(app_css: str, opening: str) -> str:
+    """The block *opening* starts, through its closing brace at column 0."""
+    start = app_css.index(opening)
+    return app_css[start : app_css.index("\n}", start) + len("\n}")]
+
+
+def _color_tokens(block: str) -> dict[str, str]:
+    """Each custom property in *block* whose value is a color, in order."""
+    tokens: dict[str, str] = {}
+    for name, value in DECLARATION.findall(block):
+        value = " ".join(value.split())
+        if COLOR_VALUE.fullmatch(value):
+            tokens[name] = value
+    return tokens
+
+
+def _color_groups(block: str) -> list[list[str]]:
+    """The color token names in *block*, grouped as the blank lines group them."""
+    groups: list[list[str]] = []
+    for paragraph in re.split(r"\n\s*\n", block):
+        names = list(_color_tokens(paragraph))
+        if names:
+            groups.append(names)
+    return groups
+
+
 def test_every_stylesheet_colour_is_a_token() -> None:
-    """Colours live only in the ``:root`` token block.
+    """Colours live only in the two token blocks.
 
     Every rule reaches a colour through ``var(--...)``, so a palette is
-    changed in one place and no rule keeps a stray literal behind.
+    changed in one place and no rule keeps a stray literal behind. The
+    light ``:root`` block and its dark set under
+    ``prefers-color-scheme: dark`` are the only places a literal may be.
     """
     app_css = read(APP_CSS)
-    # Each entry opens a block whose body may hold colour literals. A
-    # second palette (for example under prefers-color-scheme: dark) is
-    # allowed by adding its opening line here.
-    token_blocks = (":root {",)
+    # Each entry opens a block whose body may hold colour literals.
+    token_blocks = (LIGHT_OPENING, DARK_OPENING)
     outside = app_css
     for opening in token_blocks:
         start = outside.index(opening)
@@ -177,6 +216,244 @@ def test_every_stylesheet_colour_is_a_token() -> None:
         outside = outside[:start] + outside[end:]
     literal = re.compile(r"#[0-9A-Fa-f]{3,8}\b|\b(?:rgba?|hsla?)\(")
     assert literal.findall(outside) == []
+
+
+DARK_PALETTE = {
+    "--canvas": "#14171b",
+    "--surface": "#1b1f24",
+    "--surface-sunken": "#101215",
+    "--ink": "#e6e9ed",
+    "--ink-soft": "#aab2bc",
+    "--ink-faint": "#858e99",
+    "--line": "#343b44",
+    "--line-soft": "#272d34",
+    "--line-strong": "#545d69",
+    "--accent": "#5b93f5",
+    "--accent-ink": "#8fb8ff",
+    "--accent-soft": "#172a4a",
+    "--accent-line": "#2b4a7f",
+    "--amber": "#e6b450",
+    "--amber-mark": "#d9a01f",
+    "--amber-soft": "#2c2310",
+    "--amber-line": "#5b4514",
+    "--band-presentation": "#171c23",
+    "--band-application": "#161d1c",
+    "--band-domain": "#1b1c17",
+    "--band-infrastructure": "#1e1a17",
+    "--band-framework": "#1a1a1f",
+    "--edge": "#737c88",
+    "--edge-derived": "#646d79",
+    "--edge-verification": "#656e7a",
+    "--overlay": "rgba(20, 23, 27, 0.92)",
+    "--shadow": "rgba(0, 0, 0, 0.5)",
+}
+
+
+def test_the_dark_set_redefines_the_color_tokens_and_nothing_else() -> None:
+    """One dark block, on ``:root``, with the light block's color tokens.
+
+    It sits after the light block and before the reduced-motion rule and
+    the narration slice, which other tests read. It holds the same color
+    tokens in the same order and groups, and no font, radius, or width.
+    """
+    app_css = read(APP_CSS)
+    assert app_css.count(DARK_OPENING) == 1
+    light = _block(app_css, LIGHT_OPENING)
+    dark = _block(app_css, DARK_OPENING)
+    dark_start = app_css.index(DARK_OPENING)
+    dark_end = dark_start + len(dark)
+    assert app_css.index(LIGHT_OPENING) + len(light) < dark_start
+    assert dark_end < app_css.index("@media (prefers-reduced-motion: reduce)")
+    assert dark_end < app_css.index(".narration {")
+
+    # Inside the media rule: one rule, on :root, of declarations only.
+    rule = dark[len(DARK_OPENING) : -1].strip()
+    assert rule.startswith(":root {")
+    assert rule.endswith("}")
+    assert rule.count("{") == 1
+    assert rule.count("}") == 1
+    lines = [line.strip() for line in rule[len(":root {") : -1].splitlines()]
+    declared = [DECLARATION.fullmatch(line) for line in lines if line]
+    assert all(declared), "the dark set holds token declarations only"
+    names = [match.group(1) for match in declared if match]
+    assert names == list(_color_tokens(dark)), "the dark set holds colors only"
+
+    assert _color_groups(dark) == _color_groups(light)
+
+
+def test_the_dark_values_are_the_decided_palette() -> None:
+    assert _color_tokens(_block(read(APP_CSS), DARK_OPENING)) == DARK_PALETTE
+
+
+def test_the_page_offers_both_schemes_from_the_first_paint() -> None:
+    """``color-scheme`` on ``:root``, and in the head before the stylesheet.
+
+    The meta tag lets the browser paint a dark ground before the
+    stylesheet arrives, so a slow first paint is not white.
+    """
+    assert "color-scheme: light dark;" in _block(read(APP_CSS), LIGHT_OPENING)
+    index = read(INDEX_HTML)
+    meta = '<meta name="color-scheme" content="light dark" />'
+    assert meta in index
+    assert index.index(meta) < index.index('href="/assets/app.css"')
+
+
+# Contrast, by WCAG 2: 4.5 to 1 for text, 3 to 1 for a mark that carries
+# meaning. A ground written "--overlay@--canvas" is the overlay laid over
+# the canvas, which is how the legend, the status line, and the empty
+# state sit on the page.
+TEXT_TARGET = 4.5
+MARK_TARGET = 3.0
+
+BANDS = (
+    "--band-presentation",
+    "--band-application",
+    "--band-domain",
+    "--band-infrastructure",
+    "--band-framework",
+)
+EDGES = ("--edge", "--edge-derived", "--edge-verification")
+OVER_CANVAS = "--overlay@--canvas"
+GROUNDS = ("--canvas", "--surface", "--surface-sunken", *BANDS)
+
+TEXT_PAIRS = (
+    # Names, prose, meta lines, and the band label.
+    *((ink, ground) for ink in ("--ink", "--ink-soft", "--ink-faint") for ground in GROUNDS),
+    # The legend, the status line, and the empty state.
+    *((ink, OVER_CANVAS) for ink in ("--ink", "--ink-soft", "--ink-faint")),
+    # A glyph's letter on a selected glyph.
+    ("--ink-soft", "--accent-soft"),
+    # The stale note, the stale banner, and the stale chip.
+    ("--amber", "--amber-soft"),
+    ("--amber", "--surface"),
+    # The declaration tag, a pressed button, and a link-like button.
+    ("--accent-ink", "--accent-soft"),
+    ("--accent-ink", "--surface"),
+)
+MARK_PAIRS = (
+    # The stale ring and corner triangle, and the selection, focus, and
+    # beat rings.
+    *((mark, ground) for mark in ("--amber-mark", "--accent") for ground in ("--surface", *BANDS)),
+    ("--accent", "--canvas"),
+    ("--accent", "--surface-sunken"),
+    ("--accent", "--accent-soft"),
+    # The three kinds of edge, and their swatches in the legend.
+    *((edge, ground) for edge in EDGES for ground in ("--canvas", "--surface", *BANDS)),
+    *((edge, OVER_CANVAS) for edge in EDGES),
+)
+OUTLINE_PAIRS = (
+    # Module cells on their band, and chip, button, and count borders.
+    *(("--line", ground) for ground in (*BANDS, "--surface")),
+    # A stale module cell, the stale chip, and the stale note.
+    *(("--amber-line", ground) for ground in (*BANDS, "--surface", "--amber-soft")),
+    # A glyph at rest, the pending rule, the narration rule, the legend glyph.
+    ("--line-strong", "--surface"),
+    ("--line-strong", "--surface-sunken"),
+    ("--line-strong", OVER_CANVAS),
+    # The declaration tag and a pressed button.
+    ("--accent-line", "--accent-soft"),
+)
+
+# Pairs the light palette already had under target before the dark set
+# was added. They are left as they are here.
+LIGHT_UNDER_TARGET = frozenset(
+    {
+        *(("--ink-faint", ground) for ground in (*GROUNDS, OVER_CANVAS)),
+        *(("--amber-mark", ground) for ground in ("--surface", *BANDS)),
+        *((edge, ground) for edge in EDGES for ground in ("--canvas", "--surface", *BANDS)),
+        *((edge, OVER_CANVAS) for edge in EDGES),
+        *OUTLINE_PAIRS,
+    }
+)
+# The outlines and borders stay quiet in the dark set too, by the owner's
+# decision. Every other dark pair meets its target.
+DARK_UNDER_TARGET = frozenset(OUTLINE_PAIRS)
+
+
+def _channels(value: str) -> tuple[float, float, float, float]:
+    """Red, green, blue (0 to 255) and alpha of a hex or rgb(a) value."""
+    if value.startswith("#"):
+        digits = value[1:]
+        if len(digits) == 3:
+            digits = "".join(digit * 2 for digit in digits)
+        red, green, blue = (int(digits[i : i + 2], 16) for i in (0, 2, 4))
+        return (red, green, blue, 1.0)
+    numbers = [float(n) for n in value[value.index("(") + 1 : value.index(")")].split(",")]
+    alpha = numbers[3] if len(numbers) == 4 else 1.0
+    return (numbers[0], numbers[1], numbers[2], alpha)
+
+
+def _rgb(palette: dict[str, str], name: str) -> tuple[float, float, float]:
+    """The color *name* shows: a token, or a token laid over another."""
+    if "@" in name:
+        top, ground = name.split("@")
+        red, green, blue, alpha = _channels(palette[top])
+        below = _rgb(palette, ground)
+        return (
+            alpha * red + (1 - alpha) * below[0],
+            alpha * green + (1 - alpha) * below[1],
+            alpha * blue + (1 - alpha) * below[2],
+        )
+    red, green, blue, alpha = _channels(palette[name])
+    assert alpha == 1.0, f"{name} is see-through; name the ground it sits on"
+    return (red, green, blue)
+
+
+def _luminance(rgb: tuple[float, float, float]) -> float:
+    """WCAG 2 relative luminance."""
+
+    def linear(channel: float) -> float:
+        c = channel / 255
+        return c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4
+
+    red, green, blue = (linear(channel) for channel in rgb)
+    return 0.2126 * red + 0.7152 * green + 0.0722 * blue
+
+
+def _contrast(one: tuple[float, float, float], other: tuple[float, float, float]) -> float:
+    lighter, darker = sorted((_luminance(one), _luminance(other)), reverse=True)
+    return (lighter + 0.05) / (darker + 0.05)
+
+
+def test_contrast_luminance_matches_known_values() -> None:
+    """The arithmetic is WCAG's: black on white is 21 to 1."""
+    assert _contrast((0, 0, 0), (255, 255, 255)) == pytest.approx(21.0)
+    assert _contrast((255, 255, 255), (255, 255, 255)) == pytest.approx(1.0)
+    assert _rgb({"--a": "rgba(0, 0, 0, 0.5)", "--b": "#ffffff"}, "--a@--b") == (127.5,) * 3
+
+
+@pytest.mark.parametrize(
+    ("opening", "under_target"),
+    ((LIGHT_OPENING, LIGHT_UNDER_TARGET), (DARK_OPENING, DARK_UNDER_TARGET)),
+    ids=("light", "dark"),
+)
+def test_text_and_marks_meet_their_contrast_target(
+    opening: str, under_target: frozenset[tuple[str, str]]
+) -> None:
+    """Each pair meets its target, or is named as under it and really is.
+
+    A named exception that comes to meet its target fails too, so the
+    list cannot go stale.
+    """
+    palette = _color_tokens(_block(read(APP_CSS), opening))
+    targets = {
+        **dict.fromkeys(TEXT_PAIRS, TEXT_TARGET),
+        **dict.fromkeys((*MARK_PAIRS, *OUTLINE_PAIRS), MARK_TARGET),
+    }
+    assert len(targets) == len(TEXT_PAIRS) + len(MARK_PAIRS) + len(OUTLINE_PAIRS)
+    assert under_target <= targets.keys(), "an exception names a pair not checked"
+    short: list[str] = []
+    now_meets: list[str] = []
+    for (fg, ground), target in targets.items():
+        ratio = _contrast(_rgb(palette, fg), _rgb(palette, ground))
+        line = f"{fg} on {ground}: {ratio:.2f} to 1, target {target}"
+        if (fg, ground) in under_target:
+            if ratio >= target:
+                now_meets.append(line)
+        elif ratio < target:
+            short.append(line)
+    assert short == [], "under target:\n" + "\n".join(short)
+    assert now_meets == [], "listed as under target, but meets it:\n" + "\n".join(now_meets)
 
 
 @pytest.mark.parametrize(

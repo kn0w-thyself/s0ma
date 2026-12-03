@@ -2,7 +2,7 @@
   "build_dir": "src/s0ma_studi0/_built",
   "external_content_files": {
     "studi0_assets::APP_CSS": {
-      "hash": "sha256:933542666164ba90feb7c279e90db2a6553d0940ab8519be63c308cf242fdaf4",
+      "hash": "sha256:835dd28f8e7410eea55586ca3849de2e572e8f6e7608466c5d707731e949e8f2",
       "path": "assets/app.css"
     },
     "studi0_assets::APP_JS": {
@@ -10,7 +10,7 @@
       "path": "assets/app.js"
     },
     "studi0_assets::INDEX_HTML": {
-      "hash": "sha256:a6b03d6128ee0a586bc949d22d06124cc06d3f8b419b80c75356654e2cc95161",
+      "hash": "sha256:0e4fea31a83fba0a9095ed3f603efe21d90568e4018ceddb433d206a969ecf1f",
       "path": "assets/index.html"
     }
   },
@@ -20,7 +20,7 @@
       "logical_path": "studi0_assets.s0ma",
       "name": "studi0_assets",
       "output": "studi0_assets.py",
-      "output_hash": "sha256:61db499378172d863f9710ae0d1ccb747eef7e62ed7d5b2fa61ae05cc236ffe1",
+      "output_hash": "sha256:07dd54f8cb9c894af6a7e446b0b86959d4b912bf04a933b889fd57d9cf34110c",
       "role": "source",
       "source": "s0ma_src/studi0_assets.s0ma",
       "source_hash": "sha256:0495fa361edfb17b00ef3f355930fe20abadcd2b1cfdb908f621225219f92d33",
