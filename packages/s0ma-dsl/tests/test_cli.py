@@ -1,7 +1,7 @@
 """CLI tests for the s0ma DSL transpiler (Milestone 16).
 
 Tests all five CLI commands (transpile, check, build, inspect, graph),
-exit codes per PRD §2.8.2, and JSON output mode.
+exit codes as docs/troubleshooting.md lists them, and JSON output mode.
 """
 
 from __future__ import annotations
@@ -788,12 +788,12 @@ class TestGraphCommand:
 
 
 # ===========================================================================
-# Test: Exit Codes (PRD §2.8.2)
+# Test: Exit Codes (docs/troubleshooting.md)
 # ===========================================================================
 
 
 class TestExitCodes:
-    """Verify exit codes match PRD §2.8.2."""
+    """Verify exit codes match the list in docs/troubleshooting.md."""
 
     def test_success_is_0(self, cli: S0maCLI, minimal_s0ma_file: Path):
         exit_code = cli.run(["check", str(minimal_s0ma_file), "--mode", "dev"])
