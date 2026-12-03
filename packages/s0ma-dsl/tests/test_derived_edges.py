@@ -1301,6 +1301,51 @@ class TestCallsEdgeDerivation:
         assert errors == []
         assert _calls(edges) == []
 
+    def test_a_sibling_called_only_inside_a_helper_derives_no_calls_edge(self):
+        """A nerve whose body reaches a sibling only through a helper gets no CALLS edge.
+
+        ``packages/s0ma-dsl/docs/references/dsl_patterns_guide.md`` §5.2
+        says: "if the call stays in the helper, the model records no `CALLS`
+        edge from the nerve to its target." The same call made in the
+        nerve's own body derives one, which this test checks first so the
+        absence below means something.
+        """
+        helper = HelperDecl(
+            name="_run",
+            layer=Layer.APPLICATION,
+            intent="Runs the processing step.",
+            body="def _run(data):\n    return process(data)",
+            location=_loc(5),
+        )
+        callee = _make_nerve("process", line=10)
+        direct = _make_nerve(
+            "orchestrate",
+            body="def orchestrate(data):\n    return process(data)",
+            line=20,
+        )
+        through_helper = _make_nerve(
+            "orchestrate",
+            body="def orchestrate(data):\n    return _run(data)",
+            line=20,
+        )
+
+        edges, _ = analyze_derived_edges(
+            S0maModule(module=_make_module("pipeline"), nerves=(callee, direct)),
+        )
+        assert [(e.source, e.target) for e in _calls(edges)] == [
+            ("orchestrate", "process"),
+        ]
+
+        edges, errors = analyze_derived_edges(
+            S0maModule(
+                module=_make_module("pipeline"),
+                nerves=(callee, through_helper),
+                helpers=(helper,),
+            ),
+        )
+        assert errors == []
+        assert _calls(edges) == []
+
     def test_a_self_call_and_a_shadowed_sibling_name_derive_nothing(self):
         """Recursion is no edge, and a parameter named like a sibling is not the sibling."""
         sibling = _make_nerve("notify", line=5)
