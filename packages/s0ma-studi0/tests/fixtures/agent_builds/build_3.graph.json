@@ -477,7 +477,7 @@
     "manifest_found": true,
     "stale_modules": [],
     "status": "fresh",
-    "transpiler_version": "0.23.0"
+    "transpiler_version": "0.23.1"
   },
   "integrations": [],
   "modules": [
