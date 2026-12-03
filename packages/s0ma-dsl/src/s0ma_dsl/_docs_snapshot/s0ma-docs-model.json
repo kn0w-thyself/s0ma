@@ -313,7 +313,7 @@
     },
     {
       "authority_class": "declared",
-      "content_sha256": "17e99327d8065225a896716d04527ffe1e7b4d8e744d82028bde8f9c68036bd1",
+      "content_sha256": "512aac2d2c59b432e8ab3f731767eb1a3d2f3300d083fef2e5c938ce748416b6",
       "delegates": [],
       "id": "authority:declared/release",
       "section": "[0.23.1] — 2026-11-25",
@@ -5772,7 +5772,7 @@
     "build_channel": "preview",
     "release_version": "0.23.1",
     "schema": "s0ma-docs-model@1",
-    "snapshot_hash": "sha256:cf4f29f092727493"
+    "snapshot_hash": "sha256:c161f2b6b1e75969"
   },
   "surfaces": [
     {
@@ -7141,7 +7141,7 @@
         "adapter_id": "diagnostics",
         "schema_version": "s0ma-docs-model@1",
         "source": "packages/s0ma-dsl/src/s0ma_dsl/config.py",
-        "source_sha256": "172efef4640fafe9b5a42e2ee6fcfb225881d50952e2ace12c8abab0c7eb77d6"
+        "source_sha256": "86118248080e14295ee2e8a629e965bd12b93f34828f30d1b33267f905885857"
       },
       "public_name": "ADOPTED_CHURN",
       "side_effects": [
@@ -7166,7 +7166,7 @@
         "adapter_id": "diagnostics",
         "schema_version": "s0ma-docs-model@1",
         "source": "packages/s0ma-dsl/src/s0ma_dsl/config.py",
-        "source_sha256": "172efef4640fafe9b5a42e2ee6fcfb225881d50952e2ace12c8abab0c7eb77d6"
+        "source_sha256": "86118248080e14295ee2e8a629e965bd12b93f34828f30d1b33267f905885857"
       },
       "public_name": "ADOPT_PLACEHOLDER_INTENT",
       "side_effects": [
@@ -7191,7 +7191,7 @@
         "adapter_id": "diagnostics",
         "schema_version": "s0ma-docs-model@1",
         "source": "packages/s0ma-dsl/src/s0ma_dsl/config.py",
-        "source_sha256": "172efef4640fafe9b5a42e2ee6fcfb225881d50952e2ace12c8abab0c7eb77d6"
+        "source_sha256": "86118248080e14295ee2e8a629e965bd12b93f34828f30d1b33267f905885857"
       },
       "public_name": "ADOPT_UNPLACED_CODE",
       "side_effects": [
@@ -7216,7 +7216,7 @@
         "adapter_id": "diagnostics",
         "schema_version": "s0ma-docs-model@1",
         "source": "packages/s0ma-dsl/src/s0ma_dsl/config.py",
-        "source_sha256": "172efef4640fafe9b5a42e2ee6fcfb225881d50952e2ace12c8abab0c7eb77d6"
+        "source_sha256": "86118248080e14295ee2e8a629e965bd12b93f34828f30d1b33267f905885857"
       },
       "public_name": "AMBIGUOUS_TEST_TARGET",
       "side_effects": [
@@ -7241,7 +7241,7 @@
         "adapter_id": "diagnostics",
         "schema_version": "s0ma-docs-model@1",
         "source": "packages/s0ma-dsl/src/s0ma_dsl/config.py",
-        "source_sha256": "172efef4640fafe9b5a42e2ee6fcfb225881d50952e2ace12c8abab0c7eb77d6"
+        "source_sha256": "86118248080e14295ee2e8a629e965bd12b93f34828f30d1b33267f905885857"
       },
       "public_name": "ASSERT_FAILED",
       "side_effects": [
@@ -7266,7 +7266,7 @@
         "adapter_id": "diagnostics",
         "schema_version": "s0ma-docs-model@1",
         "source": "packages/s0ma-dsl/src/s0ma_dsl/config.py",
-        "source_sha256": "172efef4640fafe9b5a42e2ee6fcfb225881d50952e2ace12c8abab0c7eb77d6"
+        "source_sha256": "86118248080e14295ee2e8a629e965bd12b93f34828f30d1b33267f905885857"
       },
       "public_name": "ASSERT_SYNTAX_ERROR",
       "side_effects": [
@@ -7291,7 +7291,7 @@
         "adapter_id": "diagnostics",
         "schema_version": "s0ma-docs-model@1",
         "source": "packages/s0ma-dsl/src/s0ma_dsl/config.py",
-        "source_sha256": "172efef4640fafe9b5a42e2ee6fcfb225881d50952e2ace12c8abab0c7eb77d6"
+        "source_sha256": "86118248080e14295ee2e8a629e965bd12b93f34828f30d1b33267f905885857"
       },
       "public_name": "ASSERT_UNEVALUABLE",
       "side_effects": [
@@ -7316,7 +7316,7 @@
         "adapter_id": "diagnostics",
         "schema_version": "s0ma-docs-model@1",
         "source": "packages/s0ma-dsl/src/s0ma_dsl/config.py",
-        "source_sha256": "172efef4640fafe9b5a42e2ee6fcfb225881d50952e2ace12c8abab0c7eb77d6"
+        "source_sha256": "86118248080e14295ee2e8a629e965bd12b93f34828f30d1b33267f905885857"
       },
       "public_name": "ATTRIBUTE_BUDGET_VIOLATION",
       "side_effects": [
@@ -7341,7 +7341,7 @@
         "adapter_id": "diagnostics",
         "schema_version": "s0ma-docs-model@1",
         "source": "packages/s0ma-dsl/src/s0ma_dsl/config.py",
-        "source_sha256": "172efef4640fafe9b5a42e2ee6fcfb225881d50952e2ace12c8abab0c7eb77d6"
+        "source_sha256": "86118248080e14295ee2e8a629e965bd12b93f34828f30d1b33267f905885857"
       },
       "public_name": "BARE_IMPORT",
       "side_effects": [
@@ -7362,7 +7362,7 @@
         "adapter_id": "diagnostics",
         "schema_version": "s0ma-docs-model@1",
         "source": "packages/s0ma-dsl/src/s0ma_dsl/config.py",
-        "source_sha256": "172efef4640fafe9b5a42e2ee6fcfb225881d50952e2ace12c8abab0c7eb77d6"
+        "source_sha256": "86118248080e14295ee2e8a629e965bd12b93f34828f30d1b33267f905885857"
       },
       "public_name": "BUILD_DIR_OVERRIDE_CONFLICT",
       "side_effects": [
@@ -7387,7 +7387,7 @@
         "adapter_id": "diagnostics",
         "schema_version": "s0ma-docs-model@1",
         "source": "packages/s0ma-dsl/src/s0ma_dsl/config.py",
-        "source_sha256": "172efef4640fafe9b5a42e2ee6fcfb225881d50952e2ace12c8abab0c7eb77d6"
+        "source_sha256": "86118248080e14295ee2e8a629e965bd12b93f34828f30d1b33267f905885857"
       },
       "public_name": "CIRCULAR_DEPENDENCY",
       "side_effects": [
@@ -7412,7 +7412,7 @@
         "adapter_id": "diagnostics",
         "schema_version": "s0ma-docs-model@1",
         "source": "packages/s0ma-dsl/src/s0ma_dsl/config.py",
-        "source_sha256": "172efef4640fafe9b5a42e2ee6fcfb225881d50952e2ace12c8abab0c7eb77d6"
+        "source_sha256": "86118248080e14295ee2e8a629e965bd12b93f34828f30d1b33267f905885857"
       },
       "public_name": "CLASS_BODY_IN_NERVE",
       "side_effects": [
@@ -7433,7 +7433,7 @@
         "adapter_id": "diagnostics",
         "schema_version": "s0ma-docs-model@1",
         "source": "packages/s0ma-dsl/src/s0ma_dsl/config.py",
-        "source_sha256": "172efef4640fafe9b5a42e2ee6fcfb225881d50952e2ace12c8abab0c7eb77d6"
+        "source_sha256": "86118248080e14295ee2e8a629e965bd12b93f34828f30d1b33267f905885857"
       },
       "public_name": "CONFLICTING_PACKAGE_DECLARATION",
       "side_effects": [
@@ -7458,7 +7458,7 @@
         "adapter_id": "diagnostics",
         "schema_version": "s0ma-docs-model@1",
         "source": "packages/s0ma-dsl/src/s0ma_dsl/config.py",
-        "source_sha256": "172efef4640fafe9b5a42e2ee6fcfb225881d50952e2ace12c8abab0c7eb77d6"
+        "source_sha256": "86118248080e14295ee2e8a629e965bd12b93f34828f30d1b33267f905885857"
       },
       "public_name": "CONSTANT_NAME_MISMATCH",
       "side_effects": [
@@ -7483,7 +7483,7 @@
         "adapter_id": "diagnostics",
         "schema_version": "s0ma-docs-model@1",
         "source": "packages/s0ma-dsl/src/s0ma_dsl/config.py",
-        "source_sha256": "172efef4640fafe9b5a42e2ee6fcfb225881d50952e2ace12c8abab0c7eb77d6"
+        "source_sha256": "86118248080e14295ee2e8a629e965bd12b93f34828f30d1b33267f905885857"
       },
       "public_name": "CONSUMES_VIA_DICT_INVALID",
       "side_effects": [
@@ -7508,7 +7508,7 @@
         "adapter_id": "diagnostics",
         "schema_version": "s0ma-docs-model@1",
         "source": "packages/s0ma-dsl/src/s0ma_dsl/config.py",
-        "source_sha256": "172efef4640fafe9b5a42e2ee6fcfb225881d50952e2ace12c8abab0c7eb77d6"
+        "source_sha256": "86118248080e14295ee2e8a629e965bd12b93f34828f30d1b33267f905885857"
       },
       "public_name": "COVERED_BY_EMPTY",
       "side_effects": [
@@ -7533,7 +7533,7 @@
         "adapter_id": "diagnostics",
         "schema_version": "s0ma-docs-model@1",
         "source": "packages/s0ma-dsl/src/s0ma_dsl/config.py",
-        "source_sha256": "172efef4640fafe9b5a42e2ee6fcfb225881d50952e2ace12c8abab0c7eb77d6"
+        "source_sha256": "86118248080e14295ee2e8a629e965bd12b93f34828f30d1b33267f905885857"
       },
       "public_name": "CROSS_LAYER_DEPENDENCY",
       "side_effects": [
@@ -7558,7 +7558,7 @@
         "adapter_id": "diagnostics",
         "schema_version": "s0ma-docs-model@1",
         "source": "packages/s0ma-dsl/src/s0ma_dsl/config.py",
-        "source_sha256": "172efef4640fafe9b5a42e2ee6fcfb225881d50952e2ace12c8abab0c7eb77d6"
+        "source_sha256": "86118248080e14295ee2e8a629e965bd12b93f34828f30d1b33267f905885857"
       },
       "public_name": "CROSS_MODULE_USES_ASYMMETRY",
       "side_effects": [
@@ -7583,7 +7583,7 @@
         "adapter_id": "diagnostics",
         "schema_version": "s0ma-docs-model@1",
         "source": "packages/s0ma-dsl/src/s0ma_dsl/config.py",
-        "source_sha256": "172efef4640fafe9b5a42e2ee6fcfb225881d50952e2ace12c8abab0c7eb77d6"
+        "source_sha256": "86118248080e14295ee2e8a629e965bd12b93f34828f30d1b33267f905885857"
       },
       "public_name": "DEFERRED_IMPORT_MODULE_SCOPE",
       "side_effects": [
@@ -7608,7 +7608,7 @@
         "adapter_id": "diagnostics",
         "schema_version": "s0ma-docs-model@1",
         "source": "packages/s0ma-dsl/src/s0ma_dsl/config.py",
-        "source_sha256": "172efef4640fafe9b5a42e2ee6fcfb225881d50952e2ace12c8abab0c7eb77d6"
+        "source_sha256": "86118248080e14295ee2e8a629e965bd12b93f34828f30d1b33267f905885857"
       },
       "public_name": "DOC_RENDER_ERROR",
       "side_effects": [
@@ -7633,7 +7633,7 @@
         "adapter_id": "diagnostics",
         "schema_version": "s0ma-docs-model@1",
         "source": "packages/s0ma-dsl/src/s0ma_dsl/config.py",
-        "source_sha256": "172efef4640fafe9b5a42e2ee6fcfb225881d50952e2ace12c8abab0c7eb77d6"
+        "source_sha256": "86118248080e14295ee2e8a629e965bd12b93f34828f30d1b33267f905885857"
       },
       "public_name": "DOC_SOURCE_FORMAT_UNSUPPORTED",
       "side_effects": [
@@ -7658,7 +7658,7 @@
         "adapter_id": "diagnostics",
         "schema_version": "s0ma-docs-model@1",
         "source": "packages/s0ma-dsl/src/s0ma_dsl/config.py",
-        "source_sha256": "172efef4640fafe9b5a42e2ee6fcfb225881d50952e2ace12c8abab0c7eb77d6"
+        "source_sha256": "86118248080e14295ee2e8a629e965bd12b93f34828f30d1b33267f905885857"
       },
       "public_name": "DOES_NOT_EXIST",
       "side_effects": [
@@ -7683,7 +7683,7 @@
         "adapter_id": "diagnostics",
         "schema_version": "s0ma-docs-model@1",
         "source": "packages/s0ma-dsl/src/s0ma_dsl/config.py",
-        "source_sha256": "172efef4640fafe9b5a42e2ee6fcfb225881d50952e2ace12c8abab0c7eb77d6"
+        "source_sha256": "86118248080e14295ee2e8a629e965bd12b93f34828f30d1b33267f905885857"
       },
       "public_name": "DRIFT_DETECTED",
       "side_effects": [
@@ -7708,7 +7708,7 @@
         "adapter_id": "diagnostics",
         "schema_version": "s0ma-docs-model@1",
         "source": "packages/s0ma-dsl/src/s0ma_dsl/config.py",
-        "source_sha256": "172efef4640fafe9b5a42e2ee6fcfb225881d50952e2ace12c8abab0c7eb77d6"
+        "source_sha256": "86118248080e14295ee2e8a629e965bd12b93f34828f30d1b33267f905885857"
       },
       "public_name": "DUPLICATE_AXON",
       "side_effects": [
@@ -7733,7 +7733,7 @@
         "adapter_id": "diagnostics",
         "schema_version": "s0ma-docs-model@1",
         "source": "packages/s0ma-dsl/src/s0ma_dsl/config.py",
-        "source_sha256": "172efef4640fafe9b5a42e2ee6fcfb225881d50952e2ace12c8abab0c7eb77d6"
+        "source_sha256": "86118248080e14295ee2e8a629e965bd12b93f34828f30d1b33267f905885857"
       },
       "public_name": "DUPLICATE_DECLARATION",
       "side_effects": [
@@ -7758,7 +7758,7 @@
         "adapter_id": "diagnostics",
         "schema_version": "s0ma-docs-model@1",
         "source": "packages/s0ma-dsl/src/s0ma_dsl/config.py",
-        "source_sha256": "172efef4640fafe9b5a42e2ee6fcfb225881d50952e2ace12c8abab0c7eb77d6"
+        "source_sha256": "86118248080e14295ee2e8a629e965bd12b93f34828f30d1b33267f905885857"
       },
       "public_name": "DUPLICATE_INNER_FUNCTION",
       "side_effects": [
@@ -7783,7 +7783,7 @@
         "adapter_id": "diagnostics",
         "schema_version": "s0ma-docs-model@1",
         "source": "packages/s0ma-dsl/src/s0ma_dsl/config.py",
-        "source_sha256": "172efef4640fafe9b5a42e2ee6fcfb225881d50952e2ace12c8abab0c7eb77d6"
+        "source_sha256": "86118248080e14295ee2e8a629e965bd12b93f34828f30d1b33267f905885857"
       },
       "public_name": "DUPLICATE_PROVIDES_NAME",
       "side_effects": [
@@ -7808,7 +7808,7 @@
         "adapter_id": "diagnostics",
         "schema_version": "s0ma-docs-model@1",
         "source": "packages/s0ma-dsl/src/s0ma_dsl/config.py",
-        "source_sha256": "172efef4640fafe9b5a42e2ee6fcfb225881d50952e2ace12c8abab0c7eb77d6"
+        "source_sha256": "86118248080e14295ee2e8a629e965bd12b93f34828f30d1b33267f905885857"
       },
       "public_name": "DUPLICATE_REQUIRES_ENTRY",
       "side_effects": [
@@ -7833,7 +7833,7 @@
         "adapter_id": "diagnostics",
         "schema_version": "s0ma-docs-model@1",
         "source": "packages/s0ma-dsl/src/s0ma_dsl/config.py",
-        "source_sha256": "172efef4640fafe9b5a42e2ee6fcfb225881d50952e2ace12c8abab0c7eb77d6"
+        "source_sha256": "86118248080e14295ee2e8a629e965bd12b93f34828f30d1b33267f905885857"
       },
       "public_name": "EMBEDDED_FILE_NOT_FOUND",
       "side_effects": [
@@ -7858,7 +7858,7 @@
         "adapter_id": "diagnostics",
         "schema_version": "s0ma-docs-model@1",
         "source": "packages/s0ma-dsl/src/s0ma_dsl/config.py",
-        "source_sha256": "172efef4640fafe9b5a42e2ee6fcfb225881d50952e2ace12c8abab0c7eb77d6"
+        "source_sha256": "86118248080e14295ee2e8a629e965bd12b93f34828f30d1b33267f905885857"
       },
       "public_name": "EMPTY_BLOCK_LIST",
       "side_effects": [
@@ -7883,7 +7883,7 @@
         "adapter_id": "diagnostics",
         "schema_version": "s0ma-docs-model@1",
         "source": "packages/s0ma-dsl/src/s0ma_dsl/config.py",
-        "source_sha256": "172efef4640fafe9b5a42e2ee6fcfb225881d50952e2ace12c8abab0c7eb77d6"
+        "source_sha256": "86118248080e14295ee2e8a629e965bd12b93f34828f30d1b33267f905885857"
       },
       "public_name": "EMPTY_DOC_FILTER",
       "side_effects": [
@@ -7908,7 +7908,7 @@
         "adapter_id": "diagnostics",
         "schema_version": "s0ma-docs-model@1",
         "source": "packages/s0ma-dsl/src/s0ma_dsl/config.py",
-        "source_sha256": "172efef4640fafe9b5a42e2ee6fcfb225881d50952e2ace12c8abab0c7eb77d6"
+        "source_sha256": "86118248080e14295ee2e8a629e965bd12b93f34828f30d1b33267f905885857"
       },
       "public_name": "EMPTY_OBSERVES",
       "side_effects": [
@@ -7933,7 +7933,7 @@
         "adapter_id": "diagnostics",
         "schema_version": "s0ma-docs-model@1",
         "source": "packages/s0ma-dsl/src/s0ma_dsl/config.py",
-        "source_sha256": "172efef4640fafe9b5a42e2ee6fcfb225881d50952e2ace12c8abab0c7eb77d6"
+        "source_sha256": "86118248080e14295ee2e8a629e965bd12b93f34828f30d1b33267f905885857"
       },
       "public_name": "ENTITY_KIND_MISMATCH",
       "side_effects": [
@@ -7958,7 +7958,7 @@
         "adapter_id": "diagnostics",
         "schema_version": "s0ma-docs-model@1",
         "source": "packages/s0ma-dsl/src/s0ma_dsl/config.py",
-        "source_sha256": "172efef4640fafe9b5a42e2ee6fcfb225881d50952e2ace12c8abab0c7eb77d6"
+        "source_sha256": "86118248080e14295ee2e8a629e965bd12b93f34828f30d1b33267f905885857"
       },
       "public_name": "EXPORTED_HELPER_NOT_FOUND",
       "side_effects": [
@@ -7983,7 +7983,7 @@
         "adapter_id": "diagnostics",
         "schema_version": "s0ma-docs-model@1",
         "source": "packages/s0ma-dsl/src/s0ma_dsl/config.py",
-        "source_sha256": "172efef4640fafe9b5a42e2ee6fcfb225881d50952e2ace12c8abab0c7eb77d6"
+        "source_sha256": "86118248080e14295ee2e8a629e965bd12b93f34828f30d1b33267f905885857"
       },
       "public_name": "FIELD_NOT_FOUND",
       "side_effects": [
@@ -8008,7 +8008,7 @@
         "adapter_id": "diagnostics",
         "schema_version": "s0ma-docs-model@1",
         "source": "packages/s0ma-dsl/src/s0ma_dsl/config.py",
-        "source_sha256": "172efef4640fafe9b5a42e2ee6fcfb225881d50952e2ace12c8abab0c7eb77d6"
+        "source_sha256": "86118248080e14295ee2e8a629e965bd12b93f34828f30d1b33267f905885857"
       },
       "public_name": "FIXTURE_FORMAT_INVALID",
       "side_effects": [
@@ -8033,7 +8033,7 @@
         "adapter_id": "diagnostics",
         "schema_version": "s0ma-docs-model@1",
         "source": "packages/s0ma-dsl/src/s0ma_dsl/config.py",
-        "source_sha256": "172efef4640fafe9b5a42e2ee6fcfb225881d50952e2ace12c8abab0c7eb77d6"
+        "source_sha256": "86118248080e14295ee2e8a629e965bd12b93f34828f30d1b33267f905885857"
       },
       "public_name": "GENERATED_FILE_COMPILE_ERROR",
       "side_effects": [
@@ -8054,7 +8054,7 @@
         "adapter_id": "diagnostics",
         "schema_version": "s0ma-docs-model@1",
         "source": "packages/s0ma-dsl/src/s0ma_dsl/config.py",
-        "source_sha256": "172efef4640fafe9b5a42e2ee6fcfb225881d50952e2ace12c8abab0c7eb77d6"
+        "source_sha256": "86118248080e14295ee2e8a629e965bd12b93f34828f30d1b33267f905885857"
       },
       "public_name": "GENERATED_FILE_DRIFT",
       "side_effects": [
@@ -8075,7 +8075,7 @@
         "adapter_id": "diagnostics",
         "schema_version": "s0ma-docs-model@1",
         "source": "packages/s0ma-dsl/src/s0ma_dsl/config.py",
-        "source_sha256": "172efef4640fafe9b5a42e2ee6fcfb225881d50952e2ace12c8abab0c7eb77d6"
+        "source_sha256": "86118248080e14295ee2e8a629e965bd12b93f34828f30d1b33267f905885857"
       },
       "public_name": "GRAMMAR_MIGRATION_APPLY_FAILED",
       "side_effects": [
@@ -8096,7 +8096,7 @@
         "adapter_id": "diagnostics",
         "schema_version": "s0ma-docs-model@1",
         "source": "packages/s0ma-dsl/src/s0ma_dsl/config.py",
-        "source_sha256": "172efef4640fafe9b5a42e2ee6fcfb225881d50952e2ace12c8abab0c7eb77d6"
+        "source_sha256": "86118248080e14295ee2e8a629e965bd12b93f34828f30d1b33267f905885857"
       },
       "public_name": "GRAMMAR_MIGRATION_CONFLICT",
       "side_effects": [
@@ -8117,7 +8117,7 @@
         "adapter_id": "diagnostics",
         "schema_version": "s0ma-docs-model@1",
         "source": "packages/s0ma-dsl/src/s0ma_dsl/config.py",
-        "source_sha256": "172efef4640fafe9b5a42e2ee6fcfb225881d50952e2ace12c8abab0c7eb77d6"
+        "source_sha256": "86118248080e14295ee2e8a629e965bd12b93f34828f30d1b33267f905885857"
       },
       "public_name": "GRAMMAR_MIGRATION_OUTPUT_INVALID",
       "side_effects": [
@@ -8138,7 +8138,7 @@
         "adapter_id": "diagnostics",
         "schema_version": "s0ma-docs-model@1",
         "source": "packages/s0ma-dsl/src/s0ma_dsl/config.py",
-        "source_sha256": "172efef4640fafe9b5a42e2ee6fcfb225881d50952e2ace12c8abab0c7eb77d6"
+        "source_sha256": "86118248080e14295ee2e8a629e965bd12b93f34828f30d1b33267f905885857"
       },
       "public_name": "GRAMMAR_MIGRATION_PARSE_ERROR",
       "side_effects": [
@@ -8159,7 +8159,7 @@
         "adapter_id": "diagnostics",
         "schema_version": "s0ma-docs-model@1",
         "source": "packages/s0ma-dsl/src/s0ma_dsl/config.py",
-        "source_sha256": "172efef4640fafe9b5a42e2ee6fcfb225881d50952e2ace12c8abab0c7eb77d6"
+        "source_sha256": "86118248080e14295ee2e8a629e965bd12b93f34828f30d1b33267f905885857"
       },
       "public_name": "GRAMMAR_MIGRATION_ROLLBACK_FAILED",
       "side_effects": [
@@ -8180,7 +8180,7 @@
         "adapter_id": "diagnostics",
         "schema_version": "s0ma-docs-model@1",
         "source": "packages/s0ma-dsl/src/s0ma_dsl/config.py",
-        "source_sha256": "172efef4640fafe9b5a42e2ee6fcfb225881d50952e2ace12c8abab0c7eb77d6"
+        "source_sha256": "86118248080e14295ee2e8a629e965bd12b93f34828f30d1b33267f905885857"
       },
       "public_name": "GRAMMAR_MIGRATION_ROOT_INVALID",
       "side_effects": [
@@ -8201,7 +8201,7 @@
         "adapter_id": "diagnostics",
         "schema_version": "s0ma-docs-model@1",
         "source": "packages/s0ma-dsl/src/s0ma_dsl/config.py",
-        "source_sha256": "172efef4640fafe9b5a42e2ee6fcfb225881d50952e2ace12c8abab0c7eb77d6"
+        "source_sha256": "86118248080e14295ee2e8a629e965bd12b93f34828f30d1b33267f905885857"
       },
       "public_name": "HELPER_NAME_COLLISION",
       "side_effects": [
@@ -8226,7 +8226,7 @@
         "adapter_id": "diagnostics",
         "schema_version": "s0ma-docs-model@1",
         "source": "packages/s0ma-dsl/src/s0ma_dsl/config.py",
-        "source_sha256": "172efef4640fafe9b5a42e2ee6fcfb225881d50952e2ace12c8abab0c7eb77d6"
+        "source_sha256": "86118248080e14295ee2e8a629e965bd12b93f34828f30d1b33267f905885857"
       },
       "public_name": "HELPER_PRIVATE_TO_MODULE",
       "side_effects": [
@@ -8247,7 +8247,7 @@
         "adapter_id": "diagnostics",
         "schema_version": "s0ma-docs-model@1",
         "source": "packages/s0ma-dsl/src/s0ma_dsl/config.py",
-        "source_sha256": "172efef4640fafe9b5a42e2ee6fcfb225881d50952e2ace12c8abab0c7eb77d6"
+        "source_sha256": "86118248080e14295ee2e8a629e965bd12b93f34828f30d1b33267f905885857"
       },
       "public_name": "HOLLOW_MODEL",
       "side_effects": [
@@ -8272,7 +8272,7 @@
         "adapter_id": "diagnostics",
         "schema_version": "s0ma-docs-model@1",
         "source": "packages/s0ma-dsl/src/s0ma_dsl/config.py",
-        "source_sha256": "172efef4640fafe9b5a42e2ee6fcfb225881d50952e2ace12c8abab0c7eb77d6"
+        "source_sha256": "86118248080e14295ee2e8a629e965bd12b93f34828f30d1b33267f905885857"
       },
       "public_name": "HOST_RUNTIME_UNDECLARED",
       "side_effects": [
@@ -8297,7 +8297,7 @@
         "adapter_id": "diagnostics",
         "schema_version": "s0ma-docs-model@1",
         "source": "packages/s0ma-dsl/src/s0ma_dsl/config.py",
-        "source_sha256": "172efef4640fafe9b5a42e2ee6fcfb225881d50952e2ace12c8abab0c7eb77d6"
+        "source_sha256": "86118248080e14295ee2e8a629e965bd12b93f34828f30d1b33267f905885857"
       },
       "public_name": "INCONSISTENT_BLOCK_LIST_INDENT",
       "side_effects": [
@@ -8322,7 +8322,7 @@
         "adapter_id": "diagnostics",
         "schema_version": "s0ma-docs-model@1",
         "source": "packages/s0ma-dsl/src/s0ma_dsl/config.py",
-        "source_sha256": "172efef4640fafe9b5a42e2ee6fcfb225881d50952e2ace12c8abab0c7eb77d6"
+        "source_sha256": "86118248080e14295ee2e8a629e965bd12b93f34828f30d1b33267f905885857"
       },
       "public_name": "INTEGRATION_FACTORY_NOT_FOUND",
       "side_effects": [
@@ -8347,7 +8347,7 @@
         "adapter_id": "diagnostics",
         "schema_version": "s0ma-docs-model@1",
         "source": "packages/s0ma-dsl/src/s0ma_dsl/config.py",
-        "source_sha256": "172efef4640fafe9b5a42e2ee6fcfb225881d50952e2ace12c8abab0c7eb77d6"
+        "source_sha256": "86118248080e14295ee2e8a629e965bd12b93f34828f30d1b33267f905885857"
       },
       "public_name": "INTEGRATION_FACTORY_NOT_SERVICE",
       "side_effects": [
@@ -8372,7 +8372,7 @@
         "adapter_id": "diagnostics",
         "schema_version": "s0ma-docs-model@1",
         "source": "packages/s0ma-dsl/src/s0ma_dsl/config.py",
-        "source_sha256": "172efef4640fafe9b5a42e2ee6fcfb225881d50952e2ace12c8abab0c7eb77d6"
+        "source_sha256": "86118248080e14295ee2e8a629e965bd12b93f34828f30d1b33267f905885857"
       },
       "public_name": "INTEGRATION_INVALID_MANIFEST_KEY",
       "side_effects": [
@@ -8397,7 +8397,7 @@
         "adapter_id": "diagnostics",
         "schema_version": "s0ma-docs-model@1",
         "source": "packages/s0ma-dsl/src/s0ma_dsl/config.py",
-        "source_sha256": "172efef4640fafe9b5a42e2ee6fcfb225881d50952e2ace12c8abab0c7eb77d6"
+        "source_sha256": "86118248080e14295ee2e8a629e965bd12b93f34828f30d1b33267f905885857"
       },
       "public_name": "INTEGRATION_SMOKE_TEST_NOT_FOUND",
       "side_effects": [
@@ -8422,7 +8422,7 @@
         "adapter_id": "diagnostics",
         "schema_version": "s0ma-docs-model@1",
         "source": "packages/s0ma-dsl/src/s0ma_dsl/config.py",
-        "source_sha256": "172efef4640fafe9b5a42e2ee6fcfb225881d50952e2ace12c8abab0c7eb77d6"
+        "source_sha256": "86118248080e14295ee2e8a629e965bd12b93f34828f30d1b33267f905885857"
       },
       "public_name": "INTERFACE_ON_NON_ABSTRACT",
       "side_effects": [
@@ -8447,7 +8447,7 @@
         "adapter_id": "diagnostics",
         "schema_version": "s0ma-docs-model@1",
         "source": "packages/s0ma-dsl/src/s0ma_dsl/config.py",
-        "source_sha256": "172efef4640fafe9b5a42e2ee6fcfb225881d50952e2ace12c8abab0c7eb77d6"
+        "source_sha256": "86118248080e14295ee2e8a629e965bd12b93f34828f30d1b33267f905885857"
       },
       "public_name": "INVALID_AXON_RELATION",
       "side_effects": [
@@ -8472,7 +8472,7 @@
         "adapter_id": "diagnostics",
         "schema_version": "s0ma-docs-model@1",
         "source": "packages/s0ma-dsl/src/s0ma_dsl/config.py",
-        "source_sha256": "172efef4640fafe9b5a42e2ee6fcfb225881d50952e2ace12c8abab0c7eb77d6"
+        "source_sha256": "86118248080e14295ee2e8a629e965bd12b93f34828f30d1b33267f905885857"
       },
       "public_name": "INVALID_DATACLASS_INVARIANT",
       "side_effects": [
@@ -8497,7 +8497,7 @@
         "adapter_id": "diagnostics",
         "schema_version": "s0ma-docs-model@1",
         "source": "packages/s0ma-dsl/src/s0ma_dsl/config.py",
-        "source_sha256": "172efef4640fafe9b5a42e2ee6fcfb225881d50952e2ace12c8abab0c7eb77d6"
+        "source_sha256": "86118248080e14295ee2e8a629e965bd12b93f34828f30d1b33267f905885857"
       },
       "public_name": "INVALID_KIND",
       "side_effects": [
@@ -8522,7 +8522,7 @@
         "adapter_id": "diagnostics",
         "schema_version": "s0ma-docs-model@1",
         "source": "packages/s0ma-dsl/src/s0ma_dsl/config.py",
-        "source_sha256": "172efef4640fafe9b5a42e2ee6fcfb225881d50952e2ace12c8abab0c7eb77d6"
+        "source_sha256": "86118248080e14295ee2e8a629e965bd12b93f34828f30d1b33267f905885857"
       },
       "public_name": "INVALID_PROJECT_NAME_FOR_BUILD_DIR",
       "side_effects": [
@@ -8547,7 +8547,7 @@
         "adapter_id": "diagnostics",
         "schema_version": "s0ma-docs-model@1",
         "source": "packages/s0ma-dsl/src/s0ma_dsl/config.py",
-        "source_sha256": "172efef4640fafe9b5a42e2ee6fcfb225881d50952e2ace12c8abab0c7eb77d6"
+        "source_sha256": "86118248080e14295ee2e8a629e965bd12b93f34828f30d1b33267f905885857"
       },
       "public_name": "INVALID_RAISES_TARGET",
       "side_effects": [
@@ -8572,7 +8572,7 @@
         "adapter_id": "diagnostics",
         "schema_version": "s0ma-docs-model@1",
         "source": "packages/s0ma-dsl/src/s0ma_dsl/config.py",
-        "source_sha256": "172efef4640fafe9b5a42e2ee6fcfb225881d50952e2ace12c8abab0c7eb77d6"
+        "source_sha256": "86118248080e14295ee2e8a629e965bd12b93f34828f30d1b33267f905885857"
       },
       "public_name": "INVALID_VERSION",
       "side_effects": [
@@ -8597,7 +8597,7 @@
         "adapter_id": "diagnostics",
         "schema_version": "s0ma-docs-model@1",
         "source": "packages/s0ma-dsl/src/s0ma_dsl/config.py",
-        "source_sha256": "172efef4640fafe9b5a42e2ee6fcfb225881d50952e2ace12c8abab0c7eb77d6"
+        "source_sha256": "86118248080e14295ee2e8a629e965bd12b93f34828f30d1b33267f905885857"
       },
       "public_name": "LAYER_MISMATCH",
       "side_effects": [
@@ -8622,7 +8622,7 @@
         "adapter_id": "diagnostics",
         "schema_version": "s0ma-docs-model@1",
         "source": "packages/s0ma-dsl/src/s0ma_dsl/config.py",
-        "source_sha256": "172efef4640fafe9b5a42e2ee6fcfb225881d50952e2ace12c8abab0c7eb77d6"
+        "source_sha256": "86118248080e14295ee2e8a629e965bd12b93f34828f30d1b33267f905885857"
       },
       "public_name": "METADATA_INVALID_KEY",
       "side_effects": [
@@ -8647,7 +8647,7 @@
         "adapter_id": "diagnostics",
         "schema_version": "s0ma-docs-model@1",
         "source": "packages/s0ma-dsl/src/s0ma_dsl/config.py",
-        "source_sha256": "172efef4640fafe9b5a42e2ee6fcfb225881d50952e2ace12c8abab0c7eb77d6"
+        "source_sha256": "86118248080e14295ee2e8a629e965bd12b93f34828f30d1b33267f905885857"
       },
       "public_name": "METADATA_INVALID_VALUE",
       "side_effects": [
@@ -8672,7 +8672,7 @@
         "adapter_id": "diagnostics",
         "schema_version": "s0ma-docs-model@1",
         "source": "packages/s0ma-dsl/src/s0ma_dsl/config.py",
-        "source_sha256": "172efef4640fafe9b5a42e2ee6fcfb225881d50952e2ace12c8abab0c7eb77d6"
+        "source_sha256": "86118248080e14295ee2e8a629e965bd12b93f34828f30d1b33267f905885857"
       },
       "public_name": "METADATA_RESERVED_KEY",
       "side_effects": [
@@ -8697,7 +8697,7 @@
         "adapter_id": "diagnostics",
         "schema_version": "s0ma-docs-model@1",
         "source": "packages/s0ma-dsl/src/s0ma_dsl/config.py",
-        "source_sha256": "172efef4640fafe9b5a42e2ee6fcfb225881d50952e2ace12c8abab0c7eb77d6"
+        "source_sha256": "86118248080e14295ee2e8a629e965bd12b93f34828f30d1b33267f905885857"
       },
       "public_name": "MISSING_EMBEDDED_EXAMPLE",
       "side_effects": [
@@ -8722,7 +8722,7 @@
         "adapter_id": "diagnostics",
         "schema_version": "s0ma-docs-model@1",
         "source": "packages/s0ma-dsl/src/s0ma_dsl/config.py",
-        "source_sha256": "172efef4640fafe9b5a42e2ee6fcfb225881d50952e2ace12c8abab0c7eb77d6"
+        "source_sha256": "86118248080e14295ee2e8a629e965bd12b93f34828f30d1b33267f905885857"
       },
       "public_name": "MISSING_FIELD",
       "side_effects": [
@@ -8747,7 +8747,7 @@
         "adapter_id": "diagnostics",
         "schema_version": "s0ma-docs-model@1",
         "source": "packages/s0ma-dsl/src/s0ma_dsl/config.py",
-        "source_sha256": "172efef4640fafe9b5a42e2ee6fcfb225881d50952e2ace12c8abab0c7eb77d6"
+        "source_sha256": "86118248080e14295ee2e8a629e965bd12b93f34828f30d1b33267f905885857"
       },
       "public_name": "MISSING_INTERFACE_METHODS",
       "side_effects": [
@@ -8772,7 +8772,7 @@
         "adapter_id": "diagnostics",
         "schema_version": "s0ma-docs-model@1",
         "source": "packages/s0ma-dsl/src/s0ma_dsl/config.py",
-        "source_sha256": "172efef4640fafe9b5a42e2ee6fcfb225881d50952e2ace12c8abab0c7eb77d6"
+        "source_sha256": "86118248080e14295ee2e8a629e965bd12b93f34828f30d1b33267f905885857"
       },
       "public_name": "MISSING_PACKAGE",
       "side_effects": [
@@ -8797,7 +8797,7 @@
         "adapter_id": "diagnostics",
         "schema_version": "s0ma-docs-model@1",
         "source": "packages/s0ma-dsl/src/s0ma_dsl/config.py",
-        "source_sha256": "172efef4640fafe9b5a42e2ee6fcfb225881d50952e2ace12c8abab0c7eb77d6"
+        "source_sha256": "86118248080e14295ee2e8a629e965bd12b93f34828f30d1b33267f905885857"
       },
       "public_name": "MISSING_PROVIDED_FUNCTION",
       "side_effects": [
@@ -8822,7 +8822,7 @@
         "adapter_id": "diagnostics",
         "schema_version": "s0ma-docs-model@1",
         "source": "packages/s0ma-dsl/src/s0ma_dsl/config.py",
-        "source_sha256": "172efef4640fafe9b5a42e2ee6fcfb225881d50952e2ace12c8abab0c7eb77d6"
+        "source_sha256": "86118248080e14295ee2e8a629e965bd12b93f34828f30d1b33267f905885857"
       },
       "public_name": "MISSING_PUBLIC_DOC_REF",
       "side_effects": [
@@ -8847,7 +8847,7 @@
         "adapter_id": "diagnostics",
         "schema_version": "s0ma-docs-model@1",
         "source": "packages/s0ma-dsl/src/s0ma_dsl/config.py",
-        "source_sha256": "172efef4640fafe9b5a42e2ee6fcfb225881d50952e2ace12c8abab0c7eb77d6"
+        "source_sha256": "86118248080e14295ee2e8a629e965bd12b93f34828f30d1b33267f905885857"
       },
       "public_name": "MISSING_RETURN_KEY",
       "side_effects": [
@@ -8872,7 +8872,7 @@
         "adapter_id": "diagnostics",
         "schema_version": "s0ma-docs-model@1",
         "source": "packages/s0ma-dsl/src/s0ma_dsl/config.py",
-        "source_sha256": "172efef4640fafe9b5a42e2ee6fcfb225881d50952e2ace12c8abab0c7eb77d6"
+        "source_sha256": "86118248080e14295ee2e8a629e965bd12b93f34828f30d1b33267f905885857"
       },
       "public_name": "MISSING_TEST_COVERAGE",
       "side_effects": [
@@ -8897,7 +8897,7 @@
         "adapter_id": "diagnostics",
         "schema_version": "s0ma-docs-model@1",
         "source": "packages/s0ma-dsl/src/s0ma_dsl/config.py",
-        "source_sha256": "172efef4640fafe9b5a42e2ee6fcfb225881d50952e2ace12c8abab0c7eb77d6"
+        "source_sha256": "86118248080e14295ee2e8a629e965bd12b93f34828f30d1b33267f905885857"
       },
       "public_name": "MIXED_PROVIDES_FORMS",
       "side_effects": [
@@ -8922,7 +8922,7 @@
         "adapter_id": "diagnostics",
         "schema_version": "s0ma-docs-model@1",
         "source": "packages/s0ma-dsl/src/s0ma_dsl/config.py",
-        "source_sha256": "172efef4640fafe9b5a42e2ee6fcfb225881d50952e2ace12c8abab0c7eb77d6"
+        "source_sha256": "86118248080e14295ee2e8a629e965bd12b93f34828f30d1b33267f905885857"
       },
       "public_name": "MOCK_KEY_MISMATCH",
       "side_effects": [
@@ -8947,7 +8947,7 @@
         "adapter_id": "diagnostics",
         "schema_version": "s0ma-docs-model@1",
         "source": "packages/s0ma-dsl/src/s0ma_dsl/config.py",
-        "source_sha256": "172efef4640fafe9b5a42e2ee6fcfb225881d50952e2ace12c8abab0c7eb77d6"
+        "source_sha256": "86118248080e14295ee2e8a629e965bd12b93f34828f30d1b33267f905885857"
       },
       "public_name": "MODULE_DEPENDENCY_CYCLE",
       "side_effects": [
@@ -8972,7 +8972,7 @@
         "adapter_id": "diagnostics",
         "schema_version": "s0ma-docs-model@1",
         "source": "packages/s0ma-dsl/src/s0ma_dsl/config.py",
-        "source_sha256": "172efef4640fafe9b5a42e2ee6fcfb225881d50952e2ace12c8abab0c7eb77d6"
+        "source_sha256": "86118248080e14295ee2e8a629e965bd12b93f34828f30d1b33267f905885857"
       },
       "public_name": "MODULE_NAME_COLLISION",
       "side_effects": [
@@ -8997,7 +8997,7 @@
         "adapter_id": "diagnostics",
         "schema_version": "s0ma-docs-model@1",
         "source": "packages/s0ma-dsl/src/s0ma_dsl/config.py",
-        "source_sha256": "172efef4640fafe9b5a42e2ee6fcfb225881d50952e2ace12c8abab0c7eb77d6"
+        "source_sha256": "86118248080e14295ee2e8a629e965bd12b93f34828f30d1b33267f905885857"
       },
       "public_name": "MODULE_NAME_STEM_MISMATCH",
       "side_effects": [
@@ -9022,7 +9022,7 @@
         "adapter_id": "diagnostics",
         "schema_version": "s0ma-docs-model@1",
         "source": "packages/s0ma-dsl/src/s0ma_dsl/config.py",
-        "source_sha256": "172efef4640fafe9b5a42e2ee6fcfb225881d50952e2ace12c8abab0c7eb77d6"
+        "source_sha256": "86118248080e14295ee2e8a629e965bd12b93f34828f30d1b33267f905885857"
       },
       "public_name": "MODULE_OUTSIDE_PROJECT_ROOTS",
       "side_effects": [
@@ -9047,7 +9047,7 @@
         "adapter_id": "diagnostics",
         "schema_version": "s0ma-docs-model@1",
         "source": "packages/s0ma-dsl/src/s0ma_dsl/config.py",
-        "source_sha256": "172efef4640fafe9b5a42e2ee6fcfb225881d50952e2ace12c8abab0c7eb77d6"
+        "source_sha256": "86118248080e14295ee2e8a629e965bd12b93f34828f30d1b33267f905885857"
       },
       "public_name": "MODULE_SHADOWS_STDLIB",
       "side_effects": [
@@ -9072,7 +9072,7 @@
         "adapter_id": "diagnostics",
         "schema_version": "s0ma-docs-model@1",
         "source": "packages/s0ma-dsl/src/s0ma_dsl/config.py",
-        "source_sha256": "172efef4640fafe9b5a42e2ee6fcfb225881d50952e2ace12c8abab0c7eb77d6"
+        "source_sha256": "86118248080e14295ee2e8a629e965bd12b93f34828f30d1b33267f905885857"
       },
       "public_name": "MODULE_SUBSCRIPT",
       "side_effects": [
@@ -9097,7 +9097,7 @@
         "adapter_id": "diagnostics",
         "schema_version": "s0ma-docs-model@1",
         "source": "packages/s0ma-dsl/src/s0ma_dsl/config.py",
-        "source_sha256": "172efef4640fafe9b5a42e2ee6fcfb225881d50952e2ace12c8abab0c7eb77d6"
+        "source_sha256": "86118248080e14295ee2e8a629e965bd12b93f34828f30d1b33267f905885857"
       },
       "public_name": "MUTABLE_DEFAULT",
       "side_effects": [
@@ -9122,7 +9122,7 @@
         "adapter_id": "diagnostics",
         "schema_version": "s0ma-docs-model@1",
         "source": "packages/s0ma-dsl/src/s0ma_dsl/config.py",
-        "source_sha256": "172efef4640fafe9b5a42e2ee6fcfb225881d50952e2ace12c8abab0c7eb77d6"
+        "source_sha256": "86118248080e14295ee2e8a629e965bd12b93f34828f30d1b33267f905885857"
       },
       "public_name": "NAMESPACE_COLLISION",
       "side_effects": [
@@ -9147,7 +9147,7 @@
         "adapter_id": "diagnostics",
         "schema_version": "s0ma-docs-model@1",
         "source": "packages/s0ma-dsl/src/s0ma_dsl/config.py",
-        "source_sha256": "172efef4640fafe9b5a42e2ee6fcfb225881d50952e2ace12c8abab0c7eb77d6"
+        "source_sha256": "86118248080e14295ee2e8a629e965bd12b93f34828f30d1b33267f905885857"
       },
       "public_name": "NEW_FILE_ROSTER_ONLY",
       "side_effects": [
@@ -9172,7 +9172,7 @@
         "adapter_id": "diagnostics",
         "schema_version": "s0ma-docs-model@1",
         "source": "packages/s0ma-dsl/src/s0ma_dsl/config.py",
-        "source_sha256": "172efef4640fafe9b5a42e2ee6fcfb225881d50952e2ace12c8abab0c7eb77d6"
+        "source_sha256": "86118248080e14295ee2e8a629e965bd12b93f34828f30d1b33267f905885857"
       },
       "public_name": "NOT_EXPORTED",
       "side_effects": [
@@ -9197,7 +9197,7 @@
         "adapter_id": "diagnostics",
         "schema_version": "s0ma-docs-model@1",
         "source": "packages/s0ma-dsl/src/s0ma_dsl/config.py",
-        "source_sha256": "172efef4640fafe9b5a42e2ee6fcfb225881d50952e2ace12c8abab0c7eb77d6"
+        "source_sha256": "86118248080e14295ee2e8a629e965bd12b93f34828f30d1b33267f905885857"
       },
       "public_name": "NO_PAGE_COMPOSER_DECLARED",
       "side_effects": [
@@ -9222,7 +9222,7 @@
         "adapter_id": "diagnostics",
         "schema_version": "s0ma-docs-model@1",
         "source": "packages/s0ma-dsl/src/s0ma_dsl/config.py",
-        "source_sha256": "172efef4640fafe9b5a42e2ee6fcfb225881d50952e2ace12c8abab0c7eb77d6"
+        "source_sha256": "86118248080e14295ee2e8a629e965bd12b93f34828f30d1b33267f905885857"
       },
       "public_name": "OVERLAPPING_DISCOVERY_ROOTS",
       "side_effects": [
@@ -9247,7 +9247,7 @@
         "adapter_id": "diagnostics",
         "schema_version": "s0ma-docs-model@1",
         "source": "packages/s0ma-dsl/src/s0ma_dsl/config.py",
-        "source_sha256": "172efef4640fafe9b5a42e2ee6fcfb225881d50952e2ace12c8abab0c7eb77d6"
+        "source_sha256": "86118248080e14295ee2e8a629e965bd12b93f34828f30d1b33267f905885857"
       },
       "public_name": "PARSE_DOC_REF_BODY_PROHIBITED",
       "side_effects": [
@@ -9272,7 +9272,7 @@
         "adapter_id": "diagnostics",
         "schema_version": "s0ma-docs-model@1",
         "source": "packages/s0ma-dsl/src/s0ma_dsl/config.py",
-        "source_sha256": "172efef4640fafe9b5a42e2ee6fcfb225881d50952e2ace12c8abab0c7eb77d6"
+        "source_sha256": "86118248080e14295ee2e8a629e965bd12b93f34828f30d1b33267f905885857"
       },
       "public_name": "PARSE_ERROR",
       "side_effects": [
@@ -9297,7 +9297,7 @@
         "adapter_id": "diagnostics",
         "schema_version": "s0ma-docs-model@1",
         "source": "packages/s0ma-dsl/src/s0ma_dsl/config.py",
-        "source_sha256": "172efef4640fafe9b5a42e2ee6fcfb225881d50952e2ace12c8abab0c7eb77d6"
+        "source_sha256": "86118248080e14295ee2e8a629e965bd12b93f34828f30d1b33267f905885857"
       },
       "public_name": "PARSE_GRAMMAR_FORWARD_INCOMPAT",
       "side_effects": [
@@ -9322,7 +9322,7 @@
         "adapter_id": "diagnostics",
         "schema_version": "s0ma-docs-model@1",
         "source": "packages/s0ma-dsl/src/s0ma_dsl/config.py",
-        "source_sha256": "172efef4640fafe9b5a42e2ee6fcfb225881d50952e2ace12c8abab0c7eb77d6"
+        "source_sha256": "86118248080e14295ee2e8a629e965bd12b93f34828f30d1b33267f905885857"
       },
       "public_name": "PLACEHOLDER_NOT_FOUND",
       "side_effects": [
@@ -9347,7 +9347,7 @@
         "adapter_id": "diagnostics",
         "schema_version": "s0ma-docs-model@1",
         "source": "packages/s0ma-dsl/src/s0ma_dsl/config.py",
-        "source_sha256": "172efef4640fafe9b5a42e2ee6fcfb225881d50952e2ace12c8abab0c7eb77d6"
+        "source_sha256": "86118248080e14295ee2e8a629e965bd12b93f34828f30d1b33267f905885857"
       },
       "public_name": "POSSIBLE_UNRESOLVED_REFERENCE",
       "side_effects": [
@@ -9372,7 +9372,7 @@
         "adapter_id": "diagnostics",
         "schema_version": "s0ma-docs-model@1",
         "source": "packages/s0ma-dsl/src/s0ma_dsl/config.py",
-        "source_sha256": "172efef4640fafe9b5a42e2ee6fcfb225881d50952e2ace12c8abab0c7eb77d6"
+        "source_sha256": "86118248080e14295ee2e8a629e965bd12b93f34828f30d1b33267f905885857"
       },
       "public_name": "PROHIBITED_CONSTRUCT",
       "side_effects": [
@@ -9397,7 +9397,7 @@
         "adapter_id": "diagnostics",
         "schema_version": "s0ma-docs-model@1",
         "source": "packages/s0ma-dsl/src/s0ma_dsl/config.py",
-        "source_sha256": "172efef4640fafe9b5a42e2ee6fcfb225881d50952e2ace12c8abab0c7eb77d6"
+        "source_sha256": "86118248080e14295ee2e8a629e965bd12b93f34828f30d1b33267f905885857"
       },
       "public_name": "PROSE_RAW_CODE_BLOCK",
       "side_effects": [
@@ -9422,7 +9422,7 @@
         "adapter_id": "diagnostics",
         "schema_version": "s0ma-docs-model@1",
         "source": "packages/s0ma-dsl/src/s0ma_dsl/config.py",
-        "source_sha256": "172efef4640fafe9b5a42e2ee6fcfb225881d50952e2ace12c8abab0c7eb77d6"
+        "source_sha256": "86118248080e14295ee2e8a629e965bd12b93f34828f30d1b33267f905885857"
       },
       "public_name": "PROVIDES_KEY_MISMATCH",
       "side_effects": [
@@ -9447,7 +9447,7 @@
         "adapter_id": "diagnostics",
         "schema_version": "s0ma-docs-model@1",
         "source": "packages/s0ma-dsl/src/s0ma_dsl/config.py",
-        "source_sha256": "172efef4640fafe9b5a42e2ee6fcfb225881d50952e2ace12c8abab0c7eb77d6"
+        "source_sha256": "86118248080e14295ee2e8a629e965bd12b93f34828f30d1b33267f905885857"
       },
       "public_name": "REQUIRES_DOTTED_LOWERCASE_HINT",
       "side_effects": [
@@ -9472,7 +9472,7 @@
         "adapter_id": "diagnostics",
         "schema_version": "s0ma-docs-model@1",
         "source": "packages/s0ma-dsl/src/s0ma_dsl/config.py",
-        "source_sha256": "172efef4640fafe9b5a42e2ee6fcfb225881d50952e2ace12c8abab0c7eb77d6"
+        "source_sha256": "86118248080e14295ee2e8a629e965bd12b93f34828f30d1b33267f905885857"
       },
       "public_name": "SEMANTIC_DERIVED_FIELD_AUTHORED",
       "side_effects": [
@@ -9497,7 +9497,7 @@
         "adapter_id": "diagnostics",
         "schema_version": "s0ma-docs-model@1",
         "source": "packages/s0ma-dsl/src/s0ma_dsl/config.py",
-        "source_sha256": "172efef4640fafe9b5a42e2ee6fcfb225881d50952e2ace12c8abab0c7eb77d6"
+        "source_sha256": "86118248080e14295ee2e8a629e965bd12b93f34828f30d1b33267f905885857"
       },
       "public_name": "SEMANTIC_NONE_NOT_ALLOWED",
       "side_effects": [
@@ -9522,7 +9522,7 @@
         "adapter_id": "diagnostics",
         "schema_version": "s0ma-docs-model@1",
         "source": "packages/s0ma-dsl/src/s0ma_dsl/config.py",
-        "source_sha256": "172efef4640fafe9b5a42e2ee6fcfb225881d50952e2ace12c8abab0c7eb77d6"
+        "source_sha256": "86118248080e14295ee2e8a629e965bd12b93f34828f30d1b33267f905885857"
       },
       "public_name": "SEMANTIC_PENDING_DEBT",
       "side_effects": [
@@ -9547,7 +9547,7 @@
         "adapter_id": "diagnostics",
         "schema_version": "s0ma-docs-model@1",
         "source": "packages/s0ma-dsl/src/s0ma_dsl/config.py",
-        "source_sha256": "172efef4640fafe9b5a42e2ee6fcfb225881d50952e2ace12c8abab0c7eb77d6"
+        "source_sha256": "86118248080e14295ee2e8a629e965bd12b93f34828f30d1b33267f905885857"
       },
       "public_name": "SEMANTIC_PENDING_INVALID",
       "side_effects": [
@@ -9572,7 +9572,7 @@
         "adapter_id": "diagnostics",
         "schema_version": "s0ma-docs-model@1",
         "source": "packages/s0ma-dsl/src/s0ma_dsl/config.py",
-        "source_sha256": "172efef4640fafe9b5a42e2ee6fcfb225881d50952e2ace12c8abab0c7eb77d6"
+        "source_sha256": "86118248080e14295ee2e8a629e965bd12b93f34828f30d1b33267f905885857"
       },
       "public_name": "SEMANTIC_PENDING_NOT_ALLOWED",
       "side_effects": [
@@ -9597,7 +9597,7 @@
         "adapter_id": "diagnostics",
         "schema_version": "s0ma-docs-model@1",
         "source": "packages/s0ma-dsl/src/s0ma_dsl/config.py",
-        "source_sha256": "172efef4640fafe9b5a42e2ee6fcfb225881d50952e2ace12c8abab0c7eb77d6"
+        "source_sha256": "86118248080e14295ee2e8a629e965bd12b93f34828f30d1b33267f905885857"
       },
       "public_name": "SEMANTIC_PENDING_REASON_EMPTY",
       "side_effects": [
@@ -9622,7 +9622,7 @@
         "adapter_id": "diagnostics",
         "schema_version": "s0ma-docs-model@1",
         "source": "packages/s0ma-dsl/src/s0ma_dsl/config.py",
-        "source_sha256": "172efef4640fafe9b5a42e2ee6fcfb225881d50952e2ace12c8abab0c7eb77d6"
+        "source_sha256": "86118248080e14295ee2e8a629e965bd12b93f34828f30d1b33267f905885857"
       },
       "public_name": "SEMANTIC_REQUIRED_STATE_OMITTED",
       "side_effects": [
@@ -9647,7 +9647,7 @@
         "adapter_id": "diagnostics",
         "schema_version": "s0ma-docs-model@1",
         "source": "packages/s0ma-dsl/src/s0ma_dsl/config.py",
-        "source_sha256": "172efef4640fafe9b5a42e2ee6fcfb225881d50952e2ace12c8abab0c7eb77d6"
+        "source_sha256": "86118248080e14295ee2e8a629e965bd12b93f34828f30d1b33267f905885857"
       },
       "public_name": "SERVES_AS_COLLISION",
       "side_effects": [
@@ -9672,7 +9672,7 @@
         "adapter_id": "diagnostics",
         "schema_version": "s0ma-docs-model@1",
         "source": "packages/s0ma-dsl/src/s0ma_dsl/config.py",
-        "source_sha256": "172efef4640fafe9b5a42e2ee6fcfb225881d50952e2ace12c8abab0c7eb77d6"
+        "source_sha256": "86118248080e14295ee2e8a629e965bd12b93f34828f30d1b33267f905885857"
       },
       "public_name": "SERVES_AS_INVALID",
       "side_effects": [
@@ -9697,7 +9697,7 @@
         "adapter_id": "diagnostics",
         "schema_version": "s0ma-docs-model@1",
         "source": "packages/s0ma-dsl/src/s0ma_dsl/config.py",
-        "source_sha256": "172efef4640fafe9b5a42e2ee6fcfb225881d50952e2ace12c8abab0c7eb77d6"
+        "source_sha256": "86118248080e14295ee2e8a629e965bd12b93f34828f30d1b33267f905885857"
       },
       "public_name": "STALE_GENERATED_CONFTEST",
       "side_effects": [
@@ -9722,9 +9722,34 @@
         "adapter_id": "diagnostics",
         "schema_version": "s0ma-docs-model@1",
         "source": "packages/s0ma-dsl/src/s0ma_dsl/config.py",
-        "source_sha256": "172efef4640fafe9b5a42e2ee6fcfb225881d50952e2ace12c8abab0c7eb77d6"
+        "source_sha256": "86118248080e14295ee2e8a629e965bd12b93f34828f30d1b33267f905885857"
       },
       "public_name": "TEMPLATE_SYNTAX_ERROR",
+      "side_effects": [
+        "none"
+      ]
+    },
+    {
+      "channel": "diagnostic",
+      "component_refs": [],
+      "errors": [
+        "dev=warning",
+        "migration=warning",
+        "registry=severity_matrix",
+        "release=error",
+        "strict=error"
+      ],
+      "governed_by": [],
+      "id": "diagnostic:TEST_NAME_COLLISION",
+      "intent": "Two `test` declarations in one module define a function with the same `test...` name, so the test runner runs only the later one. The earlier one never runs, while it still counts as coverage for the parts it names. Give one of the two functions another name.",
+      "manual_exception": "No registered component implements a diagnostic. A code is raised from validator passes, parser helpers and command pre-flight checks that the component registry does not carry, so this record names the registry it was read from rather than a component that would have to be invented. The binding is left to the milestone that completes every surface's binding.",
+      "provenance": {
+        "adapter_id": "diagnostics",
+        "schema_version": "s0ma-docs-model@1",
+        "source": "packages/s0ma-dsl/src/s0ma_dsl/config.py",
+        "source_sha256": "86118248080e14295ee2e8a629e965bd12b93f34828f30d1b33267f905885857"
+      },
+      "public_name": "TEST_NAME_COLLISION",
       "side_effects": [
         "none"
       ]
@@ -9747,7 +9772,7 @@
         "adapter_id": "diagnostics",
         "schema_version": "s0ma-docs-model@1",
         "source": "packages/s0ma-dsl/src/s0ma_dsl/config.py",
-        "source_sha256": "172efef4640fafe9b5a42e2ee6fcfb225881d50952e2ace12c8abab0c7eb77d6"
+        "source_sha256": "86118248080e14295ee2e8a629e965bd12b93f34828f30d1b33267f905885857"
       },
       "public_name": "TEST_NOT_COLLECTED",
       "side_effects": [
@@ -9772,7 +9797,7 @@
         "adapter_id": "diagnostics",
         "schema_version": "s0ma-docs-model@1",
         "source": "packages/s0ma-dsl/src/s0ma_dsl/config.py",
-        "source_sha256": "172efef4640fafe9b5a42e2ee6fcfb225881d50952e2ace12c8abab0c7eb77d6"
+        "source_sha256": "86118248080e14295ee2e8a629e965bd12b93f34828f30d1b33267f905885857"
       },
       "public_name": "TEST_VISIBILITY_VIOLATION",
       "side_effects": [
@@ -9797,7 +9822,7 @@
         "adapter_id": "diagnostics",
         "schema_version": "s0ma-docs-model@1",
         "source": "packages/s0ma-dsl/src/s0ma_dsl/config.py",
-        "source_sha256": "172efef4640fafe9b5a42e2ee6fcfb225881d50952e2ace12c8abab0c7eb77d6"
+        "source_sha256": "86118248080e14295ee2e8a629e965bd12b93f34828f30d1b33267f905885857"
       },
       "public_name": "UNBOUND_NAME_AT_LOAD",
       "side_effects": [
@@ -9822,7 +9847,7 @@
         "adapter_id": "diagnostics",
         "schema_version": "s0ma-docs-model@1",
         "source": "packages/s0ma-dsl/src/s0ma_dsl/config.py",
-        "source_sha256": "172efef4640fafe9b5a42e2ee6fcfb225881d50952e2ace12c8abab0c7eb77d6"
+        "source_sha256": "86118248080e14295ee2e8a629e965bd12b93f34828f30d1b33267f905885857"
       },
       "public_name": "UNBOUND_NAME_IN_BODY",
       "side_effects": [
@@ -9847,7 +9872,7 @@
         "adapter_id": "diagnostics",
         "schema_version": "s0ma-docs-model@1",
         "source": "packages/s0ma-dsl/src/s0ma_dsl/config.py",
-        "source_sha256": "172efef4640fafe9b5a42e2ee6fcfb225881d50952e2ace12c8abab0c7eb77d6"
+        "source_sha256": "86118248080e14295ee2e8a629e965bd12b93f34828f30d1b33267f905885857"
       },
       "public_name": "UNDECLARED_PLACEHOLDER",
       "side_effects": [
@@ -9872,7 +9897,7 @@
         "adapter_id": "diagnostics",
         "schema_version": "s0ma-docs-model@1",
         "source": "packages/s0ma-dsl/src/s0ma_dsl/config.py",
-        "source_sha256": "172efef4640fafe9b5a42e2ee6fcfb225881d50952e2ace12c8abab0c7eb77d6"
+        "source_sha256": "86118248080e14295ee2e8a629e965bd12b93f34828f30d1b33267f905885857"
       },
       "public_name": "UNKNOWN_FIELD",
       "side_effects": [
@@ -9897,7 +9922,7 @@
         "adapter_id": "diagnostics",
         "schema_version": "s0ma-docs-model@1",
         "source": "packages/s0ma-dsl/src/s0ma_dsl/config.py",
-        "source_sha256": "172efef4640fafe9b5a42e2ee6fcfb225881d50952e2ace12c8abab0c7eb77d6"
+        "source_sha256": "86118248080e14295ee2e8a629e965bd12b93f34828f30d1b33267f905885857"
       },
       "public_name": "UNRECOGNIZED_LINE",
       "side_effects": [
@@ -9922,7 +9947,7 @@
         "adapter_id": "diagnostics",
         "schema_version": "s0ma-docs-model@1",
         "source": "packages/s0ma-dsl/src/s0ma_dsl/config.py",
-        "source_sha256": "172efef4640fafe9b5a42e2ee6fcfb225881d50952e2ace12c8abab0c7eb77d6"
+        "source_sha256": "86118248080e14295ee2e8a629e965bd12b93f34828f30d1b33267f905885857"
       },
       "public_name": "UNREGISTERED_EXAMPLE",
       "side_effects": [
@@ -9943,7 +9968,7 @@
         "adapter_id": "diagnostics",
         "schema_version": "s0ma-docs-model@1",
         "source": "packages/s0ma-dsl/src/s0ma_dsl/config.py",
-        "source_sha256": "172efef4640fafe9b5a42e2ee6fcfb225881d50952e2ace12c8abab0c7eb77d6"
+        "source_sha256": "86118248080e14295ee2e8a629e965bd12b93f34828f30d1b33267f905885857"
       },
       "public_name": "UNREGISTERED_SURFACE",
       "side_effects": [
@@ -9968,7 +9993,7 @@
         "adapter_id": "diagnostics",
         "schema_version": "s0ma-docs-model@1",
         "source": "packages/s0ma-dsl/src/s0ma_dsl/config.py",
-        "source_sha256": "172efef4640fafe9b5a42e2ee6fcfb225881d50952e2ace12c8abab0c7eb77d6"
+        "source_sha256": "86118248080e14295ee2e8a629e965bd12b93f34828f30d1b33267f905885857"
       },
       "public_name": "UNRESOLVED_REFERENCE",
       "side_effects": [
@@ -9989,7 +10014,7 @@
         "adapter_id": "diagnostics",
         "schema_version": "s0ma-docs-model@1",
         "source": "packages/s0ma-dsl/src/s0ma_dsl/config.py",
-        "source_sha256": "172efef4640fafe9b5a42e2ee6fcfb225881d50952e2ace12c8abab0c7eb77d6"
+        "source_sha256": "86118248080e14295ee2e8a629e965bd12b93f34828f30d1b33267f905885857"
       },
       "public_name": "UNSUPPORTED_IR_SCHEMA_MAJOR",
       "side_effects": [
@@ -10014,7 +10039,7 @@
         "adapter_id": "diagnostics",
         "schema_version": "s0ma-docs-model@1",
         "source": "packages/s0ma-dsl/src/s0ma_dsl/config.py",
-        "source_sha256": "172efef4640fafe9b5a42e2ee6fcfb225881d50952e2ace12c8abab0c7eb77d6"
+        "source_sha256": "86118248080e14295ee2e8a629e965bd12b93f34828f30d1b33267f905885857"
       },
       "public_name": "VESTIGIAL_IMPORT",
       "side_effects": [
@@ -10039,7 +10064,7 @@
         "adapter_id": "diagnostics",
         "schema_version": "s0ma-docs-model@1",
         "source": "packages/s0ma-dsl/src/s0ma_dsl/config.py",
-        "source_sha256": "172efef4640fafe9b5a42e2ee6fcfb225881d50952e2ace12c8abab0c7eb77d6"
+        "source_sha256": "86118248080e14295ee2e8a629e965bd12b93f34828f30d1b33267f905885857"
       },
       "public_name": "VISIBILITY_MISMATCH",
       "side_effects": [

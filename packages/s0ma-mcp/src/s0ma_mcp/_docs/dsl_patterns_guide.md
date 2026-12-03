@@ -345,7 +345,7 @@ All functions defined inside a `test` block are emitted at **module scope** in t
 
 - Helper functions defined in one `test` block are accessible from other `test` blocks in the same module
 - If two `test` blocks define a helper with the same name, the second silently overwrites the first
-- The transpiler emits a `HELPER_NAME_COLLISION` warning when this happens
+- The transpiler emits a `HELPER_NAME_COLLISION` warning when this happens. When the two functions are tests the runner collects, `TEST_NAME_COLLISION` also reports that the earlier one never runs; `strict` and `release` refuse it
 - The function the runner collects must be named `test...`. A `test` block whose code defines no such function is `TEST_NOT_COLLECTED` — a warning in `dev`, refused in `strict` and `release` — because the block would count as coverage for the parts it names without ever running
 
 **Example:**

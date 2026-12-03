@@ -5,7 +5,7 @@ module: "common_errors"
 format: "markdown"
 intent: "Derived table of every s0ma-lang-dsl error code, severity by mode, and a one-sentence description. Auto-generated from the canonical error-code registry (`SEVERITY_MATRIX` + `OUT_OF_MATRIX_CODES_THAT_MUST_STILL_BE_TRACEABLE` + `ERROR_CODE_DESCRIPTIONS` in `s0ma_dsl.config`)."
 schema_version: "3.0.0"
-content_hash: "1:7be94021e9898764ac542018f8683b33cab22116ccd77fd2e74ad02339cdc1e9"
+content_hash: "1:11d54f32a1eb31c5c74f81e1243eb933efb13b80a7152164483ea9e2a0fa7ae9"
 ---
 
 # CommonErrorsTable
@@ -120,6 +120,7 @@ Derived table of every s0ma-lang-dsl error code, severity by mode, and a one-sen
 | `SERVES_AS_INVALID` | error | error | error | error | A `serves_as:` value is not identifier-shaped — the served name becomes the emitted callable's `__name__`. |
 | `STALE_GENERATED_CONFTEST` | error | error | error | error | The project's generated `conftest.py` was emitted by an older s0ma-lang-dsl version and may have diverged from the runtime contract. |
 | `TEMPLATE_SYNTAX_ERROR` | error | error | error | error | A template expression `{{...}}` or `covers:` filter fails the narrow doc-subsystem grammar. |
+| `TEST_NAME_COLLISION` | warning | warning | error | error | Two `test` declarations in one module define a function with the same `test...` name, so the test runner runs only the later one. The earlier one never runs, while it still counts as coverage for the parts it names. Give one of the two functions another name. |
 | `TEST_NOT_COLLECTED` | warning | warning | error | error | A `test` declaration's code defines no function named `test...`, so the test runner never runs it, while the declaration still counts as coverage for the parts it names. Name the function `test_<something>`; when the block holds fixtures or several definitions, declare each one as a `helper` instead of renaming it. |
 | `TEST_VISIBILITY_VIOLATION` | error | error | error | error | A production module attempts to `uses:` a `visibility: TEST` component cross-module. |
 | `UNBOUND_NAME_AT_LOAD` | error | error | error | error | The emitted module reads a name at load (an annotation, default, decorator, base class, constant, or class field) and nothing has bound it when it is read: no binding, a later one, or one only under `if TYPE_CHECKING:`. If the read runs, import raises `NameError` on Python 3.11 to 3.13, and on every Python unless it is an annotation. Declare the name, move its declaration up, or quote the annotation. |
