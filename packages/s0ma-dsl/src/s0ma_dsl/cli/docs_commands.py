@@ -121,14 +121,14 @@ __all__ = [
     "undeclared_lines",
 ]
 
-# Exit codes mirror cli/main.py's PRD §2.8.2 contract.
+# Exit codes mirror the EXIT_* constants in cli/main.py.
 _EXIT_SUCCESS = 0
 _EXIT_VALIDATION_ERROR = 1
 _EXIT_USAGE_ERROR = 2
 
 #: What ``s0ma docs show`` exits with when the question had several equally
 #: good answers. **Read-surface only**, exactly as ``EXIT_NOTHING_VERIFIED``
-#: (4) is ``s0ma verify`` only: the PRD §2.8.2 codes 0–3 are the contract
+#: (4) is ``s0ma verify`` only: the codes 0–3 are the contract
 #: every command keeps, and a command that needs to distinguish one more
 #: outcome extends past them rather than overloading one of them.
 #:

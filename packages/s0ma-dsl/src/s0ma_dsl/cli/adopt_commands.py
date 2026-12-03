@@ -74,7 +74,7 @@ __all__ = [
     "cmd_adopt_verify_parity",
 ]
 
-# Exit codes mirror cli/main.py's PRD §2.8.2 contract.
+# Exit codes mirror the EXIT_* constants in cli/main.py.
 _EXIT_SUCCESS = 0
 _EXIT_VALIDATION_ERROR = 1
 _EXIT_USAGE_ERROR = 2

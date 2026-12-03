@@ -71,7 +71,7 @@ __all__ = [
     "S0maCLI",
 ]
 
-# Exit codes per PRD §2.8.2
+# Exit codes (documented for users in docs/troubleshooting.md)
 EXIT_SUCCESS = 0
 EXIT_VALIDATION_ERROR = 1
 EXIT_USAGE_ERROR = 2
@@ -10217,7 +10217,7 @@ def main(argv: list[str] | None = None) -> None:
     """Entry point for the ``s0ma`` CLI command.
 
     Parses arguments, dispatches to the appropriate subcommand, and
-    exits with the appropriate exit code per PRD §2.8.2.
+    exits with the matching ``EXIT_*`` code defined in this module.
     """
     # Ensure UTF-8 output on Windows to avoid charmap codec errors
     # when diagnostic formatting uses unicode box-drawing characters.
