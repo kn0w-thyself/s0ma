@@ -227,6 +227,17 @@ Historical entries describe artifacts as they were named at the time.
   model, and `s0ma docs` lists it. Its transcript replays the commands Claude
   runs on the sample. The page on maintaining the documentation now lists the
   copy of `CHANGELOG.md` that the `s0ma-lang-mcp` wheel serves.
+- **A new project says which package brings the s0ma server.** The
+  `AGENTS.md` that `s0ma new project` writes for a terminal now adds, after
+  the `claude mcp add s0ma -- s0ma-mcp` line, that the `s0ma-mcp` command
+  comes with the `s0ma-lang-mcp` package, so install that first if the
+  command is missing. That sentence is the same on every machine. In a
+  terminal where `s0ma-mcp` is not on PATH, step 4 of the next steps, and
+  `mcp_hint` in `--format json`, now read
+  `install s0ma-lang-mcp, then claude mcp add s0ma -- s0ma-mcp`. Where it is
+  on PATH they read as before. The
+  command looks for `s0ma-mcp` the same way `s0ma doctor` does. Inside
+  Claude nothing changes.
 
 ### Fixed
 
