@@ -10,7 +10,11 @@ PRD references: FR-25 (Python emission), §2.2.1–2.2.6
 
 from __future__ import annotations
 
+import importlib.util
+from typing import TYPE_CHECKING
+
 import pytest
+from s0ma.registry import ComponentRegistry, get_registry, set_registry
 
 from s0ma_dsl.ast_nodes.enums import (
     Coupling,
@@ -46,8 +50,12 @@ from s0ma_dsl.config import StrictnessMode
 # unit tests now exercise that single source of truth.
 from s0ma_dsl.parser.body_extractor import _dedent_body
 from s0ma_dsl.parser.s0ma_parser import parse_s0ma
+from s0ma_dsl.resolver.dependency import DependencyResolver
 from s0ma_dsl.semantic.validator import validate_module
 from tests.conftest import VALID_FIXTURES_DIR
+
+if TYPE_CHECKING:
+    from s0ma_dsl.errors import S0maResolutionError
 
 # ---------------------------------------------------------------------------
 # Helpers
@@ -1293,6 +1301,169 @@ class TestSoftRequiresEmission:
 
         assert "try:\n    import anthropic as ant\nexcept ImportError:\n    ant = None" in output
         compile(output, "<test>", "exec")
+
+
+# ---------------------------------------------------------------------------
+# The patterns guide's rows for the requires family, checked against the
+# resolver and the emitter
+# ---------------------------------------------------------------------------
+
+# A name no environment can import, so the check and the emitted module both
+# meet a package that is absent.
+_ABSENT_PACKAGE = "s0ma_absent_for_guide_test"
+
+
+def _probe_source(header_field: str, body: str) -> str:
+    """A one-nerve module that lists the absent package under *header_field*."""
+    fields = {
+        "requires": "none",
+        "soft_requires": "none",
+        "runtime_only_requires": "none",
+    }
+    fields[header_field] = f"[{_ABSENT_PACKAGE}]"
+    return (
+        "module platform_probe\n"
+        "    layer: APPLICATION\n"
+        "    version: 0.1.0\n"
+        '    intent: "Reads a setting from a package that some platforms lack."\n'
+        "    exports: [read_setting]\n"
+        f"    requires: {fields['requires']}\n"
+        "    uses: none\n"
+        f"    soft_requires: {fields['soft_requires']}\n"
+        f"    runtime_only_requires: {fields['runtime_only_requires']}\n"
+        "    deferred_requires: none\n"
+        "    exports_helpers: none\n"
+        "\n"
+        "nerve read_setting :: APPLICATION\n"
+        "    kind: FUNCTION\n"
+        "    visibility: PUBLIC\n"
+        '    intent: "Read one setting, or report that this platform has none."\n'
+        '    expects: "A setting name."\n'
+        '    guarantees: "Returns the setting, or a fixed answer when the package is absent."\n'
+        "    forbids: none\n"
+        "    evaluates_at: FUNCTION_BOUNDARY\n"
+        "    provides: none\n"
+        "    returns: none\n"
+        "    raises: none\n"
+        "    interface: none\n"
+        "    latency_ms: none\n"
+        "    depends_on: none\n"
+        "    internal: none\n"
+        "    expected_exceptions: none\n"
+        "    consumes_via_dict: none\n"
+        "    declares_attributes: none\n"
+        "    covered_by: none\n"
+        "    ---\n"
+        + body
+    )
+
+
+def _release_findings(source: str) -> list[S0maResolutionError]:
+    """What the release-mode check reports, with external validation on."""
+    module = parse_s0ma(source, filename="platform_probe.s0ma")
+    return DependencyResolver(mode=StrictnessMode.RELEASE).resolve(
+        {"platform_probe": module},
+        filenames={"platform_probe": "platform_probe.s0ma"},
+        check_imports=True,
+    )
+
+
+def _missing_package_names(source: str) -> list[str]:
+    """The names the release-mode check reports as MISSING_PACKAGE."""
+    return [
+        e.context["requires"]
+        for e in _release_findings(source)
+        if e.code == "MISSING_PACKAGE"
+    ]
+
+
+def _exec_emitted(source: str) -> dict[str, object]:
+    """Run the emitted Python against a throwaway registry and return its names."""
+    module = parse_s0ma(source, filename="platform_probe.s0ma")
+    emitted = PythonEmitter(module_name="platform_probe").emit(module)
+    previous = get_registry(persist=False)
+    set_registry(ComponentRegistry(persist=False))
+    try:
+        namespace: dict[str, object] = {"__name__": "platform_probe_exec"}
+        exec(compile(emitted, "platform_probe.py", "exec"), namespace)
+    finally:
+        set_registry(previous)
+    return namespace
+
+
+class TestRequiresFamilyGuideRows:
+    """The §28.3 table rows for `soft_requires:` and `runtime_only_requires:`."""
+
+    def test_a_soft_requires_entry_skips_missing_package_and_binds_none(self) -> None:
+        """An absent package under `soft_requires:` checks clean and loads as `None`.
+
+        ``packages/s0ma-dsl/docs/references/dsl_patterns_guide.md`` §28.3
+        says, in the row for `soft_requires:`: "Recorded import inside
+        `try`/`except ImportError`; skips the `MISSING_PACKAGE` check, and the
+        name is bound to `None` when the package is absent, so guard each use:
+        `if winreg is None: return None`". If this changes, change that
+        sentence too.
+        """
+        assert importlib.util.find_spec(_ABSENT_PACKAGE) is None
+        body = (
+            "    def read_setting(name: str) -> str:\n"
+            f"        if {_ABSENT_PACKAGE} is None:\n"
+            '            return "not on this platform"\n'
+            f"        return {_ABSENT_PACKAGE}.read(name)\n"
+        )
+
+        # The check runs external validation: the same name under
+        # `requires:` is reported, and under `soft_requires:` it is not.
+        assert _missing_package_names(_probe_source("requires", body)) == [_ABSENT_PACKAGE]
+        assert _missing_package_names(_probe_source("soft_requires", body)) == []
+
+        # The emitted module loads without the package, binds the name to
+        # None, and the guarded body takes the guarded path.
+        namespace = _exec_emitted(_probe_source("soft_requires", body))
+        assert namespace[_ABSENT_PACKAGE] is None
+        read_setting = namespace["read_setting"]
+        assert callable(read_setting)
+        assert read_setting("theme") == "not on this platform"
+
+    def test_a_runtime_only_requires_entry_is_a_plain_import_with_neither_check(
+        self,
+    ) -> None:
+        """An absent package under `runtime_only_requires:` checks clean and is imported plainly.
+
+        ``packages/s0ma-dsl/docs/references/dsl_patterns_guide.md`` §28.3
+        says, in the row for `runtime_only_requires:`: "Recorded import,
+        emitted as `requires:` emits it; no `MISSING_PACKAGE` or
+        `VESTIGIAL_IMPORT` check". If this changes, change that sentence too.
+        """
+        assert importlib.util.find_spec(_ABSENT_PACKAGE) is None
+        # No body names the package, as with a pytest fixture.
+        body = (
+            "    def read_setting(name: str) -> str:\n"
+            "        return name\n"
+        )
+
+        source = _probe_source("runtime_only_requires", body)
+
+        codes = {e.code for e in _release_findings(source)}
+        assert "MISSING_PACKAGE" not in codes
+        assert "VESTIGIAL_IMPORT" not in codes
+
+        # The same unused entry under `requires:` gets both findings, so the
+        # two checks did run.
+        requires_codes = [e.code for e in _release_findings(_probe_source("requires", body))]
+        assert "MISSING_PACKAGE" in requires_codes
+        assert "VESTIGIAL_IMPORT" in requires_codes
+
+        # The import line is the one `requires:` emits, with no wrapper, so
+        # loading the module without the package fails.
+        requires_import = _requires_to_import_line(RequiresEntry(module_path=_ABSENT_PACKAGE))
+        emitted = PythonEmitter(module_name="platform_probe").emit(
+            parse_s0ma(source, filename="platform_probe.s0ma")
+        )
+        assert f"\n{requires_import}\n" in emitted
+        assert "except ImportError" not in emitted
+        with pytest.raises(ModuleNotFoundError):
+            _exec_emitted(source)
 
 
 # ===========================================================================
