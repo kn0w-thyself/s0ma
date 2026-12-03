@@ -696,6 +696,11 @@ route, add its code to `OUT_OF_MATRIX_CODES_THAT_MUST_STILL_BE_TRACEABLE`
 in `tests/test_doc_consistency.py` so the traceability surface stays
 honest.
 
+When the colliding names are test functions the runner collects,
+`_check_test_name_collisions` also reports `TEST_NAME_COLLISION` for the
+earlier test, which never runs; that code is in the matrix and is an
+error in strict and release.
+
 ### 9.8 `helper` declaration kind (M13)
 
 The `helper` kind is the third path between "nest a function inside a
