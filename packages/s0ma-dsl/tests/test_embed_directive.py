@@ -21,6 +21,8 @@ Pairs with ``tests/fixtures/embed_html/`` (the reference fixture).
 
 from __future__ import annotations
 
+import ast
+import hashlib
 import json
 import shutil
 import sys
@@ -307,6 +309,105 @@ cell WEIRD_PROMPT :: PRESENTATION
     finally:
         sys.path.remove(str(out_dir))
         sys.modules.pop("embed_triple", None)
+
+
+_NOTE_TEXT = "first line\nsecond line\n"
+
+
+def _note_project(root: Path, newline: bytes) -> Path:
+    """A project with one CONSTANT embedding ``notes/note.txt``.
+
+    The file holds :data:`_NOTE_TEXT` with each ``\\n`` written as
+    *newline*, as bytes, so the line endings on disk are exactly those.
+    """
+    root.mkdir()
+    (root / "pyproject.toml").write_text(textwrap.dedent("""
+        [project]
+        name = "embed_note_fixture"
+        version = "0.0.1"
+
+        [tool.s0ma]
+        source_roots = ["."]
+        test_roots = []
+        build_dir = "embed_note_build"
+        bootstrap_files = []
+    """).strip() + "\n", encoding="utf-8")
+    (root / "embed_note.s0ma").write_text(textwrap.dedent('''\
+module embed_note
+    layer: PRESENTATION
+    version: 0.0.1
+    intent: "Line-ending fixture for the @file() embed."
+    requires: []
+    uses: []
+    exports: [NOTE]
+
+    soft_requires: none
+    runtime_only_requires: none
+    deferred_requires: none
+    exports_helpers: none
+cell NOTE :: PRESENTATION
+    kind: CONSTANT
+    visibility: PUBLIC
+    intent: "Two lines of text read from a file."
+    schema: "string"
+    content: @file("notes/note.txt")
+    invariants: none
+    covered_by: none
+'''), encoding="utf-8")
+    (root / "notes").mkdir()
+    (root / "notes" / "note.txt").write_bytes(
+        _NOTE_TEXT.encode("utf-8").replace(b"\n", newline),
+    )
+    return root
+
+
+def test_embed_binds_crlf_text_with_lf_endings_in_a_raw_string(tmp_path: Path) -> None:
+    """A CRLF file is bound as its text with ``\\n`` line endings, in ``r\"\"\"...\"\"\"``.
+
+    ``packages/s0ma-dsl/docs/references/dsl_patterns_guide.md`` §14 says
+    the transpiler binds the constant "to the file's UTF-8 text, with its
+    line endings read as `\\n`, via `r\"\"\"...\"\"\"` (or `repr()` when the
+    content contains the triple-quote sequence)." The ``repr()`` branch is
+    the triple-quote test above. The emitted file is read as bytes, since
+    reading it as text would turn a stray ``\\r\\n`` into ``\\n`` and hide it.
+    If either part changes, change the guide too.
+    """
+    project = _note_project(tmp_path / "crlf", b"\r\n")
+    out_dir = tmp_path / "build"
+    assert _build(project, out_dir) == EXIT_SUCCESS
+
+    emitted = (out_dir / "embed_note.py").read_bytes()
+    assert b"\r" not in emitted
+    source = emitted.decode("utf-8")
+    [binding] = [
+        node.value
+        for node in ast.parse(source).body
+        if isinstance(node, ast.Assign)
+        and [getattr(target, "id", None) for target in node.targets] == ["NOTE"]
+    ]
+    assert ast.literal_eval(binding) == _NOTE_TEXT
+    segment = ast.get_source_segment(source, binding)
+    assert segment is not None and segment.startswith('r"""'), segment
+
+
+def test_crlf_and_lf_copies_of_an_embed_record_the_same_hash(tmp_path: Path) -> None:
+    """The manifest hash of an embed does not depend on its line endings.
+
+    ``packages/s0ma-dsl/docs/references/dsl_patterns_guide.md`` §14 says
+    the manifest records "the SHA-256 hash of the file's content. The hash
+    is taken over that text after line endings are read as `\\n`, so a
+    CRLF checkout and an LF checkout of the same file record the same
+    hash." If the hash starts to see line endings, change the guide too.
+    """
+    expected = "sha256:" + hashlib.sha256(_NOTE_TEXT.encode("utf-8")).hexdigest()
+    recorded = {}
+    for name, newline in (("lf", b"\n"), ("crlf", b"\r\n")):
+        project = _note_project(tmp_path / name, newline)
+        out_dir = tmp_path / f"{name}_build"
+        assert _build(project, out_dir) == EXIT_SUCCESS
+        entry = load_manifest(out_dir).external_content_files["embed_note::NOTE"]
+        recorded[name] = entry.hash
+    assert recorded == {"lf": expected, "crlf": expected}
 
 
 # ---------------------------------------------------------------------------
