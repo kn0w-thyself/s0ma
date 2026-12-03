@@ -230,6 +230,12 @@ Historical entries describe artifacts as they were named at the time.
 
 ### Fixed
 
+- **The README's quick start installs all of s0ma.** Its first command is now
+  `pip install s0ma-lang`, the one name for the runtime, the compiler, the
+  authoring server and the viewer. It used to install the viewer,
+  `s0ma-lang-studi0`, and say that brought the rest. It brings the compiler
+  and the runtime but not the authoring server, so the `s0ma-mcp` command
+  that a new project's `AGENTS.md` names was missing.
 - **The guides describe four diagnostics as the tools report them.** The
   survival card's `PARSE_ERROR` line now says the error fires when a body
   does not start with its `def`, not when it has more than one statement. The

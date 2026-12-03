@@ -237,11 +237,11 @@ you just built.
 
 ## Quick start
 
-Install the viewer, which brings the rest with it, then make a project anywhere
-and ask it what it is. This is the project in the picture and the clips above:
+Install s0ma, then make a project anywhere and ask it what it is. This is the
+project in the picture and the clips above:
 
 ```bash
-pip install s0ma-lang-studi0         # the viewer, which brings the compiler and the runtime with it
+pip install s0ma-lang                # one name for all four packages: the runtime, the compiler, the authoring server and the viewer
 s0ma new project shop --template service && cd shop
 s0ma check                           # does everything declared hold together?
 s0ma inspect api_presentation        # ask a module what it is
