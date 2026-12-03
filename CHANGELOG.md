@@ -261,6 +261,11 @@ Historical entries describe artifacts as they were named at the time.
   `strict`. The `HELPER_NAME_COLLISION` warning is still given, unchanged, for
   every clash, so a clash of two test names now gives both. Two helpers that
   are not tests get only the warning, as before.
+- **`SECURITY.md` says what the website's security page says, in the same
+  words.** It opens by saying s0ma is open source under the Apache 2.0
+  license, the safe harbor is a short list, and the spelling is American. The
+  two ways to report, their order, the response times, which versions get
+  fixes, and what is in scope are unchanged.
 
 ### Fixed
 
