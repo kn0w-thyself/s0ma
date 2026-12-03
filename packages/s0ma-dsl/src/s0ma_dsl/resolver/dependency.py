@@ -23,8 +23,8 @@ from typing import TYPE_CHECKING
 from s0ma.decorators import component
 from s0ma.types import ComponentKind, Layer
 
+from s0ma_dsl.ast_nodes.enums import Kind, Relation, Visibility
 from s0ma_dsl.ast_nodes.enums import Layer as AstLayer
-from s0ma_dsl.ast_nodes.enums import Relation, Visibility
 from s0ma_dsl.config import StrictnessMode, get_severity
 from s0ma_dsl.errors import S0maResolutionError
 from s0ma_dsl.resolver.namespaces import (
@@ -592,6 +592,13 @@ class DependencyResolver:
         # uniqueness — one flat served-name namespace across the build.
         errors.extend(
             self._check_serves_as_collisions(modules, filenames)
+        )
+
+        # Project-scope CONSTANT names: the core registry stores a
+        # constant under its bare name, so two of one name in two
+        # modules cannot both be registered at bootstrap.
+        errors.extend(
+            self._check_constant_name_collisions(modules, filenames)
         )
 
         # Release-mode: test coverage for PUBLIC nerves
@@ -2049,6 +2056,76 @@ class DependencyResolver:
                     "declarations": [
                         f"{mod_name}::{decl_name}"
                         for mod_name, decl_name, _ in decls
+                    ],
+                },
+            ))
+
+        return errors
+
+    def _check_constant_name_collisions(
+        self,
+        modules: dict[str, S0maModule],
+        filenames: dict[str, str],
+    ) -> list[S0maResolutionError]:
+        """Project-scope uniqueness of CONSTANT cell names.
+
+        The core registry stores a CONSTANT cell under its bare name, and
+        ``register_constant`` refuses a second constant of the same name
+        from another module with ``RegistrationError``. So a project with
+        two CONSTANT cells of one name in two modules builds, and then
+        fails at bootstrap. This pass reports it before that, once per
+        name, on the first declaration in module order, naming every
+        module and the line of each declaration. Two of one name in one
+        module are ``DUPLICATE_DECLARATION`` and are not reported here.
+        """
+        severity = get_severity("CONSTANT_NAME_COLLISION", self.mode)
+        if severity is None:
+            return []
+
+        errors: list[S0maResolutionError] = []
+        carriers: dict[str, list[tuple[str, int]]] = {}
+
+        for mod_name in sorted(modules):
+            for cell in modules[mod_name].cells:
+                if cell.kind != Kind.CONSTANT:
+                    continue
+                line = cell.location.start_line if cell.location else 0
+                carriers.setdefault(cell.name, []).append((mod_name, line))
+
+        for name, decls in sorted(carriers.items()):
+            if len({mod_name for mod_name, _ in decls}) < 2:
+                continue
+            places = [f"'{mod_name}' at line {line}" for mod_name, line in decls]
+            listed = ", ".join(places[:-1]) + f" and {places[-1]}"
+            which = "one of them" if len(decls) == 2 else "all but one of them"
+            first_mod, first_line = decls[0]
+            errors.append(S0maResolutionError(
+                code="CONSTANT_NAME_COLLISION",
+                message=(
+                    f"CONSTANT '{name}' is declared in more than one "
+                    f"module: {listed}. The registry keeps a constant by "
+                    f"its name alone, so the built application raises "
+                    f"RegistrationError at bootstrap when the second one "
+                    f"registers."
+                ),
+                file=filenames.get(first_mod, f"{first_mod}.s0ma"),
+                line=first_line,
+                column=0,
+                severity=severity,
+                remediation=(
+                    f"Give {which} another name, and change the code that "
+                    f"reads it. A CONSTANT name can be used in one module "
+                    f"of a project only."
+                ),
+                context={
+                    "constant": name,
+                    "declarations": [
+                        {
+                            "module": mod_name,
+                            "file": filenames.get(mod_name, f"{mod_name}.s0ma"),
+                            "line": line,
+                        }
+                        for mod_name, line in decls
                     ],
                 },
             ))

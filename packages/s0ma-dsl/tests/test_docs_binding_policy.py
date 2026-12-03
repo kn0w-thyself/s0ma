@@ -356,7 +356,7 @@ class TestCoresUnboundSurfaces:
 
 
 class TestTheCountedCeiling:
-    """One hundred and seventy-four unbound today, and a stated ceiling of 175."""
+    """One hundred and seventy-five unbound today, and a stated ceiling of 175."""
 
     @requires_checkout
     def test_the_ledger_is_within_its_ceiling(
@@ -375,7 +375,7 @@ class TestTheCountedCeiling:
         """The shape, which is what the ceiling is a backstop for.
 
         Thirty-five of these are decisions about particular surfaces and
-        are enumerated by id above. The other hundred and thirty-nine are
+        are enumerated by id above. The other hundred and forty are
         one ruling each about a whole source: a diagnostic code is a label
         on a report and a configuration key is a value in a table, and
         neither has an implementing component by its nature. A fifth
@@ -391,8 +391,10 @@ class TestTheCountedCeiling:
         ``UNBOUND_NAME_IN_BODY``, arrived with the name check over each
         emitted module, and the hundred and twentieth,
         ``TEST_NAME_COLLISION``, with the check for two tests that define
-        one test function. All six are counted here like the other hundred
-        and fourteen.
+        one test function. The hundred and twenty-first,
+        ``CONSTANT_NAME_COLLISION``, arrived with the check for two
+        CONSTANT cells of one name in two modules. All seven are counted
+        here like the other hundred and fourteen.
         """
         counted = collections.Counter(
             surface.provenance.adapter_id for surface in _unbound(surfaces)
@@ -401,9 +403,9 @@ class TestTheCountedCeiling:
             "cli": 6,
             "config": 19,
             "core": 29,
-            "diagnostics": 120,
+            "diagnostics": 121,
         }
-        assert sum(counted.values()) == 174
+        assert sum(counted.values()) == 175
 
     @requires_checkout
     def test_no_surface_is_unbound_and_silent(
@@ -411,7 +413,7 @@ class TestTheCountedCeiling:
     ) -> None:
         """§6.3's actual requirement, which the ceiling exists to bound.
 
-        Zero silent unbounds. Every one of the hundred and seventy-four
+        Zero silent unbounds. Every one of the hundred and seventy-five
         says, in writing, why it reaches nothing — that is what makes it
         an entry in a ledger rather than a gap.
         """
@@ -579,11 +581,11 @@ class TestTheSideEffectConvention:
         """The convention, stated over the whole composition.
 
         ``()`` is the unanswered question and ``('none',)`` is the answer
-        "nothing". Two hundred and sixty-six surfaces, twenty-nine of them
+        "nothing". Two hundred and sixty-seven surfaces, twenty-nine of them
         allowed to be silent, and no third case.
         """
         silent = [surface for surface in surfaces if not surface.side_effects]
-        assert len(surfaces) == 266
+        assert len(surfaces) == 267
         assert len(silent) == 29
         for surface in silent:
             key = (surface.provenance.adapter_id, surface.channel)
@@ -661,7 +663,7 @@ class TestTheLedgerDescribesTheRealComposition:
     def test_the_surface_count_is_what_the_d_phase_added(
         self, surfaces: tuple[SurfaceRecord, ...]
     ) -> None:
-        """Forty-three before D5b, two hundred and sixty-six today.
+        """Forty-three before D5b, two hundred and sixty-seven today.
 
         The C phase composed forty-three surfaces, all of them core's.
         Wiring the five D-phase readings added a hundred and ninety-nine:
@@ -683,10 +685,12 @@ class TestTheLedgerDescribesTheRealComposition:
         forty-four to forty-three, and the diagnostic
         ``TEST_NAME_COLLISION``, which arrived with the check for two tests
         that define one test function, brought the total back to two
-        hundred and sixty-six. A number that moves without a change behind
-        it is a reading that changed shape.
+        hundred and sixty-six, and the diagnostic ``CONSTANT_NAME_COLLISION``,
+        which arrived with the check for two CONSTANT cells of one name in
+        two modules, is the two hundred and sixty-seventh. A number that
+        moves without a change behind it is a reading that changed shape.
         """
-        assert len(surfaces) == 266
+        assert len(surfaces) == 267
         by_adapter = collections.Counter(
             surface.provenance.adapter_id for surface in surfaces
         )
@@ -694,7 +698,7 @@ class TestTheLedgerDescribesTheRealComposition:
             "cli": 43,
             "config": 19,
             "core": 43,
-            "diagnostics": 120,
+            "diagnostics": 121,
             "mcp": 36,
             "studi0": 5,
         }

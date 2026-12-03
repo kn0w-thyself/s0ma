@@ -207,6 +207,13 @@ SEVERITY_MATRIX: dict[str, dict[StrictnessMode, str | None]] = {
     # dependency resolver for the cross-module scope).
     "SERVES_AS_INVALID": dict.fromkeys(StrictnessMode, "error"),
     "SERVES_AS_COLLISION": dict.fromkeys(StrictnessMode, "error"),
+    # ``CONSTANT_NAME_COLLISION``: two CONSTANT cells of one name in two
+    # modules of a project. The core registry stores a constant under its
+    # bare name and refuses a second one from another module, so the built
+    # application raises ``RegistrationError`` at bootstrap. Error in every
+    # mode, because the build fails at bootstrap in every mode. Single emit
+    # site: ``resolver/dependency.py::_check_constant_name_collisions``.
+    "CONSTANT_NAME_COLLISION": dict.fromkeys(StrictnessMode, "error"),
     # DSL-M2 (0.8.0, ADR-011 §(c)): ``deferred_requires:`` contract
     # diagnostics. Error in every mode — a target listed in both
     # ``deferred_requires:`` and another requires-family list has two
@@ -1192,6 +1199,12 @@ ERROR_CODE_DESCRIPTIONS: dict[str, str] = {
     "SERVES_AS_COLLISION": (
         "Two declarations carry the same `serves_as:` value (served names form one flat "
         "namespace, validated per module and per project build)."
+    ),
+    "CONSTANT_NAME_COLLISION": (
+        "Two CONSTANT cells in two modules of one project have the same name. The registry "
+        "keeps a constant by its name alone, so the built application raises "
+        "`RegistrationError` at bootstrap when the second one registers. Give one of them "
+        "another name."
     ),
     "DUPLICATE_REQUIRES_ENTRY": (
         "The same import target appears in `deferred_requires:` and another requires-family "

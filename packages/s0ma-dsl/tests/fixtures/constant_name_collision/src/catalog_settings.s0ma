@@ -1,0 +1,31 @@
+module catalog_settings
+    layer: DOMAIN
+    version: 0.1.0
+    intent: "Settings the catalog publishes, one of two modules that each declare a CONSTANT named MARKER."
+    requires: none
+    exports: [MARKER, PAGE_SIZE]
+
+    uses: none
+    soft_requires: none
+    runtime_only_requires: none
+    deferred_requires: none
+    exports_helpers: none
+cell PAGE_SIZE :: DOMAIN
+    kind: CONSTANT
+    visibility: PUBLIC
+    intent: "How many products the catalog lists on one page."
+    schema: "int"
+    invariants: none
+    covered_by: none
+    ---
+    PAGE_SIZE = 20
+
+cell MARKER :: DOMAIN
+    kind: CONSTANT
+    visibility: PUBLIC
+    intent: "A marker string the catalog publishes."
+    schema: "str"
+    invariants: none
+    covered_by: none
+    ---
+    MARKER = "catalog"
