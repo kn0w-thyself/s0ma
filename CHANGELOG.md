@@ -248,6 +248,19 @@ Historical entries describe artifacts as they were named at the time.
   ends without it, and the `build_project` result from the s0ma server has
   no `health_echo` key. When one is declared, nothing changes: the build
   still ends with `verify: <command>`, and `health_echo` still carries it.
+- **Two tests in one module with the same function name now fail `strict`.**
+  All of a module's `test` blocks go into one Python file, so when two of
+  them define the same `test_...` function, the later one replaces the
+  earlier one. pytest runs only the later test, and the earlier one never
+  runs while it still counts as coverage for the parts it names. `s0ma check`
+  used to report this only as a `HELPER_NAME_COLLISION` warning, and `strict`
+  passed. It now also reports `TEST_NAME_COLLISION`, on the line of the later
+  function, naming both tests and the line of each. It is a warning in
+  `migration` and `dev` and an error in `strict` and `release`, so a project
+  with two tests of one name in a module must rename one of them to pass
+  `strict`. The `HELPER_NAME_COLLISION` warning is still given, unchanged, for
+  every clash, so a clash of two test names now gives both. Two helpers that
+  are not tests get only the warning, as before.
 
 ### Fixed
 

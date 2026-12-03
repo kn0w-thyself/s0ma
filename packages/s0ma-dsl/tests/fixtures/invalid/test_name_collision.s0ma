@@ -1,0 +1,32 @@
+module test_name_collision
+    layer: DOMAIN
+    version: 1.0.0
+    intent: "Two tests that define the same test function, so only the later one runs."
+    exports: []
+
+    requires: none
+    uses: none
+    soft_requires: none
+    runtime_only_requires: none
+    deferred_requires: none
+    exports_helpers: none
+
+test sums_are_right :: DOMAIN
+    intent: "Two and two make four."
+    tests: [sums.add]
+    expects: none
+    depends_on: none
+    mocks: none
+    ---
+    def test_sums() -> None:
+        assert 2 + 2 == 4
+
+test sums_of_three :: DOMAIN
+    intent: "Two and three make five."
+    tests: [sums.add]
+    expects: none
+    depends_on: none
+    mocks: none
+    ---
+    def test_sums() -> None:
+        assert 2 + 3 == 5

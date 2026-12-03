@@ -2,12 +2,12 @@
   "counts": {
     "by_binding": {
       "bound": 92,
-      "exception": 173
+      "exception": 174
     },
     "by_channel": {
       "cli": 43,
       "config": 19,
-      "diagnostic": 119,
+      "diagnostic": 120,
       "mcp_prompt": 5,
       "mcp_resource": 24,
       "mcp_tool": 27,
@@ -18,12 +18,12 @@
     "by_side_effect": {
       "approval": 5,
       "network": 6,
-      "none": 146,
+      "none": 147,
       "read": 81,
       "subprocess": 6,
       "write": 28
     },
-    "surfaces": 265,
+    "surfaces": 266,
     "undeclared_side_effects": 29
   },
   "entries": [
@@ -2985,6 +2985,25 @@
         "strict=error"
       ],
       "governed_by": [],
+      "id": "diagnostic:TEST_NAME_COLLISION",
+      "intent": "Two `test` declarations in one module define a function with the same `test...` name, so the test runner runs only the later one. The earlier one never runs, while it still counts as coverage for the parts it names. Give one of the two functions another name.",
+      "public_name": "TEST_NAME_COLLISION",
+      "side_effects": [
+        "none"
+      ]
+    },
+    {
+      "binding": "exception",
+      "channel": "diagnostic",
+      "component_refs": [],
+      "errors": [
+        "dev=warning",
+        "migration=warning",
+        "registry=severity_matrix",
+        "release=error",
+        "strict=error"
+      ],
+      "governed_by": [],
       "id": "diagnostic:TEST_NOT_COLLECTED",
       "intent": "A `test` declaration's code defines no function named `test...`, so the test runner never runs it, while the declaration still counts as coverage for the parts it names. Name the function `test_<something>`; when the block holds fixtures or several definitions, declare each one as a `helper` instead of renaming it.",
       "public_name": "TEST_NOT_COLLECTED",
@@ -4391,6 +4410,6 @@
   "source": {
     "model_schema": "s0ma-docs-model@1",
     "release_version": "0.23.1",
-    "snapshot_hash": "sha256:cf4f29f092727493"
+    "snapshot_hash": "sha256:c161f2b6b1e75969"
   }
 }

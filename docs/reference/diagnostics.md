@@ -2,7 +2,7 @@
 
 This page is generated. Every line below is read from s0ma itself when the documentation is built, so editing it here would be undone by the next build — the place to make a change is the thing being described.
 
-Every report s0ma can make about a project, with what it means and how seriously it is taken. This build registers 119 of them: 105 get more serious as a project tightens its strictness, and 14 are the same whatever mode the project is in.
+Every report s0ma can make about a project, with what it means and how seriously it is taken. This build registers 120 of them: 106 get more serious as a project tightens its strictness, and 14 are the same whatever mode the project is in.
 
 Each report has an entry of its own further down, so a build that stopped on one can send you straight to it.
 
@@ -128,6 +128,7 @@ Read from `packages/s0ma-dsl/src/s0ma_dsl/config.py` when the documentation was 
 | [`SERVES_AS_INVALID`](#serves_as_invalid) | `error` | `error` | `error` | `error` |
 | [`STALE_GENERATED_CONFTEST`](#stale_generated_conftest) | `error` | `error` | `error` | `error` |
 | [`TEMPLATE_SYNTAX_ERROR`](#template_syntax_error) | `error` | `error` | `error` | `error` |
+| [`TEST_NAME_COLLISION`](#test_name_collision) | `warning` | `warning` | `error` | `error` |
 | [`TEST_NOT_COLLECTED`](#test_not_collected) | `warning` | `warning` | `error` | `error` |
 | [`TEST_VISIBILITY_VIOLATION`](#test_visibility_violation) | `error` | `error` | `error` | `error` |
 | [`UNBOUND_NAME_AT_LOAD`](#unbound_name_at_load) | `error` | `error` | `error` | `error` |
@@ -885,6 +886,13 @@ A template expression `{{...}}` or `covers:` filter fails the narrow doc-subsyst
 
 - **Severity by mode** — migration `error`, dev `error`, strict `error`, release `error`
 - **Addressed as** — `diagnostic:TEMPLATE_SYNTAX_ERROR`
+
+### TEST_NAME_COLLISION
+
+Two `test` declarations in one module define a function with the same `test...` name, so the test runner runs only the later one. The earlier one never runs, while it still counts as coverage for the parts it names. Give one of the two functions another name.
+
+- **Severity by mode** — migration `warning`, dev `warning`, strict `error`, release `error`
+- **Addressed as** — `diagnostic:TEST_NAME_COLLISION`
 
 ### TEST_NOT_COLLECTED
 

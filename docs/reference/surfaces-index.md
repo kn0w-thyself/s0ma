@@ -2,13 +2,13 @@
 
 This page is generated. Every line below is read from s0ma itself when the documentation is built, so editing it here would be undone by the next build — the place to make a change is the thing being described.
 
-s0ma serves 265 capabilities across 9 channels. Each row names one of them: what it is called, the id the model addresses it by, what it does, what calling it touches, and whether the model can point at the code behind it. 92 of the 265 reach a registered component; the rest carry a written reason instead, and both are listed with their reasons in `docs/_generated/inventory-surfaces.json`.
+s0ma serves 266 capabilities across 9 channels. Each row names one of them: what it is called, the id the model addresses it by, what it does, what calling it touches, and whether the model can point at the code behind it. 92 of the 266 reach a registered component; the rest carry a written reason instead, and both are listed with their reasons in `docs/_generated/inventory-surfaces.json`.
 
 Effects are read from the thing itself wherever the thing declares them: `none`, `read`, `write`, `network`, `subprocess`, `credential`, `approval`. Where a capability declares nothing, the row says so rather than guessing.
 
 ## Command line
 
-43 of the 265. Channel: `cli`.
+43 of the 266. Channel: `cli`.
 
 | Name | Id | What it does | Effects | Binding |
 | --- | --- | --- | --- | --- |
@@ -58,7 +58,7 @@ Effects are read from the thing itself wherever the thing declares them: `none`,
 
 ## Tools an agent can call
 
-27 of the 265. Channel: `mcp_tool`.
+27 of the 266. Channel: `mcp_tool`.
 
 | Name | Id | What it does | Effects | Binding |
 | --- | --- | --- | --- | --- |
@@ -92,7 +92,7 @@ Effects are read from the thing itself wherever the thing declares them: `none`,
 
 ## Resources an agent can read
 
-24 of the 265. Channel: `mcp_resource`.
+24 of the 266. Channel: `mcp_resource`.
 
 | Name | Id | What it does | Effects | Binding |
 | --- | --- | --- | --- | --- |
@@ -123,7 +123,7 @@ Effects are read from the thing itself wherever the thing declares them: `none`,
 
 ## Prompts an agent can start from
 
-5 of the 265. Channel: `mcp_prompt`.
+5 of the 266. Channel: `mcp_prompt`.
 
 | Name | Id | What it does | Effects | Binding |
 | --- | --- | --- | --- | --- |
@@ -135,7 +135,7 @@ Effects are read from the thing itself wherever the thing declares them: `none`,
 
 ## The studi0 viewer
 
-5 of the 265. Channel: `studi0`.
+5 of the 266. Channel: `studi0`.
 
 | Name | Id | What it does | Effects | Binding |
 | --- | --- | --- | --- | --- |
@@ -147,7 +147,7 @@ Effects are read from the thing itself wherever the thing declares them: `none`,
 
 ## The self-description interface
 
-14 of the 265. Channel: `rest`.
+14 of the 266. Channel: `rest`.
 
 | Name | Id | What it does | Effects | Binding |
 | --- | --- | --- | --- | --- |
@@ -168,7 +168,7 @@ Effects are read from the thing itself wherever the thing declares them: `none`,
 
 ## Project settings
 
-19 of the 265. Channel: `config`.
+19 of the 266. Channel: `config`.
 
 | Name | Id | What it does | Effects | Binding |
 | --- | --- | --- | --- | --- |
@@ -194,7 +194,7 @@ Effects are read from the thing itself wherever the thing declares them: `none`,
 
 ## Reports s0ma can make
 
-119 of the 265. Channel: `diagnostic`.
+120 of the 266. Channel: `diagnostic`.
 
 | Name | Id | What it does | Effects | Binding |
 | --- | --- | --- | --- | --- |
@@ -304,6 +304,7 @@ Effects are read from the thing itself wherever the thing declares them: `none`,
 | SERVES_AS_INVALID | `diagnostic:SERVES_AS_INVALID` | A `serves_as:` value is not identifier-shaped — the served name becomes the emitted callable's `__name__`. | none | exception |
 | STALE_GENERATED_CONFTEST | `diagnostic:STALE_GENERATED_CONFTEST` | The project's generated `conftest.py` was emitted by an older s0ma-lang-dsl version and may have diverged from the runtime contract. | none | exception |
 | TEMPLATE_SYNTAX_ERROR | `diagnostic:TEMPLATE_SYNTAX_ERROR` | A template expression `{{...}}` or `covers:` filter fails the narrow doc-subsystem grammar. | none | exception |
+| TEST_NAME_COLLISION | `diagnostic:TEST_NAME_COLLISION` | Two `test` declarations in one module define a function with the same `test...` name, so the test runner runs only the later one. The earlier one never runs, while it still counts as coverage for the parts it names. Give one of the two functions another name. | none | exception |
 | TEST_NOT_COLLECTED | `diagnostic:TEST_NOT_COLLECTED` | A `test` declaration's code defines no function named `test...`, so the test runner never runs it, while the declaration still counts as coverage for the parts it names. Name the function `test_<something>`; when the block holds fixtures or several definitions, declare each one as a `helper` instead of renaming it. | none | exception |
 | TEST_VISIBILITY_VIOLATION | `diagnostic:TEST_VISIBILITY_VIOLATION` | A production module attempts to `uses:` a `visibility: TEST` component cross-module. | none | exception |
 | UNBOUND_NAME_AT_LOAD | `diagnostic:UNBOUND_NAME_AT_LOAD` | The emitted module reads a name at load (an annotation, default, decorator, base class, constant, or class field) and nothing has bound it when it is read: no binding, a later one, or one only under `if TYPE_CHECKING:`. If the read runs, import raises `NameError` on Python 3.11 to 3.13, and on every Python unless it is an annotation. Declare the name, move its declaration up, or quote the annotation. | none | exception |
@@ -320,7 +321,7 @@ Effects are read from the thing itself wherever the thing declares them: `none`,
 
 ## The Python interface
 
-9 of the 265. Channel: `python`.
+9 of the 266. Channel: `python`.
 
 | Name | Id | What it does | Effects | Binding |
 | --- | --- | --- | --- | --- |
