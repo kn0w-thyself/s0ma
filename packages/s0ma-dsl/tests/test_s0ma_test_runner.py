@@ -118,6 +118,10 @@ def test_s0ma_test_narrows_to_one_module_by_its_stem(
     test's, so the stem of one built test module selects every test in
     it and none from the others. The JUnit report written to
     ``tmp_path`` names the module of each test that ran.
+
+    ``docs/troubleshooting.md`` gives this command: "To run one module,
+    use `uv run s0ma test -- -k <module>_tests`." If it stops narrowing
+    the run, change that sentence too.
     """
     report = tmp_path / "report.xml"
     cli = S0maCLI()
