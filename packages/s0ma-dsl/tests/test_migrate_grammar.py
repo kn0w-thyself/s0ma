@@ -577,6 +577,66 @@ def test_a_project_root_named_from_outside_walks_only_its_configured_roots(
     assert manifest == inside
 
 
+# The directory names ``packages/s0ma-dsl/docs/migration_guide.md`` lists as
+# skipped. Written out here, not read from the walker, so that a change to
+# either side fails the test below and brings the other along.
+_SKIPPED_DIRECTORY_NAMES = (
+    "build", "dist", ".git", ".hg", ".svn", ".claude", ".venv", "venv",
+    "node_modules", "__pycache__", ".s0ma.cache", "__s0ma_cache__",
+)
+
+
+def test_the_listed_directories_are_skipped_at_any_depth_without_a_warning(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str],
+) -> None:
+    """The walk leaves out every directory the migration guide names, silently.
+
+    ``packages/s0ma-dsl/docs/migration_guide.md`` says the migration
+    "skips, without a warning, symbolic links and every directory named
+    `build`, `dist`, `.git`, `.hg`, `.svn`, `.claude`, `.venv`, `venv`,
+    `node_modules`, `__pycache__`, `.s0ma.cache` or `__s0ma_cache__`, at
+    any depth." Each name gets a directory at the top of the tree and one
+    two levels down, each holding a source that would otherwise be
+    migrated. If the list changes, change the guide's sentence too.
+    """
+    _legacy_at(tmp_path / "kept" / "a.s0ma")
+    for name in _SKIPPED_DIRECTORY_NAMES:
+        _legacy_at(tmp_path / name / "top.s0ma")
+        _legacy_at(tmp_path / "pkg" / "sub" / name / "deep.s0ma")
+    code, out, err = _run_cli(["migrate", "grammar", str(tmp_path)], capsys)
+    assert (code, _migration_warnings(err)) == (EXIT_SUCCESS, [])
+    assert [change["path"] for change in _manifest(out)["changes"]] == [
+        "kept/a.s0ma",
+    ]
+
+
+def test_symbolic_links_are_skipped_without_a_warning(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str],
+) -> None:
+    """A link to a source, or to a directory of sources, is not followed.
+
+    The same sentence of ``packages/s0ma-dsl/docs/migration_guide.md``:
+    the migration "skips, without a warning, symbolic links". Both links
+    point outside the walked tree, so a source reached through either
+    would show in the plan.
+    """
+    outside = tmp_path / "outside"
+    _legacy_at(outside / "linked.s0ma")
+    project = tmp_path / "project"
+    _legacy_at(project / "real.s0ma")
+    (project / "pkg").mkdir()
+    try:
+        (project / "linked_dir").symlink_to(outside, target_is_directory=True)
+        (project / "pkg" / "linked.s0ma").symlink_to(outside / "linked.s0ma")
+    except OSError as exc:  # pragma: no cover - Windows without the privilege
+        pytest.skip(f"cannot create a symbolic link here: {exc}")
+    code, out, err = _run_cli(["migrate", "grammar", str(project)], capsys)
+    assert (code, _migration_warnings(err)) == (EXIT_SUCCESS, [])
+    assert [change["path"] for change in _manifest(out)["changes"]] == [
+        "real.s0ma",
+    ]
+
+
 # ---------------------------------------------------------------------------
 # A directory the walk cannot read is a warning
 # ---------------------------------------------------------------------------
