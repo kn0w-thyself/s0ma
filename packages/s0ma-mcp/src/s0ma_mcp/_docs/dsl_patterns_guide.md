@@ -2411,7 +2411,9 @@ Code you legitimately do not author in `.s0ma` — a third-party library, a larg
 
 | You have… | Reference it with | Effect |
 |---|---|---|
-| An external Python package a body imports | `requires:` (or `soft_requires:` / `runtime_only_requires:`) | Recorded import; `MISSING_PACKAGE` if absent |
+| An external Python package a body imports | `requires:` | Recorded import; `MISSING_PACKAGE` if absent |
+| An external package that may be absent where the module runs, such as a platform-only one like `winreg` | `soft_requires:` | Recorded import inside `try`/`except ImportError`; skips the `MISSING_PACKAGE` check, and the name is bound to `None` when the package is absent, so guard each use: `if winreg is None: return None` |
+| An external package the module imports but no body names, such as `pytest` for fixtures | `runtime_only_requires:` | Recorded import, emitted as `requires:` emits it; no `MISSING_PACKAGE` or `VESTIGIAL_IMPORT` check |
 | An external dep used only at call time (degrade-don't-crash) | `deferred_requires:` | Import injected per-call; server starts in a broken env |
 | A PUBLIC nerve covered by an external pytest suite | `covered_by: ["<suite path>"]` | Satisfies the release-mode `MISSING_TEST_COVERAGE` gate without an in-language `test` |
 | A large hand-authored asset (HTML/SQL/prompt/JSON) | `content: @file("path")` on a CONSTANT cell | Content embedded at build, hashed, kept out of the `.s0ma` body (§14) |
