@@ -17,6 +17,7 @@ import json
 from typing import TYPE_CHECKING
 
 from s0ma_dsl.ast_nodes.enums import Relation
+from s0ma_dsl.cli.main import EXIT_SUCCESS, S0maCLI
 from s0ma_dsl.codegen.python_emitter import PythonEmitter
 from s0ma_dsl.codegen.self_context import build_self_context_document
 from s0ma_dsl.config import StrictnessMode
@@ -28,6 +29,8 @@ from s0ma_dsl.semantic.validator import validate_module
 
 if TYPE_CHECKING:
     from pathlib import Path
+
+    import pytest
 
     from s0ma_dsl.ast_nodes.nodes import S0maModule
 
@@ -272,6 +275,51 @@ class TestCanonicalIr:
         ]
         # SUFFIXES is imported but never read, so only the floor is an edge.
         assert reads == [("Planner", "MIN_INTERVAL_SECONDS", "limits::MIN_INTERVAL_SECONDS")]
+
+
+class TestAConstantThatCallsANerve:
+    def test_a_constant_may_call_a_nerve_in_uses_and_carries_no_value(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        """A CONSTANT whose code calls a nerve from ``uses`` checks and builds, with no value.
+
+        The cell entry of ``docs/s0ma_src/quick-reference.json`` says: "A
+        `CONSTANT`'s code may call a nerve listed in `uses`. The result is
+        not a plain literal, so that constant carries no `value`." The
+        no-value half for a plain expression is pinned above by
+        ``COMPUTED``. This test pins the nerve call: a strict check and a
+        strict build both pass, the built module makes the call as written,
+        and the constant's IR has no ``value``. If either changes, change
+        the quick reference too.
+        """
+        lending = _module_header("lending", "loan_days") + _nerve(
+            "loan_days",
+            "    def loan_days(weeks: int) -> int:\n"
+            "        return weeks * 7",
+        )
+        desk = _module_header(
+            "desk", "LOAN_DAYS", uses="[lending.loan_days]",
+        ) + _constant("LOAN_DAYS", "LOAN_DAYS = loan_days(3)", "integer days")
+        src = tmp_path / "src"
+        src.mkdir()
+        (src / "lending.s0ma").write_text(lending, encoding="utf-8")
+        (src / "desk.s0ma").write_text(desk, encoding="utf-8")
+        monkeypatch.chdir(tmp_path)
+
+        assert S0maCLI().run(["check", "src", "--mode", "strict"]) == EXIT_SUCCESS
+        assert S0maCLI().run([
+            "build", "src", "--output-dir", "build", "--mode", "strict",
+        ]) == EXIT_SUCCESS
+
+        assert "LOAN_DAYS = loan_days(3)" in (tmp_path / "build" / "desk.py").read_text(
+            encoding="utf-8",
+        )
+        ir = json.loads((tmp_path / "build" / "desk.s0ma.json").read_text(encoding="utf-8"))
+        fields = {
+            component["canonical_id"]: component["fields"]
+            for component in ir["components"]
+        }
+        assert "value" not in fields["desk::LOAN_DAYS"]
 
 
 class TestEmittedRegistration:
