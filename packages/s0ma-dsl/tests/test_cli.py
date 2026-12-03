@@ -2174,6 +2174,32 @@ class TestCheckNamedPathsProjectContext:
         assert "[NEW]" not in out, out
         assert rc == EXIT_SUCCESS, out
 
+    @pytest.mark.parametrize(
+        ("paths", "include"),
+        [
+            (
+                (
+                    "src/ordering/ordering_application.s0ma",
+                    "src/api/api_presentation.s0ma",
+                ),
+                "src",
+            ),
+            (("src/api/api_presentation.s0ma",), "src"),
+            (("tests",), "tests"),
+        ],
+        ids=["two-source-files-include-src", "one-source-file-include-src",
+             "test-root-include-tests"],
+    )
+    def test_named_paths_with_overlapping_include_check_clean(
+        self, shop: Path, capsys, paths: tuple[str, ...], include: str
+    ):
+        """Named files also reached through --include are each one module."""
+        rc, out = self._check(capsys, *paths, "--include", include)
+        assert "DOES_NOT_EXIST" not in out, out
+        assert "[NEW]" not in out, out
+        assert "MODULE_NAME_COLLISION" not in out, out
+        assert rc == EXIT_SUCCESS, out
+
     def test_single_named_file_reports_a_real_cross_module_error(
         self, shop: Path, capsys
     ):
