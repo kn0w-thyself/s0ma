@@ -255,6 +255,17 @@ class ComponentRegistry:
             or module_path.endswith(f".{claimed_module}")
         )
 
+    @staticmethod
+    def _collision_error(
+        existing: ComponentSpec, spec: ComponentSpec
+    ) -> RegistrationError:
+        """The error for a second component stored under an existing key."""
+        return RegistrationError(
+            f"Component '{spec.name}' is already registered "
+            f"(first registered from '{existing.module_path}'). "
+            f"Attempted re-registration from '{spec.module_path}'."
+        )
+
     def _declares_dependency_on(
         self, declarer: ComponentSpec, key: str, bare_name: str
     ) -> bool:
@@ -308,11 +319,7 @@ class ComponentRegistry:
                         if self._persist:
                             self._persist_spec(existing)
                     return
-                raise RegistrationError(
-                    f"Component '{spec.name}' is already registered "
-                    f"(first registered from '{existing.module_path}'). "
-                    f"Attempted re-registration from '{spec.module_path}'."
-                )
+                raise self._collision_error(existing, spec)
 
             # Validate declared dependencies. Dependencies are resolved through
             # ``_resolve_key`` so a module-scoped consumer can name a sibling
@@ -1172,6 +1179,18 @@ class ComponentRegistry:
 
         Returns:
             The registered ComponentSpec.
+
+        Raises:
+            RegistrationError: When an entry under the same name was
+                registered from another module. Constants are stored by
+                bare name, and the DSL emitter passes no ``source_file``,
+                so without this check a constant of the same name from a
+                second module looked like the first one declared again and
+                was dropped. The check applies only when both sides carry
+                a ``module_path``; a registration without one (emitted
+                code from before 0.14.0) behaves as before. The same
+                constant registered again from the same module stays
+                idempotent.
         """
         from s0ma.types import ComponentKind
         from s0ma.types import Layer as FrameworkLayer
@@ -1191,6 +1210,15 @@ class ComponentRegistry:
             module_path=module_path,
             qualified_name=f"{module_path}.{name}" if module_path else "",
         )
+        with self._lock:
+            existing = self._components.get(self._registry_key(spec))
+        if (
+            existing is not None
+            and existing.module_path
+            and module_path
+            and existing.module_path != module_path
+        ):
+            raise self._collision_error(existing, spec)
         self.register(spec, idempotent=True)
         return spec
 
