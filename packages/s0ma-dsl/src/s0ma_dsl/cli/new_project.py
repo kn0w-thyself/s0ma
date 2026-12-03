@@ -101,7 +101,12 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 from s0ma_dsl.cli.migrate_grammar import current_grammar_source
-from s0ma_dsl.cli.where import CLAUDE_WITHOUT_PLUGIN, UNDER_PLUGIN, where_s0ma_runs
+from s0ma_dsl.cli.where import (
+    CLAUDE_WITHOUT_PLUGIN,
+    UNDER_PLUGIN,
+    server_on_path,
+    where_s0ma_runs,
+)
 
 if TYPE_CHECKING:
     import argparse
@@ -142,9 +147,16 @@ PLUGIN_MCP_HINT = (
 #: Step 4 and ``mcp_hint`` in Claude with no plugin.
 ADD_PLUGIN_MCP_HINT = "add the s0ma plugin for Claude, which starts the s0ma server"
 
-#: The AGENTS.md sentence about connecting the server, in a terminal.
+#: Step 4 and ``mcp_hint`` in a terminal where ``s0ma-mcp`` is not on PATH.
+INSTALL_MCP_HINT = f"install s0ma-lang-mcp, then {MCP_HINT}"
+
+#: The AGENTS.md sentences about connecting the server, in a terminal. The
+#: same on every machine: the file a project carries does not depend on
+#: what was installed where it was made.
 AGENTS_REGISTER_LINE = (
-    f"Register the server with `{MCP_HINT}` if it is not already connected."
+    f"Register the server with `{MCP_HINT}` if it is not already connected. "
+    "The `s0ma-mcp` command comes with the `s0ma-lang-mcp` package, so "
+    "install that first if the command is missing."
 )
 
 #: The same sentence in Claude, with the plugin or without it.
@@ -451,11 +463,17 @@ def _app_map_source(nerve: str, layer: str) -> str:
 
 
 def _mcp_hint(place: Place) -> str:
-    """Step 4 of the next steps, and ``mcp_hint``, for *place*."""
+    """Step 4 of the next steps, and ``mcp_hint``, for *place*.
+
+    In a terminal, when ``s0ma-mcp`` is not on PATH (looked for the way
+    ``s0ma doctor`` looks), the hint leads with the package that brings it.
+    """
     if place == UNDER_PLUGIN:
         return PLUGIN_MCP_HINT
     if place == CLAUDE_WITHOUT_PLUGIN:
         return ADD_PLUGIN_MCP_HINT
+    if server_on_path() is None:
+        return INSTALL_MCP_HINT
     return MCP_HINT
 
 

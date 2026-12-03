@@ -47,7 +47,6 @@ import importlib
 import json
 import os
 import platform
-import shutil
 import sys
 from importlib import metadata
 from pathlib import Path
@@ -58,6 +57,7 @@ from s0ma_dsl.cli.where import (
     CLAUDE_NOTE_HEADING,
     CLAUDE_WITHOUT_PLUGIN,
     UNDER_PLUGIN,
+    server_on_path,
     where_s0ma_runs,
 )
 
@@ -512,7 +512,7 @@ def _server_beside_python() -> str | None:
 def _mcp_section(findings: list[dict[str, Any]], place: Place) -> dict[str, Any]:
     """The ``mcp`` section: server executable on PATH + the hint."""
     if place == UNDER_PLUGIN:
-        executable = _server_beside_python() or shutil.which("s0ma-mcp")
+        executable = _server_beside_python() or server_on_path()
         if executable is None:
             findings.append(
                 _finding(
@@ -524,7 +524,7 @@ def _mcp_section(findings: list[dict[str, Any]], place: Place) -> dict[str, Any]
             )
         hint = PLUGIN_HINT
     else:
-        executable = shutil.which("s0ma-mcp")
+        executable = server_on_path()
         if executable is None:
             findings.append(
                 _finding(
