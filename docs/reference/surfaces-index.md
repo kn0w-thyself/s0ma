@@ -2,13 +2,13 @@
 
 This page is generated. Every line below is read from s0ma itself when the documentation is built, so editing it here would be undone by the next build — the place to make a change is the thing being described.
 
-s0ma serves 266 capabilities across 9 channels. Each row names one of them: what it is called, the id the model addresses it by, what it does, what calling it touches, and whether the model can point at the code behind it. 92 of the 266 reach a registered component; the rest carry a written reason instead, and both are listed with their reasons in `docs/_generated/inventory-surfaces.json`.
+s0ma serves 267 capabilities across 9 channels. Each row names one of them: what it is called, the id the model addresses it by, what it does, what calling it touches, and whether the model can point at the code behind it. 92 of the 267 reach a registered component; the rest carry a written reason instead, and both are listed with their reasons in `docs/_generated/inventory-surfaces.json`.
 
 Effects are read from the thing itself wherever the thing declares them: `none`, `read`, `write`, `network`, `subprocess`, `credential`, `approval`. Where a capability declares nothing, the row says so rather than guessing.
 
 ## Command line
 
-43 of the 266. Channel: `cli`.
+43 of the 267. Channel: `cli`.
 
 | Name | Id | What it does | Effects | Binding |
 | --- | --- | --- | --- | --- |
@@ -58,7 +58,7 @@ Effects are read from the thing itself wherever the thing declares them: `none`,
 
 ## Tools an agent can call
 
-27 of the 266. Channel: `mcp_tool`.
+27 of the 267. Channel: `mcp_tool`.
 
 | Name | Id | What it does | Effects | Binding |
 | --- | --- | --- | --- | --- |
@@ -92,7 +92,7 @@ Effects are read from the thing itself wherever the thing declares them: `none`,
 
 ## Resources an agent can read
 
-24 of the 266. Channel: `mcp_resource`.
+24 of the 267. Channel: `mcp_resource`.
 
 | Name | Id | What it does | Effects | Binding |
 | --- | --- | --- | --- | --- |
@@ -123,7 +123,7 @@ Effects are read from the thing itself wherever the thing declares them: `none`,
 
 ## Prompts an agent can start from
 
-5 of the 266. Channel: `mcp_prompt`.
+5 of the 267. Channel: `mcp_prompt`.
 
 | Name | Id | What it does | Effects | Binding |
 | --- | --- | --- | --- | --- |
@@ -135,7 +135,7 @@ Effects are read from the thing itself wherever the thing declares them: `none`,
 
 ## The studi0 viewer
 
-5 of the 266. Channel: `studi0`.
+5 of the 267. Channel: `studi0`.
 
 | Name | Id | What it does | Effects | Binding |
 | --- | --- | --- | --- | --- |
@@ -147,7 +147,7 @@ Effects are read from the thing itself wherever the thing declares them: `none`,
 
 ## The self-description interface
 
-14 of the 266. Channel: `rest`.
+14 of the 267. Channel: `rest`.
 
 | Name | Id | What it does | Effects | Binding |
 | --- | --- | --- | --- | --- |
@@ -168,7 +168,7 @@ Effects are read from the thing itself wherever the thing declares them: `none`,
 
 ## Project settings
 
-19 of the 266. Channel: `config`.
+19 of the 267. Channel: `config`.
 
 | Name | Id | What it does | Effects | Binding |
 | --- | --- | --- | --- | --- |
@@ -194,7 +194,7 @@ Effects are read from the thing itself wherever the thing declares them: `none`,
 
 ## Reports s0ma can make
 
-120 of the 266. Channel: `diagnostic`.
+121 of the 267. Channel: `diagnostic`.
 
 | Name | Id | What it does | Effects | Binding |
 | --- | --- | --- | --- | --- |
@@ -211,6 +211,7 @@ Effects are read from the thing itself wherever the thing declares them: `none`,
 | CIRCULAR_DEPENDENCY | `diagnostic:CIRCULAR_DEPENDENCY` | The four-phase resolver's DFS detected a cycle in the declared cross-module architecture edges (`uses:` entries plus qualified `depends_on:` targets). | none | exception |
 | CLASS_BODY_IN_NERVE | `diagnostic:CLASS_BODY_IN_NERVE` | A nerve body contains a `class` definition (nerves must be functions). | none | exception |
 | CONFLICTING_PACKAGE_DECLARATION | `diagnostic:CONFLICTING_PACKAGE_DECLARATION` | A file path appears in both `[tool.s0ma].bootstrap_files` and `[tool.s0ma].package_markers`. | none | exception |
+| CONSTANT_NAME_COLLISION | `diagnostic:CONSTANT_NAME_COLLISION` | Two CONSTANT cells in two modules of one project have the same name. The registry keeps a constant by its name alone, so the built application raises `RegistrationError` at bootstrap when the second one registers. Give one of them another name. | none | exception |
 | CONSTANT_NAME_MISMATCH | `diagnostic:CONSTANT_NAME_MISMATCH` | A `kind: CONSTANT` cell's declaration name does not match the Python identifier its body assigns to. | none | exception |
 | CONSUMES_VIA_DICT_INVALID | `diagnostic:CONSUMES_VIA_DICT_INVALID` | A nerve's `consumes_via_dict:` entry names a `contract:` that resolves to no known cell or `uses:` target, or a `param:` that is not a parameter of the nerve body's outer function. The field declares a real dependency, so both halves must exist: declare the contract, or correct the param name. | none | exception |
 | COVERED_BY_EMPTY | `diagnostic:COVERED_BY_EMPTY` | A `covered_by:` field is present with an empty list, or an entry is empty/whitespace — the field is the release gate's external test-evidence credit and an empty claim credits coverage with no auditable evidence. | none | exception |
@@ -321,7 +322,7 @@ Effects are read from the thing itself wherever the thing declares them: `none`,
 
 ## The Python interface
 
-9 of the 266. Channel: `python`.
+9 of the 267. Channel: `python`.
 
 | Name | Id | What it does | Effects | Binding |
 | --- | --- | --- | --- | --- |
