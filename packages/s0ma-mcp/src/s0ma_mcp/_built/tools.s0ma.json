@@ -783,7 +783,7 @@
       },
       "kind": "FUNCTION",
       "location": {
-        "end_line": 1666,
+        "end_line": 1665,
         "start_line": 1548
       },
       "visibility": "PUBLIC"
@@ -855,8 +855,8 @@
       },
       "kind": "FUNCTION",
       "location": {
-        "end_line": 1758,
-        "start_line": 1668
+        "end_line": 1757,
+        "start_line": 1667
       },
       "visibility": "PUBLIC"
     },
@@ -927,8 +927,8 @@
       },
       "kind": "FUNCTION",
       "location": {
-        "end_line": 1822,
-        "start_line": 1760
+        "end_line": 1821,
+        "start_line": 1759
       },
       "visibility": "PUBLIC"
     },
@@ -999,8 +999,8 @@
       },
       "kind": "FUNCTION",
       "location": {
-        "end_line": 1961,
-        "start_line": 1824
+        "end_line": 1960,
+        "start_line": 1823
       },
       "visibility": "PUBLIC"
     },
@@ -1075,8 +1075,8 @@
       },
       "kind": "FUNCTION",
       "location": {
-        "end_line": 2135,
-        "start_line": 1963
+        "end_line": 2134,
+        "start_line": 1962
       },
       "visibility": "PUBLIC"
     },
@@ -1153,8 +1153,8 @@
       },
       "kind": "FUNCTION",
       "location": {
-        "end_line": 2567,
-        "start_line": 2261
+        "end_line": 2566,
+        "start_line": 2260
       },
       "visibility": "PUBLIC"
     },
@@ -1230,8 +1230,8 @@
       },
       "kind": "FUNCTION",
       "location": {
-        "end_line": 2706,
-        "start_line": 2569
+        "end_line": 2705,
+        "start_line": 2568
       },
       "visibility": "PUBLIC"
     },
@@ -1303,8 +1303,8 @@
       },
       "kind": "FUNCTION",
       "location": {
-        "end_line": 2956,
-        "start_line": 2796
+        "end_line": 2955,
+        "start_line": 2795
       },
       "visibility": "PUBLIC"
     },
@@ -1378,8 +1378,8 @@
       },
       "kind": "FUNCTION",
       "location": {
-        "end_line": 3168,
-        "start_line": 2958
+        "end_line": 3167,
+        "start_line": 2957
       },
       "visibility": "PUBLIC"
     },
@@ -1413,8 +1413,8 @@
       },
       "kind": null,
       "location": {
-        "end_line": 3198,
-        "start_line": 3170
+        "end_line": 3197,
+        "start_line": 3169
       },
       "visibility": null
     },
@@ -1444,8 +1444,8 @@
       },
       "kind": null,
       "location": {
-        "end_line": 3238,
-        "start_line": 3200
+        "end_line": 3237,
+        "start_line": 3199
       },
       "visibility": null
     },
@@ -1483,8 +1483,8 @@
       },
       "kind": null,
       "location": {
-        "end_line": 3270,
-        "start_line": 3240
+        "end_line": 3269,
+        "start_line": 3239
       },
       "visibility": null
     }
@@ -1556,8 +1556,8 @@
         "value": "How the s0ma authoring MCP server hosts itself: its tools, resources, and prompts are authored as s0ma modules, registered at bootstrap, served from the self-model registry — and the running server will tell you so."
       },
       "location": {
-        "end_line": 3307,
-        "start_line": 3291
+        "end_line": 3306,
+        "start_line": 3290
       },
       "module": "tools",
       "name": "selfhost_walkthrough",
@@ -1593,8 +1593,8 @@
         "value": "Generated reference of every PUBLIC nerve the s0ma authoring MCP server registers — served tools, resource providers, and prompt renderers with their contracts — rendered from the registry so it cannot drift from the served surface."
       },
       "location": {
-        "end_line": 3277,
-        "start_line": 3272
+        "end_line": 3276,
+        "start_line": 3271
       },
       "module": "tools",
       "name": "mcp_public_surface_reference",
@@ -1820,8 +1820,8 @@
         "value": "Asks the self-hosted authoring server what it is: the describe_server tool answers from the live self-model registry that the package's own built modules populate at import."
       },
       "location": {
-        "end_line": 3289,
-        "start_line": 3279
+        "end_line": 3288,
+        "start_line": 3278
       },
       "module": "tools",
       "name": "describe_the_running_server",
@@ -2347,8 +2347,8 @@
       },
       "layer": "PRESENTATION",
       "location": {
-        "end_line": 2156,
-        "start_line": 2137
+        "end_line": 2155,
+        "start_line": 2136
       },
       "module": "tools",
       "name": "_declared_mode",
@@ -2368,8 +2368,8 @@
       },
       "layer": "PRESENTATION",
       "location": {
-        "end_line": 2216,
-        "start_line": 2158
+        "end_line": 2215,
+        "start_line": 2157
       },
       "module": "tools",
       "name": "_runtime_section",
@@ -2389,8 +2389,8 @@
       },
       "layer": "PRESENTATION",
       "location": {
-        "end_line": 2259,
-        "start_line": 2218
+        "end_line": 2258,
+        "start_line": 2217
       },
       "module": "tools",
       "name": "_current_roster_module_row",
@@ -2410,8 +2410,8 @@
       },
       "layer": "PRESENTATION",
       "location": {
-        "end_line": 2738,
-        "start_line": 2708
+        "end_line": 2737,
+        "start_line": 2707
       },
       "module": "tools",
       "name": "_feedback_shaped",
@@ -2431,8 +2431,8 @@
       },
       "layer": "PRESENTATION",
       "location": {
-        "end_line": 2794,
-        "start_line": 2740
+        "end_line": 2793,
+        "start_line": 2739
       },
       "module": "tools",
       "name": "_feedback_approval_request",
@@ -2528,7 +2528,7 @@
   },
   "integrations": [],
   "module": {
-    "content_hash": "sha256:52992e4e5392b02287d20091c249c6b712a67e105b36192ce45a3a4ef4b55a09",
+    "content_hash": "sha256:7672eaede5092e2ff318026b53c43a84ff4ca7f3d4bb752efe1be4427aed68da",
     "exports_helpers": {
       "state": "none"
     },
@@ -2544,6 +2544,6 @@
     "version": "0.7.0"
   },
   "schema_version": "3.0.0",
-  "source_hash": "sha256:52992e4e5392b022",
+  "source_hash": "sha256:7672eaede5092e2f",
   "transpiler_version": "1.0.0"
 }

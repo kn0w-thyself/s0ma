@@ -7342,24 +7342,20 @@ class S0maCLI:
                         f"  ({kept} module{'' if kept == 1 else 's'} unchanged "
                         f"— kept from the last build, not rewritten)"
                     )
-                # M4 (0.13.0, batch-01c): ship-without-running was the
-                # common thread of the batch's worst outcomes, so a green
-                # build points at the way to verify it — the declared
-                # verify command, or the nudge to declare one. The MCP
-                # build_project result is the primary surface (spec (a));
-                # this keeps the CLI coherent, rendering the single
-                # canonical wording from ``S0maProject.health_echo``.
-                # Skipped for the ``s0ma test`` build helper (``_role``;
-                # a build-to-test is not a build-to-ship) and for
-                # synthetic projects (no [tool.s0ma] — the MCP surface
-                # likewise attaches no echo in legacy mode, where the
-                # right nudge is init_project, not health_command).
+                # A green build ends with the declared verify command,
+                # worded by ``S0maProject.health_echo`` as in the MCP
+                # build_project result. With no command declared it
+                # prints nothing. Skipped for the ``s0ma test`` build
+                # helper (``_role``) and for synthetic projects (no
+                # [tool.s0ma]), as the MCP result is in legacy mode.
                 if (
                     s0ma_project is not None
                     and not s0ma_project.synthetic
                     and getattr(args, "_role", None) is None
                 ):
-                    print(s0ma_project.health_echo())
+                    echo = s0ma_project.health_echo()
+                    if echo is not None:
+                        print(echo)
 
         return EXIT_VALIDATION_ERROR if errors else EXIT_SUCCESS
 

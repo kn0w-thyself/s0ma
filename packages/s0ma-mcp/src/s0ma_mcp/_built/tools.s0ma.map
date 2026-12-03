@@ -791,11 +791,11 @@
       },
       {
         "body_output": {
-          "end_line": 1617,
+          "end_line": 1616,
           "start_line": 1520
         },
         "body_source": {
-          "end_line": 1666,
+          "end_line": 1665,
           "start_line": 1573
         },
         "decorator_output": {
@@ -804,408 +804,408 @@
         },
         "name": "build_project_tool",
         "output": {
-          "end_line": 1617,
+          "end_line": 1616,
           "start_line": 1506
         },
         "source": {
-          "end_line": 1666,
+          "end_line": 1665,
           "start_line": 1548
         },
         "type": "nerve"
       },
       {
         "body_output": {
-          "end_line": 1700,
-          "start_line": 1633
+          "end_line": 1699,
+          "start_line": 1632
         },
         "body_source": {
-          "end_line": 1758,
-          "start_line": 1693
+          "end_line": 1757,
+          "start_line": 1692
         },
         "decorator_output": {
-          "end_line": 1631,
-          "start_line": 1619
+          "end_line": 1630,
+          "start_line": 1618
         },
         "name": "adopt_file_tool",
         "output": {
-          "end_line": 1700,
-          "start_line": 1619
+          "end_line": 1699,
+          "start_line": 1618
         },
         "source": {
-          "end_line": 1758,
-          "start_line": 1668
+          "end_line": 1757,
+          "start_line": 1667
         },
         "type": "nerve"
       },
       {
         "body_output": {
-          "end_line": 1755,
-          "start_line": 1716
+          "end_line": 1754,
+          "start_line": 1715
         },
         "body_source": {
-          "end_line": 1822,
-          "start_line": 1785
+          "end_line": 1821,
+          "start_line": 1784
         },
         "decorator_output": {
-          "end_line": 1714,
-          "start_line": 1702
+          "end_line": 1713,
+          "start_line": 1701
         },
         "name": "migrate_ext_tool",
         "output": {
-          "end_line": 1755,
-          "start_line": 1702
+          "end_line": 1754,
+          "start_line": 1701
         },
         "source": {
-          "end_line": 1822,
-          "start_line": 1760
+          "end_line": 1821,
+          "start_line": 1759
         },
         "type": "nerve"
       },
       {
         "body_output": {
-          "end_line": 1886,
-          "start_line": 1771
+          "end_line": 1885,
+          "start_line": 1770
         },
         "body_source": {
-          "end_line": 1961,
-          "start_line": 1850
+          "end_line": 1960,
+          "start_line": 1849
         },
         "decorator_output": {
-          "end_line": 1769,
-          "start_line": 1757
+          "end_line": 1768,
+          "start_line": 1756
         },
         "name": "scaffold_module_tool",
         "output": {
-          "end_line": 1886,
-          "start_line": 1757
+          "end_line": 1885,
+          "start_line": 1756
         },
         "source": {
-          "end_line": 1961,
-          "start_line": 1824
+          "end_line": 1960,
+          "start_line": 1823
         },
         "type": "nerve"
       },
       {
         "body_output": {
-          "end_line": 2052,
-          "start_line": 1901
+          "end_line": 2051,
+          "start_line": 1900
         },
         "body_source": {
-          "end_line": 2135,
-          "start_line": 1988
+          "end_line": 2134,
+          "start_line": 1987
         },
         "decorator_output": {
-          "end_line": 1899,
-          "start_line": 1888
+          "end_line": 1898,
+          "start_line": 1887
         },
         "name": "init_project_tool",
         "output": {
-          "end_line": 2052,
-          "start_line": 1888
+          "end_line": 2051,
+          "start_line": 1887
         },
         "source": {
-          "end_line": 2135,
-          "start_line": 1963
+          "end_line": 2134,
+          "start_line": 1962
         },
         "type": "nerve"
       },
       {
         "body_output": {
-          "end_line": 2071,
-          "start_line": 2056
+          "end_line": 2070,
+          "start_line": 2055
         },
         "body_source": {
-          "end_line": 2156,
-          "start_line": 2140
+          "end_line": 2155,
+          "start_line": 2139
         },
         "name": "_declared_mode",
         "output": {
-          "end_line": 2071,
-          "start_line": 2054
+          "end_line": 2070,
+          "start_line": 2053
         },
         "source": {
-          "end_line": 2156,
-          "start_line": 2137
+          "end_line": 2155,
+          "start_line": 2136
         },
         "type": "helper"
       },
       {
         "body_output": {
-          "end_line": 2129,
-          "start_line": 2075
+          "end_line": 2128,
+          "start_line": 2074
         },
         "body_source": {
-          "end_line": 2216,
-          "start_line": 2161
+          "end_line": 2215,
+          "start_line": 2160
         },
         "name": "_runtime_section",
         "output": {
-          "end_line": 2129,
-          "start_line": 2073
+          "end_line": 2128,
+          "start_line": 2072
         },
         "source": {
-          "end_line": 2216,
-          "start_line": 2158
+          "end_line": 2215,
+          "start_line": 2157
         },
         "type": "helper"
       },
       {
         "body_output": {
-          "end_line": 2170,
-          "start_line": 2133
+          "end_line": 2169,
+          "start_line": 2132
         },
         "body_source": {
-          "end_line": 2259,
-          "start_line": 2221
+          "end_line": 2258,
+          "start_line": 2220
         },
         "name": "_current_roster_module_row",
         "output": {
-          "end_line": 2170,
-          "start_line": 2131
+          "end_line": 2169,
+          "start_line": 2130
         },
         "source": {
-          "end_line": 2259,
-          "start_line": 2218
+          "end_line": 2258,
+          "start_line": 2217
         },
         "type": "helper"
       },
       {
         "body_output": {
-          "end_line": 2480,
-          "start_line": 2185
+          "end_line": 2479,
+          "start_line": 2184
         },
         "body_source": {
-          "end_line": 2567,
-          "start_line": 2286
+          "end_line": 2566,
+          "start_line": 2285
         },
         "decorator_output": {
-          "end_line": 2183,
-          "start_line": 2172
+          "end_line": 2182,
+          "start_line": 2171
         },
         "name": "project_status_tool",
         "output": {
-          "end_line": 2480,
-          "start_line": 2172
+          "end_line": 2479,
+          "start_line": 2171
         },
         "source": {
-          "end_line": 2567,
-          "start_line": 2261
+          "end_line": 2566,
+          "start_line": 2260
         },
         "type": "nerve"
       },
       {
         "body_output": {
-          "end_line": 2615,
-          "start_line": 2495
+          "end_line": 2614,
+          "start_line": 2494
         },
         "body_source": {
-          "end_line": 2706,
-          "start_line": 2594
+          "end_line": 2705,
+          "start_line": 2593
         },
         "decorator_output": {
-          "end_line": 2493,
-          "start_line": 2482
+          "end_line": 2492,
+          "start_line": 2481
         },
         "name": "run_example_tool",
         "output": {
-          "end_line": 2615,
-          "start_line": 2482
+          "end_line": 2614,
+          "start_line": 2481
         },
         "source": {
-          "end_line": 2706,
-          "start_line": 2569
+          "end_line": 2705,
+          "start_line": 2568
         },
         "type": "nerve"
       },
       {
         "body_output": {
-          "end_line": 2646,
-          "start_line": 2619
+          "end_line": 2645,
+          "start_line": 2618
         },
         "body_source": {
-          "end_line": 2738,
-          "start_line": 2711
+          "end_line": 2737,
+          "start_line": 2710
         },
         "name": "_feedback_shaped",
         "output": {
-          "end_line": 2646,
-          "start_line": 2617
+          "end_line": 2645,
+          "start_line": 2616
         },
         "source": {
-          "end_line": 2738,
-          "start_line": 2708
+          "end_line": 2737,
+          "start_line": 2707
         },
         "type": "helper"
       },
       {
         "body_output": {
-          "end_line": 2701,
-          "start_line": 2650
+          "end_line": 2700,
+          "start_line": 2649
         },
         "body_source": {
-          "end_line": 2794,
-          "start_line": 2743
+          "end_line": 2793,
+          "start_line": 2742
         },
         "name": "_feedback_approval_request",
         "output": {
-          "end_line": 2701,
-          "start_line": 2648
+          "end_line": 2700,
+          "start_line": 2647
         },
         "source": {
-          "end_line": 2794,
-          "start_line": 2740
+          "end_line": 2793,
+          "start_line": 2739
         },
         "type": "helper"
       },
       {
         "body_output": {
-          "end_line": 2864,
-          "start_line": 2716
+          "end_line": 2863,
+          "start_line": 2715
         },
         "body_source": {
-          "end_line": 2956,
-          "start_line": 2820
+          "end_line": 2955,
+          "start_line": 2819
         },
         "decorator_output": {
-          "end_line": 2714,
-          "start_line": 2703
+          "end_line": 2713,
+          "start_line": 2702
         },
         "name": "prepare_feedback_tool",
         "output": {
-          "end_line": 2864,
-          "start_line": 2703
+          "end_line": 2863,
+          "start_line": 2702
         },
         "source": {
-          "end_line": 2956,
-          "start_line": 2796
+          "end_line": 2955,
+          "start_line": 2795
         },
         "type": "nerve"
       },
       {
         "body_output": {
-          "end_line": 3077,
-          "start_line": 2879
+          "end_line": 3076,
+          "start_line": 2878
         },
         "body_source": {
-          "end_line": 3168,
-          "start_line": 2982
+          "end_line": 3167,
+          "start_line": 2981
         },
         "decorator_output": {
-          "end_line": 2877,
-          "start_line": 2866
+          "end_line": 2876,
+          "start_line": 2865
         },
         "name": "submit_feedback_tool",
         "output": {
-          "end_line": 3077,
-          "start_line": 2866
+          "end_line": 3076,
+          "start_line": 2865
         },
         "source": {
-          "end_line": 3168,
-          "start_line": 2958
+          "end_line": 3167,
+          "start_line": 2957
         },
         "type": "nerve"
       },
       {
         "body_output": {
-          "end_line": 3102,
-          "start_line": 3081
+          "end_line": 3101,
+          "start_line": 3080
         },
         "body_source": {
-          "end_line": 3198,
-          "start_line": 3177
+          "end_line": 3197,
+          "start_line": 3176
         },
         "name": "test_read_only_tools_answer_structurally",
         "output": {
-          "end_line": 3109,
-          "start_line": 3079
+          "end_line": 3108,
+          "start_line": 3078
         },
         "source": {
-          "end_line": 3198,
-          "start_line": 3170
+          "end_line": 3197,
+          "start_line": 3169
         },
         "type": "test"
       },
       {
         "body_output": {
-          "end_line": 3128,
-          "start_line": 3113
+          "end_line": 3127,
+          "start_line": 3112
         },
         "body_source": {
-          "end_line": 3238,
-          "start_line": 3207
+          "end_line": 3237,
+          "start_line": 3206
         },
         "name": "test_learn_s0ma_answers_one_topic_within_its_budget",
         "output": {
-          "end_line": 3151,
-          "start_line": 3111
+          "end_line": 3150,
+          "start_line": 3110
         },
         "source": {
-          "end_line": 3238,
-          "start_line": 3200
+          "end_line": 3237,
+          "start_line": 3199
         },
         "type": "test"
       },
       {
         "body_output": {
-          "end_line": 3178,
-          "start_line": 3155
+          "end_line": 3177,
+          "start_line": 3154
         },
         "body_source": {
-          "end_line": 3270,
-          "start_line": 3247
+          "end_line": 3269,
+          "start_line": 3246
         },
         "name": "test_writing_tools_refuse_invalid_targets",
         "output": {
-          "end_line": 3185,
-          "start_line": 3153
+          "end_line": 3184,
+          "start_line": 3152
         },
         "source": {
-          "end_line": 3270,
-          "start_line": 3240
+          "end_line": 3269,
+          "start_line": 3239
         },
         "type": "test"
       },
       {
         "name": "mcp_public_surface_reference",
         "output": {
-          "end_line": 3205,
-          "start_line": 3187
+          "end_line": 3204,
+          "start_line": 3186
         },
         "source": {
-          "end_line": 3277,
-          "start_line": 3272
+          "end_line": 3276,
+          "start_line": 3271
         },
         "type": "doc-ref"
       },
       {
         "body_source": {
-          "end_line": 3289,
-          "start_line": 3284
+          "end_line": 3288,
+          "start_line": 3283
         },
         "name": "describe_the_running_server",
         "output": {
-          "end_line": 3218,
-          "start_line": 3207
+          "end_line": 3217,
+          "start_line": 3206
         },
         "source": {
-          "end_line": 3289,
-          "start_line": 3279
+          "end_line": 3288,
+          "start_line": 3278
         },
         "type": "example"
       },
       {
         "body_source": {
-          "end_line": 3307,
-          "start_line": 3299
+          "end_line": 3306,
+          "start_line": 3298
         },
         "name": "selfhost_walkthrough",
         "output": {
-          "end_line": 3241,
-          "start_line": 3220
+          "end_line": 3240,
+          "start_line": 3219
         },
         "source": {
-          "end_line": 3307,
-          "start_line": 3291
+          "end_line": 3306,
+          "start_line": 3290
         },
         "type": "doc-guide"
       }

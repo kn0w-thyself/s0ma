@@ -555,8 +555,8 @@ class TestBuildHealthEcho:
     Ship-without-running was the common thread of the batch's worst
     outcomes (CM6 shipped with zero runtime probes; an ops run left a
     service down) — so the green ``build_project`` result gains ONE
-    trailing ``health_echo`` line: the declared verify command, or the
-    not-a-fault nudge to declare one. Refusal and legacy results are
+    trailing ``health_echo`` line: the declared verify command. With no
+    command declared the key is left out. Refusal and legacy results are
     untouched.
     """
 
@@ -611,18 +611,14 @@ class TestBuildHealthEcho:
             "verify: curl -fsS localhost:8080/health"
         )
 
-    def test_green_build_without_declaration_nudges_not_faults(
+    def test_green_build_without_declaration_carries_no_echo(
         self, tmp_path: Path
     ) -> None:
         project = self._project(tmp_path)
         result = tools.build_project_tool(project_root=str(project))
         assert result["ok"] is True
-        # the 0.12.0 M1 not-a-fault wording: absence never reads as an
-        # error, it names the declaration and where it goes
-        assert result["health_echo"] == (
-            "no health_command declared — declare one in [tool.s0ma] "
-            "so builds can point at it"
-        )
+        # nothing declared, so there is no command to point at
+        assert "health_echo" not in result
 
     def test_refusal_result_carries_no_echo(self, tmp_path: Path) -> None:
         project = self._project(

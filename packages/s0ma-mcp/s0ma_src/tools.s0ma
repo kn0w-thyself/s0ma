@@ -1648,21 +1648,20 @@ nerve build_project_tool :: PRESENTATION
                 "inspect_module will NOT see this build. Call init_project "
                 "to add the [tool.s0ma] table, then rebuild."
             ]
-        # M4 (0.13.0, batch-01c): a green build points at the way to verify
-        # it — the declared verify command, or the nudge to declare one.
-        # Ship-without-running was the common thread of the batch's worst
-        # outcomes (a green build, no runtime probe). The echo rides ONLY
-        # the green path (a refusal result is left exactly as shipped) and
-        # only when a project resolves — a legacy-mode build (no [tool.s0ma])
-        # already carries its own warning above. The wording is the single
-        # canonical S0maProject.health_echo the CLI build summary renders too.
+        # A green build carries the declared verify command as health_echo,
+        # worded by S0maProject.health_echo as in the CLI build summary.
+        # With no command declared the key is left out. It rides only the
+        # green path and only when a project resolves: a legacy-mode build
+        # (no [tool.s0ma]) already carries its own warning above.
         if result.get("ok"):
             try:
                 echo_project = S0maProject.discover(root)
             except S0maProjectNotFound:
                 echo_project = None
             if echo_project is not None:
-                result["health_echo"] = echo_project.health_echo()
+                echo = echo_project.health_echo()
+                if echo is not None:
+                    result["health_echo"] = echo
         return result
 
 nerve adopt_file_tool :: PRESENTATION

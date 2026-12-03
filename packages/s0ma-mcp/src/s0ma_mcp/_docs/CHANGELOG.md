@@ -238,6 +238,12 @@ Historical entries describe artifacts as they were named at the time.
   on PATH they read as before. The
   command looks for `s0ma-mcp` the same way `s0ma doctor` does. Inside
   Claude nothing changes.
+- **A green build no longer asks you to declare a `health_command`.** When
+  `[tool.s0ma]` declares neither `health_command` nor `run_command`,
+  `s0ma build` used to end with a line telling you to declare one. It now
+  ends without it, and the `build_project` result from the s0ma server has
+  no `health_echo` key. When one is declared, nothing changes: the build
+  still ends with `verify: <command>`, and `health_echo` still carries it.
 
 ### Fixed
 
