@@ -4,6 +4,7 @@
  * tints, generous whitespace, system fonts. Amber is the one other hue,
  * and it carries a single meaning: stale (never colour alone — every
  * stale mark also carries the word "stale" and a corner triangle).
+ * A dark set of the same color tokens follows the system's dark setting.
  *
  * No decorative motion (visual truth language §9). The only transitions
  * are functional state changes, and prefers-reduced-motion turns those
@@ -11,6 +12,8 @@
  */
 
 :root {
+  color-scheme: light dark;
+
   --canvas: #fafafa;
   --surface: #ffffff;
   --surface-sunken: #f4f5f7;
@@ -54,6 +57,45 @@
   --radius: 6px;
   --panel-width: 384px;
   --narration-width: 300px;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --canvas: #14171b;
+    --surface: #1b1f24;
+    --surface-sunken: #101215;
+
+    --ink: #e6e9ed;
+    --ink-soft: #aab2bc;
+    --ink-faint: #858e99;
+
+    --line: #343b44;
+    --line-soft: #272d34;
+    --line-strong: #545d69;
+
+    --accent: #5b93f5;
+    --accent-ink: #8fb8ff;
+    --accent-soft: #172a4a;
+    --accent-line: #2b4a7f;
+
+    --amber: #e6b450;
+    --amber-mark: #d9a01f;
+    --amber-soft: #2c2310;
+    --amber-line: #5b4514;
+
+    --band-presentation: #171c23;
+    --band-application: #161d1c;
+    --band-domain: #1b1c17;
+    --band-infrastructure: #1e1a17;
+    --band-framework: #1a1a1f;
+
+    --edge: #737c88;
+    --edge-derived: #646d79;
+    --edge-verification: #656e7a;
+
+    --overlay: rgba(20, 23, 27, 0.92);
+    --shadow: rgba(0, 0, 0, 0.5);
+  }
 }
 
 * {
