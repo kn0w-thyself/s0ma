@@ -69,7 +69,11 @@ from s0ma_dsl.ir.schema import (
     IRUsesImport,
     IRVerificationEdge,
 )
-from s0ma_dsl.resolver.namespaces import canonicalize_qualified_target
+from s0ma_dsl.resolver.namespaces import (
+    NamespaceService,
+    build_namespaces,
+    canonicalize_qualified_target,
+)
 from s0ma_dsl.semantic_state import SemanticState
 
 if TYPE_CHECKING:
@@ -798,6 +802,12 @@ class IRBuilder:
         """
         edges: list[IRAuthoredEdge] = []
 
+        # The validator accepts a bare inline target from the
+        # component-reference namespace (local declarations, then
+        # ``uses:`` imports), so the edge resolves the name through the
+        # same namespace. Collision diagnostics are the validator's job.
+        ns, _ = build_namespaces(module)
+
         # Inline depends_on entries (expanded to full edges)
         for decl in module.all_declarations:
             if isinstance(decl, StandaloneAxonDecl):
@@ -807,17 +817,9 @@ class IRBuilder:
                 continue
             for axon in getattr(decl, "depends_on", ()):
                 source_canonical = f"{module_name}::{parent_name}"
-                # Bare inline axon targets are intra-module. DSL-M2
-                # (0.8.0, ADR-011 §(d)): QUALIFIED targets
-                # (``module.declaration``) canonicalize to the
-                # registry's ``module::declaration`` alphabet — a
-                # value-space widening of the existing string field,
-                # not a schema change.
-                if "." in axon.target:
-                    target_mod, target_decl = axon.target.split(".", 1)
-                    target_canonical = f"{target_mod}::{target_decl}"
-                else:
-                    target_canonical = f"{module_name}::{axon.target}"
+                target_canonical = self._resolve_inline_target(
+                    axon.target, module_name, ns
+                )
                 # Auto-generate intent per PRD §2.2.7
                 auto_intent = (
                     f"{parent_name} {axon.relation.value} "
@@ -1031,6 +1033,32 @@ class IRBuilder:
                 local = qname
             lookup[local] = canonical
         return lookup
+
+    @staticmethod
+    def _resolve_inline_target(
+        target: str, module_name: str, ns: NamespaceService
+    ) -> str:
+        """Resolve an inline ``depends_on:`` target to a canonical ID.
+
+        Resolution order:
+        1. A qualified target (``module.declaration``) becomes
+           ``module::declaration`` (DSL-M2, 0.8.0, ADR-011 §(d)).
+        2. A bare target resolves through the component-reference
+           namespace, the one the validator checks it against: a local
+           declaration first, then a ``uses:`` import, which names the
+           imported module's component.
+        3. Any other bare target is treated as a local reference.
+
+        Only the IR edge is resolved here. The emitted
+        ``dependencies=[...]`` keeps the bare name.
+        """
+        if "." in target:
+            target_mod, target_decl = target.split(".", 1)
+            return f"{target_mod}::{target_decl}"
+        entry = ns.lookup_component_ref(target)
+        if entry is not None:
+            return entry.canonical_name
+        return f"{module_name}::{target}"
 
     @staticmethod
     def _resolve_axon_target(
