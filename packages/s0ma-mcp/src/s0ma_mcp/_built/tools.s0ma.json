@@ -348,7 +348,7 @@
       },
       "kind": "FUNCTION",
       "location": {
-        "end_line": 872,
+        "end_line": 886,
         "start_line": 724
       },
       "visibility": "PUBLIC"
@@ -420,8 +420,8 @@
       },
       "kind": "FUNCTION",
       "location": {
-        "end_line": 967,
-        "start_line": 874
+        "end_line": 981,
+        "start_line": 888
       },
       "visibility": "PUBLIC"
     },
@@ -490,8 +490,8 @@
       },
       "kind": "FUNCTION",
       "location": {
-        "end_line": 1133,
-        "start_line": 1045
+        "end_line": 1147,
+        "start_line": 1059
       },
       "visibility": "PUBLIC"
     },
@@ -563,8 +563,8 @@
       },
       "kind": "FUNCTION",
       "location": {
-        "end_line": 1180,
-        "start_line": 1135
+        "end_line": 1194,
+        "start_line": 1149
       },
       "visibility": "PUBLIC"
     },
@@ -639,8 +639,8 @@
       },
       "kind": "FUNCTION",
       "location": {
-        "end_line": 1376,
-        "start_line": 1274
+        "end_line": 1390,
+        "start_line": 1288
       },
       "visibility": "PUBLIC"
     },
@@ -711,8 +711,8 @@
       },
       "kind": "FUNCTION",
       "location": {
-        "end_line": 1529,
-        "start_line": 1443
+        "end_line": 1543,
+        "start_line": 1457
       },
       "visibility": "PUBLIC"
     },
@@ -783,8 +783,8 @@
       },
       "kind": "FUNCTION",
       "location": {
-        "end_line": 1665,
-        "start_line": 1548
+        "end_line": 1679,
+        "start_line": 1562
       },
       "visibility": "PUBLIC"
     },
@@ -855,8 +855,8 @@
       },
       "kind": "FUNCTION",
       "location": {
-        "end_line": 1757,
-        "start_line": 1667
+        "end_line": 1771,
+        "start_line": 1681
       },
       "visibility": "PUBLIC"
     },
@@ -927,8 +927,8 @@
       },
       "kind": "FUNCTION",
       "location": {
-        "end_line": 1821,
-        "start_line": 1759
+        "end_line": 1835,
+        "start_line": 1773
       },
       "visibility": "PUBLIC"
     },
@@ -999,8 +999,8 @@
       },
       "kind": "FUNCTION",
       "location": {
-        "end_line": 1960,
-        "start_line": 1823
+        "end_line": 1974,
+        "start_line": 1837
       },
       "visibility": "PUBLIC"
     },
@@ -1075,8 +1075,8 @@
       },
       "kind": "FUNCTION",
       "location": {
-        "end_line": 2134,
-        "start_line": 1962
+        "end_line": 2148,
+        "start_line": 1976
       },
       "visibility": "PUBLIC"
     },
@@ -1153,8 +1153,8 @@
       },
       "kind": "FUNCTION",
       "location": {
-        "end_line": 2566,
-        "start_line": 2260
+        "end_line": 2580,
+        "start_line": 2274
       },
       "visibility": "PUBLIC"
     },
@@ -1230,8 +1230,8 @@
       },
       "kind": "FUNCTION",
       "location": {
-        "end_line": 2705,
-        "start_line": 2568
+        "end_line": 2719,
+        "start_line": 2582
       },
       "visibility": "PUBLIC"
     },
@@ -1303,8 +1303,8 @@
       },
       "kind": "FUNCTION",
       "location": {
-        "end_line": 2955,
-        "start_line": 2795
+        "end_line": 2969,
+        "start_line": 2809
       },
       "visibility": "PUBLIC"
     },
@@ -1378,8 +1378,8 @@
       },
       "kind": "FUNCTION",
       "location": {
-        "end_line": 3167,
-        "start_line": 2957
+        "end_line": 3181,
+        "start_line": 2971
       },
       "visibility": "PUBLIC"
     },
@@ -1413,8 +1413,8 @@
       },
       "kind": null,
       "location": {
-        "end_line": 3197,
-        "start_line": 3169
+        "end_line": 3211,
+        "start_line": 3183
       },
       "visibility": null
     },
@@ -1444,8 +1444,8 @@
       },
       "kind": null,
       "location": {
-        "end_line": 3237,
-        "start_line": 3199
+        "end_line": 3251,
+        "start_line": 3213
       },
       "visibility": null
     },
@@ -1483,8 +1483,8 @@
       },
       "kind": null,
       "location": {
-        "end_line": 3269,
-        "start_line": 3239
+        "end_line": 3283,
+        "start_line": 3253
       },
       "visibility": null
     }
@@ -1556,8 +1556,8 @@
         "value": "How the s0ma authoring MCP server hosts itself: its tools, resources, and prompts are authored as s0ma modules, registered at bootstrap, served from the self-model registry — and the running server will tell you so."
       },
       "location": {
-        "end_line": 3306,
-        "start_line": 3290
+        "end_line": 3320,
+        "start_line": 3304
       },
       "module": "tools",
       "name": "selfhost_walkthrough",
@@ -1593,8 +1593,8 @@
         "value": "Generated reference of every PUBLIC nerve the s0ma authoring MCP server registers — served tools, resource providers, and prompt renderers with their contracts — rendered from the registry so it cannot drift from the served surface."
       },
       "location": {
-        "end_line": 3276,
-        "start_line": 3271
+        "end_line": 3290,
+        "start_line": 3285
       },
       "module": "tools",
       "name": "mcp_public_surface_reference",
@@ -1820,8 +1820,8 @@
         "value": "Asks the self-hosted authoring server what it is: the describe_server tool answers from the live self-model registry that the package's own built modules populate at import."
       },
       "location": {
-        "end_line": 3288,
-        "start_line": 3278
+        "end_line": 3302,
+        "start_line": 3292
       },
       "module": "tools",
       "name": "describe_the_running_server",
@@ -2200,8 +2200,8 @@
       },
       "layer": "PRESENTATION",
       "location": {
-        "end_line": 1019,
-        "start_line": 969
+        "end_line": 1033,
+        "start_line": 983
       },
       "module": "tools",
       "name": "_module_neighbor_actions",
@@ -2221,8 +2221,8 @@
       },
       "layer": "PRESENTATION",
       "location": {
-        "end_line": 1043,
-        "start_line": 1021
+        "end_line": 1057,
+        "start_line": 1035
       },
       "module": "tools",
       "name": "_derived_adopted_surface",
@@ -2242,8 +2242,8 @@
       },
       "layer": "PRESENTATION",
       "location": {
-        "end_line": 1202,
-        "start_line": 1182
+        "end_line": 1216,
+        "start_line": 1196
       },
       "module": "tools",
       "name": "_related_topics",
@@ -2263,8 +2263,8 @@
       },
       "layer": "PRESENTATION",
       "location": {
-        "end_line": 1213,
-        "start_line": 1204
+        "end_line": 1227,
+        "start_line": 1218
       },
       "module": "tools",
       "name": "_docs_resource_for",
@@ -2284,8 +2284,8 @@
       },
       "layer": "PRESENTATION",
       "location": {
-        "end_line": 1272,
-        "start_line": 1215
+        "end_line": 1286,
+        "start_line": 1229
       },
       "module": "tools",
       "name": "_topic_not_resolved",
@@ -2305,8 +2305,8 @@
       },
       "layer": "PRESENTATION",
       "location": {
-        "end_line": 1441,
-        "start_line": 1378
+        "end_line": 1455,
+        "start_line": 1392
       },
       "module": "tools",
       "name": "_collect_artifacts",
@@ -2326,8 +2326,8 @@
       },
       "layer": "PRESENTATION",
       "location": {
-        "end_line": 1546,
-        "start_line": 1531
+        "end_line": 1560,
+        "start_line": 1545
       },
       "module": "tools",
       "name": "_find_manifest",
@@ -2347,8 +2347,8 @@
       },
       "layer": "PRESENTATION",
       "location": {
-        "end_line": 2155,
-        "start_line": 2136
+        "end_line": 2169,
+        "start_line": 2150
       },
       "module": "tools",
       "name": "_declared_mode",
@@ -2368,8 +2368,8 @@
       },
       "layer": "PRESENTATION",
       "location": {
-        "end_line": 2215,
-        "start_line": 2157
+        "end_line": 2229,
+        "start_line": 2171
       },
       "module": "tools",
       "name": "_runtime_section",
@@ -2389,8 +2389,8 @@
       },
       "layer": "PRESENTATION",
       "location": {
-        "end_line": 2258,
-        "start_line": 2217
+        "end_line": 2272,
+        "start_line": 2231
       },
       "module": "tools",
       "name": "_current_roster_module_row",
@@ -2410,8 +2410,8 @@
       },
       "layer": "PRESENTATION",
       "location": {
-        "end_line": 2737,
-        "start_line": 2707
+        "end_line": 2751,
+        "start_line": 2721
       },
       "module": "tools",
       "name": "_feedback_shaped",
@@ -2431,8 +2431,8 @@
       },
       "layer": "PRESENTATION",
       "location": {
-        "end_line": 2793,
-        "start_line": 2739
+        "end_line": 2807,
+        "start_line": 2753
       },
       "module": "tools",
       "name": "_feedback_approval_request",
@@ -2528,7 +2528,7 @@
   },
   "integrations": [],
   "module": {
-    "content_hash": "sha256:7672eaede5092e2ff318026b53c43a84ff4ca7f3d4bb752efe1be4427aed68da",
+    "content_hash": "sha256:658c88c74b2d4e2159c4f188ac5d0a578e7e8c65c46f43aeb6d2380828b586d1",
     "exports_helpers": {
       "state": "none"
     },
@@ -2544,6 +2544,6 @@
     "version": "0.7.0"
   },
   "schema_version": "3.0.0",
-  "source_hash": "sha256:7672eaede5092e2f",
+  "source_hash": "sha256:658c88c74b2d4e21",
   "transpiler_version": "1.0.0"
 }

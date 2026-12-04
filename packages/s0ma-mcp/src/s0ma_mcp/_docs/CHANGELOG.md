@@ -36,6 +36,16 @@ Historical entries describe artifacts as they were named at the time.
   `s0ma test` still ends with both your source and your test modules in the
   manifest.
 
+### Changed
+
+- **An agent's `check` with no `mode` runs in the project's mode.** The MCP
+  `check` tool used strict whenever the caller left `mode` out, even on a
+  project that sets `[tool.s0ma] mode`, so it could disagree with
+  `s0ma check` on the same project. Now it does what the CLI does: it uses
+  the project's mode, or strict when the project sets none, and the result's
+  `mode` names the mode that ran. With `gate_mode`, the score runs in that
+  same mode. An explicit `mode` still wins.
+
 ## [0.24.0] — 2026-12-03
 
 ### Added

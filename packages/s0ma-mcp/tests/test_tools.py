@@ -245,6 +245,54 @@ class TestCheck:
         assert result["diagnostics"]["summary"]["errors"] == 0
         assert result["diagnostics"]["summary"]["files_processed"] == 3
 
+    def test_check_without_mode_runs_in_the_project_mode(
+        self, project: Path,
+    ) -> None:
+        """With no mode, check runs in the project's [tool.s0ma] mode."""
+        pyproject = project / "pyproject.toml"
+        pyproject.write_text(
+            pyproject.read_text(encoding="utf-8") + 'mode = "release"\n',
+            encoding="utf-8",
+        )
+        result = tools.check_tool(project_root=str(project))
+        assert result["mode"] == "release"
+        assert result["diagnostics"]["summary"]["mode"] == "release"
+        # Release mode adds coverage rules that strict does not have.
+        codes = {e["code"] for e in result["diagnostics"]["errors"]}
+        assert "MISSING_TEST_COVERAGE" in codes
+
+    def test_check_without_mode_or_project_mode_stays_strict(
+        self, project: Path,
+    ) -> None:
+        result = tools.check_tool(project_root=str(project))
+        assert result["mode"] == "strict"
+        assert result["diagnostics"]["summary"]["mode"] == "strict"
+        codes = {e["code"] for e in result["diagnostics"]["errors"]}
+        assert "MISSING_TEST_COVERAGE" not in codes
+
+    def test_check_explicit_mode_wins_over_project_mode(
+        self, project: Path,
+    ) -> None:
+        pyproject = project / "pyproject.toml"
+        pyproject.write_text(
+            pyproject.read_text(encoding="utf-8") + 'mode = "release"\n',
+            encoding="utf-8",
+        )
+        result = tools.check_tool(project_root=str(project), mode="dev")
+        assert result["mode"] == "dev"
+        assert result["diagnostics"]["summary"]["mode"] == "dev"
+        assert result["ok"] is True
+
+    def test_check_without_mode_scores_in_the_mode_that_ran(
+        self, project: Path,
+    ) -> None:
+        result = tools.check_tool(
+            project_root=str(project), gate_mode="release",
+        )
+        assert result["mode"] == "strict"
+        assert result["score"]["mode"] == "strict"
+        assert result["gate"]["mode"] == "release"
+
     def test_check_gate_mode_is_caller_pinned_and_score_remains_cli_only(
         self, project: Path,
     ) -> None:

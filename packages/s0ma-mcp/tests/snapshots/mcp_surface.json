@@ -369,7 +369,7 @@
         "readOnlyHint": true,
         "title": "Check s0ma source"
       },
-      "description": "After editing intent or code, validate before building.\n\nExample: check(project_root=\"/work/app\", mode=\"strict\") returns\nstructured findings with owner, owner_intent, and remediation; fix\neach finding, then follow next_actions. Add gate_mode=\"release\" only\nwhen the caller intends to evaluate the frozen release policy.\nRead-only and closed-world.\n\nArgs:\n    path: A .s0ma file or directory. Omit to check every\n        configured source_roots + test_roots entry of the\n        project at project_root.\n    project_root: Explicit project root for [tool.s0ma]\n        discovery; defaults to the path's own directory.\n    mode: Strictness mode (default strict \u2014 warnings in dev\n        become errors here, matching CI).\n    gate_mode: Optional caller-selected evaluation policy\n        (migration, dev, strict, or release). When omitted, this\n        remains a diagnostic-only check. It is never read from the\n        project's authoring mode.\n    adoption_policy: Optional explicit path to a\n        s0ma-adoption-policy@1 document. Project-local\n        adoption_exempt entries classify only and never waive debt.\n    expected_adoption_policy_hash: Optional normalized sha256 pin;\n        requires adoption_policy and refuses on mismatch.",
+      "description": "After editing intent or code, validate before building.\n\nExample: check(project_root=\"/work/app\", mode=\"strict\") returns\nstructured findings with owner, owner_intent, and remediation; fix\neach finding, then follow next_actions. Add gate_mode=\"release\" only\nwhen the caller intends to evaluate the frozen release policy.\nRead-only and closed-world.\n\nArgs:\n    path: A .s0ma file or directory. Omit to check every\n        configured source_roots + test_roots entry of the\n        project at project_root.\n    project_root: Explicit project root for [tool.s0ma]\n        discovery; defaults to the path's own directory.\n    mode: Strictness mode. Omit to use the project's\n        [tool.s0ma] mode, or strict when it sets none, the same\n        way s0ma check does. An explicit mode wins.\n    gate_mode: Optional caller-selected evaluation policy\n        (migration, dev, strict, or release). When omitted, this\n        remains a diagnostic-only check. It is never read from the\n        project's authoring mode.\n    adoption_policy: Optional explicit path to a\n        s0ma-adoption-policy@1 document. Project-local\n        adoption_exempt entries classify only and never waive debt.\n    expected_adoption_policy_hash: Optional normalized sha256 pin;\n        requires adoption_policy and refuses on mismatch.",
       "execution": null,
       "icons": null,
       "inputSchema": {
@@ -411,9 +411,16 @@
             "title": "Gate Mode"
           },
           "mode": {
-            "default": "strict",
-            "title": "Mode",
-            "type": "string"
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Mode"
           },
           "path": {
             "anyOf": [
