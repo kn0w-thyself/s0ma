@@ -5,7 +5,7 @@ module: "common_errors"
 format: "markdown"
 intent: "Derived table of every s0ma-lang-dsl error code, severity by mode, and a one-sentence description. Auto-generated from the canonical error-code registry (`SEVERITY_MATRIX` + `OUT_OF_MATRIX_CODES_THAT_MUST_STILL_BE_TRACEABLE` + `ERROR_CODE_DESCRIPTIONS` in `s0ma_dsl.config`)."
 schema_version: "3.0.0"
-content_hash: "1:cefc15d3247f174775ebfcf16e8ec6e0b5885b5c4b6bff52d742fbb38cc5706c"
+content_hash: "1:f1f2a19e0b03508141208dae1984487d2096fb5b32996116e767ac404a4c4acb"
 ---
 
 # CommonErrorsTable
@@ -50,6 +50,7 @@ Derived table of every s0ma-lang-dsl error code, severity by mode, and a one-sen
 | `EMPTY_OBSERVES` | warning | warning | error | error | A ganglion's `observes:` glob pattern resolves to zero matching nerves. |
 | `ENTITY_KIND_MISMATCH` | error | error | error | error | A `{{kind::name}}` token references an entity of a different kind than declared. |
 | `EXPORTED_HELPER_NOT_FOUND` | error | error | error | error | A module's `exports_helpers:` entry names an identifier that is not a `helper` declaration in this module. |
+| `EXPORTED_NAME_NOT_FOUND` | error | error | error | error | A module's `exports:` entry names no declaration in this module. The built module's `__all__` would list a name it does not define, so `from <module> import *` raises `AttributeError`. Declare the name, or remove it from `exports:`. |
 | `FIELD_NOT_FOUND` | error | error | error | error | A `{{kind::name.field}}` token references a field that does not exist on the entity. |
 | `FIXTURE_FORMAT_INVALID` | warning | warning | error | error | A non-`.s0ma` fixture file under a configured `test_roots` directory matches a glob declared in `[tool.s0ma].fixtures_format` but fails its declared format (e.g. an invalid line in a `.jsonl` file or a malformed `.yaml` document). |
 | `GENERATED_FILE_COMPILE_ERROR` | error | error | error | error | A body parses but Python cannot compile the module it is emitted into (a `nonlocal` or `global` declared after the name is used, a `return` with a value in an async generator), so the module would fail on import. Fix the body at the reported line; the message carries Python's own reason. |

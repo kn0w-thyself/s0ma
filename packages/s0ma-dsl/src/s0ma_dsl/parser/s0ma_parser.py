@@ -369,8 +369,8 @@ class _RawDeclaration:
     # Where the value each field keeps was written: the line of the
     # field's last occurrence (a later occurrence replaces the value),
     # and, for a block list, the line of each ``- item``. The
-    # ``requires:`` / ``uses:`` builders read both so every entry carries
-    # its own source line — see ``_list_entry_lines``.
+    # ``requires:`` / ``uses:`` / ``exports:`` builders read both so every
+    # entry carries its own source line — see ``_list_entry_lines``.
     value_lines: dict[str, int] = _dc_field(default_factory=dict)
     item_lines: dict[str, tuple[int, ...]] = _dc_field(default_factory=dict)
 
@@ -4185,6 +4185,9 @@ def _build_module(decl: _RawDeclaration, filename: str) -> ModuleDecl:
     version = fields["version"].strip()
     intent = _parse_string_field(fields["intent"])
     exports = tuple(_parse_name_list(fields["exports"], filename, decl.start_line))
+    export_lines = tuple(
+        _list_entry_lines(fields["exports"], len(exports), decl, "exports")
+    )
 
     # Optional / conditional fields
     requires_raw = fields.get("requires", "")
@@ -4254,6 +4257,7 @@ def _build_module(decl: _RawDeclaration, filename: str) -> ModuleDecl:
             end_column=1,
             file=filename,
         ),
+        export_lines=export_lines,
     )
 
 

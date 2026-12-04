@@ -85,6 +85,20 @@ Historical entries describe artifacts as they were named at the time.
   4.10.4 of the DSL spec now says this; it used to say two modules may each
   have a component of one name.
 
+- **An `exports:` entry that names nothing fails `s0ma check`.** In a module
+  with `exports: [describe_self, no_such_nerve]` and no `no_such_nerve`,
+  `s0ma check` said no errors and `s0ma build` passed. The built module's
+  `__all__` listed `no_such_nerve`, so `from core_domain import *` raised
+  `AttributeError`. Now `s0ma check` and `s0ma build` report
+  `EXPORTED_NAME_NOT_FOUND` at the line the entry is written on, once for
+  each entry that names no declaration in the module. It is an error in
+  every mode, so a project with such an entry, which passed `check` and
+  built before, now fails both until you declare the name or take it out of
+  `exports:`. A name brought in by `uses:` is not a declaration in the
+  module, so listing it in `exports:` is reported too. `exports_helpers:`
+  keeps its own check, `EXPORTED_HELPER_NOT_FOUND`. Section 4.5.1 of the DSL
+  spec now says each `exports:` entry must name a declaration in its module.
+
 ### Changed
 
 - **An agent's `check` with no `mode` runs in the project's mode.** The MCP

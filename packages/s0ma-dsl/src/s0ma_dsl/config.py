@@ -422,6 +422,13 @@ SEVERITY_MATRIX: dict[str, dict[StrictnessMode, str | None]] = {
     # still write ``exports_helpers: [_typo]`` and learn from the
     # validator pass).
     "EXPORTED_HELPER_NOT_FOUND": dict.fromkeys(StrictnessMode, "error"),
+    # ``EXPORTED_NAME_NOT_FOUND``: the ``exports:`` twin of the code above.
+    # An ``exports:`` entry names no declaration in this module. The
+    # emitter writes it into ``__all__`` as it stands, so the module
+    # builds and ``from <module> import *`` raises ``AttributeError``.
+    # Error in every mode, ranked like ``EXPORTED_HELPER_NOT_FOUND``.
+    # Single emit site: ``semantic/validator.py::_check_exports_resolve``.
+    "EXPORTED_NAME_NOT_FOUND": dict.fromkeys(StrictnessMode, "error"),
     # POST-5 (0.16.0): the integration declaration's ``factory:`` field
     # names a nerve that does not exist in the same module. Codegen
     # cannot synthesise ``get_factory()`` without a factory target — the
@@ -1367,6 +1374,11 @@ ERROR_CODE_DESCRIPTIONS: dict[str, str] = {
     "EXPORTED_HELPER_NOT_FOUND": (
         "A module's `exports_helpers:` entry names an identifier that is not a `helper` "
         "declaration in this module."
+    ),
+    "EXPORTED_NAME_NOT_FOUND": (
+        "A module's `exports:` entry names no declaration in this module. The built module's "
+        "`__all__` would list a name it does not define, so `from <module> import *` raises "
+        "`AttributeError`. Declare the name, or remove it from `exports:`."
     ),
     "INTEGRATION_FACTORY_NOT_FOUND": (
         "An `integration` declaration's `factory:` field names a nerve that does not exist in the "

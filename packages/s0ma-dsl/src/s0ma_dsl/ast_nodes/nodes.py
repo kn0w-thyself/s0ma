@@ -383,7 +383,9 @@ class ModuleDecl:
     rule still applies: test-context consumers reach them, production
     consumers still hit ``HELPER_PRIVATE_TO_MODULE``. The validator
     cross-checks every entry against the module's actual ``helper``
-    declarations (``EXPORTED_HELPER_NOT_FOUND`` otherwise).
+    declarations (``EXPORTED_HELPER_NOT_FOUND`` otherwise), and every
+    ``exports:`` entry against the module's declarations
+    (``EXPORTED_NAME_NOT_FOUND`` otherwise).
     """
 
     name: str
@@ -442,6 +444,13 @@ class ModuleDecl:
     semantic_states: SemanticStateMap = ()
 
     location: SourceLocation | None = None
+
+    # The 1-based source line of each ``exports:`` entry, in the order of
+    # ``exports``: the field's own line for the inline form, each
+    # ``- item`` line for the block form. Empty when the node was built
+    # without a source (a test constructing one by hand); readers fall
+    # back to ``location``. ``EXPORTED_NAME_NOT_FOUND`` reports here.
+    export_lines: tuple[int, ...] = ()
 
 
 @component(
