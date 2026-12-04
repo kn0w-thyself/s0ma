@@ -36,12 +36,15 @@ from s0ma_dsl.suggestions import render_requires_block
 
 if TYPE_CHECKING:
     from s0ma_dsl.ast_nodes.nodes import (
+        CellDecl,
+        GanglionDecl,
         HelperDecl,
         IntegrationDecl,
         NerveDecl,
         RequiresEntry,
         S0maModule,
         SourceLocation,
+        TestDecl,
         UsesEntry,
     )
 
@@ -364,6 +367,135 @@ def _module_scope_name_refs(body: str) -> set[str]:
     return refs
 
 
+#: The exception names a handler written for a failed import names:
+#: ``ImportError`` and its subclass ``ModuleNotFoundError``. Catch-alls
+#: (``Exception``, ``BaseException``, a bare ``except:``) are left out on
+#: purpose: they guard many failures, an author who catches one around a
+#: deferred name has often chosen to let the import fail the call, and a
+#: warning on that choice could not be silenced.
+_IMPORT_FAILURE_HANDLER_NAMES = frozenset({"ImportError", "ModuleNotFoundError"})
+
+
+def _names_import_failure(handler: ast.ExceptHandler) -> bool:
+    """Whether *handler* names the error a failed import raises.
+
+    ``ImportError`` or ``ModuleNotFoundError`` by name, alone or in a
+    tuple. A bare ``except:`` and the catch-alls do not count.
+    """
+    if handler.type is None:
+        return False
+    caught = (
+        handler.type.elts
+        if isinstance(handler.type, ast.Tuple)
+        else [handler.type]
+    )
+    return any(
+        isinstance(name, ast.Name)
+        and name.id in _IMPORT_FAILURE_HANDLER_NAMES
+        for name in caught
+    )
+
+
+def _injection_target_defs(
+    tree: ast.Module,
+) -> list[ast.FunctionDef | ast.AsyncFunctionDef]:
+    """The defs that receive an injected deferred import.
+
+    The same outermost-def rule as the emitter's
+    ``_inject_deferred_imports``: module-level defs and methods at
+    class-body level. A reference inside a nested def counts for its
+    outermost enclosing def.
+    """
+    targets: list[ast.FunctionDef | ast.AsyncFunctionDef] = []
+    for node in tree.body:
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+            targets.append(node)
+        elif isinstance(node, ast.ClassDef):
+            targets.extend(
+                sub
+                for sub in node.body
+                if isinstance(sub, (ast.FunctionDef, ast.AsyncFunctionDef))
+            )
+    return targets
+
+
+def _deferred_uses_only_under_import_guard(
+    body: str,
+    local_names: set[str],
+) -> list[tuple[str, str, int]]:
+    """Deferred names a def uses only inside a ``try`` for a failed import.
+
+    The evidence scan behind ``DEFERRED_IMPORT_ABOVE_TRY``. The emitter
+    injects a deferred import at the top of each consuming def, before
+    the first authored statement, so a ``try`` in the body never sees
+    the import fail. For each injection target (``_injection_target_defs``)
+    and each name in *local_names* its body references (every ``Name``
+    node, which covers the root of an attribute chain, the evidence the
+    injection uses), this returns ``(def name, local name, try line)``
+    when every reference sits in the body of a ``try`` with a handler
+    that ``_names_import_failure``. The line is the body line of the
+    innermost such ``try`` around the first reference. A reference in a
+    handler, an ``else:`` or a ``finally:`` clause, or anywhere outside
+    such a ``try``, clears the def for that name.
+    """
+    if not body or not body.strip() or not local_names:
+        return []
+    try:
+        tree = ast.parse(body)
+    except SyntaxError:
+        return []
+
+    def visit(
+        node: ast.AST,
+        guard: int | None,
+        guards: dict[str, list[int | None]],
+    ) -> None:
+        # ``guards`` maps a local name to the guarding try line of each
+        # reference, or None for a reference that no such try holds.
+        if isinstance(node, (ast.Try, ast.TryStar)):
+            inner = (
+                node.lineno
+                if any(_names_import_failure(h) for h in node.handlers)
+                else guard
+            )
+            for stmt in node.body:
+                visit(stmt, inner, guards)
+            for handler in node.handlers:
+                visit(handler, guard, guards)
+            for stmt in node.orelse + node.finalbody:
+                visit(stmt, guard, guards)
+            return
+        if isinstance(node, ast.Name) and node.id in local_names:
+            guards.setdefault(node.id, []).append(guard)
+        for child in ast.iter_child_nodes(node):
+            visit(child, guard, guards)
+
+    found: list[tuple[str, str, int]] = []
+    for target in _injection_target_defs(tree):
+        guards: dict[str, list[int | None]] = {}
+        for stmt in target.body:
+            visit(stmt, None, guards)
+        for local in sorted(guards):
+            lines = guards[local]
+            guarded = [line for line in lines if line is not None]
+            if len(guarded) == len(lines):
+                found.append((target.name, local, guarded[0]))
+    return found
+
+
+def _first_body_line(location: SourceLocation | None, body: str) -> int:
+    """The ``.s0ma`` line that holds line 1 of *body*.
+
+    The same reckoning as the validator's ``_body_first_line``: the body
+    fills the last lines of its declaration. Returns 0 when there is no
+    location.
+    """
+    if location is None:
+        return 0
+    line_count = len(body.rstrip("\n").split("\n"))
+    return max(location.start_line, location.end_line - line_count + 1)
+
+
 def _extract_call_targets(body: str) -> set[str]:
     """Extract all names that appear as direct function call targets.
 
@@ -576,6 +708,14 @@ class DependencyResolver:
         # consumed at a module-scope execution position).
         errors.extend(
             self._check_deferred_requires_contracts(modules, filenames)
+        )
+
+        # DEFERRED_IMPORT_ABOVE_TRY: a def that uses a deferred name only
+        # inside a ``try`` with a handler that names ``ImportError`` or
+        # ``ModuleNotFoundError``. The import is injected above the
+        # ``try``, so the handler never sees it.
+        errors.extend(
+            self._check_deferred_imports_above_try(modules, filenames)
         )
 
         # Standalone axon cross-module validation
@@ -1665,6 +1805,112 @@ class DependencyResolver:
                         context={
                             "module": mod_name,
                             "declaration": decl_name,
+                            "target": entry.module_path,
+                            "local_name": local,
+                        },
+                    ))
+
+        return errors
+
+    def _check_deferred_imports_above_try(
+        self,
+        modules: dict[str, S0maModule],
+        filenames: dict[str, str],
+    ) -> list[S0maResolutionError]:
+        """Warn when a def's every use of a deferred name sits under a guard.
+
+        ``DEFERRED_IMPORT_ABOVE_TRY`` (warning in every mode). The
+        emitter injects a deferred import at the top of each consuming
+        def, after the docstring and before the first authored
+        statement. A body that wraps its use of the name in ``try:`` with
+        a handler that names ``ImportError`` or ``ModuleNotFoundError``
+        (alone or in a tuple) never reaches that handler: when the import
+        fails, it fails above the ``try`` and the call raises. Catch-alls
+        do not count (``_IMPORT_FAILURE_HANDLER_NAMES``). One finding per
+        def and name, over
+        the declarations the emitter injects into (nerves, class cells,
+        ganglia, tests, helpers) and the defs it injects into
+        (``_injection_target_defs``). No finding when any use of the
+        name sits outside such a ``try``.
+        """
+        errors: list[S0maResolutionError] = []
+        severity = get_severity("DEFERRED_IMPORT_ABOVE_TRY", self.mode)
+        if severity is None:
+            return errors
+
+        for mod_name in sorted(modules):
+            mod = modules[mod_name]
+            header = mod.module
+            if not header.deferred_requires:
+                continue
+            filename = filenames.get(mod_name, f"{mod_name}.s0ma")
+            deferred_locals: dict[str, RequiresEntry] = {}
+            for entry in header.deferred_requires:
+                deferred_locals.setdefault(
+                    _requires_local_name(entry), entry
+                )
+            injected: list[
+                NerveDecl | CellDecl | GanglionDecl | TestDecl | HelperDecl
+            ] = [
+                *mod.nerves,
+                *(
+                    cell
+                    for cell in mod.cells
+                    if cell.kind not in (Kind.CONSTANT, Kind.TYPE)
+                ),
+                *mod.ganglia,
+                *mod.tests,
+                *mod.helpers,
+            ]
+            injected.sort(
+                key=lambda d: d.location.start_line if d.location else 0
+            )
+            for decl in injected:
+                if not decl.body:
+                    continue
+                first_line = _first_body_line(decl.location, decl.body)
+                for def_name, local, try_line in (
+                    _deferred_uses_only_under_import_guard(
+                        decl.body, set(deferred_locals)
+                    )
+                ):
+                    entry = deferred_locals[local]
+                    line = first_line + try_line - 1 if first_line else 0
+                    where = (
+                        f"'{def_name}'"
+                        if def_name == decl.name
+                        else f"'{def_name}' in '{decl.name}'"
+                    )
+                    errors.append(S0maResolutionError(
+                        code="DEFERRED_IMPORT_ABOVE_TRY",
+                        message=(
+                            f"Every use of '{local}' in {where} (module "
+                            f"'{mod_name}') sits inside a 'try' whose "
+                            f"handler names ImportError or "
+                            f"ModuleNotFoundError, but the deferred "
+                            f"import of '{entry.module_path}' is injected "
+                            f"at the top of '{def_name}', before the "
+                            f"'try'. If the import fails, the handler "
+                            f"never sees the failure and the call raises "
+                            f"it."
+                        ),
+                        file=filename,
+                        line=line,
+                        column=0,
+                        severity=severity,
+                        remediation=(
+                            f"To return a fallback when "
+                            f"'{entry.module_path}' is missing, move it "
+                            f"to 'soft_requires:' and check '{local} is "
+                            f"None' in '{def_name}'. To let the call "
+                            f"fail, keep it in 'deferred_requires:' and "
+                            f"remove the handler, which never runs for "
+                            f"this import."
+                        ),
+                        context={
+                            "module": mod_name,
+                            "declaration": decl.name,
+                            "def": def_name,
                             "target": entry.module_path,
                             "local_name": local,
                         },

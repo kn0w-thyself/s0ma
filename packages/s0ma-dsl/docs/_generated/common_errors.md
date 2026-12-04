@@ -5,7 +5,7 @@ module: "common_errors"
 format: "markdown"
 intent: "Derived table of every s0ma-lang-dsl error code, severity by mode, and a one-sentence description. Auto-generated from the canonical error-code registry (`SEVERITY_MATRIX` + `OUT_OF_MATRIX_CODES_THAT_MUST_STILL_BE_TRACEABLE` + `ERROR_CODE_DESCRIPTIONS` in `s0ma_dsl.config`)."
 schema_version: "3.0.0"
-content_hash: "1:f1f2a19e0b03508141208dae1984487d2096fb5b32996116e767ac404a4c4acb"
+content_hash: "1:72ac9a8a11af71b9d04dc62a3815e9a8f0ad218f6c199f2129f793010cc50fa8"
 ---
 
 # CommonErrorsTable
@@ -34,6 +34,7 @@ Derived table of every s0ma-lang-dsl error code, severity by mode, and a one-sen
 | `COVERED_BY_EMPTY` | error | error | error | error | A `covered_by:` field is present with an empty list, or an entry is empty/whitespace — the field is the release gate's external test-evidence credit and an empty claim credits coverage with no auditable evidence. |
 | `CROSS_LAYER_DEPENDENCY` | warning | warning | error | error | A `uses:` entry targets a module at a layer not in the source layer's reachable set. |
 | `CROSS_MODULE_USES_ASYMMETRY` | warning | warning | error | error | A module's `uses:` declarations import two or more entries from the same parent module but the bodies only reference a subset. Suggests the unreferenced entries be trimmed from `uses:`. Narrower than `VESTIGIAL_IMPORT`: only fires when ≥2 siblings from the same parent module are declared together. |
+| `DEFERRED_IMPORT_ABOVE_TRY` | warning | warning | warning | warning | A def uses a `deferred_requires:` name only inside a `try` with a handler that names `ImportError` or `ModuleNotFoundError`. The import is injected at the top of the def, before the `try`, so the handler never sees its failure and the call raises. Move the entry to `soft_requires:` and check the name `is None` for a fallback, or keep `deferred_requires:`, remove the handler, and let the call fail. |
 | `DEFERRED_IMPORT_MODULE_SCOPE` | error | error | error | error | A `deferred_requires:` name is consumed at a module-scope execution position (cell body, class-scope statement, decorator expression, parameter default, or annotation) — those run at import time, before any injected in-body import could; move the entry back to `requires:` or restructure the consumer into a function body. |
 | `DOC_RENDER_ERROR` | error | error | error | error | The doc renderer raised `DocRenderError` while emitting a `doc-ref` or `doc-guide`. |
 | `DOC_SOURCE_FORMAT_UNSUPPORTED` | error | error | error | error | A `doc-ref` requests a `format:` its derived `covers: { source: ... }` does not declare; widen the source's registration or change the format. |
