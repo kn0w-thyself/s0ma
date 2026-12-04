@@ -90,5 +90,5 @@ s0ma's vocabulary is 39 ideas. Each row gives the short form; the term links to 
 
 ## Identity
 
-- Release: `0.23.1 (preview)`
-- Documentation snapshot: `sha256:fefa4776bc49e884`
+- Release: `0.24.0 (preview)`
+- Documentation snapshot: `sha256:96ee7f48f3147e9e`

@@ -351,8 +351,8 @@
   "source": {
     "build_channel": "preview",
     "model_schema": "s0ma-docs-model@1",
-    "release_version": "0.23.1",
-    "snapshot_hash": "sha256:fefa4776bc49e884"
+    "release_version": "0.24.0",
+    "snapshot_hash": "sha256:96ee7f48f3147e9e"
   },
   "topics": [
     {

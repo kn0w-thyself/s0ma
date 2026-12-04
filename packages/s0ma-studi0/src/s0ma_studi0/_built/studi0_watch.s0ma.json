@@ -399,7 +399,7 @@
   },
   "integrations": [],
   "module": {
-    "content_hash": "sha256:f44e758d0b634d3af9d0e0eff8b09da266a98161ffe21b917226d0f8c4af0ca3",
+    "content_hash": "sha256:5ebd5eb7f1793769158a78b4119b66312b038493d237eafe46a230493204bf2e",
     "exports_helpers": {
       "state": "none"
     },
@@ -412,9 +412,9 @@
     "source_file": "s0ma_src/studi0_watch.s0ma",
     "tags": [],
     "transpiled_file": "studi0_watch.py",
-    "version": "0.23.1"
+    "version": "0.24.0"
   },
   "schema_version": "3.0.0",
-  "source_hash": "sha256:f44e758d0b634d3a",
+  "source_hash": "sha256:5ebd5eb7f1793769",
   "transpiler_version": "1.0.0"
 }
