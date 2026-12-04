@@ -555,7 +555,7 @@
     "release": "0.24.0 (preview)",
     "release_version": "0.24.0",
     "revised": "2026-10-05",
-    "snapshot_hash": "sha256:83c6a206db15bccb",
+    "snapshot_hash": "sha256:c495f1a244fd4da7",
     "specification": {
       "id": "doc:normative/s0ma-dsl-spec-v0-17-0",
       "path": "packages/s0ma-dsl/docs/s0ma-dsl-spec-v0.17.0.md",
@@ -1843,7 +1843,7 @@
     },
     {
       "after_samples": [
-        "To run the examples yourself on macOS or Linux, build first, then: `PYTHONPATH=\"$PWD/build\" s0ma examples run src`. The first part tells Python where the built files are."
+        "To run the examples yourself, build first, then run `s0ma examples run src` from inside the project. The command finds the project's build folder, as `s0ma test` does, so an example can import the modules you built."
       ],
       "code": {
         "holds": "code, after the `---` line",

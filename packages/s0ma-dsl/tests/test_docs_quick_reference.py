@@ -834,22 +834,16 @@ class TestTheSampleProjectReallyBuilds:
         assert tested.returncode == 0, tested.stdout + tested.stderr
         assert f"{document['sample']['tests']} passed" in tested.stdout
 
-        ran = run_s0ma(
-            project,
-            "examples",
-            "run",
-            "src",
-            extra={"PYTHONPATH": str(project / "build")},
-        )
+        # No PYTHONPATH: the command finds the build, as the page says.
+        ran = run_s0ma(project, "examples", "run", "src")
         assert ran.returncode == 0, ran.stdout + ran.stderr
 
-    def test_the_example_needs_to_be_told_where_the_build_is(self, words):
-        """The page's one instruction that is about a shell, kept true."""
-        example = kind_of(words, "example")
-        assert any(
-            'PYTHONPATH="$PWD/build" s0ma examples run src' in note
-            for note in example["after_samples"]
-        )
+    def test_the_example_note_says_the_command_finds_the_build(self, words):
+        """The page's one instruction for running examples, kept true."""
+        notes = kind_of(words, "example")["after_samples"]
+        assert any("`s0ma examples run src`" in note for note in notes)
+        assert any("finds the project's build folder" in note for note in notes)
+        assert not any("PYTHONPATH" in note for note in notes)
 
 
 # ---------------------------------------------------------------------------

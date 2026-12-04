@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import json
 import sys
+from pathlib import Path
 from typing import TYPE_CHECKING
 
 from s0ma.decorators import component
@@ -59,9 +60,14 @@ def cmd_examples_run(args: argparse.Namespace) -> int:
     diagnostics are printed and the command exits 1 without running
     any example, matching the s0ma-lang-mcp ``run_example`` tool. Warnings
     alone never block.
+
+    Each example runs in a child interpreter in a temporary directory.
+    When the command runs inside a project that has been built, the
+    project's build folder goes first on the child's ``PYTHONPATH``, as
+    it does for ``s0ma test``, so an example can import the built modules.
     """
     try:
-        from s0ma.examples import ExampleRunner
+        from s0ma.examples import ExampleDispatcher, ExampleRunner
     except ImportError:
         print(
             "Example runner unavailable: s0ma.examples.ExampleRunner is not "
@@ -143,7 +149,13 @@ def cmd_examples_run(args: argparse.Namespace) -> int:
         )
         return _EXIT_USAGE_ERROR
 
-    runner = ExampleRunner(registry, timeout_seconds=args.timeout)
+    dispatcher = ExampleDispatcher(
+        timeout_seconds=args.timeout,
+        python_path=_project_build_dir(args),
+    )
+    runner = ExampleRunner(
+        registry, timeout_seconds=args.timeout, dispatcher=dispatcher,
+    )
     if target is None:
         results = runner.run_all()
     else:
@@ -174,3 +186,20 @@ def cmd_examples_run(args: argparse.Namespace) -> int:
 
     failed = any(not r.passed for r in results)
     return _EXIT_VALIDATION_ERROR if failed else _EXIT_SUCCESS
+
+
+def _project_build_dir(args: argparse.Namespace) -> Path | None:
+    """The resolved project's build folder, read as ``s0ma test`` reads it.
+
+    ``s0ma test`` takes ``build_dir`` from the project the CLI resolved
+    before dispatch (``args.s0ma_project``) and puts it first on its pytest
+    child's ``PYTHONPATH``. Examples import the same built modules, so they
+    get the same folder. None when there is no project (no ``[tool.s0ma]``
+    table was found, so the project is the synthetic fallback) or when the
+    folder does not exist because nothing has been built yet.
+    """
+    project = getattr(args, "s0ma_project", None)
+    if project is None or project.synthetic:
+        return None
+    build_dir = Path(project.build_dir)
+    return build_dir if build_dir.is_dir() else None

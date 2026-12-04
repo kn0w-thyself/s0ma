@@ -130,7 +130,10 @@ pytest plugin, none of which any generated page names.
 carries `passed`, `duration_ms`, `stdout`, `stderr`, `returncode`,
 `timed_out`, `error` and `summary()`. `ExampleDispatcher` routes by `runs_in`
 to the `standalone` / `pytest` / `integration` handlers, and `DispatchOutcome`
-pairs a `TimeoutResult` with the effective mode.
+pairs a `TimeoutResult` with the effective mode. `ExampleDispatcher` takes
+`(*, timeout_seconds, python_executable, integration_cmd, python_path)`; the
+directories given as `python_path` go first on the child's `PYTHONPATH`, made
+absolute, ahead of any value the caller set.
 
 ---
 

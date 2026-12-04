@@ -9,7 +9,7 @@ One page to find your way around s0ma: what the parts of a `.s0ma` file are, wha
 | **Describes** | s0ma 0.24.0 (preview) |
 | **Packages** | `s0ma-lang`, `s0ma-lang-core`, `s0ma-lang-dsl`, `s0ma-lang-mcp`, `s0ma-lang-studi0`, which all share that version |
 | **Language specification** | [s0ma DSL — Language Specification & Coding Agent Rulebook](../../packages/s0ma-dsl/docs/s0ma-dsl-spec-v0.17.0.md) |
-| **Documentation snapshot** | `sha256:83c6a206db15bccb` |
+| **Documentation snapshot** | `sha256:c495f1a244fd4da7` |
 | **This page** | edition 2, last revised 2026-10-05 — [what has changed](#what-has-changed) |
 
 A version marked `(preview)` is the latest release together with the changes made since, which are not released yet.
@@ -685,7 +685,7 @@ example lend_a_book
     print(due_date(date(2026, 1, 1)))
 ```
 
-To run the examples yourself on macOS or Linux, build first, then: `PYTHONPATH="$PWD/build" s0ma examples run src`. The first part tells Python where the built files are.
+To run the examples yourself, build first, then run `s0ma examples run src` from inside the project. The command finds the project's build folder, as `s0ma test` does, so an example can import the modules you built.
 
 ## Everyday commands
 

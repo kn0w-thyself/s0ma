@@ -30,6 +30,8 @@ from s0ma.exceptions import ExampleTimeoutError
 from s0ma.models import EntityRef, ExampleRegistration
 
 if TYPE_CHECKING:
+    from pathlib import Path
+
     from s0ma.registry import ComponentRegistry
 
 
@@ -353,6 +355,126 @@ class TestExampleDispatcher:
         object.__setattr__(example, "runs_in", "unknown-mode")
         with pytest.raises(ValueError, match="unknown runs_in"):
             dispatcher.dispatch(example)
+
+
+def _example(name: str, body: str, runs_in: str = "standalone") -> ExampleRegistration:
+    return ExampleRegistration(
+        name=name,
+        module="tests.fixtures.examples",
+        intent="Reads what the child process was given",
+        demonstrates=[EntityRef(kind="component", name="SampleTarget", module=None)],
+        runs_in=runs_in,  # type: ignore[arg-type]
+        body=body,
+    )
+
+
+_PRINTS_PYTHONPATH = "import os\nprint(os.environ.get('PYTHONPATH', '<unset>'))\n"
+
+#: One body per ``runs_in`` mode that imports a module only the given
+#: directory holds. The integration body is run by ``S0MA_INTEGRATION_CMD``.
+_IMPORTS_BUILT = {
+    "standalone": "from built_greeting import GREETING\nprint(GREETING)\n",
+    "pytest": (
+        "from built_greeting import GREETING\n\n\n"
+        "def test_greeting():\n    assert GREETING == 'hello from the build'\n"
+    ),
+    "integration": "from built_greeting import GREETING\nprint(GREETING)\n",
+}
+
+
+class TestExampleDispatcherPythonPath:
+    """``python_path`` goes first on the child's ``PYTHONPATH``.
+
+    The child runs in a temporary directory, so a relative entry the
+    caller set cannot reach the caller's files. A caller that knows where
+    the example's imports live passes those directories; the dispatcher
+    makes them absolute and puts them ahead of whatever the caller set.
+    """
+
+    def _child_pythonpath(self, dispatcher: ExampleDispatcher) -> str:
+        outcome = dispatcher.dispatch(_example("prints_pythonpath", _PRINTS_PYTHONPATH))
+        assert outcome.timeout_result.returncode == 0, outcome.timeout_result.stderr
+        return outcome.timeout_result.stdout.strip()
+
+    def test_without_a_path_the_callers_value_is_unchanged(
+        self, monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        monkeypatch.setenv("PYTHONPATH", "caller-entry")
+        assert self._child_pythonpath(ExampleDispatcher(timeout_seconds=10)) == (
+            "caller-entry"
+        )
+
+    def test_without_a_path_an_unset_value_stays_unset(
+        self, monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        monkeypatch.delenv("PYTHONPATH", raising=False)
+        assert self._child_pythonpath(ExampleDispatcher(timeout_seconds=10)) == "<unset>"
+
+    def test_the_path_goes_first_and_the_callers_value_follows(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        monkeypatch.setenv("PYTHONPATH", "caller-entry")
+        build = tmp_path / "build"
+        dispatcher = ExampleDispatcher(timeout_seconds=10, python_path=build)
+        assert self._child_pythonpath(dispatcher) == os.pathsep.join(
+            [str(build), "caller-entry"]
+        )
+
+    def test_the_path_alone_when_the_caller_set_none(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        monkeypatch.delenv("PYTHONPATH", raising=False)
+        build = tmp_path / "build"
+        dispatcher = ExampleDispatcher(timeout_seconds=10, python_path=build)
+        assert self._child_pythonpath(dispatcher) == str(build)
+
+    def test_a_relative_path_is_made_absolute(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        monkeypatch.delenv("PYTHONPATH", raising=False)
+        monkeypatch.chdir(tmp_path)
+        dispatcher = ExampleDispatcher(timeout_seconds=10, python_path="build")
+        child = self._child_pythonpath(dispatcher)
+        assert os.path.isabs(child)
+        assert child == os.path.abspath("build")
+
+    def test_several_paths_keep_their_order(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        monkeypatch.setenv("PYTHONPATH", "caller-entry")
+        first, second = tmp_path / "first", tmp_path / "second"
+        dispatcher = ExampleDispatcher(
+            timeout_seconds=10, python_path=[first, str(second)],
+        )
+        assert self._child_pythonpath(dispatcher) == os.pathsep.join(
+            [str(first), str(second), "caller-entry"]
+        )
+
+    @pytest.mark.parametrize("runs_in", ["standalone", "pytest", "integration"])
+    def test_each_mode_imports_from_the_path(
+        self, runs_in: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        monkeypatch.delenv("PYTHONPATH", raising=False)
+        if runs_in == "integration":
+            monkeypatch.setenv(INTEGRATION_CMD_ENV_VAR, f"{sys.executable} {{body}}")
+        build = tmp_path / "build"
+        build.mkdir()
+        (build / "built_greeting.py").write_text(
+            "GREETING = 'hello from the build'\n", encoding="utf-8",
+        )
+        example = _example("imports_built", _IMPORTS_BUILT[runs_in], runs_in)
+
+        without = ExampleDispatcher(timeout_seconds=30).dispatch(example)
+        assert without.timeout_result.returncode != 0
+        assert "built_greeting" in (
+            without.timeout_result.stdout + without.timeout_result.stderr
+        )
+
+        found = ExampleDispatcher(timeout_seconds=30, python_path=build).dispatch(example)
+        assert found.mode == runs_in
+        assert found.timeout_result.returncode == 0, (
+            found.timeout_result.stdout + found.timeout_result.stderr
+        )
 
 
 # ---------------------------------------------------------------------------
