@@ -1024,32 +1024,24 @@ def _emit_build_manifest(
     return emit_manifest(manifest, build_dir)
 
 
-def _prune_orphan_artefacts(
-    build_dir: Path, known_module_names: set[str],
+def _orphan_artefacts(
+    build_dir: Path, known_module_names: Collection[str],
 ) -> list[Path]:
-    """Delete ``.py`` / ``.s0ma.json`` / ``.s0ma.map`` triples whose
-    module is no longer in the manifest.
+    """The ``.py`` files of emitted triples whose module is not known.
 
-    PRE-6 (0.14.0): after a build that renames or removes a ``.s0ma``
-    source, the prior build's emitted artefacts linger and confuse
-    ``s0ma verify`` / ``s0ma inspect``. This helper computes the set of
-    orphan triples and removes them.
-
-    Safety predicate (triple-check guard): a ``.py`` file is only
-    eligible for prune when ALL THREE of ``<name>.py``,
-    ``<name>.s0ma.json``, and ``<name>.s0ma.map`` exist in
-    *build_dir*. The triple is the canonical s0ma-emitted shape — a
-    hand-written ``.py`` without sibling IR/map is never pruned.
-    ``__init__.py`` is always skipped, and the manifest file
-    (``build.s0ma.json``) is never matched by the ``*.py`` glob.
-
-    Returns the list of removed ``.py`` paths (the IR and map siblings
-    are removed alongside but not separately reported, so the caller
-    can log a single concise line).
+    This is the one rule for an orphaned build file: ``<name>.py``,
+    ``<name>.s0ma.json`` and ``<name>.s0ma.map`` all exist in
+    *build_dir*, and ``<name>`` is not in *known_module_names*. The
+    triple is the canonical s0ma-emitted shape, so a hand-written
+    ``.py`` without sibling IR and map never counts. ``__init__.py`` is
+    always skipped, and the manifest file (``build.s0ma.json``) is
+    never matched by the ``*.py`` glob. ``s0ma build`` prunes what this
+    returns (:func:`_prune_orphan_artefacts`) and ``s0ma build
+    --check`` reports it.
     """
-    pruned: list[Path] = []
+    found: list[Path] = []
     if not build_dir.is_dir():
-        return pruned
+        return found
     for py_path in sorted(build_dir.glob("*.py")):
         if py_path.name == "__init__.py":
             continue
@@ -1061,11 +1053,139 @@ def _prune_orphan_artefacts(
         if not (ir_path.is_file() and map_path.is_file()):
             # Hand-written .py without sibling artefacts — leave alone.
             continue
+        found.append(py_path)
+    return found
+
+
+def _prune_orphan_artefacts(
+    build_dir: Path, known_module_names: Collection[str],
+) -> list[Path]:
+    """Delete ``.py`` / ``.s0ma.json`` / ``.s0ma.map`` triples whose
+    module is no longer in the manifest.
+
+    PRE-6 (0.14.0): after a build that renames or removes a ``.s0ma``
+    source, the prior build's emitted artefacts linger and confuse
+    ``s0ma verify`` / ``s0ma inspect``. This helper removes the orphan
+    triples :func:`_orphan_artefacts` finds (all three files present,
+    module not known), so a hand-written ``.py`` is never pruned.
+
+    Returns the list of removed ``.py`` paths (the IR and map siblings
+    are removed alongside but not separately reported, so the caller
+    can log a single concise line).
+    """
+    pruned: list[Path] = []
+    for py_path in _orphan_artefacts(build_dir, known_module_names):
+        stem = py_path.stem
         py_path.unlink()
-        ir_path.unlink()
-        map_path.unlink()
+        (build_dir / f"{stem}.s0ma.json").unlink()
+        (build_dir / f"{stem}.s0ma.map").unlink()
         pruned.append(py_path)
     return pruned
+
+
+def _gone_manifest_entries(
+    entries: Sequence[ModuleManifestEntry],
+    covered_roots: Sequence[Path],
+    found_sources: Collection[Path],
+    s0ma_project: S0maProject | None,
+) -> set[str]:
+    """Names of manifest entries whose source is gone from a build's roots.
+
+    A build that is not ``--clean`` keeps the entries an earlier pass
+    wrote, so ``s0ma test``'s test pass does not erase the source pass.
+    That merge must not keep a module whose ``.s0ma`` file was renamed
+    or deleted. An entry is gone when its recorded source lies under
+    one of *covered_roots* (the directories this build searched) and is
+    not among *found_sources* (the resolved files the search found).
+    This is ``s0ma doctor``'s "orphaned" rule, applied only to the
+    roots the build covered: an entry under a root it did not search
+    says nothing about this build and is kept.
+
+    The recorded source is resolved with
+    :meth:`BuildManifest.resolve_source` against the project root, or
+    against the working directory for a synthetic project, which
+    records the path as it was passed.
+    """
+    from s0ma_dsl.codegen.build_manifest import BuildManifest
+
+    if s0ma_project is not None and not s0ma_project.synthetic:
+        anchor = Path(s0ma_project.root)
+    else:
+        anchor = Path.cwd()
+    roots: list[Path] = []
+    for root in covered_roots:
+        try:
+            roots.append(root.resolve())
+        except OSError:
+            continue
+    found = set(found_sources)
+    gone: set[str] = set()
+    for entry in entries:
+        try:
+            source = BuildManifest.resolve_source(entry, anchor)
+        except OSError:
+            continue
+        if source in found:
+            continue
+        if any(source.is_relative_to(root) for root in roots):
+            gone.add(entry.name)
+    return gone
+
+
+def _leftover_module_results(
+    build_dir: Path,
+    built_names: Collection[str],
+    covered_roots: Sequence[Path],
+    found_sources: Collection[Path],
+    s0ma_project: S0maProject | None,
+) -> list[dict[str, object]]:
+    """Drift rows for modules a build would remove from *build_dir*.
+
+    ``s0ma build --check`` compares the files a build would write. A
+    module whose source is gone writes nothing, so that comparison
+    alone passes while the build folder still holds it. This names
+    each such module the way a build decides it: a manifest entry
+    :func:`_gone_manifest_entries` drops, or an emitted triple
+    :func:`_orphan_artefacts` finds once the build's module names are
+    known. Each row is a ``DRIFT`` row for the module's ``.py``, or for
+    the manifest when only its entry is left.
+    """
+    from s0ma_dsl.codegen.build_manifest import (
+        MANIFEST_FILENAME,
+        ManifestSchemaError,
+        load_manifest,
+    )
+
+    manifest_path = build_dir / MANIFEST_FILENAME
+    known: set[str] = set(built_names)
+    gone: set[str] = set()
+    if manifest_path.is_file():
+        try:
+            prior = load_manifest(build_dir)
+        except ManifestSchemaError:
+            prior = None
+        if prior is not None:
+            gone = _gone_manifest_entries(
+                prior.modules, covered_roots, found_sources, s0ma_project,
+            ) - known
+            known |= {
+                entry.name for entry in prior.modules
+                if entry.name not in gone
+            }
+    orphan_files = {
+        path.stem: path for path in _orphan_artefacts(build_dir, known)
+    }
+    results: list[dict[str, object]] = []
+    for name in sorted(gone | set(orphan_files)):
+        results.append({
+            "file": str(orphan_files.get(name, manifest_path)),
+            "status": "DRIFT",
+            "detail": (
+                f"(module {name} has no .s0ma source; "
+                f"`s0ma build` removes it)"
+            ),
+        })
+    return results
 
 
 def _discover_raw_python_tests(test_roots: list[Path]) -> list[Path]:
@@ -6564,6 +6684,13 @@ class S0maCLI:
         if not target_files:
             print(f"No .s0ma files found in: {searched}", file=sys.stderr)
             return EXIT_USAGE_ERROR
+        # The directories this build searched. A manifest entry whose
+        # source lies under one of them and was not found there is a
+        # module that is gone (``_gone_manifest_entries``).
+        covered_roots: tuple[Path, ...] = (
+            configured_roots if configured_roots is not None
+            else (project_dir,)
+        )
 
         # Discover context modules from --include paths. A file that is
         # already a target is built once as a target and is not read
@@ -6988,6 +7115,14 @@ class S0maCLI:
 
                 original_dir = output_dir or project_dir
                 results = _compare_outputs(tmp_out, original_dir, all_outputs)
+                if output_dir is not None:
+                    results.extend(_leftover_module_results(
+                        output_dir,
+                        {module.module.name for _, module in modules},
+                        covered_roots,
+                        seen_targets,
+                        s0ma_project,
+                    ))
                 return _print_drift_results(
                     results, len(modules), quiet=quiet,
                     original_dir=original_dir,
@@ -7144,7 +7279,8 @@ class S0maCLI:
             # source-roots manifest already on disk so the unified
             # manifest carries both source and test entries. Each pass
             # overwrites only its own modules (matched by name); other
-            # entries survive. ``--clean`` skips the merge so a clean
+            # entries survive unless their source is gone from the roots
+            # this pass searched. ``--clean`` skips the merge so a clean
             # build always starts from an empty manifest.
             from s0ma_dsl.codegen.build_manifest import (
                 MANIFEST_FILENAME,
@@ -7169,22 +7305,35 @@ class S0maCLI:
                     pass
                 else:
                     new_names = {e.name for e in manifest_entries}
+                    # A prior entry whose source was renamed or deleted
+                    # from the roots this build searched is dropped,
+                    # with its files, the .pyi and the self-context.
+                    # Entries for sources outside those roots survive.
+                    gone_names = _gone_manifest_entries(
+                        prior.modules, covered_roots, seen_targets,
+                        s0ma_project,
+                    ) - new_names
                     surviving_prior = [
-                        e for e in prior.modules if e.name not in new_names
+                        e for e in prior.modules
+                        if e.name not in new_names
+                        and e.name not in gone_names
                     ]
                     merged_entries = surviving_prior + list(manifest_entries)
                     # Preserve prior topological order, then append new
                     # names that the prior topology did not know about.
                     # ``dict.fromkeys`` deduplicates while keeping order.
                     merged_topo = tuple(
-                        dict.fromkeys(
+                        name for name in dict.fromkeys(
                             (*prior.topological_import_order, *topo_order)
                         )
+                        if name not in gone_names
                     )
                     merged_external = {
-                        **prior.external_content_files,
-                        **external_content_files,
+                        key: value
+                        for key, value in prior.external_content_files.items()
+                        if key.split("::", 1)[0] not in gone_names
                     }
+                    merged_external.update(external_content_files)
 
             manifest_path = _emit_build_manifest(
                 project_name=project_name,
