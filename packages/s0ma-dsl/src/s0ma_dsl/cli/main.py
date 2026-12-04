@@ -3235,6 +3235,45 @@ class _TopLevelParser(argparse.ArgumentParser):
             stream.write(f"\n{CLAUDE_NOTE}\n")
 
 
+class _VersionAction(argparse.Action):
+    """``--version``: print ``s0ma <version>`` to stdout and exit 0.
+
+    The version is the installed s0ma-lang-dsl distribution's, read the
+    same way ``s0ma doctor`` reads it. It is read only when the flag is
+    given, so building the parser stays the same everywhere. The flag
+    needs no subcommand and no project, and it touches nothing on disk.
+    """
+
+    def __init__(
+        self,
+        option_strings: list[str],
+        dest: str = argparse.SUPPRESS,
+        default: str = argparse.SUPPRESS,
+        help: str | None = None,
+    ) -> None:
+        super().__init__(
+            option_strings=option_strings,
+            dest=dest,
+            default=default,
+            nargs=0,
+            help=help,
+        )
+
+    def __call__(
+        self,
+        parser: argparse.ArgumentParser,
+        namespace: argparse.Namespace,
+        values: Any,
+        option_string: str | None = None,
+    ) -> None:
+        from s0ma_dsl.cli.doctor import _dist_version
+
+        version = _dist_version("s0ma-lang-dsl") or "unknown"
+        sys.stdout.write(f"{parser.prog} {version}\n")
+        sys.stdout.flush()
+        parser.exit(0)
+
+
 @component(
     name="S0maDSL_S0maCLI",
     kind=ComponentKind.SERVICE,
@@ -3258,6 +3297,11 @@ class S0maCLI:
                 "s0ma DSL transpiler — compiles .s0ma source files "
                 "into self-describing Python."
             ),
+        )
+        parser.add_argument(
+            "--version",
+            action=_VersionAction,
+            help="Print the installed s0ma version and exit",
         )
         # Global flag — applies to every subcommand. Discovery walks
         # upward from this path to find pyproject.toml + [tool.s0ma].
