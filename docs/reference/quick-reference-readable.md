@@ -9,7 +9,7 @@ One page to find your way around s0ma: what the parts of a `.s0ma` file are, wha
 | **Describes** | s0ma 0.24.0 (preview) |
 | **Packages** | `s0ma-lang`, `s0ma-lang-core`, `s0ma-lang-dsl`, `s0ma-lang-mcp`, `s0ma-lang-studi0`, which all share that version |
 | **Language specification** | [s0ma DSL — Language Specification & Coding Agent Rulebook](../../packages/s0ma-dsl/docs/s0ma-dsl-spec-v0.17.0.md) |
-| **Documentation snapshot** | `sha256:c495f1a244fd4da7` |
+| **Documentation snapshot** | `sha256:df1674e84fdde2db` |
 | **This page** | edition 2, last revised 2026-10-05 — [what has changed](#what-has-changed) |
 
 A version marked `(preview)` is the latest release together with the changes made since, which are not released yet.
@@ -753,12 +753,12 @@ s0ma studi0                # look at what you made
 
 | Mode | Meant for | How it treats what it finds | Refuses | Warns about | Does not check |
 | --- | --- | --- | --- | --- | --- |
-| `migration` | bringing existing code across | As `dev`, with a little more room. | 78 | 28 | 3 |
-| `dev` | day to day | A mistake the build can carry on past is a warning. | 79 | 27 | 3 |
-| `strict` | the automated checks before a merge | What the first two warn about is refused. | 101 | 5 | 3 |
-| `release` | shipping | As `strict`, and it makes checks the others do not: they are named under the table. | 105 | 4 | 0 |
+| `migration` | bringing existing code across | As `dev`, with a little more room. | 78 | 29 | 3 |
+| `dev` | day to day | A mistake the build can carry on past is a warning. | 79 | 28 | 3 |
+| `strict` | the automated checks before a merge | What the first two warn about is refused. | 101 | 6 | 3 |
+| `release` | shipping | As `strict`, and it makes checks the others do not: they are named under the table. | 105 | 5 | 0 |
 
-The numbers count the 109 reports whose weight depends on the mode. 78 of them are refused in every mode, so the modes differ over the rest. 14 more reports are made the same way whatever the mode.
+The numbers count the 110 reports whose weight depends on the mode. 78 of them are refused in every mode, so the modes differ over the rest. 14 more reports are made the same way whatever the mode.
 
 Made only in `release`: [`MISSING_EMBEDDED_EXAMPLE`](diagnostics.md#missing_embedded_example), [`MISSING_PUBLIC_DOC_REF`](diagnostics.md#missing_public_doc_ref), [`MISSING_TEST_COVERAGE`](diagnostics.md#missing_test_coverage).
 

@@ -1,6 +1,6 @@
 Topic: concept:drift
 Release: 0.18.1 (preview)
-Snapshot: sha256:c2af8231660c6b22
+Snapshot: sha256:44aedf64bc632eef
 Examples: none recorded
 Decided by: authority:spec/drift-check
 

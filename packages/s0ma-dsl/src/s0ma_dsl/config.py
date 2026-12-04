@@ -238,6 +238,16 @@ SEVERITY_MATRIX: dict[str, dict[StrictnessMode, str | None]] = {
     # ``resolver/dependency.py::_check_deferred_requires_contracts``.
     "DUPLICATE_REQUIRES_ENTRY": dict.fromkeys(StrictnessMode, "error"),
     "DEFERRED_IMPORT_MODULE_SCOPE": dict.fromkeys(StrictnessMode, "error"),
+    # ``DEFERRED_IMPORT_ABOVE_TRY``: a def uses a deferred name only inside
+    # a ``try`` with a handler that names ``ImportError`` or
+    # ``ModuleNotFoundError``. The emitter injects the import at the top of
+    # the def, before the ``try``, so the handler never sees the failure
+    # and the call raises. Catch-alls (``Exception``, ``BaseException``, a
+    # bare ``except:``) do not count. A warning in every mode, release
+    # included: the module builds and runs as the spec says, and only the
+    # author's guard is dead. Single emit site:
+    # ``resolver/dependency.py::_check_deferred_imports_above_try``.
+    "DEFERRED_IMPORT_ABOVE_TRY": dict.fromkeys(StrictnessMode, "warning"),
     # DSL-M2 (0.8.0, ADR-011 §(e)): ``covered_by:`` shape diagnostic.
     # Error in every mode — the field is the release gate's external
     # test-evidence credit; an empty list or empty entry would credit
@@ -1241,6 +1251,13 @@ ERROR_CODE_DESCRIPTIONS: dict[str, str] = {
         "body, class-scope statement, decorator expression, parameter default, or annotation) "
         "— those run at import time, before any injected in-body import could; move the entry "
         "back to `requires:` or restructure the consumer into a function body."
+    ),
+    "DEFERRED_IMPORT_ABOVE_TRY": (
+        "A def uses a `deferred_requires:` name only inside a `try` with a handler that names "
+        "`ImportError` or `ModuleNotFoundError`. The import is injected at the top of the def, "
+        "before the `try`, so the handler never sees its failure and the call raises. Move the "
+        "entry to `soft_requires:` and check the name `is None` for a fallback, or keep "
+        "`deferred_requires:`, remove the handler, and let the call fail."
     ),
     "COVERED_BY_EMPTY": (
         "A `covered_by:` field is present with an empty list, or an entry is empty/whitespace "

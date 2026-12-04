@@ -2,7 +2,7 @@
 
 This page is generated. Every line below is read from s0ma itself when the documentation is built, so editing it here would be undone by the next build — the place to make a change is the thing being described.
 
-Every report s0ma can make about a project, with what it means and how seriously it is taken. This build registers 123 of them: 109 get more serious as a project tightens its strictness, and 14 are the same whatever mode the project is in.
+Every report s0ma can make about a project, with what it means and how seriously it is taken. This build registers 124 of them: 110 get more serious as a project tightens its strictness, and 14 are the same whatever mode the project is in.
 
 Each report has an entry of its own further down, so a build that stopped on one can send you straight to it.
 
@@ -42,6 +42,7 @@ Read from `packages/s0ma-dsl/src/s0ma_dsl/config.py` when the documentation was 
 | [`COVERED_BY_EMPTY`](#covered_by_empty) | `error` | `error` | `error` | `error` |
 | [`CROSS_LAYER_DEPENDENCY`](#cross_layer_dependency) | `warning` | `warning` | `error` | `error` |
 | [`CROSS_MODULE_USES_ASYMMETRY`](#cross_module_uses_asymmetry) | `warning` | `warning` | `error` | `error` |
+| [`DEFERRED_IMPORT_ABOVE_TRY`](#deferred_import_above_try) | `warning` | `warning` | `warning` | `warning` |
 | [`DEFERRED_IMPORT_MODULE_SCOPE`](#deferred_import_module_scope) | `error` | `error` | `error` | `error` |
 | [`DOC_RENDER_ERROR`](#doc_render_error) | `error` | `error` | `error` | `error` |
 | [`DOC_SOURCE_FORMAT_UNSUPPORTED`](#doc_source_format_unsupported) | `error` | `error` | `error` | `error` |
@@ -287,6 +288,13 @@ A module's `uses:` declarations import two or more entries from the same parent 
 
 - **Severity by mode** — migration `warning`, dev `warning`, strict `error`, release `error`
 - **Addressed as** — `diagnostic:CROSS_MODULE_USES_ASYMMETRY`
+
+### DEFERRED_IMPORT_ABOVE_TRY
+
+A def uses a `deferred_requires:` name only inside a `try` with a handler that names `ImportError` or `ModuleNotFoundError`. The import is injected at the top of the def, before the `try`, so the handler never sees its failure and the call raises. Move the entry to `soft_requires:` and check the name `is None` for a fallback, or keep `deferred_requires:`, remove the handler, and let the call fail.
+
+- **Severity by mode** — migration `warning`, dev `warning`, strict `warning`, release `warning`
+- **Addressed as** — `diagnostic:DEFERRED_IMPORT_ABOVE_TRY`
 
 ### DEFERRED_IMPORT_MODULE_SCOPE
 

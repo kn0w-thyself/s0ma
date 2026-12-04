@@ -19,6 +19,23 @@ Historical entries describe artifacts as they were named at the time.
   `s0ma doctor` said which version you had. `s0ma doctor` still reports
   every s0ma package at once.
 
+- **`s0ma check` warns when a `try` cannot catch a deferred import.** The
+  build puts each `deferred_requires:` import at the top of the def that
+  uses the name, before your first statement. So a body that wraps its use
+  of the name in `try:` with `except ImportError:` never reaches the
+  handler: when the package is missing at run time, the import fails above
+  the `try` and the call raises `ModuleNotFoundError`. `s0ma check` said
+  no errors. Now it warns with `DEFERRED_IMPORT_ABOVE_TRY`, once for each
+  def and name, when every use of the name in the def sits inside a `try`
+  with a handler that names `ImportError` or `ModuleNotFoundError`, alone or
+  in a tuple. The warning names two ways out: move the entry to
+  `soft_requires:` and check the name `is None`, or keep it in
+  `deferred_requires:` and remove the handler. It is a warning in every
+  mode, release included, so no project that passed `check` now fails it.
+  A `try` that catches `Exception`, `BaseException`, or everything with a
+  bare `except:` gets no warning. Section 4.5.1 of the DSL spec now says
+  `check` warns in this case.
+
 ### Fixed
 
 - **`s0ma test` counts the tests in your test roots when it checks release
