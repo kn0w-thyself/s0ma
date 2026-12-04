@@ -1709,7 +1709,7 @@ nerve do_thing :: APPLICATION
         return alpha() + beta()
 ```
 
-**`exports`** — The module's public cross-module interface. The transpiler generates `__all__` and enforces cross-module visibility at the transpiler level. Because `uses` covers all cross-module s0ma references (calls, types, exceptions, config, etc.), `exports` governs the full cross-module interface, not just calling.
+**`exports`** — The module's public cross-module interface. The transpiler generates `__all__` and enforces cross-module visibility at the transpiler level. Because `uses` covers all cross-module s0ma references (calls, types, exceptions, config, etc.), `exports` governs the full cross-module interface, not just calling. Each entry must name a declaration in this module, not a name brought in by `uses:`; otherwise the validator reports `EXPORTED_NAME_NOT_FOUND`, an error in every strictness mode.
 
 > **KEY:** `requires` marks the boundary of self-knowledge. Everything in `uses` is fully self-aware. Everything in `requires` is opaque.
 
