@@ -245,6 +245,7 @@ def _run_doc_pipeline(
     mode: StrictnessMode,
     *,
     base_dir: Path,
+    test_layering: str = "strict",
 ) -> tuple[
     dict[str, S0maModule],
     dict[str, str],
@@ -263,6 +264,10 @@ def _run_doc_pipeline(
     Rendering is best-effort: if validation produces errors but a
     declaration parsed cleanly, we still attempt to render so callers
     that ignore warnings can collect the bytes.
+
+    *test_layering* is passed to the resolver as ``check`` passes it.
+    Only ``check-drift`` sets it from the project; ``render`` and
+    ``verify`` keep the strict default.
     """
     from s0ma_dsl.codegen.doc_emitter import (
         DocRenderError,
@@ -282,6 +287,7 @@ def _run_doc_pipeline(
 
     diagnostics.extend(resolve_dependencies(
         modules, mode=mode, filenames=filenames,
+        test_layering=test_layering,
     ))
 
     has_docs = any(
@@ -437,6 +443,39 @@ def cmd_docs_verify(args: argparse.Namespace) -> int:
     return _EXIT_VALIDATION_ERROR if errors else _EXIT_SUCCESS
 
 
+#: Strictness modes from least to most strict. ``check-drift`` uses it to
+#: raise a project's mode to strict when the project declares a looser one.
+_MODE_ORDER: tuple[str, ...] = ("migration", "dev", "strict", "release")
+
+
+def _check_drift_mode(args: argparse.Namespace) -> str:
+    """The mode ``s0ma docs check-drift`` runs in.
+
+    An explicit ``--mode`` wins, whatever it is. Without one, the command
+    runs in the project's ``[tool.s0ma].mode`` but never below strict, so
+    a project in migration or dev mode runs strict, a strict project runs
+    strict, and a release project runs release. A project with no mode,
+    or no project at all, runs strict. ``DRIFT_DETECTED`` is an error in
+    strict and release, so drift always fails the command when no mode
+    is given.
+    """
+    explicit = getattr(args, "mode", None)
+    if explicit is not None:
+        return str(explicit)
+    project = getattr(args, "s0ma_project", None)
+    declared = (
+        project.mode
+        if project is not None and not project.synthetic
+        else None
+    )
+    floor = "strict"
+    if declared is None:
+        return floor
+    if _MODE_ORDER.index(declared) < _MODE_ORDER.index(floor):
+        return floor
+    return str(declared)
+
+
 @component(
     name="S0maDSL_cmd_docs_check_drift",
     kind=ComponentKind.FUNCTION,
@@ -460,10 +499,23 @@ def cmd_docs_check_drift(args: argparse.Namespace) -> int:
     from s0ma_dsl.cli.main import _print_diagnostics, _split_diagnostics
     from s0ma_dsl.config import get_severity
 
+    args.mode = _check_drift_mode(args)
     mode = StrictnessMode(args.mode)
     base_dir = _resolve_docs_base_dir(args)
 
-    pipeline = _run_doc_pipeline(args.source, mode, base_dir=base_dir)
+    # Read ``test_layering`` from the project the way ``check`` does, so
+    # a test module that the project lets cross layers is not reported
+    # here when ``check`` passes it. A synthetic project stays strict.
+    project = getattr(args, "s0ma_project", None)
+    test_layering = (
+        project.test_layering
+        if project is not None and not project.synthetic
+        else "strict"
+    )
+
+    pipeline = _run_doc_pipeline(
+        args.source, mode, base_dir=base_dir, test_layering=test_layering,
+    )
     modules, filenames, _hashes, _index, rendered_by_module, diagnostics = pipeline
 
     if not modules:

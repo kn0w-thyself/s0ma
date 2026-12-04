@@ -608,10 +608,10 @@ def check_declared_doc_outputs(root: Path, mode: str) -> int:
     """Every ``doc-ref`` / ``doc-guide`` output equals what re-renders.
 
     ``s0ma docs check-drift`` re-renders each declaration into memory and
-    compares against the committed file; the doc-emitter subcommands do
-    not read ``[tool.s0ma].mode``, so the declared mode is passed in
-    rather than defaulted — which is what makes ``EMPTY_DOC_FILTER`` and
-    the release-mode coverage checks part of this gate.
+    compares against the committed file. The declared mode is passed in
+    explicitly rather than left to the command's default, which is what
+    makes ``EMPTY_DOC_FILTER`` and the release-mode coverage checks part
+    of this gate.
 
     Passing this step over an empty set of declarations is not possible
     while the project declares ``release``, and that is where this step's

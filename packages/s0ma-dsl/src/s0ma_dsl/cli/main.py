@@ -4820,11 +4820,17 @@ class S0maCLI:
             default=None,
             help="Base directory for declared output: paths",
         )
+        # Default ``None`` so the handler can tell an omitted flag from
+        # an explicit one: with no flag it runs in the project's mode,
+        # raised to strict when the project declares a looser one.
         dd.add_argument(
             "--mode",
-            default="strict",
+            default=None,
             choices=["migration", "dev", "strict", "release"],
-            help="Strictness mode (default: strict)",
+            help=(
+                "Strictness mode (default: the project's [tool.s0ma] mode, "
+                "but never below strict)"
+            ),
         )
         dd.add_argument(
             "--format",
