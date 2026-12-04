@@ -62,8 +62,8 @@ machines behaving differently.
 **What it usually means:** more copies of s0ma on the machine than you thought,
 and a command reaching one you did not intend.
 
-**What to do:** there is no `s0ma --version` flag; `doctor` is the answer,
-because it reports every s0ma package at once:
+**What to do:** `s0ma --version` names the version of the `s0ma` you reached,
+but `doctor` is the better answer, because it reports every s0ma package at once:
 
 ```bash
 uv run s0ma doctor
