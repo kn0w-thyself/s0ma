@@ -779,9 +779,15 @@
     },
     {
       "audience": "agent",
-      "disposition": "normative-current",
-      "note": "The current core specification, cut at 0.23.1 from 0.23.0. Section 13 records that core's runtime code, contracts and served surfaces did not change; the packaged teaching slice is the one this release composed. Retains the invariant and generated-inventory discipline. Pinned to the package version by test_doc_consistency.py.",
+      "disposition": "historical",
+      "note": "The core specification cut at 0.23.1, retained with a historical banner after the 0.24.0 cut.",
       "path": "packages/s0ma-core/docs/s0ma-core-spec-v0.23.1.md"
+    },
+    {
+      "audience": "agent",
+      "disposition": "normative-current",
+      "note": "The current core specification, cut at 0.24.0 from 0.23.1. Section 13 records one registration fix: a constant registered under a name another module's constant already holds is refused with RegistrationError instead of being dropped; the packaged teaching slice is the one this release composed. Retains the invariant and generated-inventory discipline. Pinned to the package version by test_doc_consistency.py.",
+      "path": "packages/s0ma-core/docs/s0ma-core-spec-v0.24.0.md"
     },
     {
       "audience": "contributor",

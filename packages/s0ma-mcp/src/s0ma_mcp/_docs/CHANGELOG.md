@@ -11,6 +11,8 @@ Historical entries describe artifacts as they were named at the time.
 
 ## [Unreleased]
 
+## [0.24.0] — 2026-12-03
+
 ### Added
 
 - **`/s0ma:uninstall` takes s0ma off your machine from inside Claude.** Type
