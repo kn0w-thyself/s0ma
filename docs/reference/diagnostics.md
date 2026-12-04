@@ -2,7 +2,7 @@
 
 This page is generated. Every line below is read from s0ma itself when the documentation is built, so editing it here would be undone by the next build — the place to make a change is the thing being described.
 
-Every report s0ma can make about a project, with what it means and how seriously it is taken. This build registers 122 of them: 108 get more serious as a project tightens its strictness, and 14 are the same whatever mode the project is in.
+Every report s0ma can make about a project, with what it means and how seriously it is taken. This build registers 123 of them: 109 get more serious as a project tightens its strictness, and 14 are the same whatever mode the project is in.
 
 Each report has an entry of its own further down, so a build that stopped on one can send you straight to it.
 
@@ -58,6 +58,7 @@ Read from `packages/s0ma-dsl/src/s0ma_dsl/config.py` when the documentation was 
 | [`EMPTY_OBSERVES`](#empty_observes) | `warning` | `warning` | `error` | `error` |
 | [`ENTITY_KIND_MISMATCH`](#entity_kind_mismatch) | `error` | `error` | `error` | `error` |
 | [`EXPORTED_HELPER_NOT_FOUND`](#exported_helper_not_found) | `error` | `error` | `error` | `error` |
+| [`EXPORTED_NAME_NOT_FOUND`](#exported_name_not_found) | `error` | `error` | `error` | `error` |
 | [`FIELD_NOT_FOUND`](#field_not_found) | `error` | `error` | `error` | `error` |
 | [`FIXTURE_FORMAT_INVALID`](#fixture_format_invalid) | `warning` | `warning` | `error` | `error` |
 | [`GENERATED_FILE_COMPILE_ERROR`](#generated_file_compile_error) | `error` | `error` | `error` | `error` |
@@ -398,6 +399,13 @@ A module's `exports_helpers:` entry names an identifier that is not a `helper` d
 
 - **Severity by mode** — migration `error`, dev `error`, strict `error`, release `error`
 - **Addressed as** — `diagnostic:EXPORTED_HELPER_NOT_FOUND`
+
+### EXPORTED_NAME_NOT_FOUND
+
+A module's `exports:` entry names no declaration in this module. The built module's `__all__` would list a name it does not define, so `from <module> import *` raises `AttributeError`. Declare the name, or remove it from `exports:`.
+
+- **Severity by mode** — migration `error`, dev `error`, strict `error`, release `error`
+- **Addressed as** — `diagnostic:EXPORTED_NAME_NOT_FOUND`
 
 ### FIELD_NOT_FOUND
 

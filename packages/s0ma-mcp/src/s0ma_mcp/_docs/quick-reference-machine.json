@@ -555,7 +555,7 @@
     "release": "0.24.0 (preview)",
     "release_version": "0.24.0",
     "revised": "2026-10-05",
-    "snapshot_hash": "sha256:ccff52ecd9c6b33a",
+    "snapshot_hash": "sha256:83c6a206db15bccb",
     "specification": {
       "id": "doc:normative/s0ma-dsl-spec-v0-17-0",
       "path": "packages/s0ma-dsl/docs/s0ma-dsl-spec-v0.17.0.md",
@@ -1935,14 +1935,14 @@
     }
   ],
   "modes": {
-    "refused_in_every_mode": 77,
-    "reports": 108,
+    "refused_in_every_mode": 78,
+    "reports": 109,
     "unchanging": 14,
     "values": [
       {
         "meant_for": "bringing existing code across",
         "mode": "migration",
-        "refuses": 77,
+        "refuses": 78,
         "skips": 3,
         "treats": "As `dev`, with a little more room.",
         "warns": 28
@@ -1950,7 +1950,7 @@
       {
         "meant_for": "day to day",
         "mode": "dev",
-        "refuses": 78,
+        "refuses": 79,
         "skips": 3,
         "treats": "A mistake the build can carry on past is a warning.",
         "warns": 27
@@ -1958,7 +1958,7 @@
       {
         "meant_for": "the automated checks before a merge",
         "mode": "strict",
-        "refuses": 100,
+        "refuses": 101,
         "skips": 3,
         "treats": "What the first two warn about is refused.",
         "warns": 5
@@ -1971,7 +1971,7 @@
           "diagnostic:MISSING_PUBLIC_DOC_REF",
           "diagnostic:MISSING_TEST_COVERAGE"
         ],
-        "refuses": 104,
+        "refuses": 105,
         "skips": 0,
         "treats": "As `strict`, and it makes checks the others do not: they are named under the table.",
         "warns": 4

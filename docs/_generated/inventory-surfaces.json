@@ -2,12 +2,12 @@
   "counts": {
     "by_binding": {
       "bound": 92,
-      "exception": 176
+      "exception": 177
     },
     "by_channel": {
       "cli": 43,
       "config": 19,
-      "diagnostic": 122,
+      "diagnostic": 123,
       "mcp_prompt": 5,
       "mcp_resource": 24,
       "mcp_tool": 27,
@@ -18,12 +18,12 @@
     "by_side_effect": {
       "approval": 5,
       "network": 6,
-      "none": 149,
+      "none": 150,
       "read": 81,
       "subprocess": 6,
       "write": 28
     },
-    "surfaces": 268,
+    "surfaces": 269,
     "undeclared_side_effects": 29
   },
   "entries": [
@@ -1675,6 +1675,25 @@
       "id": "diagnostic:EXPORTED_HELPER_NOT_FOUND",
       "intent": "A module's `exports_helpers:` entry names an identifier that is not a `helper` declaration in this module.",
       "public_name": "EXPORTED_HELPER_NOT_FOUND",
+      "side_effects": [
+        "none"
+      ]
+    },
+    {
+      "binding": "exception",
+      "channel": "diagnostic",
+      "component_refs": [],
+      "errors": [
+        "dev=error",
+        "migration=error",
+        "registry=severity_matrix",
+        "release=error",
+        "strict=error"
+      ],
+      "governed_by": [],
+      "id": "diagnostic:EXPORTED_NAME_NOT_FOUND",
+      "intent": "A module's `exports:` entry names no declaration in this module. The built module's `__all__` would list a name it does not define, so `from <module> import *` raises `AttributeError`. Declare the name, or remove it from `exports:`.",
+      "public_name": "EXPORTED_NAME_NOT_FOUND",
       "side_effects": [
         "none"
       ]
@@ -4448,6 +4467,6 @@
   "source": {
     "model_schema": "s0ma-docs-model@1",
     "release_version": "0.24.0",
-    "snapshot_hash": "sha256:ccff52ecd9c6b33a"
+    "snapshot_hash": "sha256:83c6a206db15bccb"
   }
 }
