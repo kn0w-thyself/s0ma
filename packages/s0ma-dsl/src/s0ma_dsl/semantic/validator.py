@@ -355,6 +355,7 @@ class IntraModuleValidator:
         errors.extend(self._check_placeholders(module))
         errors.extend(self._check_mocks_key_mismatch(module))
         errors.extend(self._check_provides_key_mismatch(module))
+        errors.extend(self._check_exports_resolve(module))
         errors.extend(self._check_exports_helpers_resolve(module))
         errors.extend(self._check_integrations(module))
         errors.extend(self._check_python_grammar_compat(module))
@@ -2463,6 +2464,78 @@ class IntraModuleValidator:
                 suggested_declaration=suggested,
             ))
 
+        return errors
+
+    # -------------------------------------------------------------------
+    # exports: must resolve to declarations in this module
+    # -------------------------------------------------------------------
+
+    def _check_exports_resolve(
+        self, module: S0maModule,
+    ) -> list[S0maSemanticError]:
+        """Every ``exports:`` entry must name a declaration in this module.
+
+        The emitter writes each entry into ``__all__`` as it stands, so an
+        entry that names nothing builds cleanly and then makes
+        ``from <module> import *`` raise ``AttributeError``. A cross-module
+        ``uses:`` of the name passes the export check too, since the name
+        is in the list. ``VISIBILITY_MISMATCH`` walks declarations, not
+        entries, so it never sees such an entry. This is the
+        ``exports:`` twin of ``EXPORTED_HELPER_NOT_FOUND``: one finding
+        per entry that names no declaration, at the line the entry is
+        written on.
+
+        Severity: error in every mode.
+        """
+        severity = get_severity("EXPORTED_NAME_NOT_FOUND", self.mode)
+        if severity is None:
+            return []
+        decl = module.module
+        if not decl.exports:
+            return []
+
+        declared = {
+            d.name
+            for d in module.all_declarations
+            if not isinstance(d, StandaloneAxonDecl)
+        }
+        fallback = decl.location.start_line if decl.location is not None else 1
+        lines = (
+            decl.export_lines
+            if len(decl.export_lines) == len(decl.exports)
+            else (fallback,) * len(decl.exports)
+        )
+
+        errors: list[S0maSemanticError] = []
+        for entry, line in zip(decl.exports, lines, strict=True):
+            if entry in declared:
+                continue
+            errors.append(S0maSemanticError(
+                code="EXPORTED_NAME_NOT_FOUND",
+                message=(
+                    f"Module '{decl.name}' lists '{entry}' in `exports:`, "
+                    f"but no declaration named '{entry}' exists in this "
+                    f"module. The built module's `__all__` would name it, "
+                    f"so `from {decl.name} import *` would fail."
+                ),
+                file=self.filename,
+                line=line,
+                column=0,
+                severity=severity,
+                remediation=(
+                    f"Either (a) declare '{entry}' in this module as a "
+                    f"nerve, cell, or ganglion with `visibility: PUBLIC`, "
+                    f"(b) remove '{entry}' from the `exports:` list, or "
+                    f"(c) correct a typo in the name. `exports:` lists "
+                    f"only names declared in *this* module; a name "
+                    f"brought in by `uses:` cannot be listed there."
+                ),
+                context={
+                    "module": decl.name,
+                    "missing_export": entry,
+                    "declared_names": sorted(declared),
+                },
+            ))
         return errors
 
     # -------------------------------------------------------------------
