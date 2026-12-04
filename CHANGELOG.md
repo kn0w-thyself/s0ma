@@ -55,6 +55,18 @@ Historical entries describe artifacts as they were named at the time.
   explicit `--mode` still wins. `docs render` and `docs verify` are
   unchanged.
 
+- **A module's `intent:` can hold a backslash or double quotes.** The build
+  wrote the intent into the docstring at the top of the module's `.py` as it
+  stood. An intent with a Windows path such as `%APPDATA%\Claude` gave
+  `s0ma check` and `s0ma build` a raw `SyntaxWarning: invalid escape
+  sequence '\C'` on stderr, though both reported no errors, and importing
+  the built module with `python -W error` failed with a `SyntaxError`. A
+  backslash at the end of the intent dropped a line break from the
+  docstring, and three double quotes in a row ended it early and left a
+  module that did not compile. Now the build escapes backslashes and runs of
+  double quotes there, so the module's `__doc__` reads as you wrote the
+  intent. An intent with neither is written exactly as before.
+
 ### Changed
 
 - **An agent's `check` with no `mode` runs in the project's mode.** The MCP
