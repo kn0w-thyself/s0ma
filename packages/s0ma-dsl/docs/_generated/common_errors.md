@@ -5,7 +5,7 @@ module: "common_errors"
 format: "markdown"
 intent: "Derived table of every s0ma-lang-dsl error code, severity by mode, and a one-sentence description. Auto-generated from the canonical error-code registry (`SEVERITY_MATRIX` + `OUT_OF_MATRIX_CODES_THAT_MUST_STILL_BE_TRACEABLE` + `ERROR_CODE_DESCRIPTIONS` in `s0ma_dsl.config`)."
 schema_version: "3.0.0"
-content_hash: "1:92d6cf28927144e8aa6e22cacad01d1ab484f0f9a7c476d63a147e8ff282c7e4"
+content_hash: "1:cefc15d3247f174775ebfcf16e8ec6e0b5885b5c4b6bff52d742fbb38cc5706c"
 ---
 
 # CommonErrorsTable
@@ -26,6 +26,7 @@ Derived table of every s0ma-lang-dsl error code, severity by mode, and a one-sen
 | `BUILD_DIR_OVERRIDE_CONFLICT` | — | — | — | — | `s0ma build --output-dir <path>` was invoked with a path that disagrees with the resolved `[tool.s0ma].build_dir`. Drop `--output-dir` to let the project model resolve the build dir, or pass `--force-output-dir` to proceed with the override (a one-line stderr notice is emitted). |
 | `CIRCULAR_DEPENDENCY` | error | error | error | error | The four-phase resolver's DFS detected a cycle in the declared cross-module architecture edges (`uses:` entries plus qualified `depends_on:` targets). |
 | `CLASS_BODY_IN_NERVE` | error | error | error | error | A nerve body contains a `class` definition (nerves must be functions). |
+| `COMPONENT_NAME_COLLISION` | error | error | error | error | A nerve, cell or ganglion in one module has the same name as one in another module of the project. The registry keeps each component by its name alone, so the built application raises `RegistrationError` at bootstrap, or keeps one and drops the other. Give one of them another name. |
 | `CONFLICTING_PACKAGE_DECLARATION` | — | — | — | — | A file path appears in both `[tool.s0ma].bootstrap_files` and `[tool.s0ma].package_markers`. |
 | `CONSTANT_NAME_COLLISION` | error | error | error | error | Two CONSTANT cells in two modules of one project have the same name. The registry keeps a constant by its name alone, so the built application raises `RegistrationError` at bootstrap when the second one registers. Give one of them another name. |
 | `CONSTANT_NAME_MISMATCH` | error | error | error | error | A `kind: CONSTANT` cell's declaration name does not match the Python identifier its body assigns to. |
