@@ -592,11 +592,11 @@ UNREGISTERED_HANDLERS: tuple[str, ...] = (
 
 #: The most surfaces this composition may leave reaching no component.
 #:
-#: One hundred and seventy-seven today, in four groups of two kinds. The
+#: One hundred and seventy-eight today, in four groups of two kinds. The
 #: thirty-five that are *decisions*: the six above and core's
 #: twenty-nine MCP and Python surfaces — are enumerated by id in
 #: ``test_docs_binding_policy.py``, so any change to them fails a test
-#: that names them. The remaining hundred and forty-two are *rulings
+#: that names them. The remaining hundred and forty-three are *rulings
 #: about a source*: a diagnostic code is a label on a report and a
 #: configuration key is a value in a table, and neither has an
 #: implementing component by its nature rather than by anyone's
@@ -611,7 +611,7 @@ UNREGISTERED_HANDLERS: tuple[str, ...] = (
 #: red test; anything larger than ordinary — a whole new unbound family
 #: — arrives through the enumerated list first and is refused there by
 #: name.
-UNBOUND_CEILING = 177
+UNBOUND_CEILING = 178
 
 #: Which readings may leave ``side_effects`` empty, and why each cannot
 #: answer. Handed to
