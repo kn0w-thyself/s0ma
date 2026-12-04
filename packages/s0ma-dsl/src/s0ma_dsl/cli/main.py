@@ -3249,7 +3249,7 @@ class _VersionAction(argparse.Action):
         option_strings: list[str],
         dest: str = argparse.SUPPRESS,
         default: str = argparse.SUPPRESS,
-        help: str | None = None,
+        help: str | None = None,  # noqa: A002 (argparse passes it by this name)
     ) -> None:
         super().__init__(
             option_strings=option_strings,
