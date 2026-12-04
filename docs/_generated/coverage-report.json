@@ -1262,7 +1262,7 @@
     }
   ],
   "source": {
-    "build_channel": "preview",
+    "build_channel": "release",
     "model_schema": "s0ma-docs-model@1",
     "release_version": "0.24.0",
     "snapshot_hash": "sha256:96ee7f48f3147e9e"

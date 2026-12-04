@@ -65,5 +65,5 @@ Do not use metacognition for the act of recording structure or measuring behavio
 ## Identity
 
 - Topic id: `concept:metacognition`
-- Release: `0.24.0 (preview)`
+- Release: `0.24.0`
 - Documentation snapshot: `sha256:96ee7f48f3147e9e`

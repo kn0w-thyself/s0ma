@@ -1,9 +1,9 @@
 {
   "identity": {
-    "channel": "preview",
+    "channel": "release",
     "journey": "journey:watch-an-app-being-built",
     "published_by": "doc:guide/watch-an-app-being-built",
-    "release": "0.24.0 (preview)",
+    "release": "0.24.0",
     "snapshot": "sha256:96ee7f48f3147e9e"
   },
   "package": {
