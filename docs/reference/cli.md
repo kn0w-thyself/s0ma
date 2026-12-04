@@ -330,7 +330,7 @@ The handler this command reaches was transcribed from the dispatch — argparse 
 | Option | Takes | Default | Accepted values |
 | --- | --- | --- | --- |
 | `--format` | a value | `text` | `text`, `json` |
-| `--mode` | a value | `strict` | `migration`, `dev`, `strict`, `release` |
+| `--mode` | a value | — | `migration`, `dev`, `strict`, `release` |
 | `--output-dir`, `-o` | a value | — | — |
 
 #### s0ma docs compose
