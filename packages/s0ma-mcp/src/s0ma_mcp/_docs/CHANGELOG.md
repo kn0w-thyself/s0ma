@@ -11,6 +11,18 @@ Historical entries describe artifacts as they were named at the time.
 
 ## [Unreleased]
 
+### Fixed
+
+- **`s0ma test` counts the tests in your test roots when it checks release
+  coverage.** In a release-mode project, `s0ma test` built the source roots
+  without the test roots in view. It reported `MISSING_TEST_COVERAGE` on
+  every PUBLIC nerve and stopped before pytest ran, while `s0ma check` and
+  `s0ma build` passed the same project. A fresh `s0ma new project --mode
+  release` failed this way. Now every build pass in `s0ma test` reads the
+  test roots, so it counts the same tests `check` and `build` count. This
+  holds for `s0ma test`, `s0ma test .`, and `s0ma test <dir>`. A PUBLIC nerve
+  that no test names still fails in release mode.
+
 ## [0.24.0] — 2026-12-03
 
 ### Added

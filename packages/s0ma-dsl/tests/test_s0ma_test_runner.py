@@ -373,3 +373,105 @@ def test_s0ma_test_help_names_the_pytest_passthrough(
     out = " ".join(capsys.readouterr().out.split())
     assert "after `--` goes to pytest" in out
     assert "s0ma test -q -- -k <name>" in out
+
+
+# ---------------------------------------------------------------------------
+# Release-mode test coverage counts the test roots
+# ---------------------------------------------------------------------------
+
+_UNTESTED_NERVE = '''
+nerve describe_again :: DOMAIN
+    kind: FUNCTION
+    visibility: PUBLIC
+    intent: "Return the description a second time."
+    expects: "No input."
+    guarantees: "Returns a non-empty human-readable string."
+    forbids: none
+    evaluates_at: FUNCTION_BOUNDARY
+    provides: none
+    returns: none
+    raises: none
+    interface: none
+    latency_ms: none
+    depends_on: none
+    internal: none
+    expected_exceptions: none
+    consumes_via_dict: none
+    declares_attributes: none
+    covered_by: none
+    ---
+    def describe_again() -> str:
+        """Describe this starter component again."""
+        return "A s0ma starter component, described again."
+'''
+
+
+def _release_scaffold(tmp_path: Path) -> Path:
+    """A fresh project from ``s0ma new project --mode release``."""
+    target = tmp_path / "release_app"
+    rc = S0maCLI().run(
+        ["new", "project", str(target), "--mode", "release", "--quiet"]
+    )
+    assert rc == EXIT_SUCCESS
+    return target
+
+
+@pytest.mark.parametrize("where", [None, ".", "src"])
+def test_s0ma_test_passes_the_release_scaffold(
+    tmp_path: Path, where: str | None
+) -> None:
+    """The release scaffold passes ``s0ma test``, and pytest runs.
+
+    The scaffold's only PUBLIC nerve is covered by the test module under
+    ``tests/``. ``s0ma check`` and ``s0ma build`` count that test, so
+    ``s0ma test`` must count it too, with no path, with the project
+    root, and with the source root.
+    """
+    target = _release_scaffold(tmp_path)
+    report = tmp_path / "report.xml"
+    argv = ["--project-root", str(target), "test"]
+    if where is not None:
+        argv.append(str(target / where))
+    argv += ["--", f"--junitxml={report}"]
+
+    rc = S0maCLI().run(argv)
+
+    assert rc == EXIT_SUCCESS
+    ran = [
+        case.get("name", "")
+        for case in ET.parse(report).getroot().iter("testcase")
+    ]
+    assert ran == ["test_describe_self_returns_text"]
+
+
+def test_s0ma_test_still_fails_an_uncovered_release_nerve(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """A PUBLIC nerve no test names still fails ``s0ma test`` in release.
+
+    Counting the test roots credits the nerves their tests name and no
+    others. The build stops with ``MISSING_TEST_COVERAGE`` on the
+    uncovered nerve, and pytest does not run.
+    """
+    target = _release_scaffold(tmp_path)
+    source = target / "src" / "core" / "core_domain.s0ma"
+    text = source.read_text(encoding="utf-8")
+    text = text.replace(
+        "exports: [describe_self]", "exports: [describe_self, describe_again]"
+    )
+    source.write_text(text + _UNTESTED_NERVE, encoding="utf-8")
+    capsys.readouterr()
+
+    rc = S0maCLI().run(["--project-root", str(target), "test"])
+
+    assert rc != EXIT_SUCCESS
+    captured = capsys.readouterr()
+    combined = captured.out + captured.err
+    coverage_lines = [
+        line for line in combined.splitlines()
+        if "[MISSING_TEST_COVERAGE]" in line
+    ]
+    assert coverage_lines, combined
+    assert "'describe_again'" in combined
+    assert "PUBLIC nerve 'describe_self'" not in combined
+    assert "Running: " not in combined
