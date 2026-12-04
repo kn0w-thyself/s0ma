@@ -9654,8 +9654,19 @@ class S0maCLI:
         # circular sibling-include patterns (A↔B, A→B→C→A) cannot
         # induce a cycle — the build does not recursively descend into
         # ``--include`` paths.
+        #
+        # Every pass also reads the configured test roots as context.
+        # Release mode counts a PUBLIC nerve as covered only when a test
+        # declaration in scope names it, and `s0ma check` and `s0ma
+        # build .` read the test roots when they count. Without them a
+        # source pass reported every PUBLIC nerve as uncovered and
+        # stopped before pytest ran.
         source_roots_present = [
             r for r in s0ma_project.source_roots
+            if r.is_dir() and _discover_s0ma_files(str(r))
+        ]
+        test_roots_present = [
+            r for r in s0ma_project.test_roots
             if r.is_dir() and _discover_s0ma_files(str(r))
         ]
         for src_root in source_roots_present:
@@ -9665,7 +9676,7 @@ class S0maCLI:
             rc = self._run_build_for_test(
                 project_dir=src_root,
                 output_dir=build_dir,
-                include_dirs=sibling_includes,
+                include_dirs=sibling_includes + test_roots_present,
                 mode=args.mode,
                 s0ma_project=s0ma_project,
                 quiet=args.quiet,
@@ -9678,7 +9689,11 @@ class S0maCLI:
         # Test-root build pass — every test root that exists on disk
         # (or the explicit test_dir override) is built. Source roots
         # are passed as ``--include`` so cross-module ``uses:`` in the
-        # test files resolve against their source counterparts.
+        # test files resolve against their source counterparts. The
+        # other test roots are passed too, so coverage counts the
+        # tests in every test root, including when the explicit
+        # test_dir is a source root or the project root. A file
+        # already under the built directory is read once, as a target.
         if explicit_test_dir is not None:
             test_roots_to_build: list[Path] = [explicit_test_dir]
         else:
@@ -9701,10 +9716,13 @@ class S0maCLI:
                 return EXIT_SUCCESS
 
         for test_root in test_roots_to_build:
+            other_test_roots = [
+                r for r in test_roots_present if r != test_root
+            ]
             rc = self._run_build_for_test(
                 project_dir=test_root,
                 output_dir=build_dir,
-                include_dirs=source_roots_present,
+                include_dirs=source_roots_present + other_test_roots,
                 mode=args.mode,
                 s0ma_project=s0ma_project,
                 quiet=args.quiet,
