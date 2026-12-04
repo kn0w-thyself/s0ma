@@ -35,7 +35,7 @@ s0ma's vocabulary is 39 ideas. Each row gives the short form; the term links to 
 | [nerve](nerve.md) | `concept:nerve` | A piece of working logic that carries its own account of what it does, what it needs, and what it promises. |
 | [perimeter](perimeter.md) | `concept:perimeter` | The line a project draws around the code s0ma answers for, and the files it deliberately leaves outside. |
 | [proprioception](proprioception.md) | `concept:proprioception` | The structural faculty: a system's sense of what it is made of and how it is wired together. |
-| [registry snapshot](registry-snapshot.md) | `concept:registry-snapshot` | The live index of every part in a running system, each held under the full name that joins its file and itself. |
+| [registry snapshot](registry-snapshot.md) | `concept:registry-snapshot` | The live index of every part in a running system, each held under its own name, which is unique across the project. |
 | [release channel](release-channel.md) | `concept:release-channel` | Which build a page came from — a released version, a preview of work in progress, or a record kept for a version that has passed. |
 | [requires:](requires.md) | `concept:requires` | The module header's list of code from outside the project — the ordinary Python imports, declared. |
 | [s0ma](s0ma.md) | `concept:s0ma` | The platform built on one idea: software should carry an accurate, queryable model of itself. |
@@ -91,4 +91,4 @@ s0ma's vocabulary is 39 ideas. Each row gives the short form; the term links to 
 ## Identity
 
 - Release: `0.24.0 (preview)`
-- Documentation snapshot: `sha256:e1d9e13475c8f85c`
+- Documentation snapshot: `sha256:ccff52ecd9c6b33a`

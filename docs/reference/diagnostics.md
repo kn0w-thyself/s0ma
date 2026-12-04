@@ -2,7 +2,7 @@
 
 This page is generated. Every line below is read from s0ma itself when the documentation is built, so editing it here would be undone by the next build — the place to make a change is the thing being described.
 
-Every report s0ma can make about a project, with what it means and how seriously it is taken. This build registers 121 of them: 107 get more serious as a project tightens its strictness, and 14 are the same whatever mode the project is in.
+Every report s0ma can make about a project, with what it means and how seriously it is taken. This build registers 122 of them: 108 get more serious as a project tightens its strictness, and 14 are the same whatever mode the project is in.
 
 Each report has an entry of its own further down, so a build that stopped on one can send you straight to it.
 
@@ -34,6 +34,7 @@ Read from `packages/s0ma-dsl/src/s0ma_dsl/config.py` when the documentation was 
 | [`BUILD_DIR_OVERRIDE_CONFLICT`](#build_dir_override_conflict) | — | — | — | — |
 | [`CIRCULAR_DEPENDENCY`](#circular_dependency) | `error` | `error` | `error` | `error` |
 | [`CLASS_BODY_IN_NERVE`](#class_body_in_nerve) | `error` | `error` | `error` | `error` |
+| [`COMPONENT_NAME_COLLISION`](#component_name_collision) | `error` | `error` | `error` | `error` |
 | [`CONFLICTING_PACKAGE_DECLARATION`](#conflicting_package_declaration) | — | — | — | — |
 | [`CONSTANT_NAME_COLLISION`](#constant_name_collision) | `error` | `error` | `error` | `error` |
 | [`CONSTANT_NAME_MISMATCH`](#constant_name_mismatch) | `error` | `error` | `error` | `error` |
@@ -229,6 +230,13 @@ A nerve body contains a `class` definition (nerves must be functions).
 
 - **Severity by mode** — migration `error`, dev `error`, strict `error`, release `error`
 - **Addressed as** — `diagnostic:CLASS_BODY_IN_NERVE`
+
+### COMPONENT_NAME_COLLISION
+
+A nerve, cell or ganglion in one module has the same name as one in another module of the project. The registry keeps each component by its name alone, so the built application raises `RegistrationError` at bootstrap, or keeps one and drops the other. Give one of them another name.
+
+- **Severity by mode** — migration `error`, dev `error`, strict `error`, release `error`
+- **Addressed as** — `diagnostic:COMPONENT_NAME_COLLISION`
 
 ### CONFLICTING_PACKAGE_DECLARATION
 

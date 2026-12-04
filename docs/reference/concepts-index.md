@@ -35,7 +35,7 @@ s0ma teaches 39 concepts. Each one has a short definition here and a full entry 
 | nerve | `concept:nerve` | A piece of working logic that carries its own account of what it does, what it needs, and what it promises. |
 | perimeter | `concept:perimeter` | The line a project draws around the code s0ma answers for, and the files it deliberately leaves outside. |
 | proprioception | `concept:proprioception` | The structural faculty: a system's sense of what it is made of and how it is wired together. |
-| registry snapshot | `concept:registry-snapshot` | The live index of every part in a running system, each held under the full name that joins its file and itself. |
+| registry snapshot | `concept:registry-snapshot` | The live index of every part in a running system, each held under its own name, which is unique across the project. |
 | release channel | `concept:release-channel` | Which build a page came from — a released version, a preview of work in progress, or a record kept for a version that has passed. |
 | requires: | `concept:requires` | The module header's list of code from outside the project — the ordinary Python imports, declared. |
 | s0ma | `concept:s0ma` | The platform built on one idea: software should carry an accurate, queryable model of itself. |

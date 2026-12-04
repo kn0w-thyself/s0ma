@@ -8,577 +8,577 @@
       "path_or_uri": "docs/README.md",
       "release_version": "0.24.0",
       "source_document": "doc:generated/map-of-record",
-      "source_snapshot": "sha256:e1d9e13475c8f85c"
+      "source_snapshot": "sha256:ccff52ecd9c6b33a"
     },
     {
       "build_channel": "preview",
-      "content_hash": "sha256:c924e6297f880ff5",
+      "content_hash": "sha256:9309e996ef11b08f",
       "format": "package_data",
       "id": "artifact:_generated/core-teaching-slice.json",
       "path_or_uri": "docs/_generated/core-teaching-slice.json",
       "release_version": "0.24.0",
       "source_document": "",
-      "source_snapshot": "sha256:e1d9e13475c8f85c"
+      "source_snapshot": "sha256:ccff52ecd9c6b33a"
     },
     {
       "build_channel": "preview",
-      "content_hash": "sha256:4743aa41c6a568a5",
+      "content_hash": "sha256:826e00a9de72e856",
       "format": "json",
       "id": "artifact:_generated/coverage-report.json",
       "path_or_uri": "docs/_generated/coverage-report.json",
       "release_version": "0.24.0",
       "source_document": "",
-      "source_snapshot": "sha256:e1d9e13475c8f85c"
+      "source_snapshot": "sha256:ccff52ecd9c6b33a"
     },
     {
       "build_channel": "preview",
-      "content_hash": "sha256:73d3db3edcc41989",
+      "content_hash": "sha256:e0755bc5d0c0cfb2",
       "format": "json",
       "id": "artifact:_generated/inventory-components.json",
       "path_or_uri": "docs/_generated/inventory-components.json",
       "release_version": "0.24.0",
       "source_document": "",
-      "source_snapshot": "sha256:e1d9e13475c8f85c"
+      "source_snapshot": "sha256:ccff52ecd9c6b33a"
     },
     {
       "build_channel": "preview",
-      "content_hash": "sha256:6c317e41917cb540",
+      "content_hash": "sha256:c41d0a0dc0ed62a4",
       "format": "json",
       "id": "artifact:_generated/inventory-concepts.json",
       "path_or_uri": "docs/_generated/inventory-concepts.json",
       "release_version": "0.24.0",
       "source_document": "",
-      "source_snapshot": "sha256:e1d9e13475c8f85c"
+      "source_snapshot": "sha256:ccff52ecd9c6b33a"
     },
     {
       "build_channel": "preview",
-      "content_hash": "sha256:d69ce13972847ca6",
+      "content_hash": "sha256:60da201eb1e58d49",
       "format": "json",
       "id": "artifact:_generated/inventory-surfaces.json",
       "path_or_uri": "docs/_generated/inventory-surfaces.json",
       "release_version": "0.24.0",
       "source_document": "",
-      "source_snapshot": "sha256:e1d9e13475c8f85c"
+      "source_snapshot": "sha256:ccff52ecd9c6b33a"
     },
     {
       "build_channel": "preview",
-      "content_hash": "sha256:b6e1bd43566e0297",
+      "content_hash": "sha256:6513a44279632544",
       "format": "media_manifest",
       "id": "artifact:_generated/media/drift-recovery.json",
       "path_or_uri": "docs/_generated/media/drift-recovery.json",
       "release_version": "0.24.0",
       "source_document": "",
-      "source_snapshot": "sha256:e1d9e13475c8f85c"
+      "source_snapshot": "sha256:ccff52ecd9c6b33a"
     },
     {
       "build_channel": "preview",
-      "content_hash": "sha256:e985fbc4075dea4b",
+      "content_hash": "sha256:fa9b7f50efd9f6d2",
       "format": "media_manifest",
       "id": "artifact:_generated/media/first-module.json",
       "path_or_uri": "docs/_generated/media/first-module.json",
       "release_version": "0.24.0",
       "source_document": "",
-      "source_snapshot": "sha256:e1d9e13475c8f85c"
+      "source_snapshot": "sha256:ccff52ecd9c6b33a"
     },
     {
       "build_channel": "preview",
-      "content_hash": "sha256:49dddd59451182de",
+      "content_hash": "sha256:2457323385796f3a",
       "format": "media_manifest",
       "id": "artifact:_generated/media/first-project.json",
       "path_or_uri": "docs/_generated/media/first-project.json",
       "release_version": "0.24.0",
       "source_document": "",
-      "source_snapshot": "sha256:e1d9e13475c8f85c"
+      "source_snapshot": "sha256:ccff52ecd9c6b33a"
     },
     {
       "build_channel": "preview",
-      "content_hash": "sha256:958f3c89791475ea",
+      "content_hash": "sha256:d3bb444e72191745",
       "format": "media_manifest",
       "id": "artifact:_generated/media/mcp-authoring-loop.json",
       "path_or_uri": "docs/_generated/media/mcp-authoring-loop.json",
       "release_version": "0.24.0",
       "source_document": "",
-      "source_snapshot": "sha256:e1d9e13475c8f85c"
+      "source_snapshot": "sha256:ccff52ecd9c6b33a"
     },
     {
       "build_channel": "preview",
-      "content_hash": "sha256:b3f66682ce23b34b",
+      "content_hash": "sha256:520536033a604683",
       "format": "media_manifest",
       "id": "artifact:_generated/media/retrofit-existing-codebase.json",
       "path_or_uri": "docs/_generated/media/retrofit-existing-codebase.json",
       "release_version": "0.24.0",
       "source_document": "",
-      "source_snapshot": "sha256:e1d9e13475c8f85c"
+      "source_snapshot": "sha256:ccff52ecd9c6b33a"
     },
     {
       "build_channel": "preview",
-      "content_hash": "sha256:6c0eb093cf8609eb",
+      "content_hash": "sha256:8fb0dcd18df157b9",
       "format": "media_manifest",
       "id": "artifact:_generated/media/studi0-feedback.json",
       "path_or_uri": "docs/_generated/media/studi0-feedback.json",
       "release_version": "0.24.0",
       "source_document": "",
-      "source_snapshot": "sha256:e1d9e13475c8f85c"
+      "source_snapshot": "sha256:ccff52ecd9c6b33a"
     },
     {
       "build_channel": "preview",
-      "content_hash": "sha256:7914f99b9024e634",
+      "content_hash": "sha256:4a844839cf8c8e7e",
       "format": "media_manifest",
       "id": "artifact:_generated/media/watch-an-app-being-built.json",
       "path_or_uri": "docs/_generated/media/watch-an-app-being-built.json",
       "release_version": "0.24.0",
       "source_document": "",
-      "source_snapshot": "sha256:e1d9e13475c8f85c"
+      "source_snapshot": "sha256:ccff52ecd9c6b33a"
     },
     {
       "build_channel": "preview",
-      "content_hash": "sha256:edaf2f5e48813ef6",
+      "content_hash": "sha256:6e0ebd24a3701afb",
       "format": "json",
       "id": "artifact:_generated/quick-reference-machine.json",
       "path_or_uri": "docs/_generated/quick-reference-machine.json",
       "release_version": "0.24.0",
       "source_document": "doc:generated/quick-reference-machine",
-      "source_snapshot": "sha256:e1d9e13475c8f85c"
+      "source_snapshot": "sha256:ccff52ecd9c6b33a"
     },
     {
       "build_channel": "preview",
-      "content_hash": "sha256:d6f32912179f7f7e",
+      "content_hash": "sha256:c5a473a5c342079f",
       "format": "json",
       "id": "artifact:_generated/s0ma-docs-model.json",
       "path_or_uri": "docs/_generated/s0ma-docs-model.json",
       "release_version": "0.24.0",
       "source_document": "",
-      "source_snapshot": "sha256:e1d9e13475c8f85c"
+      "source_snapshot": "sha256:ccff52ecd9c6b33a"
     },
     {
       "build_channel": "preview",
-      "content_hash": "sha256:02064325a1df6812",
+      "content_hash": "sha256:d86c6d23b0b98fb7",
       "format": "markdown",
       "id": "artifact:architecture/component-index.md",
       "path_or_uri": "docs/architecture/component-index.md",
       "release_version": "0.24.0",
       "source_document": "doc:generated/component-index",
-      "source_snapshot": "sha256:e1d9e13475c8f85c"
+      "source_snapshot": "sha256:ccff52ecd9c6b33a"
     },
     {
       "build_channel": "preview",
-      "content_hash": "sha256:05d9239bb63075d9",
+      "content_hash": "sha256:5ae10ef38359aff9",
       "format": "markdown",
       "id": "artifact:architecture/docs-application.md",
       "path_or_uri": "docs/architecture/docs-application.md",
       "release_version": "0.24.0",
       "source_document": "doc:generated/docs-application",
-      "source_snapshot": "sha256:e1d9e13475c8f85c"
+      "source_snapshot": "sha256:ccff52ecd9c6b33a"
     },
     {
       "build_channel": "preview",
-      "content_hash": "sha256:13eda0edb9d8a207",
+      "content_hash": "sha256:aad7073864abb59c",
       "format": "markdown",
       "id": "artifact:learn/adoption-ladder.md",
       "path_or_uri": "docs/learn/adoption-ladder.md",
       "release_version": "0.24.0",
       "source_document": "doc:generated/learn-adoption-ladder",
-      "source_snapshot": "sha256:e1d9e13475c8f85c"
+      "source_snapshot": "sha256:ccff52ecd9c6b33a"
     },
     {
       "build_channel": "preview",
-      "content_hash": "sha256:db3ad50aaa66ccdc",
+      "content_hash": "sha256:806d70938cfb24ed",
       "format": "markdown",
       "id": "artifact:learn/anatomy-of-a-s0ma-file.md",
       "path_or_uri": "docs/learn/anatomy-of-a-s0ma-file.md",
       "release_version": "0.24.0",
       "source_document": "doc:generated/learn-anatomy",
-      "source_snapshot": "sha256:e1d9e13475c8f85c"
+      "source_snapshot": "sha256:ccff52ecd9c6b33a"
     },
     {
       "build_channel": "preview",
-      "content_hash": "sha256:cbafba62c84ee505",
+      "content_hash": "sha256:b2a73bc0b2865176",
       "format": "markdown",
       "id": "artifact:learn/authored-vs-generated-boundary.md",
       "path_or_uri": "docs/learn/authored-vs-generated-boundary.md",
       "release_version": "0.24.0",
       "source_document": "doc:generated/learn-authored-vs-generated-boundary",
-      "source_snapshot": "sha256:e1d9e13475c8f85c"
+      "source_snapshot": "sha256:ccff52ecd9c6b33a"
     },
     {
       "build_channel": "preview",
-      "content_hash": "sha256:ecde7de0ae349572",
+      "content_hash": "sha256:7e6609a084c80bcf",
       "format": "markdown",
       "id": "artifact:learn/axon.md",
       "path_or_uri": "docs/learn/axon.md",
       "release_version": "0.24.0",
       "source_document": "doc:generated/learn-axon",
-      "source_snapshot": "sha256:e1d9e13475c8f85c"
+      "source_snapshot": "sha256:ccff52ecd9c6b33a"
     },
     {
       "build_channel": "preview",
-      "content_hash": "sha256:ed2257c2754f490d",
+      "content_hash": "sha256:69f3a192c1e4ce53",
       "format": "markdown",
       "id": "artifact:learn/canonical-ir.md",
       "path_or_uri": "docs/learn/canonical-ir.md",
       "release_version": "0.24.0",
       "source_document": "doc:generated/learn-canonical-ir",
-      "source_snapshot": "sha256:e1d9e13475c8f85c"
+      "source_snapshot": "sha256:ccff52ecd9c6b33a"
     },
     {
       "build_channel": "preview",
-      "content_hash": "sha256:293870a33410ded3",
+      "content_hash": "sha256:80a0edee5a18b2bf",
       "format": "markdown",
       "id": "artifact:learn/cell.md",
       "path_or_uri": "docs/learn/cell.md",
       "release_version": "0.24.0",
       "source_document": "doc:generated/learn-cell",
-      "source_snapshot": "sha256:e1d9e13475c8f85c"
+      "source_snapshot": "sha256:ccff52ecd9c6b33a"
     },
     {
       "build_channel": "preview",
-      "content_hash": "sha256:920d70d15a80434f",
+      "content_hash": "sha256:fb25219d0ca33fd5",
       "format": "markdown",
       "id": "artifact:learn/check-and-build-loop.md",
       "path_or_uri": "docs/learn/check-and-build-loop.md",
       "release_version": "0.24.0",
       "source_document": "doc:generated/learn-check-and-build-loop",
-      "source_snapshot": "sha256:e1d9e13475c8f85c"
+      "source_snapshot": "sha256:ccff52ecd9c6b33a"
     },
     {
       "build_channel": "preview",
-      "content_hash": "sha256:abe1628a1330917d",
+      "content_hash": "sha256:a4425340dc39619e",
       "format": "markdown",
       "id": "artifact:learn/contract.md",
       "path_or_uri": "docs/learn/contract.md",
       "release_version": "0.24.0",
       "source_document": "doc:generated/learn-contract",
-      "source_snapshot": "sha256:e1d9e13475c8f85c"
+      "source_snapshot": "sha256:ccff52ecd9c6b33a"
     },
     {
       "build_channel": "preview",
-      "content_hash": "sha256:4908318b60aa30ed",
+      "content_hash": "sha256:f3e8053237ad7fde",
       "format": "markdown",
       "id": "artifact:learn/doc-guide.md",
       "path_or_uri": "docs/learn/doc-guide.md",
       "release_version": "0.24.0",
       "source_document": "doc:generated/learn-doc-guide",
-      "source_snapshot": "sha256:e1d9e13475c8f85c"
+      "source_snapshot": "sha256:ccff52ecd9c6b33a"
     },
     {
       "build_channel": "preview",
-      "content_hash": "sha256:94b86b148bcfcfce",
+      "content_hash": "sha256:59a967cbe3fcf231",
       "format": "markdown",
       "id": "artifact:learn/doc-ref.md",
       "path_or_uri": "docs/learn/doc-ref.md",
       "release_version": "0.24.0",
       "source_document": "doc:generated/learn-doc-ref",
-      "source_snapshot": "sha256:e1d9e13475c8f85c"
+      "source_snapshot": "sha256:ccff52ecd9c6b33a"
     },
     {
       "build_channel": "preview",
-      "content_hash": "sha256:3f0f76e1abc772c7",
+      "content_hash": "sha256:922a68ca611bff10",
       "format": "markdown",
       "id": "artifact:learn/drift-gate.md",
       "path_or_uri": "docs/learn/drift-gate.md",
       "release_version": "0.24.0",
       "source_document": "doc:generated/learn-drift-gate",
-      "source_snapshot": "sha256:e1d9e13475c8f85c"
+      "source_snapshot": "sha256:ccff52ecd9c6b33a"
     },
     {
       "build_channel": "preview",
-      "content_hash": "sha256:5312307e16757ddb",
+      "content_hash": "sha256:6114104e083b9668",
       "format": "markdown",
       "id": "artifact:learn/drift.md",
       "path_or_uri": "docs/learn/drift.md",
       "release_version": "0.24.0",
       "source_document": "doc:generated/learn-drift",
-      "source_snapshot": "sha256:e1d9e13475c8f85c"
+      "source_snapshot": "sha256:ccff52ecd9c6b33a"
     },
     {
       "build_channel": "preview",
-      "content_hash": "sha256:3d805075eeacdc0e",
+      "content_hash": "sha256:59588d7094c8f4e9",
       "format": "markdown",
       "id": "artifact:learn/embodiment.md",
       "path_or_uri": "docs/learn/embodiment.md",
       "release_version": "0.24.0",
       "source_document": "doc:generated/learn-embodiment",
-      "source_snapshot": "sha256:e1d9e13475c8f85c"
+      "source_snapshot": "sha256:ccff52ecd9c6b33a"
     },
     {
       "build_channel": "preview",
-      "content_hash": "sha256:38cea1679121c92f",
+      "content_hash": "sha256:862dd1f3ef6d09aa",
       "format": "markdown",
       "id": "artifact:learn/example.md",
       "path_or_uri": "docs/learn/example.md",
       "release_version": "0.24.0",
       "source_document": "doc:generated/learn-example",
-      "source_snapshot": "sha256:e1d9e13475c8f85c"
+      "source_snapshot": "sha256:ccff52ecd9c6b33a"
     },
     {
       "build_channel": "preview",
-      "content_hash": "sha256:77db23f033f43715",
+      "content_hash": "sha256:bc4744568d595ba7",
       "format": "markdown",
       "id": "artifact:learn/executable-evidence.md",
       "path_or_uri": "docs/learn/executable-evidence.md",
       "release_version": "0.24.0",
       "source_document": "doc:generated/learn-executable-evidence",
-      "source_snapshot": "sha256:e1d9e13475c8f85c"
+      "source_snapshot": "sha256:ccff52ecd9c6b33a"
     },
     {
       "build_channel": "preview",
-      "content_hash": "sha256:992aaa490db03cc4",
+      "content_hash": "sha256:70e8c0bc57032670",
       "format": "markdown",
       "id": "artifact:learn/feedback.md",
       "path_or_uri": "docs/learn/feedback.md",
       "release_version": "0.24.0",
       "source_document": "doc:generated/learn-feedback",
-      "source_snapshot": "sha256:e1d9e13475c8f85c"
+      "source_snapshot": "sha256:ccff52ecd9c6b33a"
     },
     {
       "build_channel": "preview",
-      "content_hash": "sha256:f894371287cec57f",
+      "content_hash": "sha256:022b932b1f1edad2",
       "format": "markdown",
       "id": "artifact:learn/ganglion.md",
       "path_or_uri": "docs/learn/ganglion.md",
       "release_version": "0.24.0",
       "source_document": "doc:generated/learn-ganglion",
-      "source_snapshot": "sha256:e1d9e13475c8f85c"
+      "source_snapshot": "sha256:ccff52ecd9c6b33a"
     },
     {
       "build_channel": "preview",
-      "content_hash": "sha256:3c6be4e185d5131c",
+      "content_hash": "sha256:7f33cc083a2fab52",
       "format": "markdown",
       "id": "artifact:learn/glossary.md",
       "path_or_uri": "docs/learn/glossary.md",
       "release_version": "0.24.0",
       "source_document": "doc:generated/learn-glossary",
-      "source_snapshot": "sha256:e1d9e13475c8f85c"
+      "source_snapshot": "sha256:ccff52ecd9c6b33a"
     },
     {
       "build_channel": "preview",
-      "content_hash": "sha256:c1b1f59162cd21f0",
+      "content_hash": "sha256:d5fcaf6c69e5b549",
       "format": "markdown",
       "id": "artifact:learn/helper.md",
       "path_or_uri": "docs/learn/helper.md",
       "release_version": "0.24.0",
       "source_document": "doc:generated/learn-helper",
-      "source_snapshot": "sha256:e1d9e13475c8f85c"
+      "source_snapshot": "sha256:ccff52ecd9c6b33a"
     },
     {
       "build_channel": "preview",
-      "content_hash": "sha256:ef6e5e1bdfd55adc",
+      "content_hash": "sha256:52765c3633bf0794",
       "format": "markdown",
       "id": "artifact:learn/integration.md",
       "path_or_uri": "docs/learn/integration.md",
       "release_version": "0.24.0",
       "source_document": "doc:generated/learn-integration",
-      "source_snapshot": "sha256:e1d9e13475c8f85c"
+      "source_snapshot": "sha256:ccff52ecd9c6b33a"
     },
     {
       "build_channel": "preview",
-      "content_hash": "sha256:6576253212347728",
+      "content_hash": "sha256:39308816cad7bc88",
       "format": "markdown",
       "id": "artifact:learn/intent.md",
       "path_or_uri": "docs/learn/intent.md",
       "release_version": "0.24.0",
       "source_document": "doc:generated/learn-intent",
-      "source_snapshot": "sha256:e1d9e13475c8f85c"
+      "source_snapshot": "sha256:ccff52ecd9c6b33a"
     },
     {
       "build_channel": "preview",
-      "content_hash": "sha256:36cc8257e52511c0",
+      "content_hash": "sha256:acba716fe5bd16a3",
       "format": "markdown",
       "id": "artifact:learn/interoception.md",
       "path_or_uri": "docs/learn/interoception.md",
       "release_version": "0.24.0",
       "source_document": "doc:generated/learn-interoception",
-      "source_snapshot": "sha256:e1d9e13475c8f85c"
+      "source_snapshot": "sha256:ccff52ecd9c6b33a"
     },
     {
       "build_channel": "preview",
-      "content_hash": "sha256:b4b829682b047500",
+      "content_hash": "sha256:03ab04827978c7f7",
       "format": "markdown",
       "id": "artifact:learn/kind.md",
       "path_or_uri": "docs/learn/kind.md",
       "release_version": "0.24.0",
       "source_document": "doc:generated/learn-kind",
-      "source_snapshot": "sha256:e1d9e13475c8f85c"
+      "source_snapshot": "sha256:ccff52ecd9c6b33a"
     },
     {
       "build_channel": "preview",
-      "content_hash": "sha256:c50c51bd127dcad5",
+      "content_hash": "sha256:9c965005e809c59e",
       "format": "markdown",
       "id": "artifact:learn/layer.md",
       "path_or_uri": "docs/learn/layer.md",
       "release_version": "0.24.0",
       "source_document": "doc:generated/learn-layer",
-      "source_snapshot": "sha256:e1d9e13475c8f85c"
+      "source_snapshot": "sha256:ccff52ecd9c6b33a"
     },
     {
       "build_channel": "preview",
-      "content_hash": "sha256:06cb2e48a643513a",
+      "content_hash": "sha256:7803858797976955",
       "format": "markdown",
       "id": "artifact:learn/metacognition.md",
       "path_or_uri": "docs/learn/metacognition.md",
       "release_version": "0.24.0",
       "source_document": "doc:generated/learn-metacognition",
-      "source_snapshot": "sha256:e1d9e13475c8f85c"
+      "source_snapshot": "sha256:ccff52ecd9c6b33a"
     },
     {
       "build_channel": "preview",
-      "content_hash": "sha256:4edd0f3c5677a790",
+      "content_hash": "sha256:9192b383647526c3",
       "format": "markdown",
       "id": "artifact:learn/mirror.md",
       "path_or_uri": "docs/learn/mirror.md",
       "release_version": "0.24.0",
       "source_document": "doc:generated/learn-mirror",
-      "source_snapshot": "sha256:e1d9e13475c8f85c"
+      "source_snapshot": "sha256:ccff52ecd9c6b33a"
     },
     {
       "build_channel": "preview",
-      "content_hash": "sha256:7d2534dc415ac42b",
+      "content_hash": "sha256:8a101ad0502d0ed3",
       "format": "markdown",
       "id": "artifact:learn/module.md",
       "path_or_uri": "docs/learn/module.md",
       "release_version": "0.24.0",
       "source_document": "doc:generated/learn-module",
-      "source_snapshot": "sha256:e1d9e13475c8f85c"
+      "source_snapshot": "sha256:ccff52ecd9c6b33a"
     },
     {
       "build_channel": "preview",
-      "content_hash": "sha256:6506c00fca13b0ff",
+      "content_hash": "sha256:665433f3e51e7d8b",
       "format": "markdown",
       "id": "artifact:learn/nerve.md",
       "path_or_uri": "docs/learn/nerve.md",
       "release_version": "0.24.0",
       "source_document": "doc:generated/learn-nerve",
-      "source_snapshot": "sha256:e1d9e13475c8f85c"
+      "source_snapshot": "sha256:ccff52ecd9c6b33a"
     },
     {
       "build_channel": "preview",
-      "content_hash": "sha256:8387ceb0333cb4b6",
+      "content_hash": "sha256:f4850eaa999ba896",
       "format": "markdown",
       "id": "artifact:learn/perimeter.md",
       "path_or_uri": "docs/learn/perimeter.md",
       "release_version": "0.24.0",
       "source_document": "doc:generated/learn-perimeter",
-      "source_snapshot": "sha256:e1d9e13475c8f85c"
+      "source_snapshot": "sha256:ccff52ecd9c6b33a"
     },
     {
       "build_channel": "preview",
-      "content_hash": "sha256:078a1b22f9e47579",
+      "content_hash": "sha256:4a7e14b85ba233e9",
       "format": "markdown",
       "id": "artifact:learn/proprioception.md",
       "path_or_uri": "docs/learn/proprioception.md",
       "release_version": "0.24.0",
       "source_document": "doc:generated/learn-proprioception",
-      "source_snapshot": "sha256:e1d9e13475c8f85c"
+      "source_snapshot": "sha256:ccff52ecd9c6b33a"
     },
     {
       "build_channel": "preview",
-      "content_hash": "sha256:ca6c368620c0d90e",
+      "content_hash": "sha256:ca030ebad77338bc",
       "format": "markdown",
       "id": "artifact:learn/registry-snapshot.md",
       "path_or_uri": "docs/learn/registry-snapshot.md",
       "release_version": "0.24.0",
       "source_document": "doc:generated/learn-registry-snapshot",
-      "source_snapshot": "sha256:e1d9e13475c8f85c"
+      "source_snapshot": "sha256:ccff52ecd9c6b33a"
     },
     {
       "build_channel": "preview",
-      "content_hash": "sha256:31bc76b04a8b1d95",
+      "content_hash": "sha256:9d151eb842da4f70",
       "format": "markdown",
       "id": "artifact:learn/release-channel.md",
       "path_or_uri": "docs/learn/release-channel.md",
       "release_version": "0.24.0",
       "source_document": "doc:generated/learn-release-channel",
-      "source_snapshot": "sha256:e1d9e13475c8f85c"
+      "source_snapshot": "sha256:ccff52ecd9c6b33a"
     },
     {
       "build_channel": "preview",
-      "content_hash": "sha256:f644ed7789db4a80",
+      "content_hash": "sha256:91e42e2b9c0b5ea7",
       "format": "markdown",
       "id": "artifact:learn/requires.md",
       "path_or_uri": "docs/learn/requires.md",
       "release_version": "0.24.0",
       "source_document": "doc:generated/learn-requires",
-      "source_snapshot": "sha256:e1d9e13475c8f85c"
+      "source_snapshot": "sha256:ccff52ecd9c6b33a"
     },
     {
       "build_channel": "preview",
-      "content_hash": "sha256:a2eeb6ebfdca9801",
+      "content_hash": "sha256:8812d75df8e43520",
       "format": "markdown",
       "id": "artifact:learn/s0ma-file.md",
       "path_or_uri": "docs/learn/s0ma-file.md",
       "release_version": "0.24.0",
       "source_document": "doc:generated/learn-s0ma-file",
-      "source_snapshot": "sha256:e1d9e13475c8f85c"
+      "source_snapshot": "sha256:ccff52ecd9c6b33a"
     },
     {
       "build_channel": "preview",
-      "content_hash": "sha256:cc8f6c0d9a198bb4",
+      "content_hash": "sha256:bf8373e9826c4ddf",
       "format": "markdown",
       "id": "artifact:learn/s0ma.md",
       "path_or_uri": "docs/learn/s0ma.md",
       "release_version": "0.24.0",
       "source_document": "doc:generated/learn-s0ma",
-      "source_snapshot": "sha256:e1d9e13475c8f85c"
+      "source_snapshot": "sha256:ccff52ecd9c6b33a"
     },
     {
       "build_channel": "preview",
-      "content_hash": "sha256:d4e034ec60c32ad4",
+      "content_hash": "sha256:d0f779b4b2a71b64",
       "format": "markdown",
       "id": "artifact:learn/self-knowledge.md",
       "path_or_uri": "docs/learn/self-knowledge.md",
       "release_version": "0.24.0",
       "source_document": "doc:generated/learn-self-knowledge",
-      "source_snapshot": "sha256:e1d9e13475c8f85c"
+      "source_snapshot": "sha256:ccff52ecd9c6b33a"
     },
     {
       "build_channel": "preview",
-      "content_hash": "sha256:b8133046dfa76940",
+      "content_hash": "sha256:4d8859bb4ddc8c5a",
       "format": "markdown",
       "id": "artifact:learn/self-model.md",
       "path_or_uri": "docs/learn/self-model.md",
       "release_version": "0.24.0",
       "source_document": "doc:generated/learn-self-model",
-      "source_snapshot": "sha256:e1d9e13475c8f85c"
+      "source_snapshot": "sha256:ccff52ecd9c6b33a"
     },
     {
       "build_channel": "preview",
-      "content_hash": "sha256:282be074a4cfd002",
+      "content_hash": "sha256:5e2a97cb731d0112",
       "format": "markdown",
       "id": "artifact:learn/strictness-mode.md",
       "path_or_uri": "docs/learn/strictness-mode.md",
       "release_version": "0.24.0",
       "source_document": "doc:generated/learn-strictness-mode",
-      "source_snapshot": "sha256:e1d9e13475c8f85c"
+      "source_snapshot": "sha256:ccff52ecd9c6b33a"
     },
     {
       "build_channel": "preview",
-      "content_hash": "sha256:346b0cac60aac9f3",
+      "content_hash": "sha256:f86e707715c48857",
       "format": "markdown",
       "id": "artifact:learn/test.md",
       "path_or_uri": "docs/learn/test.md",
       "release_version": "0.24.0",
       "source_document": "doc:generated/learn-test",
-      "source_snapshot": "sha256:e1d9e13475c8f85c"
+      "source_snapshot": "sha256:ccff52ecd9c6b33a"
     },
     {
       "build_channel": "preview",
-      "content_hash": "sha256:d3b548635afa85b5",
+      "content_hash": "sha256:d1ad3381459f0334",
       "format": "markdown",
       "id": "artifact:learn/uses.md",
       "path_or_uri": "docs/learn/uses.md",
       "release_version": "0.24.0",
       "source_document": "doc:generated/learn-uses",
-      "source_snapshot": "sha256:e1d9e13475c8f85c"
+      "source_snapshot": "sha256:ccff52ecd9c6b33a"
     },
     {
       "build_channel": "preview",
-      "content_hash": "sha256:bdfe94d90b7caede",
+      "content_hash": "sha256:10a17a5ab4059633",
       "format": "markdown",
       "id": "artifact:learn/visibility.md",
       "path_or_uri": "docs/learn/visibility.md",
       "release_version": "0.24.0",
       "source_document": "doc:generated/learn-visibility",
-      "source_snapshot": "sha256:e1d9e13475c8f85c"
+      "source_snapshot": "sha256:ccff52ecd9c6b33a"
     },
     {
       "build_channel": "preview",
@@ -588,17 +588,17 @@
       "path_or_uri": "docs/reference/cli.md",
       "release_version": "0.24.0",
       "source_document": "doc:generated/cli-reference",
-      "source_snapshot": "sha256:e1d9e13475c8f85c"
+      "source_snapshot": "sha256:ccff52ecd9c6b33a"
     },
     {
       "build_channel": "preview",
-      "content_hash": "sha256:2529d2fd98826422",
+      "content_hash": "sha256:5f95a9c0d88e18d0",
       "format": "markdown",
       "id": "artifact:reference/concepts-index.md",
       "path_or_uri": "docs/reference/concepts-index.md",
       "release_version": "0.24.0",
       "source_document": "doc:generated/concepts-index",
-      "source_snapshot": "sha256:e1d9e13475c8f85c"
+      "source_snapshot": "sha256:ccff52ecd9c6b33a"
     },
     {
       "build_channel": "preview",
@@ -608,17 +608,17 @@
       "path_or_uri": "docs/reference/configuration.md",
       "release_version": "0.24.0",
       "source_document": "doc:generated/configuration-reference",
-      "source_snapshot": "sha256:e1d9e13475c8f85c"
+      "source_snapshot": "sha256:ccff52ecd9c6b33a"
     },
     {
       "build_channel": "preview",
-      "content_hash": "sha256:8f0ac5466d2d8851",
+      "content_hash": "sha256:e8f39cc6780068f3",
       "format": "markdown",
       "id": "artifact:reference/diagnostics.md",
       "path_or_uri": "docs/reference/diagnostics.md",
       "release_version": "0.24.0",
       "source_document": "doc:generated/diagnostics-reference",
-      "source_snapshot": "sha256:e1d9e13475c8f85c"
+      "source_snapshot": "sha256:ccff52ecd9c6b33a"
     },
     {
       "build_channel": "preview",
@@ -628,7 +628,7 @@
       "path_or_uri": "docs/reference/mcp.md",
       "release_version": "0.24.0",
       "source_document": "doc:generated/mcp-reference",
-      "source_snapshot": "sha256:e1d9e13475c8f85c"
+      "source_snapshot": "sha256:ccff52ecd9c6b33a"
     },
     {
       "build_channel": "preview",
@@ -638,17 +638,17 @@
       "path_or_uri": "docs/reference/packages.md",
       "release_version": "0.24.0",
       "source_document": "doc:generated/packages-reference",
-      "source_snapshot": "sha256:e1d9e13475c8f85c"
+      "source_snapshot": "sha256:ccff52ecd9c6b33a"
     },
     {
       "build_channel": "preview",
-      "content_hash": "sha256:66723b6932776118",
+      "content_hash": "sha256:0d32dcee7cff3f3e",
       "format": "markdown",
       "id": "artifact:reference/quick-reference-readable.md",
       "path_or_uri": "docs/reference/quick-reference-readable.md",
       "release_version": "0.24.0",
       "source_document": "doc:generated/quick-reference",
-      "source_snapshot": "sha256:e1d9e13475c8f85c"
+      "source_snapshot": "sha256:ccff52ecd9c6b33a"
     },
     {
       "build_channel": "preview",
@@ -658,17 +658,17 @@
       "path_or_uri": "docs/reference/studi0.md",
       "release_version": "0.24.0",
       "source_document": "doc:generated/studi0-reference",
-      "source_snapshot": "sha256:e1d9e13475c8f85c"
+      "source_snapshot": "sha256:ccff52ecd9c6b33a"
     },
     {
       "build_channel": "preview",
-      "content_hash": "sha256:86c07c87c942daa4",
+      "content_hash": "sha256:35789072adf5e20e",
       "format": "markdown",
       "id": "artifact:reference/surfaces-index.md",
       "path_or_uri": "docs/reference/surfaces-index.md",
       "release_version": "0.24.0",
       "source_document": "doc:generated/surfaces-index",
-      "source_snapshot": "sha256:e1d9e13475c8f85c"
+      "source_snapshot": "sha256:ccff52ecd9c6b33a"
     }
   ],
   "build_channel": "preview",
@@ -742,11 +742,11 @@
     }
   ],
   "schema": "s0ma-docs-model@1",
-  "snapshot_hash": "sha256:e1d9e13475c8f85c",
-  "source_commit": "sha256:0e684600e3a0b46c",
+  "snapshot_hash": "sha256:ccff52ecd9c6b33a",
+  "source_commit": "sha256:32b8578f681d2767",
   "source_hashes": [
     {
-      "sha256": "2064b3335b576d39618454205b5163e2817e208cb267eb11ab8dc18da002fa42",
+      "sha256": "1b6d2a2ea1e339d742a4bf46af4ea062420a4a69b476c79cc15e375d760e62bb",
       "source": "CHANGELOG.md"
     },
     {
@@ -794,7 +794,7 @@
       "source": "docs/s0ma_src/catalog.json"
     },
     {
-      "sha256": "b40f1728f8e952560e6e04b1423c20fddb66ae3e71cedbea77c30e3118a208c1",
+      "sha256": "8f3e6c8421c3ae51a4e546b2e499bd3fd1d5c9b430677bb484112f7cc45627eb",
       "source": "docs/s0ma_src/concepts/language.json"
     },
     {
@@ -886,7 +886,7 @@
       "source": "packages/s0ma-dsl/docs/adr/ADR-011-declaration-metadata-and-language-surface-batch.md"
     },
     {
-      "sha256": "b216dc8d532e2c3ae0ec7c937cb13c6bac8da58f5403a895255bdbfd568aa92c",
+      "sha256": "4b05ffd623e088f0a118b673a87cc22923c950597dbde106b76b29c3cd7fe586",
       "source": "packages/s0ma-dsl/docs/s0ma-dsl-spec-v0.17.0.md"
     },
     {
@@ -894,7 +894,7 @@
       "source": "packages/s0ma-dsl/pyproject.toml"
     },
     {
-      "sha256": "fe0bae5886e6a008974aecbeede118ffb49553b5015e8bda86217c93bacdc9c7",
+      "sha256": "930daf43f2f0ab1418eb0c18f8dc131de6bf94b2eba8a7342fec82459cf631b5",
       "source": "packages/s0ma-dsl/src/s0ma_dsl/config.py"
     },
     {

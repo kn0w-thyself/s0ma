@@ -4,11 +4,11 @@ This page is generated. Every line below is read from s0ma itself when the docum
 
 ## In short
 
-The live index of every part in a running system, each held under the full name that joins its file and itself.
+The live index of every part in a running system, each held under its own name, which is unique across the project.
 
 ## What it is
 
-When a s0ma system starts, every declared part registers itself in one index under a full name that joins the file's name and the part's own. Because the name is qualified, two files may each contain a part called the same thing without either shadowing the other. The index is what the system consults when anything asks what it contains, and it is complete — it includes the parts no other file is allowed to call.
+When a s0ma system starts, every declared part registers itself in one index under its own name, without the name of its file. So a name can belong to one file of a project only, and the check refuses a project in which two files each declare a part called the same thing. The index is what the system consults when anything asks what it contains, and it is complete: it includes the parts no other file is allowed to call.
 
 ## Why it exists
 
@@ -63,4 +63,4 @@ Do not read presence in the index as permission to call something. The index ans
 
 - Topic id: `concept:registry-snapshot`
 - Release: `0.24.0 (preview)`
-- Documentation snapshot: `sha256:e1d9e13475c8f85c`
+- Documentation snapshot: `sha256:ccff52ecd9c6b33a`
