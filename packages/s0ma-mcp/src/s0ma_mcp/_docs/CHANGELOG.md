@@ -99,6 +99,19 @@ Historical entries describe artifacts as they were named at the time.
   keeps its own check, `EXPORTED_HELPER_NOT_FOUND`. Section 4.5.1 of the DSL
   spec now says each `exports:` entry must name a declaration in its module.
 
+- **`s0ma examples run` finds your project's build.** Each example runs in
+  its own Python process in a temporary folder. An example that imports a
+  module you built failed with `ModuleNotFoundError: No module named
+  'core_domain'` unless you set `PYTHONPATH` to the absolute path of the
+  build folder yourself. With `PYTHONPATH` unset, or set to a relative
+  `build`, the example could not find the module. Now, inside a project, the
+  command puts the project's build folder first on the example's
+  `PYTHONPATH`, as `s0ma test` does, and keeps any `PYTHONPATH` you set
+  after it. With no project, or before the first build, the example gets
+  your `PYTHONPATH` as before. In s0ma-lang-core, `ExampleDispatcher` takes
+  the folders to put first as `python_path`. The authoring server's
+  `run_example` tool is unchanged.
+
 ### Changed
 
 - **An agent's `check` with no `mode` runs in the project's mode.** The MCP
