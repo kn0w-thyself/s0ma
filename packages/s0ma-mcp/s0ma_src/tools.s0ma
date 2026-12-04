@@ -750,7 +750,7 @@ nerve check_tool :: PRESENTATION
     def check_tool(
         path: str | None = None,
         project_root: str | None = None,
-        mode: str = "strict",
+        mode: str | None = None,
         gate_mode: str | None = None,
         adoption_policy: str | None = None,
         expected_adoption_policy_hash: str | None = None,
@@ -769,8 +769,9 @@ nerve check_tool :: PRESENTATION
                 project at project_root.
             project_root: Explicit project root for [tool.s0ma]
                 discovery; defaults to the path's own directory.
-            mode: Strictness mode (default strict — warnings in dev
-                become errors here, matching CI).
+            mode: Strictness mode. Omit to use the project's
+                [tool.s0ma] mode, or strict when it sets none, the same
+                way s0ma check does. An explicit mode wins.
             gate_mode: Optional caller-selected evaluation policy
                 (migration, dev, strict, or release). When omitted, this
                 remains a diagnostic-only check. It is never read from the
@@ -804,9 +805,18 @@ nerve check_tool :: PRESENTATION
         argv = ["--project-root", str(root), "check"]
         if target is not None:
             argv.append(str(target))
-        argv += ["--mode", mode, "--format", "json"]
+        if mode is not None:
+            argv += ["--mode", mode]
+        argv += ["--format", "json"]
         code, stdout, stderr = _run_cli(argv)
-        result = _diagnostics_result(code, stdout, stderr, mode=mode)
+        # Report the mode that ran. With no explicit mode the CLI picks
+        # the project's [tool.s0ma] mode or its own default, and its
+        # summary names the result.
+        payload = _parse_json_payload(stdout)
+        summary = payload.get("summary") if isinstance(payload, dict) else None
+        reported = summary.get("mode") if isinstance(summary, dict) else None
+        ran_mode = reported if isinstance(reported, str) else mode
+        result = _diagnostics_result(code, stdout, stderr, mode=ran_mode)
         _attach_finding_owners(result.get("diagnostics"), root)
         if gate_mode is None:
             return result
@@ -827,8 +837,12 @@ nerve check_tool :: PRESENTATION
 
         score_argv = [
             "--project-root", str(root), "score", "--format", "json",
-            "--mode", mode, "--gate-mode", gate_mode,
         ]
+        # Score in the mode check ran in. If check reported none, leave
+        # the flag off and let the CLI resolve it from the project.
+        if ran_mode is not None:
+            score_argv += ["--mode", ran_mode]
+        score_argv += ["--gate-mode", gate_mode]
         if adoption_policy is not None:
             score_argv += ["--adoption-policy", adoption_policy]
         if expected_adoption_policy_hash is not None:
