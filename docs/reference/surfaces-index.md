@@ -2,13 +2,13 @@
 
 This page is generated. Every line below is read from s0ma itself when the documentation is built, so editing it here would be undone by the next build — the place to make a change is the thing being described.
 
-s0ma serves 269 capabilities across 9 channels. Each row names one of them: what it is called, the id the model addresses it by, what it does, what calling it touches, and whether the model can point at the code behind it. 92 of the 269 reach a registered component; the rest carry a written reason instead, and both are listed with their reasons in `docs/_generated/inventory-surfaces.json`.
+s0ma serves 270 capabilities across 9 channels. Each row names one of them: what it is called, the id the model addresses it by, what it does, what calling it touches, and whether the model can point at the code behind it. 92 of the 270 reach a registered component; the rest carry a written reason instead, and both are listed with their reasons in `docs/_generated/inventory-surfaces.json`.
 
 Effects are read from the thing itself wherever the thing declares them: `none`, `read`, `write`, `network`, `subprocess`, `credential`, `approval`. Where a capability declares nothing, the row says so rather than guessing.
 
 ## Command line
 
-43 of the 269. Channel: `cli`.
+43 of the 270. Channel: `cli`.
 
 | Name | Id | What it does | Effects | Binding |
 | --- | --- | --- | --- | --- |
@@ -58,7 +58,7 @@ Effects are read from the thing itself wherever the thing declares them: `none`,
 
 ## Tools an agent can call
 
-27 of the 269. Channel: `mcp_tool`.
+27 of the 270. Channel: `mcp_tool`.
 
 | Name | Id | What it does | Effects | Binding |
 | --- | --- | --- | --- | --- |
@@ -92,7 +92,7 @@ Effects are read from the thing itself wherever the thing declares them: `none`,
 
 ## Resources an agent can read
 
-24 of the 269. Channel: `mcp_resource`.
+24 of the 270. Channel: `mcp_resource`.
 
 | Name | Id | What it does | Effects | Binding |
 | --- | --- | --- | --- | --- |
@@ -123,7 +123,7 @@ Effects are read from the thing itself wherever the thing declares them: `none`,
 
 ## Prompts an agent can start from
 
-5 of the 269. Channel: `mcp_prompt`.
+5 of the 270. Channel: `mcp_prompt`.
 
 | Name | Id | What it does | Effects | Binding |
 | --- | --- | --- | --- | --- |
@@ -135,7 +135,7 @@ Effects are read from the thing itself wherever the thing declares them: `none`,
 
 ## The studi0 viewer
 
-5 of the 269. Channel: `studi0`.
+5 of the 270. Channel: `studi0`.
 
 | Name | Id | What it does | Effects | Binding |
 | --- | --- | --- | --- | --- |
@@ -147,7 +147,7 @@ Effects are read from the thing itself wherever the thing declares them: `none`,
 
 ## The self-description interface
 
-14 of the 269. Channel: `rest`.
+14 of the 270. Channel: `rest`.
 
 | Name | Id | What it does | Effects | Binding |
 | --- | --- | --- | --- | --- |
@@ -168,7 +168,7 @@ Effects are read from the thing itself wherever the thing declares them: `none`,
 
 ## Project settings
 
-19 of the 269. Channel: `config`.
+19 of the 270. Channel: `config`.
 
 | Name | Id | What it does | Effects | Binding |
 | --- | --- | --- | --- | --- |
@@ -194,7 +194,7 @@ Effects are read from the thing itself wherever the thing declares them: `none`,
 
 ## Reports s0ma can make
 
-123 of the 269. Channel: `diagnostic`.
+124 of the 270. Channel: `diagnostic`.
 
 | Name | Id | What it does | Effects | Binding |
 | --- | --- | --- | --- | --- |
@@ -218,6 +218,7 @@ Effects are read from the thing itself wherever the thing declares them: `none`,
 | COVERED_BY_EMPTY | `diagnostic:COVERED_BY_EMPTY` | A `covered_by:` field is present with an empty list, or an entry is empty/whitespace — the field is the release gate's external test-evidence credit and an empty claim credits coverage with no auditable evidence. | none | exception |
 | CROSS_LAYER_DEPENDENCY | `diagnostic:CROSS_LAYER_DEPENDENCY` | A `uses:` entry targets a module at a layer not in the source layer's reachable set. | none | exception |
 | CROSS_MODULE_USES_ASYMMETRY | `diagnostic:CROSS_MODULE_USES_ASYMMETRY` | A module's `uses:` declarations import two or more entries from the same parent module but the bodies only reference a subset. Suggests the unreferenced entries be trimmed from `uses:`. Narrower than `VESTIGIAL_IMPORT`: only fires when ≥2 siblings from the same parent module are declared together. | none | exception |
+| DEFERRED_IMPORT_ABOVE_TRY | `diagnostic:DEFERRED_IMPORT_ABOVE_TRY` | A def uses a `deferred_requires:` name only inside a `try` with a handler that names `ImportError` or `ModuleNotFoundError`. The import is injected at the top of the def, before the `try`, so the handler never sees its failure and the call raises. Move the entry to `soft_requires:` and check the name `is None` for a fallback, or keep `deferred_requires:`, remove the handler, and let the call fail. | none | exception |
 | DEFERRED_IMPORT_MODULE_SCOPE | `diagnostic:DEFERRED_IMPORT_MODULE_SCOPE` | A `deferred_requires:` name is consumed at a module-scope execution position (cell body, class-scope statement, decorator expression, parameter default, or annotation) — those run at import time, before any injected in-body import could; move the entry back to `requires:` or restructure the consumer into a function body. | none | exception |
 | DOC_RENDER_ERROR | `diagnostic:DOC_RENDER_ERROR` | The doc renderer raised `DocRenderError` while emitting a `doc-ref` or `doc-guide`. | none | exception |
 | DOC_SOURCE_FORMAT_UNSUPPORTED | `diagnostic:DOC_SOURCE_FORMAT_UNSUPPORTED` | A `doc-ref` requests a `format:` its derived `covers: { source: ... }` does not declare; widen the source's registration or change the format. | none | exception |
@@ -324,7 +325,7 @@ Effects are read from the thing itself wherever the thing declares them: `none`,
 
 ## The Python interface
 
-9 of the 269. Channel: `python`.
+9 of the 270. Channel: `python`.
 
 | Name | Id | What it does | Effects | Binding |
 | --- | --- | --- | --- | --- |
