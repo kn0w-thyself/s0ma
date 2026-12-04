@@ -63,4 +63,4 @@ Do not use it for the strictness modes, which are the ratchet at the top of it r
 
 - Topic id: `concept:adoption-ladder`
 - Release: `0.24.0 (preview)`
-- Documentation snapshot: `sha256:e1d9e13475c8f85c`
+- Documentation snapshot: `sha256:ccff52ecd9c6b33a`

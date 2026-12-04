@@ -211,9 +211,21 @@ SEVERITY_MATRIX: dict[str, dict[StrictnessMode, str | None]] = {
     # modules of a project. The core registry stores a constant under its
     # bare name and refuses a second one from another module, so the built
     # application raises ``RegistrationError`` at bootstrap. Error in every
-    # mode, because the build fails at bootstrap in every mode. Single emit
+    # mode, because the build fails at bootstrap in every mode. A name that
+    # also has a declaration of another kind is ``COMPONENT_NAME_COLLISION``
+    # instead, so each name gets one finding. Single emit
     # site: ``resolver/dependency.py::_check_constant_name_collisions``.
     "CONSTANT_NAME_COLLISION": dict.fromkeys(StrictnessMode, "error"),
+    # ``COMPONENT_NAME_COLLISION``: a nerve, cell or ganglion name used in
+    # two modules of a project, any kinds, unless every one of them is a
+    # CONSTANT cell (``CONSTANT_NAME_COLLISION`` reports that, and stands
+    # aside when the name has a declaration of another kind). The core
+    # registry stores each under its bare name, so the built application
+    # raises ``RegistrationError`` at bootstrap, or keeps one and drops the
+    # other. Error in every mode, ranked like ``CONSTANT_NAME_COLLISION``.
+    # Single emit site:
+    # ``resolver/dependency.py::_check_component_name_collisions``.
+    "COMPONENT_NAME_COLLISION": dict.fromkeys(StrictnessMode, "error"),
     # DSL-M2 (0.8.0, ADR-011 §(c)): ``deferred_requires:`` contract
     # diagnostics. Error in every mode — a target listed in both
     # ``deferred_requires:`` and another requires-family list has two
@@ -1205,6 +1217,12 @@ ERROR_CODE_DESCRIPTIONS: dict[str, str] = {
         "keeps a constant by its name alone, so the built application raises "
         "`RegistrationError` at bootstrap when the second one registers. Give one of them "
         "another name."
+    ),
+    "COMPONENT_NAME_COLLISION": (
+        "A nerve, cell or ganglion in one module has the same name as one in another module "
+        "of the project. The registry keeps each component by its name alone, so the built "
+        "application raises `RegistrationError` at bootstrap, or keeps one and drops the "
+        "other. Give one of them another name."
     ),
     "DUPLICATE_REQUIRES_ENTRY": (
         "The same import target appears in `deferred_requires:` and another requires-family "

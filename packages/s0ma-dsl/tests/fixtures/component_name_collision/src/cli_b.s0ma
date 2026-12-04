@@ -1,0 +1,35 @@
+module cli_b
+    layer: PRESENTATION
+    version: 0.1.0
+    intent: "A command line entry point, the second of two modules that each declare a nerve named main."
+    exports: [main]
+
+    requires: none
+    uses: none
+    soft_requires: none
+    runtime_only_requires: none
+    deferred_requires: none
+    exports_helpers: none
+nerve main :: PRESENTATION
+    kind: ADAPTER
+    visibility: PUBLIC
+    intent: "Return the name of the entry point that ran."
+    expects: "Nothing."
+    guarantees: "Returns the name of this module."
+    forbids: none
+    evaluates_at: SUBSYSTEM
+    provides: none
+    returns: none
+    raises: none
+    interface: none
+    latency_ms: none
+    depends_on: none
+    internal: none
+    expected_exceptions: none
+    consumes_via_dict: none
+    declares_attributes: none
+    covered_by: none
+    ---
+    def main() -> str:
+        """Return the name of this entry point."""
+        return "cli_b"

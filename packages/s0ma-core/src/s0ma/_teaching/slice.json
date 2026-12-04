@@ -352,7 +352,7 @@
     "build_channel": "preview",
     "model_schema": "s0ma-docs-model@1",
     "release_version": "0.24.0",
-    "snapshot_hash": "sha256:e1d9e13475c8f85c"
+    "snapshot_hash": "sha256:ccff52ecd9c6b33a"
   },
   "topics": [
     {
@@ -3091,12 +3091,12 @@
         {
           "fact": "summary",
           "heading": "In short",
-          "text": "The live index of every part in a running system, each held under the full name that joins its file and itself."
+          "text": "The live index of every part in a running system, each held under its own name, which is unique across the project."
         },
         {
           "fact": "plain_definition",
           "heading": "What it is",
-          "text": "When a s0ma system starts, every declared part registers itself in one index under a full name that joins the file's name and the part's own. Because the name is qualified, two files may each contain a part called the same thing without either shadowing the other. The index is what the system consults when anything asks what it contains, and it is complete — it includes the parts no other file is allowed to call."
+          "text": "When a s0ma system starts, every declared part registers itself in one index under its own name, without the name of its file. So a name can belong to one file of a project only, and the check refuses a project in which two files each declare a part called the same thing. The index is what the system consults when anything asks what it contains, and it is complete: it includes the parts no other file is allowed to call."
         },
         {
           "fact": "purpose",
@@ -3137,7 +3137,7 @@
           ]
         }
       ],
-      "summary": "The live index of every part in a running system, each held under the full name that joins its file and itself.",
+      "summary": "The live index of every part in a running system, each held under its own name, which is unique across the project.",
       "title": "registry snapshot"
     },
     {

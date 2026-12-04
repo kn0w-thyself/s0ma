@@ -2063,7 +2063,7 @@ The `INTERNAL` row is unchanged from the v0.11 model: INTERNAL forbids cross-mod
 
 #### 4.10.4 Registry Storage
 
-All components stored by canonical ID. Two modules may each have a component named `validate` without collision.
+Components keep their canonical ID (`module::name`) in the IR. The runtime registry stores each nerve, cell and ganglion under its bare name, so a bare name is unique across a project. `s0ma check` reports two declarations of one name in two modules as an error in every mode: `COMPONENT_NAME_COLLISION`, or `CONSTANT_NAME_COLLISION` when every one of them is a CONSTANT cell.
 
 #### 4.10.5 The `.s0ma.json` Intermediate Representation
 

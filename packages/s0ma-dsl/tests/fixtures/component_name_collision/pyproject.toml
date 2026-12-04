@@ -1,0 +1,9 @@
+[project]
+name = "component_name_collision"
+version = "0.0.1"
+
+[tool.s0ma]
+source_roots = ["src"]
+test_roots = []
+build_dir = "component_name_collision_build"
+bootstrap_files = []

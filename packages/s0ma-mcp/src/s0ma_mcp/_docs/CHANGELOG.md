@@ -67,6 +67,24 @@ Historical entries describe artifacts as they were named at the time.
   double quotes there, so the module's `__doc__` reads as you wrote the
   intent. An intent with neither is written exactly as before.
 
+- **One name in two modules fails `s0ma check`, not the running app.** In a
+  project where the modules `cli_a` and `cli_b` each declared a nerve
+  `main`, `s0ma check` said no errors and `s0ma build` passed. Then `s0ma
+  test` stopped at collection with `RegistrationError: Component 'main' is
+  already registered (first registered from 'cli_a')`. Two TYPE cells of one
+  name in two modules got no error at all: the registry kept the first and
+  dropped the second. The registry keeps every nerve, cell and ganglion by
+  its bare name, so a bare name must be unique across a project, whatever
+  the kinds. `s0ma check` now reports `COMPONENT_NAME_COLLISION` on the
+  first declaration, naming the kind, module and line of each one. It is an
+  error in every mode, so a project with one name in two modules, which
+  passed `check` and built before, now fails both, and you must rename one
+  of them. Two CONSTANT cells of one name, with nothing else of that name,
+  are still reported as `CONSTANT_NAME_COLLISION`. Tests, helpers and an
+  integration's helpers can still share a name across modules. Section
+  4.10.4 of the DSL spec now says this; it used to say two modules may each
+  have a component of one name.
+
 ### Changed
 
 - **An agent's `check` with no `mode` runs in the project's mode.** The MCP

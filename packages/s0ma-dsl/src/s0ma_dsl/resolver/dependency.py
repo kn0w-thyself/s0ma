@@ -601,6 +601,13 @@ class DependencyResolver:
             self._check_constant_name_collisions(modules, filenames)
         )
 
+        # Project-scope component names: the core registry stores every
+        # nerve, cell and ganglion under its bare name, so one name in two
+        # modules cannot both be registered at bootstrap.
+        errors.extend(
+            self._check_component_name_collisions(modules, filenames)
+        )
+
         # Release-mode: test coverage for PUBLIC nerves
         errors.extend(
             self._check_release_test_coverage(modules, filenames)
@@ -2077,6 +2084,9 @@ class DependencyResolver:
         name, on the first declaration in module order, naming every
         module and the line of each declaration. Two of one name in one
         module are ``DUPLICATE_DECLARATION`` and are not reported here.
+        A name that also has a nerve, a cell of another kind or a ganglion
+        anywhere in the project is left to ``COMPONENT_NAME_COLLISION``,
+        which names every declaration, so each name gets one finding.
         """
         severity = get_severity("CONSTANT_NAME_COLLISION", self.mode)
         if severity is None:
@@ -2084,16 +2094,23 @@ class DependencyResolver:
 
         errors: list[S0maResolutionError] = []
         carriers: dict[str, list[tuple[str, int]]] = {}
+        other_kinds: set[str] = set()
 
         for mod_name in sorted(modules):
-            for cell in modules[mod_name].cells:
+            mod = modules[mod_name]
+            other_kinds.update(nerve.name for nerve in mod.nerves)
+            other_kinds.update(ganglion.name for ganglion in mod.ganglia)
+            for cell in mod.cells:
                 if cell.kind != Kind.CONSTANT:
+                    other_kinds.add(cell.name)
                     continue
                 line = cell.location.start_line if cell.location else 0
                 carriers.setdefault(cell.name, []).append((mod_name, line))
 
         for name, decls in sorted(carriers.items()):
             if len({mod_name for mod_name, _ in decls}) < 2:
+                continue
+            if name in other_kinds:
                 continue
             places = [f"'{mod_name}' at line {line}" for mod_name, line in decls]
             listed = ", ".join(places[:-1]) + f" and {places[-1]}"
@@ -2126,6 +2143,109 @@ class DependencyResolver:
                             "line": line,
                         }
                         for mod_name, line in decls
+                    ],
+                },
+            ))
+
+        return errors
+
+    def _check_component_name_collisions(
+        self,
+        modules: dict[str, S0maModule],
+        filenames: dict[str, str],
+    ) -> list[S0maResolutionError]:
+        """Project-scope uniqueness of nerve, cell and ganglion names.
+
+        The emitted code registers every nerve, cell and ganglion under its
+        bare name, whatever its kind, so one name in two modules is one
+        registry key claimed twice. The built application then raises
+        ``RegistrationError`` at bootstrap, or, when both sides register
+        with ``idempotent=True`` and no source file (two TYPE cells, or a
+        TYPE cell after a CONSTANT cell), keeps the first and drops the
+        other without a word. Declarations the registry keys by module are
+        not counted: tests register as ``module::name``, helpers are not
+        registered, and an integration's helpers register with
+        ``module_scoped=True``.
+
+        Reported once per name, on the first declaration in module order,
+        naming every declaration's kind, module and line. A name whose
+        declarations are all CONSTANT cells is left to
+        ``CONSTANT_NAME_COLLISION``, and two of one name in one module are
+        ``DUPLICATE_DECLARATION``; neither is reported here. A name with
+        CONSTANT cells and a declaration of another kind is reported here
+        only, so each name gets one finding.
+        """
+        severity = get_severity("COMPONENT_NAME_COLLISION", self.mode)
+        if severity is None:
+            return []
+
+        errors: list[S0maResolutionError] = []
+        # name -> [(module, kind label, line, is a CONSTANT cell)]
+        carriers: dict[str, list[tuple[str, str, int, bool]]] = {}
+
+        for mod_name in sorted(modules):
+            mod = modules[mod_name]
+            found: list[tuple[int, str, str, bool]] = []
+            for nerve in mod.nerves:
+                line = nerve.location.start_line if nerve.location else 0
+                found.append((line, nerve.name, "nerve", False))
+            for cell in mod.cells:
+                line = cell.location.start_line if cell.location else 0
+                found.append((
+                    line, cell.name, f"{cell.kind.value} cell",
+                    cell.kind == Kind.CONSTANT,
+                ))
+            for ganglion in mod.ganglia:
+                line = ganglion.location.start_line if ganglion.location else 0
+                found.append((line, ganglion.name, "ganglion", False))
+            for line, name, label, is_constant in sorted(
+                found, key=lambda item: item[0],
+            ):
+                carriers.setdefault(name, []).append(
+                    (mod_name, label, line, is_constant),
+                )
+
+        for name, decls in sorted(carriers.items()):
+            if len({mod_name for mod_name, _, _, _ in decls}) < 2:
+                continue
+            if all(is_constant for _, _, _, is_constant in decls):
+                continue
+            places = [
+                f"the {label} in '{mod_name}' at line {line}"
+                for mod_name, label, line, _ in decls
+            ]
+            listed = ", ".join(places[:-1]) + f" and {places[-1]}"
+            which = "one of them" if len(decls) == 2 else "all but one of them"
+            first_mod, _first_label, first_line, _ = decls[0]
+            errors.append(S0maResolutionError(
+                code="COMPONENT_NAME_COLLISION",
+                message=(
+                    f"'{name}' is declared in more than one module: "
+                    f"{listed}. The registry keeps each component by its "
+                    f"name alone, so the built application raises "
+                    f"RegistrationError at bootstrap, or keeps one and "
+                    f"drops the other."
+                ),
+                file=filenames.get(first_mod, f"{first_mod}.s0ma"),
+                line=first_line,
+                column=0,
+                severity=severity,
+                remediation=(
+                    f"Give {which} another name, and change the code and "
+                    f"the declarations that refer to it. A nerve, cell or "
+                    f"ganglion name can be used in one module of a project "
+                    f"only."
+                ),
+                context={
+                    "component": name,
+                    "declarations": [
+                        {
+                            "module": mod_name,
+                            "kind": label,
+                            "file": filenames.get(mod_name, f"{mod_name}.s0ma"),
+                            "line": line,
+                        }
+                        for mod_name, label, line, _ in decls
                     ],
                 },
             ))

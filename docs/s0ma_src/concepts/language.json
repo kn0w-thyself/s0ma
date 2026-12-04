@@ -825,7 +825,7 @@
         "authority:spec/registry-storage"
       ],
       "id": "concept:registry-snapshot",
-      "plain_definition": "When a s0ma system starts, every declared part registers itself in one index under a full name that joins the file's name and the part's own. Because the name is qualified, two files may each contain a part called the same thing without either shadowing the other. The index is what the system consults when anything asks what it contains, and it is complete — it includes the parts no other file is allowed to call.",
+      "plain_definition": "When a s0ma system starts, every declared part registers itself in one index under its own name, without the name of its file. So a name can belong to one file of a project only, and the check refuses a project in which two files each declare a part called the same thing. The index is what the system consults when anything asks what it contains, and it is complete: it includes the parts no other file is allowed to call.",
       "purpose": "It makes self-knowledge a running fact rather than only a build-time one. The watchers, the verifications and the documentation machinery all resolve names against this index rather than against the shorter list of what a file publishes, which is how a system can describe every part of itself while keeping most of them private to call.",
       "related_concepts": [
         [
@@ -833,7 +833,7 @@
           "concept:canonical-ir"
         ]
       ],
-      "summary": "The live index of every part in a running system, each held under the full name that joins its file and itself.",
+      "summary": "The live index of every part in a running system, each held under its own name, which is unique across the project.",
       "syntax": [],
       "term": "registry snapshot",
       "use_when": "Reach for the index when you want to know what a running system actually contains, as opposed to what one file publishes to its neighbours."
@@ -1032,7 +1032,7 @@
   "sources": [
     {
       "path": "packages/s0ma-dsl/docs/s0ma-dsl-spec-v0.17.0.md",
-      "sha256": "b216dc8d532e2c3ae0ec7c937cb13c6bac8da58f5403a895255bdbfd568aa92c"
+      "sha256": "4b05ffd623e088f0a118b673a87cc22923c950597dbde106b76b29c3cd7fe586"
     }
   ]
 }

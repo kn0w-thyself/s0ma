@@ -717,7 +717,7 @@
           "concept:canonical-ir"
         ]
       ],
-      "summary": "The live index of every part in a running system, each held under the full name that joins its file and itself.",
+      "summary": "The live index of every part in a running system, each held under its own name, which is unique across the project.",
       "syntax_forms": 0,
       "term": "registry snapshot"
     },
@@ -942,6 +942,6 @@
   "source": {
     "model_schema": "s0ma-docs-model@1",
     "release_version": "0.24.0",
-    "snapshot_hash": "sha256:e1d9e13475c8f85c"
+    "snapshot_hash": "sha256:ccff52ecd9c6b33a"
   }
 }

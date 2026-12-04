@@ -271,13 +271,13 @@
       "summary": "The structural faculty: a system's sense of what it is made of and how it is wired together."
     },
     {
-      "definition": "When a s0ma system starts, every declared part registers itself in one index under a full name that joins the file's name and the part's own. Because the name is qualified, two files may each contain a part called the same thing without either shadowing the other. The index is what the system consults when anything asks what it contains, and it is complete — it includes the parts no other file is allowed to call.",
+      "definition": "When a s0ma system starts, every declared part registers itself in one index under its own name, without the name of its file. So a name can belong to one file of a project only, and the check refuses a project in which two files each declare a part called the same thing. The index is what the system consults when anything asks what it contains, and it is complete: it includes the parts no other file is allowed to call.",
       "id": "concept:registry-snapshot",
       "name": "registry snapshot",
       "names": [
         "registry snapshot"
       ],
-      "summary": "The live index of every part in a running system, each held under the full name that joins its file and itself."
+      "summary": "The live index of every part in a running system, each held under its own name, which is unique across the project."
     },
     {
       "definition": "A release channel is the label every rendered page carries saying which build it came from and how far it can be trusted. Release means the page was built from the exact state of a tagged version and describes that version and no other. Preview means it was built from the moving main line, so it may describe work that has not shipped, and every preview page says so where a reader can see it. Historical means the page describes a version that has passed, kept for the people still on it and never presented as current.",
@@ -374,7 +374,7 @@
     }
   ],
   "source": {
-    "release_version": "0.22.0",
-    "snapshot_hash": "sha256:f9e8d60ed9aca991"
+    "release_version": "0.24.0",
+    "snapshot_hash": "sha256:ccff52ecd9c6b33a"
   }
 }
