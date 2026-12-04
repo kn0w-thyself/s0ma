@@ -23,6 +23,19 @@ Historical entries describe artifacts as they were named at the time.
   holds for `s0ma test`, `s0ma test .`, and `s0ma test <dir>`. A PUBLIC nerve
   that no test names still fails in release mode.
 
+- **`s0ma build` removes a module whose `.s0ma` file you renamed or deleted.**
+  The build kept the old module in your build folder: its `.py`,
+  `.s0ma.json`, and `.s0ma.map` stayed, and `build.s0ma.json`, the
+  `build.s0ma.pyi` stub, and the project's self-context still listed it. A
+  renamed module showed up twice, under its old and its new name. Only
+  `s0ma doctor` noticed, and `s0ma build --check` said every file matched.
+  Now a build drops each module whose source is gone from the folders it
+  searched and deletes that module's files, with or without the cache.
+  `s0ma build --check` names a leftover module as drift and exits 1. A build
+  of one folder still keeps the modules of folders it did not search, so
+  `s0ma test` still ends with both your source and your test modules in the
+  manifest.
+
 ## [0.24.0] — 2026-12-03
 
 ### Added
