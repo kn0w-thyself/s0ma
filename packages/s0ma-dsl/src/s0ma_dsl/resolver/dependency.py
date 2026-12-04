@@ -2084,6 +2084,9 @@ class DependencyResolver:
         name, on the first declaration in module order, naming every
         module and the line of each declaration. Two of one name in one
         module are ``DUPLICATE_DECLARATION`` and are not reported here.
+        A name that also has a nerve, a cell of another kind or a ganglion
+        anywhere in the project is left to ``COMPONENT_NAME_COLLISION``,
+        which names every declaration, so each name gets one finding.
         """
         severity = get_severity("CONSTANT_NAME_COLLISION", self.mode)
         if severity is None:
@@ -2091,16 +2094,23 @@ class DependencyResolver:
 
         errors: list[S0maResolutionError] = []
         carriers: dict[str, list[tuple[str, int]]] = {}
+        other_kinds: set[str] = set()
 
         for mod_name in sorted(modules):
-            for cell in modules[mod_name].cells:
+            mod = modules[mod_name]
+            other_kinds.update(nerve.name for nerve in mod.nerves)
+            other_kinds.update(ganglion.name for ganglion in mod.ganglia)
+            for cell in mod.cells:
                 if cell.kind != Kind.CONSTANT:
+                    other_kinds.add(cell.name)
                     continue
                 line = cell.location.start_line if cell.location else 0
                 carriers.setdefault(cell.name, []).append((mod_name, line))
 
         for name, decls in sorted(carriers.items()):
             if len({mod_name for mod_name, _ in decls}) < 2:
+                continue
+            if name in other_kinds:
                 continue
             places = [f"'{mod_name}' at line {line}" for mod_name, line in decls]
             listed = ", ".join(places[:-1]) + f" and {places[-1]}"
@@ -2161,7 +2171,9 @@ class DependencyResolver:
         naming every declaration's kind, module and line. A name whose
         declarations are all CONSTANT cells is left to
         ``CONSTANT_NAME_COLLISION``, and two of one name in one module are
-        ``DUPLICATE_DECLARATION``; neither is reported here.
+        ``DUPLICATE_DECLARATION``; neither is reported here. A name with
+        CONSTANT cells and a declaration of another kind is reported here
+        only, so each name gets one finding.
         """
         severity = get_severity("COMPONENT_NAME_COLLISION", self.mode)
         if severity is None:

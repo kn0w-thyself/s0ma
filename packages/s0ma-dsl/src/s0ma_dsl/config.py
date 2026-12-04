@@ -211,12 +211,15 @@ SEVERITY_MATRIX: dict[str, dict[StrictnessMode, str | None]] = {
     # modules of a project. The core registry stores a constant under its
     # bare name and refuses a second one from another module, so the built
     # application raises ``RegistrationError`` at bootstrap. Error in every
-    # mode, because the build fails at bootstrap in every mode. Single emit
+    # mode, because the build fails at bootstrap in every mode. A name that
+    # also has a declaration of another kind is ``COMPONENT_NAME_COLLISION``
+    # instead, so each name gets one finding. Single emit
     # site: ``resolver/dependency.py::_check_constant_name_collisions``.
     "CONSTANT_NAME_COLLISION": dict.fromkeys(StrictnessMode, "error"),
     # ``COMPONENT_NAME_COLLISION``: a nerve, cell or ganglion name used in
     # two modules of a project, any kinds, unless every one of them is a
-    # CONSTANT cell (``CONSTANT_NAME_COLLISION`` reports that). The core
+    # CONSTANT cell (``CONSTANT_NAME_COLLISION`` reports that, and stands
+    # aside when the name has a declaration of another kind). The core
     # registry stores each under its bare name, so the built application
     # raises ``RegistrationError`` at bootstrap, or keeps one and drops the
     # other. Error in every mode, ranked like ``CONSTANT_NAME_COLLISION``.

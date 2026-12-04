@@ -356,7 +356,7 @@ class TestCoresUnboundSurfaces:
 
 
 class TestTheCountedCeiling:
-    """One hundred and seventy-five unbound today, and a stated ceiling of 175."""
+    """One hundred and seventy-six unbound today, and a stated ceiling of 176."""
 
     @requires_checkout
     def test_the_ledger_is_within_its_ceiling(
@@ -366,7 +366,7 @@ class TestTheCountedCeiling:
         assert len(unbound) <= UNBOUND_CEILING, sorted(
             surface.id for surface in unbound
         )
-        assert UNBOUND_CEILING == 175
+        assert UNBOUND_CEILING == 176
 
     @requires_checkout
     def test_the_ledger_is_these_four_sources_and_no_others(

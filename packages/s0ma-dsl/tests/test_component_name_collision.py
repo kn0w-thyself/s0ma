@@ -407,21 +407,38 @@ class TestNoFinding:
 
 
 class TestConstantsBesideOtherKinds:
-    """A name some CONSTANT cells share with another kind is this code's too."""
+    """A name CONSTANT cells share with another kind gets one finding, this one."""
 
-    def test_two_constants_and_a_nerve_are_reported_under_both_codes(self):
+    def test_two_constants_and_a_nerve_in_a_third_module(self):
         one = module_source("catalog_settings", ("CONSTANT", "MARKER"))
         two = module_source("probe_settings", ("CONSTANT", "MARKER"))
         three = module_source("ui_markers", ("nerve", "MARKER"))
         found = resolve({
             "catalog_settings": one, "probe_settings": two, "ui_markers": three,
         })
-        constants = coded(found, "CONSTANT_NAME_COLLISION")
-        components = coded(found)
-        assert len(constants) == 1
-        assert len(components) == 1
-        assert [item["module"] for item in components[0].context["declarations"]] == [
-            "catalog_settings", "probe_settings", "ui_markers",
+        assert coded(found, "CONSTANT_NAME_COLLISION") == []
+        (report,) = coded(found)
+        assert [
+            (item["module"], item["kind"]) for item in report.context["declarations"]
+        ] == [
+            ("catalog_settings", "CONSTANT cell"),
+            ("probe_settings", "CONSTANT cell"),
+            ("ui_markers", "nerve"),
+        ]
+        assert report.remediation.startswith("Give all but one of them another name")
+
+    def test_two_constants_and_a_type_cell_beside_one_of_them(self):
+        one = module_source("catalog_settings", ("CONSTANT", "Marker"), ("TYPE", "Marker"))
+        two = module_source("probe_settings", ("CONSTANT", "Marker"))
+        found = resolve({"catalog_settings": one, "probe_settings": two})
+        assert coded(found, "CONSTANT_NAME_COLLISION") == []
+        (report,) = coded(found)
+        assert [
+            (item["module"], item["kind"]) for item in report.context["declarations"]
+        ] == [
+            ("catalog_settings", "CONSTANT cell"),
+            ("catalog_settings", "TYPE cell"),
+            ("probe_settings", "CONSTANT cell"),
         ]
 
 

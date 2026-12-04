@@ -79,11 +79,11 @@ Historical entries describe artifacts as they were named at the time.
   first declaration, naming the kind, module and line of each one. It is an
   error in every mode, so a project with one name in two modules, which
   passed `check` and built before, now fails both, and you must rename one
-  of them. Two CONSTANT cells of one name are still reported as
-  `CONSTANT_NAME_COLLISION`. Tests, helpers and an integration's helpers can
-  still share a name across modules. Section 4.10.4 of the DSL spec now
-  says this; it used to say two modules may each have a component of one
-  name.
+  of them. Two CONSTANT cells of one name, with nothing else of that name,
+  are still reported as `CONSTANT_NAME_COLLISION`. Tests, helpers and an
+  integration's helpers can still share a name across modules. Section
+  4.10.4 of the DSL spec now says this; it used to say two modules may each
+  have a component of one name.
 
 ### Changed
 
