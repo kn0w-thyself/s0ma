@@ -213,6 +213,50 @@ class TestCLIParser:
         assert exit_code == EXIT_USAGE_ERROR
 
 
+class TestVersionFlag:
+    """``s0ma --version`` prints one line and exits 0, with no project."""
+
+    def test_version_prints_one_line_and_exits_zero(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys
+    ) -> None:
+        from importlib import metadata
+
+        monkeypatch.chdir(tmp_path)
+        with pytest.raises(SystemExit) as exc:
+            main(["--version"])
+        assert exc.value.code == 0
+        out, err = capsys.readouterr()
+        assert out == f"s0ma {metadata.version('s0ma-lang-dsl')}\n"
+        assert err == ""
+
+    def test_version_runs_in_an_empty_directory_and_leaves_home_alone(
+        self, tmp_path: Path
+    ) -> None:
+        """A real process in an empty folder: exit 0, one line, and no
+        ``S0MA_HOME`` folder created or written."""
+        import os
+        import subprocess
+        from importlib import metadata
+
+        work = tmp_path / "empty"
+        work.mkdir()
+        home = tmp_path / "s0ma-home"
+        env = dict(os.environ, S0MA_HOME=str(home))
+        proc = subprocess.run(
+            [sys.executable, "-m", "s0ma_dsl", "--version"],
+            capture_output=True,
+            text=True,
+            cwd=work,
+            env=env,
+        )
+        assert proc.returncode == 0, proc.stderr
+        assert proc.stdout.splitlines() == [
+            f"s0ma {metadata.version('s0ma-lang-dsl')}"
+        ]
+        assert list(work.iterdir()) == []
+        assert not home.exists()
+
+
 # ===========================================================================
 # Test: File Discovery
 # ===========================================================================

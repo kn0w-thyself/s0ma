@@ -11,6 +11,14 @@ Historical entries describe artifacts as they were named at the time.
 
 ## [Unreleased]
 
+### Added
+
+- **`s0ma --version` prints the version of s0ma.** It writes one line, such
+  as `s0ma 0.24.0`, and exits 0. It works in any folder, with or without a
+  project. Before, the flag was refused as an unrecognized argument, and only
+  `s0ma doctor` said which version you had. `s0ma doctor` still reports
+  every s0ma package at once.
+
 ### Fixed
 
 - **`s0ma test` counts the tests in your test roots when it checks release

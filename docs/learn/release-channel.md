@@ -64,4 +64,4 @@ Do not call a page a release build when it came from an untagged state, however 
 
 - Topic id: `concept:release-channel`
 - Release: `0.24.0 (preview)`
-- Documentation snapshot: `sha256:c250ac0af85436fe`
+- Documentation snapshot: `sha256:c1add1b5507c8bf3`

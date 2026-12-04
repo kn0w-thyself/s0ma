@@ -2030,8 +2030,8 @@ def leg_real_index(opts: argparse.Namespace, work: Path, results: Results) -> No
         cli = launcher.find_program(bin_dir, "s0ma") if bin_dir is not None else None
         expect(cli is not None, f"no s0ma program in {toolchain}")
         assert cli is not None
-        # s0ma has no --version flag; `s0ma doctor` is how it says its version,
-        # one line per s0ma package in its `versions` block.
+        # `s0ma doctor` says the version of every s0ma package, one line each
+        # in its `versions` block, where `s0ma --version` names only one.
         ran = run([str(cli), "doctor"], env, project)
         expect(ran.code == 0, f"s0ma doctor exited {ran.code}")
         results.add("s0ma doctor, versions", check_doctor_versions(ran.stdout, version))
