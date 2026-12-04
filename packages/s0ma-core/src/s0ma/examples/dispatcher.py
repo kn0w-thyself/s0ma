@@ -12,6 +12,12 @@ Three dispatch modes mirror the ``runs_in`` field on ``ExampleRegistration``:
 
 All three paths go through ``run_subprocess_with_timeout`` to guarantee
 consistent timeout + capture semantics.
+
+The child runs in a temporary directory with a copy of the caller's
+environment. A caller that knows where the example's imports live passes
+those directories as ``python_path``; they go first on the child's
+``PYTHONPATH``, made absolute, ahead of whatever the caller had set. The
+dispatcher knows nothing of projects: it takes paths and nothing more.
 """
 
 from __future__ import annotations
@@ -30,7 +36,7 @@ from s0ma.examples.timeout import (
 )
 
 if TYPE_CHECKING:
-    from collections.abc import Mapping
+    from collections.abc import Iterable, Mapping
 
     from s0ma.models import ExampleRegistration
 
@@ -73,10 +79,23 @@ class ExampleDispatcher:
         timeout_seconds: float = DEFAULT_TIMEOUT_SECONDS,
         python_executable: str | None = None,
         integration_cmd: str | None = None,
+        python_path: (
+            str | os.PathLike[str] | Iterable[str | os.PathLike[str]] | None
+        ) = None,
     ) -> None:
+        """Configure the subprocess every dispatch starts.
+
+        ``python_path`` is one directory or several to put first on the
+        child's ``PYTHONPATH``, in the order given. Each is made absolute
+        against the caller's working directory, since the child runs in a
+        temporary one. A ``PYTHONPATH`` the caller already set follows
+        them unchanged. With no ``python_path`` the child's ``PYTHONPATH``
+        is exactly the caller's.
+        """
         self._timeout_seconds = timeout_seconds
         self._python_executable = python_executable or sys.executable
         self._integration_cmd = integration_cmd
+        self._python_path = _absolute_paths(python_path)
 
     def dispatch(self, example: ExampleRegistration) -> DispatchOutcome:
         """Dispatch an example by its ``runs_in`` mode."""
@@ -102,7 +121,7 @@ class ExampleDispatcher:
             result = run_subprocess_with_timeout(
                 [self._python_executable, str(body_path)],
                 cwd=tmpdir,
-                env=_child_env(),
+                env=_child_env(self._python_path),
                 timeout_seconds=self._timeout_seconds,
             )
         return DispatchOutcome(result, mode="standalone")
@@ -126,7 +145,7 @@ class ExampleDispatcher:
                     "no:cacheprovider",
                 ],
                 cwd=tmpdir,
-                env=_child_env(),
+                env=_child_env(self._python_path),
                 timeout_seconds=self._timeout_seconds,
             )
         return DispatchOutcome(result, mode="pytest")
@@ -144,7 +163,7 @@ class ExampleDispatcher:
             body_path = Path(tmpdir) / f"{_safe_filename(example.name)}.py"
             body_path.write_text(example.body, encoding="utf-8")
 
-            env = _child_env()
+            env = _child_env(self._python_path)
             env["S0MA_EXAMPLE_BODY_PATH"] = str(body_path)
             env["S0MA_EXAMPLE_NAME"] = example.name
 
@@ -208,15 +227,41 @@ def _substitute_body_token(part: str, body_path: str) -> str:
     return part.replace("{body}", body_path)
 
 
-def _child_env() -> dict[str, str]:
+def _absolute_paths(
+    paths: str | os.PathLike[str] | Iterable[str | os.PathLike[str]] | None,
+) -> tuple[str, ...]:
+    """Normalize ``python_path`` to a tuple of absolute directory strings.
+
+    A single ``str`` or path object is one directory, not a sequence of
+    characters. Paths are made absolute against the current working
+    directory, because the child runs somewhere else.
+    """
+    if paths is None:
+        return ()
+    if isinstance(paths, (str, os.PathLike)):
+        paths = [paths]
+    return tuple(os.path.abspath(os.fspath(path)) for path in paths)
+
+
+def _child_env(python_path: tuple[str, ...] = ()) -> dict[str, str]:
     """Copy of the current environment safe to mutate for a child process.
 
     Pins ``PYTHONIOENCODING=utf-8`` so child interpreters emit UTF-8 on
     stdout/stderr regardless of the platform locale — the parent decodes
     subprocess output as UTF-8 (see ``run_subprocess_with_timeout``), and
     both sides must agree (Windows would otherwise write cp1252).
+
+    ``python_path`` entries go first on ``PYTHONPATH``, joined with
+    ``os.pathsep``, and a non-empty ``PYTHONPATH`` from the current
+    environment follows them as it was. With no entries ``PYTHONPATH`` is
+    left as the current environment has it.
     """
     env: Mapping[str, str] = os.environ
     child = dict(env)
     child["PYTHONIOENCODING"] = "utf-8"
+    if python_path:
+        existing = child.get("PYTHONPATH", "")
+        child["PYTHONPATH"] = os.pathsep.join(
+            [*python_path, existing] if existing else python_path
+        )
     return child
