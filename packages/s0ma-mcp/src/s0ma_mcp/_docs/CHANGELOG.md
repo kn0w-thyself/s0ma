@@ -36,6 +36,17 @@ Historical entries describe artifacts as they were named at the time.
   `s0ma test` still ends with both your source and your test modules in the
   manifest.
 
+- **`s0ma docs check-drift` reads your project's settings.** It ignored
+  `[tool.s0ma] test_layering`, so on a project that sets it to
+  `"permissive"` it failed with `CROSS_LAYER_DEPENDENCY` on test modules
+  that `s0ma check` passes. It also ran at strict whatever the project's
+  mode. Now it reads `test_layering` the way `check` does. With no `--mode`,
+  it runs in the project's mode but never below strict: a project in
+  `migration` or `dev` mode runs strict, and a `release` project runs
+  release. Drift is an error in both, so drift always fails the command. An
+  explicit `--mode` still wins. `docs render` and `docs verify` are
+  unchanged.
+
 ### Changed
 
 - **An agent's `check` with no `mode` runs in the project's mode.** The MCP

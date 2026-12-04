@@ -285,6 +285,9 @@ uses, re-renders each document into memory, byte-compares that against the
 file on disk, and emits `DRIFT_DETECTED` with a diff summary for anything that
 differs. Severity follows the [strictness mode](learn/strictness-mode.md):
 a warning in `migration` and `dev`, an error in `strict` and `release`.
+With no `--mode`, the command runs in your project's `[tool.s0ma].mode`, but
+never below `strict`, so drift fails it unless you pass a looser mode. It
+also reads `[tool.s0ma].test_layering` the way `s0ma check` does.
 
 **What triggers drift:** a covered nerve, cell or module changed — even a
 one-character intent tweak flips the hash; an embedded example's body changed;

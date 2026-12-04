@@ -179,6 +179,7 @@ class _PipelineProbe:
 
     def __call__(
         self, source: str, mode: Any, *, base_dir: Path,
+        test_layering: str = "strict",
     ) -> tuple[Any, ...]:
         self.bases[self._running] = base_dir
         return ({"stub_module": None}, {}, None, None, {}, [])
