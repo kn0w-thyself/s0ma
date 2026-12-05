@@ -1,0 +1,383 @@
+# Publishes one s0ma release's Claude plugin to the public catalog,
+# kn0w-thyself/claude-plugins: the tree scripts/export_claude_marketplace.py
+# writes from the release's tag, as one commit on the catalog's main and an
+# annotated tag vX.Y.Z there.
+#
+# Started by hand, from main, with the release's tag as the input:
+#
+#   gh workflow run publish-catalog.yml --ref main -f tag=vX.Y.Z
+#
+# It runs from main because older tags do not hold this file; the jobs check
+# out the tag named by the input. Two jobs:
+#
+#   export   checks the tag (the vX.Y.Z shape, present in s0ma, the plugin
+#            version at the tag equal to it), exports the catalog tree at the
+#            tag, has a pinned Claude Code validate the export, then clones
+#            the catalog read-only and refuses a tag the catalog already has
+#            or a version lower than the catalog's. It prints what the publish
+#            would change. It holds no secret.
+#   publish  waits in the `catalog` environment for the owner's approval,
+#            checks the catalog again, then commits the export and pushes the
+#            commit and the tag over ssh with the deploy key the environment
+#            holds. It reads the catalog back and prints its version and tag.
+#
+# A push that changes this file, on any branch, runs the export job alone as
+# a dry run on v0.24.0, which the catalog already holds: the two refusals are
+# reported instead of failing, and the export is compared with the catalog's
+# v0.24.0 tree. A push is used for the dry run rather than a pull request
+# because a workflow a pull request can start must name no secret
+# (packages/s0ma-dsl/tests/test_ci_workflow_safety.py), and the publish job
+# names the deploy key.
+#
+# It never runs on a tag push, it never pushes to this repository, and it
+# never signs in to Claude: Claude Code runs with a fresh config directory and
+# no key, and only `claude plugin validate` is used. No model runs.
+name: publish-catalog
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "The s0ma release tag to publish, such as v0.25.0 (run it from main)"
+        required: true
+        type: string
+  push:
+    # Branches only, so a tag push never starts it.
+    branches: ["**"]
+    paths:
+      - .github/workflows/publish-catalog.yml
+
+permissions:
+  contents: read
+
+# Two publishes never overlap. A dry run waits only for another dry run of the
+# same branch.
+concurrency:
+  group: publish-catalog-${{ github.event_name == 'workflow_dispatch' && 'publish' || github.ref }}
+  cancel-in-progress: false
+
+env:
+  # The one Claude Code version the export is validated with. This pin moves
+  # with first-run.yml's CLAUDE_CODE_VERSION: change both together.
+  CLAUDE_CODE_VERSION: "2.1.330"
+  CATALOG: kn0w-thyself/claude-plugins
+  # The tag a dry run exports. The catalog already holds it.
+  DRY_RUN_TAG: v0.24.0
+
+jobs:
+  export:
+    name: export and check the tag
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    outputs:
+      tag: ${{ steps.tag.outputs.tag }}
+      version: ${{ steps.tag.outputs.version }}
+      commit: ${{ steps.version.outputs.commit }}
+    steps:
+      - name: Refuse a tag that is not vX.Y.Z or not in s0ma
+        id: tag
+        env:
+          EVENT: ${{ github.event_name }}
+          INPUT_TAG: ${{ inputs.tag }}
+        run: |
+          if [ "$EVENT" = workflow_dispatch ]; then
+            tag="$INPUT_TAG"
+            echo "dry_run=false" >> "$GITHUB_OUTPUT"
+          else
+            tag="$DRY_RUN_TAG"
+            echo "dry_run=true" >> "$GITHUB_OUTPUT"
+            echo "Dry run on $tag: nothing is committed or pushed anywhere."
+          fi
+          if [[ ! "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::The tag must look like v1.2.3, and this one does not."
+            exit 1
+          fi
+          if ! git ls-remote --exit-code --tags "https://github.com/$GITHUB_REPOSITORY.git" "refs/tags/$tag"; then
+            echo "::error::s0ma has no tag $tag."
+            exit 1
+          fi
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "version=${tag#v}" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/checkout@v7
+        with:
+          ref: refs/tags/${{ steps.tag.outputs.tag }}
+          persist-credentials: false
+
+      - name: Refuse a plugin version that is not the tag's
+        id: version
+        env:
+          TAG: ${{ steps.tag.outputs.tag }}
+          VERSION: ${{ steps.tag.outputs.version }}
+        run: |
+          plugin_version=$(jq -r '.version' integrations/claude/plugin/.claude-plugin/plugin.json)
+          if [ "$plugin_version" != "$VERSION" ]; then
+            echo "::error::The plugin at $TAG states version $plugin_version, not $VERSION."
+            exit 1
+          fi
+          commit=$(git rev-parse HEAD)
+          echo "commit=$commit" >> "$GITHUB_OUTPUT"
+          echo "$TAG is commit $commit, plugin version $plugin_version."
+
+      # Set up exactly as first-run.yml's export job.
+      - name: Install uv
+        uses: astral-sh/setup-uv@v10.4.0
+        with:
+          version: "0.9.21"
+          python-version: "3.13"
+
+      - name: Export the catalog tree
+        run: |
+          uv sync --all-packages --all-extras
+          uv run python scripts/export_claude_marketplace.py --out "$RUNNER_TEMP/export"
+
+      # Claude Code is installed from npm, pinned to the exact version above.
+      # This step and the pin move with first-run.yml's.
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22.23.5"
+
+      - name: Install Claude Code ${{ env.CLAUDE_CODE_VERSION }}
+        run: npm install -g --no-fund --no-audit "@anthropic-ai/claude-code@${{ env.CLAUDE_CODE_VERSION }}"
+
+      # As scripts/first_run_check.py validates: --strict, then the directory
+      # profile, each with a fresh config directory, no key and no update
+      # check. Both on the marketplace root and on the plugin folder.
+      - name: Validate the export with Claude Code
+        env:
+          DISABLE_AUTOUPDATER: "1"
+          CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC: "1"
+        run: |
+          export_dir="$RUNNER_TEMP/export"
+          count=0
+          for target in "$export_dir" "$export_dir/plugins/s0ma"; do
+            for flags in "--strict" "--profile directory"; do
+              count=$((count + 1))
+              config="$RUNNER_TEMP/claude-config-$count"
+              mkdir -p "$config"
+              echo "::group::claude plugin validate $flags $target"
+              # $flags is split on purpose: it is one or two fixed words.
+              # shellcheck disable=SC2086
+              if ! CLAUDE_CONFIG_DIR="$config" claude plugin validate $flags "$target" > "$config.log" 2>&1; then
+                cat "$config.log"
+                echo "::endgroup::"
+                echo "::error::claude plugin validate $flags rejected $target."
+                exit 1
+              fi
+              cat "$config.log"
+              echo "::endgroup::"
+              if ! grep -q "Validation passed" "$config.log"; then
+                echo "::error::claude plugin validate $flags did not say it passed for $target."
+                exit 1
+              fi
+              echo "accepted: $flags $target"
+            done
+          done
+
+      - name: Refuse a tag the catalog has or a version lower than its own
+        env:
+          DRY_RUN: ${{ steps.tag.outputs.dry_run }}
+          TAG: ${{ steps.tag.outputs.tag }}
+          VERSION: ${{ steps.tag.outputs.version }}
+        run: |
+          catalog_dir="$RUNNER_TEMP/catalog"
+          git clone --quiet "https://github.com/$CATALOG.git" "$catalog_dir"
+          refuse() {
+            if [ "$DRY_RUN" = true ]; then
+              echo "::notice::Dry run: a publish would refuse here: $1"
+            else
+              echo "::error::$1"
+              exit 1
+            fi
+          }
+          # True when version $1 is lower than version $2, compared as numbers.
+          lower() {
+            local IFS=.
+            local -a a b
+            read -r -a a <<< "$1"
+            read -r -a b <<< "$2"
+            for i in 0 1 2; do
+              if (( 10#${a[i]} < 10#${b[i]} )); then return 0; fi
+              if (( 10#${a[i]} > 10#${b[i]} )); then return 1; fi
+            done
+            return 1
+          }
+          has_tag=false
+          if git -C "$catalog_dir" rev-parse -q --verify "refs/tags/$TAG^{commit}" > /dev/null; then
+            has_tag=true
+            refuse "The catalog already has the tag $TAG."
+          fi
+          manifest="$catalog_dir/plugins/s0ma/.claude-plugin/plugin.json"
+          if [ -f "$manifest" ]; then
+            current=$(jq -r '.version' "$manifest")
+            echo "The catalog's main holds plugin version $current."
+            if [[ ! "$current" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+              echo "::error::The catalog's plugin version '$current' is not X.Y.Z, so it cannot be compared."
+              exit 1
+            fi
+            if lower "$VERSION" "$current"; then
+              refuse "$VERSION is lower than the catalog's $current."
+            fi
+          else
+            echo "The catalog's main holds no plugin manifest yet."
+          fi
+          # A dry run compares with the catalog's own tree for the tag; a
+          # publish shows what it would change on main.
+          if [ "$DRY_RUN" = true ] && [ "$has_tag" = true ]; then
+            git -C "$catalog_dir" checkout --quiet --detach "refs/tags/$TAG"
+            against="the catalog's $TAG"
+          else
+            against="the catalog's main"
+          fi
+          # The catalog holds exactly what the export writes, plus .git.
+          find "$catalog_dir" -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
+          cp -a "$RUNNER_TEMP/export/." "$catalog_dir/"
+          git -C "$catalog_dir" add -A
+          echo "The export against $against:"
+          git -C "$catalog_dir" status --short
+          git -C "$catalog_dir" diff --cached --stat
+          if git -C "$catalog_dir" diff --cached --quiet; then
+            echo "The export is identical to $against."
+            if [ "$DRY_RUN" != true ]; then
+              echo "::error::The export is identical to $against, so there is nothing to publish."
+              exit 1
+            fi
+          else
+            echo "The export differs from $against."
+          fi
+          if [ "$DRY_RUN" = true ]; then
+            echo "Dry run: stopping here, before any commit or push."
+          fi
+
+      - name: Pack the export with its modes
+        if: github.event_name == 'workflow_dispatch'
+        run: tar -cvf "$RUNNER_TEMP/export.tar" -C "$RUNNER_TEMP/export" .
+
+      - uses: actions/upload-artifact@v7
+        if: github.event_name == 'workflow_dispatch'
+        with:
+          name: catalog-export
+          path: ${{ runner.temp }}/export.tar
+          if-no-files-found: error
+          retention-days: 1
+
+  publish:
+    name: publish to the catalog
+    if: github.event_name == 'workflow_dispatch'
+    needs: export
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # The owner approves here. The environment holds the deploy key.
+    environment: catalog
+    env:
+      TAG: ${{ needs.export.outputs.tag }}
+      VERSION: ${{ needs.export.outputs.version }}
+      COMMIT: ${{ needs.export.outputs.commit }}
+    steps:
+      - name: Refuse to go on without the deploy key
+        env:
+          CATALOG_DEPLOY_KEY: ${{ secrets.CATALOG_DEPLOY_KEY }}
+        run: |
+          if [ -z "$CATALOG_DEPLOY_KEY" ]; then
+            echo "::error::The secret CATALOG_DEPLOY_KEY is empty. Set it in the catalog environment (docs/RELEASING.md)."
+            exit 1
+          fi
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: catalog-export
+          path: ${{ runner.temp }}/catalog-export
+
+      - name: Unpack the export
+        run: |
+          mkdir "$RUNNER_TEMP/export"
+          tar -xf "$RUNNER_TEMP/catalog-export/export.tar" -C "$RUNNER_TEMP/export"
+
+      # GitHub's published host keys (api.github.com/meta, ssh_keys), pinned
+      # here instead of trusting whatever ssh-keyscan is told.
+      - name: Set up ssh with the deploy key
+        env:
+          CATALOG_DEPLOY_KEY: ${{ secrets.CATALOG_DEPLOY_KEY }}
+        run: |
+          ssh_dir="$RUNNER_TEMP/ssh"
+          install -d -m 700 "$ssh_dir"
+          printf '%s\n' "$CATALOG_DEPLOY_KEY" > "$ssh_dir/deploy_key"
+          chmod 600 "$ssh_dir/deploy_key"
+          cat > "$ssh_dir/known_hosts" <<'KEYS'
+          github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl
+          github.com ecdsa-sha2-nistp256 AAAAE2VjZHNhLXNoYTItbmlzdHAyNTYAAAAIbmlzdHAyNTYAAABBBEmKSENjQEezOmxkZMy7opKgwFB9nkt5YRrYMjNuG5N87uRgg6CLrbo5wAdT/y6v0mKV0U2w0WZ2YB/++Tpockg=
+          github.com ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABgQCj7ndNxQowgcQnjshcLrqPEiiphnt+VTTvDP6mHBL9j1aNUkY4Ue1gvwnGLVlOhGeYrnZaMgRK6+PKCUXaDbC7qtbW8gIkhL7aGCsOr/C56SJMy/BCZfxd1nWzAOxSDPgVsmerOBYfNqltV9/hWCqBywINIR+5dIg6JTJ72pcEpEjcYgXkE2YEFXV1JHnsKgbLWNlhScqb2UmyRkQyytRLtL+38TGxkxCflmO+5Z8CSSNY7GidjMIZ7Q4zMjA2n1nGrlTDkzwDCsw+wqFPGQA179cnfGWOWRVruj16z6XyvxvjJwbz0wQZ75XK5tKSb7FNyeIEs4TT4jk+S4dhPeAUC5y+bDYirYgM4GC7uEnztnZyaVWQ7B381AK4Qdrwt51ZqExKbQpTUNn+EjqoTwvqNj4kqx5QUCI0ThS/YkOxJCXmPUWZbhjpCg56i+2aB6CmK2JGhn57K5mj0MNdBXA4/WnwH6XoPWJzK5Nyu2zB3nAZp+S5hpQs+p1vN1/wsjk=
+          KEYS
+          echo "GIT_SSH_COMMAND=ssh -i $ssh_dir/deploy_key -o IdentitiesOnly=yes -o UserKnownHostsFile=$ssh_dir/known_hosts -o StrictHostKeyChecking=yes" >> "$GITHUB_ENV"
+
+      # The approval may have waited, so the catalog is read again here.
+      - name: Refuse a tag the catalog has or a version lower than its own
+        run: |
+          catalog_dir="$RUNNER_TEMP/catalog"
+          git clone --quiet "git@github.com:$CATALOG.git" "$catalog_dir"
+          lower() {
+            local IFS=.
+            local -a a b
+            read -r -a a <<< "$1"
+            read -r -a b <<< "$2"
+            for i in 0 1 2; do
+              if (( 10#${a[i]} < 10#${b[i]} )); then return 0; fi
+              if (( 10#${a[i]} > 10#${b[i]} )); then return 1; fi
+            done
+            return 1
+          }
+          if git -C "$catalog_dir" rev-parse -q --verify "refs/tags/$TAG^{commit}" > /dev/null; then
+            echo "::error::The catalog already has the tag $TAG."
+            exit 1
+          fi
+          manifest="$catalog_dir/plugins/s0ma/.claude-plugin/plugin.json"
+          if [ -f "$manifest" ]; then
+            current=$(jq -r '.version' "$manifest")
+            if [[ ! "$current" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+              echo "::error::The catalog's plugin version '$current' is not X.Y.Z, so it cannot be compared."
+              exit 1
+            fi
+            if lower "$VERSION" "$current"; then
+              echo "::error::$VERSION is lower than the catalog's $current."
+              exit 1
+            fi
+          fi
+
+      - name: Commit, tag and push to the catalog
+        env:
+          GIT_AUTHOR_NAME: github-actions[bot]
+          GIT_AUTHOR_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
+          GIT_COMMITTER_NAME: github-actions[bot]
+          GIT_COMMITTER_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
+        run: |
+          catalog_dir="$RUNNER_TEMP/catalog"
+          # The catalog holds exactly what the export writes, plus .git.
+          find "$catalog_dir" -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
+          cp -a "$RUNNER_TEMP/export/." "$catalog_dir/"
+          cd "$catalog_dir"
+          git add -A
+          git status --short
+          git diff --cached --stat
+          if git diff --cached --quiet; then
+            echo "::error::The export is identical to the catalog's main, so there is nothing to publish."
+            exit 1
+          fi
+          git commit --quiet -m "s0ma Claude plugin $VERSION (exported from the monorepo at ${COMMIT:0:12})"
+          git tag -a "$TAG" -m "s0ma Claude plugin $VERSION"
+          git push --atomic origin HEAD:refs/heads/main "refs/tags/$TAG"
+
+      - name: Read the catalog back
+        run: |
+          remote="https://github.com/$CATALOG.git"
+          git ls-remote "$remote" refs/heads/main "refs/tags/$TAG" "refs/tags/$TAG^{}"
+          read_back="$RUNNER_TEMP/read-back"
+          git clone --quiet --depth 1 --branch main "$remote" "$read_back"
+          published=$(jq -r '.version' "$read_back/plugins/s0ma/.claude-plugin/plugin.json")
+          main_commit=$(git -C "$read_back" rev-parse HEAD)
+          tag_commit=$(git ls-remote "$remote" "refs/tags/$TAG^{}" | cut -f1)
+          echo "The catalog's main is $main_commit, plugin version $published."
+          echo "The catalog's tag $TAG points at ${tag_commit:-nothing}."
+          if [ "$published" != "$VERSION" ] || [ "$tag_commit" != "$main_commit" ]; then
+            echo "::error::The catalog does not read back as $TAG on main with plugin version $VERSION."
+            exit 1
+          fi
