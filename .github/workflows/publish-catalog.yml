@@ -140,9 +140,10 @@ jobs:
       - name: Install Claude Code ${{ env.CLAUDE_CODE_VERSION }}
         run: npm install -g --no-fund --no-audit "@anthropic-ai/claude-code@${{ env.CLAUDE_CODE_VERSION }}"
 
-      # As scripts/first_run_check.py validates: --strict, then the directory
-      # profile, each with a fresh config directory, no key and no update
-      # check. Both on the marketplace root and on the plugin folder.
+      # As scripts/first_run_check.py validates, each run with a fresh config
+      # directory, no key and no update check: --strict on the marketplace
+      # root and on the plugin folder, and the directory profile on the plugin
+      # folder, the only target that profile takes.
       - name: Validate the export with Claude Code
         env:
           DISABLE_AUTOUPDATER: "1"
@@ -150,29 +151,28 @@ jobs:
         run: |
           export_dir="$RUNNER_TEMP/export"
           count=0
-          for target in "$export_dir" "$export_dir/plugins/s0ma"; do
-            for flags in "--strict" "--profile directory"; do
-              count=$((count + 1))
-              config="$RUNNER_TEMP/claude-config-$count"
-              mkdir -p "$config"
-              echo "::group::claude plugin validate $flags $target"
-              # $flags is split on purpose: it is one or two fixed words.
-              # shellcheck disable=SC2086
-              if ! CLAUDE_CONFIG_DIR="$config" claude plugin validate $flags "$target" > "$config.log" 2>&1; then
-                cat "$config.log"
-                echo "::endgroup::"
-                echo "::error::claude plugin validate $flags rejected $target."
-                exit 1
-              fi
+          validate() {
+            count=$((count + 1))
+            config="$RUNNER_TEMP/claude-config-$count"
+            mkdir -p "$config"
+            echo "::group::claude plugin validate $*"
+            if ! CLAUDE_CONFIG_DIR="$config" claude plugin validate "$@" > "$config.log" 2>&1; then
               cat "$config.log"
               echo "::endgroup::"
-              if ! grep -q "Validation passed" "$config.log"; then
-                echo "::error::claude plugin validate $flags did not say it passed for $target."
-                exit 1
-              fi
-              echo "accepted: $flags $target"
-            done
-          done
+              echo "::error::claude plugin validate $* failed."
+              exit 1
+            fi
+            cat "$config.log"
+            echo "::endgroup::"
+            if ! grep -q "Validation passed" "$config.log"; then
+              echo "::error::claude plugin validate $* did not say it passed."
+              exit 1
+            fi
+            echo "accepted: $*"
+          }
+          validate --strict "$export_dir"
+          validate --strict "$export_dir/plugins/s0ma"
+          validate --profile directory "$export_dir/plugins/s0ma"
 
       - name: Refuse a tag the catalog has or a version lower than its own
         env:
