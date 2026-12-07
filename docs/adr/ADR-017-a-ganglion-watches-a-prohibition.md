@@ -1,0 +1,289 @@
+# ADR-017: A ganglion watches a prohibition, and `s0ma check` lists what nobody watches
+
+**Status:** Proposed, awaiting the owner's ruling. Each ruling below is a
+proposal until the owner accepts, changes, or rejects it.
+**Date:** 2026-12-07
+**Builds on:** [ADR-014](ADR-014-the-forbids-line.md) (the `forbids` line),
+whose text this record leaves alone, and ADR-016 (a validator kind for
+`forbids` in `s0ma-lang-core`, with its own block in the contract verifier's
+report), which this record calls phase 1
+**Contract affected:** §3 of
+[`docs/contracts/0.14.0-schema-and-surface-budget.md`](../contracts/0.14.0-schema-and-surface-budget.md),
+the ganglion table, by a revision of its own after R8
+**Public evidence:** the SwarmHarm study, Reasoning with Machines Lab,
+University of Oxford, <https://swarmharm.com/>
+
+---
+
+## Decision
+
+A ganglion may name the parts whose prohibitions it watches, in a new line
+called `watches:`. `s0ma check` then reports every prohibition in one of three
+states: unwatched, named but with nothing executable behind the watcher, and
+watched. The report is a list and a count. It is never an error in this
+version, in any mode.
+
+Phase 1 (ADR-016) lets an author back a prohibition with a call-time
+predicate. This record adds the second way to hold one: a declared watcher.
+The two are counted apart and never folded into each other.
+
+### 1. The line, and which side names the other (proposed ruling 1)
+
+The watcher names the watched. `watches:` is a line on a `ganglion`. It holds
+a bracketed list of part names:
+
+```
+ganglion guard_settings_writes :: INFRASTRUCTURE
+    visibility: INTERNAL
+    intent: "Checks that a settings read leaves the disk as it found it"
+    observes: [read_settings]
+    watches: [read_settings]
+    scope: FUNCTION_BOUNDARY
+    priors: "A settings read changes no file"
+    on_anomaly: "Reports the read and the path it touched"
+    forbids: "Never calls the part it observes or changes the signal it receives."
+    ---
+    def guard_settings_writes(signal):
+        ...
+```
+
+- **No sentence index.** ADR-014 gives a part one `forbids` text value (§4 of
+  that record; §14.1 of the contract), held in the IR at
+  `components[].fields.forbids`. Naming the part names its whole prohibition.
+  A watcher that covers only part of a multi-sentence prohibition says so in
+  its own `intent` and `priors`.
+- **Names, not patterns.** Each entry is one part. Globs are refused, because
+  a prohibition is a claim about one part and a glob would make a watcher
+  claim parts its author never read.
+- **The naming form already in use.** An entry is a bare name or the dotted
+  `module.name` form, canonicalised to `module::name`, the way `tests:`
+  entries are (spec §4.8, "Test target naming") and the way a qualified
+  `depends_on:` target is (spec §4.1.2). Bare names are unique across a
+  project (spec §4.10.4), so a bare entry is enough in most code.
+- **The watched part stays unaware.** A nerve gains no line. `s0ma check`
+  builds the list of unwatched prohibitions by inverting every ganglion's
+  `watches:` over the project.
+- **A watcher observes what it watches.** Each entry must also be among the
+  nerves the ganglion's `observes:` resolves to. A ganglion that watches a part
+  it does not observe has no signal from that part.
+- **Its class: SC / V.** Absent means the ganglion watches no prohibition, as
+  absent `deferred:` means not deferred (contract §3, ganglion table). When
+  written, it holds at least one name. `none` and `pending` are not accepted.
+  An absent line is visible anyway: the parts it would have named appear in
+  the unwatched list.
+
+### 2. What can be watched
+
+- **Only a nerve with a sentence.** A part whose line is `forbids: none` has
+  nothing to watch. A part whose line is `forbids: pending("reason")` has
+  nothing to watch yet. Neither appears in the report, in any state.
+- **Not a ganglion.** `observes:` resolves against nerves only, and a watcher
+  must observe what it watches, so `watches:` resolves against nerves only.
+  This excludes a ganglion watching its own prohibition, and one ganglion
+  watching another's. A ganglion's own prohibition is still listed in the
+  report. In this version no watcher can be named for it, so it is watched by
+  nobody unless ADR-016's validator backs it.
+
+### 3. When a name does not hold
+
+One new diagnostic code, proposed as `WATCH_TARGET_INVALID`, covers each way
+an entry can fail: it resolves to no part, it names a ganglion, it names a
+nerve whose `forbids:` is `none` or `pending(...)`, or it names a nerve the
+ganglion does not observe. The message says which.
+
+It takes the severity ladder of `EMPTY_OBSERVES`, the finding for an
+`observes:` entry that resolves to nothing: a warning in `migration` and
+`dev`, an error in `strict` and `release`. A watch that points nowhere is the
+same kind of mistake as an observation that points nowhere, and the two
+should read alike.
+
+### 4. The three states (proposed ruling 3)
+
+For every nerve or ganglion whose `forbids:` holds a sentence, `s0ma check`
+reports one state:
+
+- **unwatched**: no ganglion's `watches:` names the part.
+- **named only**: at least one ganglion names it, and none of them has
+  anything executable behind the watch.
+- **watched**: at least one ganglion that names it has a real body and test
+  evidence.
+
+A ganglion has a real body when its `body` is present and is not
+`pending(...)`, and it carries no `deferred:` line. It has test evidence by the
+rule release-mode `MISSING_TEST_COVERAGE` already applies to a public nerve: a
+`test` declaration whose `tests:` names it, or a non-empty `covered_by:`
+(spec §4.8).
+
+The test is part of the bar because of what a ganglion runs today. A
+ganglion's `priors` and `on_anomaly` are sentences. Its body is emitted as an
+ordinary registered component, and nothing in `s0ma-lang-core` dispatches a
+signal to it: core reads none of `observes`, `priors`, or `on_anomaly`. A test
+that names the ganglion is the one place s0ma itself runs that body. So
+"watched" in this report means a watcher exists in code and a test runs it.
+It does not mean s0ma calls the watcher when the watched part runs. That would
+need a dispatch from the runtime to its ganglia, which this record does not
+decide.
+
+### 5. Never an error in this version (proposed ruling 2)
+
+The unwatched list and the named-only list are reported in every mode, and
+neither changes the exit code of `s0ma check` or blocks `s0ma build`. This
+matches phase 1, where an unbacked prohibition is a reported number only.
+
+The text output of `s0ma check` gains one count line after the diagnostic
+block whenever the project holds at least one prohibition sentence: how many
+are watched, named only, and unwatched. A flag, proposed as
+`--report-unwatched`, lists each part with its state and source location, in
+text or in `--format json`. This follows `s0ma check --report-deferred`
+(spec §4.1.9), the existing report that lists a project's stubs, renders after
+the diagnostic block, and always exits 0.
+
+### 6. How this reads beside phase 1 (proposed ruling 4)
+
+The two are counted apart. ADR-016's count of prohibitions backed by a
+validator means exactly what ADR-016 says, and a watcher never adds to it.
+
+So that one place can show both, the emitter writes the resolved `watches:`
+targets into the ganglion's registration metadata under a new reserved key,
+`watches`, beside `resolved_observes`. The prohibitions block ADR-016 adds to
+the contract verifier's report then gains two numbers of its own: prohibitions
+watched, and prohibitions held by neither a validator nor a watcher. The
+verifier reads "watched" in the narrow sense core can see: some registered
+component names the part in its `watches` metadata. The executable bar of §4
+is a source fact and stays in `s0ma check`. `contract_coverage` does not move,
+as under ADR-016.
+
+## Context
+
+ADR-014 made `forbids` a required line on every nerve and ganglion and placed
+it in `Contract.forbids`. Its §6 records that s0ma checks the line is there,
+does not read the sentence, and that neither verifier counts or executes it.
+It deferred counting to a decision of its own. The spec repeats this in §4.1.14:
+"Whether the body keeps the prohibition is the author's burden and a
+reviewer's question."
+
+So a prohibition is served to a model with the part's contract, like `intent`
+and `guarantees`, and nothing in s0ma holds code to it. The SwarmHarm study
+makes the point that matters here: a rule a model has read is not a rule that
+is held, and whether anything watches for a breach should not be left to a
+model's choice.
+
+ADR-016 answers part of this with a validator kind for `forbids`, run at call
+time beside `precondition`, `postcondition`, and `invariant` in
+`packages/s0ma-core/src/s0ma/verifiers/contracts.py`. A call-time predicate
+sees the arguments and the result. Many prohibitions are about side effects
+that neither shows, such as "never creates, changes or deletes a file", the
+example in spec §4.1.14. Those need a watcher that looks at the world, and
+s0ma already has a declared watcher: the ganglion, with `observes`, `priors`,
+and `on_anomaly`.
+
+## Rationale
+
+**The watcher names the watched.** A ganglion already points outward with
+`observes:`. Putting `watches:` beside it keeps every watching relation on the
+watcher, and a nerve's declaration does not change when someone starts or
+stops watching it. The other direction would put a line on every nerve that
+has a sentence, which is a much larger edit to existing projects, and it would
+let a nerve claim a watcher that does not name it back.
+
+**One name per part is enough.** ADR-014 settled one text value per part. A
+sentence index would tie a watcher to the layout of a block of text that the
+toolchain does not read.
+
+**A reported list first.** Existing projects carry many `forbids` sentences
+and, before this line exists, none of them is watched. Making the unwatched
+list an error would break every project that wrote a real prohibition, and
+would push authors to write `none` where they had a true sentence. A count
+shown on every `s0ma check` keeps the gap in front of the author without that
+cost.
+
+**An executable bar.** A watcher that is only a declaration is one sentence
+vouching for another. The bar uses two facts s0ma already records: whether the
+body is a stub (`deferred:` and a pending `body`), and whether a test names
+the component. It invents no new kind of evidence.
+
+**Separate numbers.** A validator and a watcher hold a prohibition in
+different ways and fail in different ways. A single "held" number would hide
+which one a project relies on, and it would change what ADR-016's count means
+after the fact.
+
+## Consequences
+
+- **A language change, paid in full.** The `watches:` line touches the parser
+  (`packages/s0ma-dsl/src/s0ma_dsl/parser/s0ma_parser.py`, `_build_ganglion`),
+  the declaration node (`GanglionDecl` in `ast_nodes/nodes.py`), the field
+  classification (`semantic_state.py`), the IR builder, the emitter
+  (`codegen/python_emitter.py`, `_emit_ganglion`), and the resolver beside
+  `codegen/observes_resolver.py`. It needs the next language specification, a
+  revision of the contract's §3 ganglion table, and an entry in
+  `RESERVED_COMPONENT_METADATA_KEYS` (`ir/schema.py`).
+- **All three committed builds.** A parser, IR, or emitter change reaches the
+  two self-hosted packages and the documentation application alike, so each
+  `_built/` tree is rebuilt with `--no-cache` and checked byte for byte, as
+  `AGENTS.md` requires.
+- **The documentation loop.** The spec, the generated field table (spec
+  §4.14.5), and the diagnostics reference move, so the loop runs to its six
+  mirror copies.
+- **One new diagnostic code.** `WATCH_TARGET_INVALID` needs the three edits
+  `packages/s0ma-dsl/src/s0ma_dsl/config.py` names for every new code: a
+  severity row, a description, and a row in
+  `packages/s0ma-dsl/docs/spec_traceability.md`, held together by the tests in
+  `tests/test_doc_consistency.py`.
+- **A core change.** The contract verifier's prohibitions block from ADR-016
+  gains two numbers. Core reads one more metadata key. Core still does not run
+  a ganglion.
+- **The MCP surface.** It moves only if a tool description or schema names the
+  new line or the new numbers. If it does, the committed surface snapshot is
+  regenerated and its diff reviewed.
+- **studi0.** Its inspector shows a ganglion's fields, and shows `forbids`
+  today. It gains `watches:` and, for a nerve, the state of its prohibition.
+- **The self-context.** The build's `self_context.json` carries a ganglion's
+  authored details and gains the line with them.
+- **No migration.** The line is optional, so no existing source must change,
+  and `s0ma migrate grammar` writes nothing for it.
+- **The IR version.** `watches` is one more optional key on ganglion records.
+  Whether that leaves `schema_version` at `"3.0.0"`, as ADR-014 and ADR-013
+  held for their additions, is part of the contract revision.
+- **ADR-014 is not edited.** Its §6 deferred counting to a decision of its
+  own. This record and ADR-016 are those decisions.
+
+## What this ADR does not decide
+
+- Whether the runtime should dispatch signals to ganglia, so that a watcher
+  runs when the watched part runs. "Watched" here means a watcher exists in
+  code and a test runs it.
+- Whether an unwatched prohibition ever becomes an error. A later decision
+  could add a code with a release-only row, the way `MISSING_TEST_COVERAGE`
+  is `None` in `migration`, `dev`, and `strict` and an error in `release`, or
+  let a project opt in through its `[tool.s0ma]` settings. Either needs its
+  own ruling.
+- A watcher for a ganglion's own prohibition, or for another ganglion's.
+- Watching a cell. A cell has no `forbids:` line (ADR-014 §2).
+- Whether the executable bar should also require the test to be collected by
+  the runner, beyond what `TEST_NOT_COLLECTED` already reports.
+- The release that carries the change, and the specification's next number.
+
+## Alternatives considered
+
+- **The watched part names its watcher.** Rejected as proposed in §1. It puts
+  an edit on every nerve with a sentence, lets a nerve claim a watcher that
+  does not name it back, and moves the watching relation off the declaration
+  that does the watching.
+- **A required line, `watches: none` by default.** Rejected. Every existing
+  ganglion would fail until migrated, and the `none` written on the author's
+  behalf would say nothing the unwatched list does not already show.
+- **Globs, as in `observes:`.** Rejected. A glob lets one line claim to watch
+  prohibitions its author never read.
+- **A sentence index into the prohibition.** Rejected. ADR-014 gives one text
+  value per part, and the toolchain does not read inside it.
+- **Two states, watched or unwatched.** Rejected. A ganglion that is a stub,
+  or that nothing ever runs, would count as a watcher, which is the gap this
+  record exists to close.
+- **An error in `strict` and `release` now.** Rejected for this version, as in
+  §5. It would break every project that wrote a real prohibition.
+- **One "held" number for validators and watchers together.** Rejected, as in
+  §6. It would change the meaning of ADR-016's count and hide which way a
+  prohibition is held.
+- **Only an opt-in flag, with no count line.** Rejected. The point is that the
+  gap is visible without anyone asking. The list stays behind a flag so the
+  default output stays short.
