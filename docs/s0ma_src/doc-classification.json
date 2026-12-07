@@ -176,6 +176,12 @@
     {
       "audience": "user",
       "disposition": "living-authored",
+      "note": "Guide to backing a contract line with a check: the decorator that runs it, the registration that counts it, a worked example on the service scaffold's forbids line, and what the contract verifier reports. Bound to its coverage in the guide-bindings suite; test_docs_backing_guide.py runs its listings.",
+      "path": "docs/guides/backing-a-contract-line.md"
+    },
+    {
+      "audience": "user",
+      "disposition": "living-authored",
       "note": "The Claude route: installing s0ma as a Claude Code plugin or a Claude Desktop extension, how updates and pinning behave, what happens offline, and how to take it off again. Authored at beta-prep-2-claude D1; bound through the catalog and pinned by test_docs_guide_bindings.py. The route itself is not offered by the public repository's first release, and the page says so: the summary home, docs/getting-started.md, states the source route alone.",
       "path": "docs/guides/claude-integration.md"
     },

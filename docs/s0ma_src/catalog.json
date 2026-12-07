@@ -1060,6 +1060,25 @@
     {
       "audiences": [
         "agent",
+        "user"
+      ],
+      "authority": "",
+      "canonical_source": "docs/guides/backing-a-contract-line.md",
+      "covers": [
+        "cli:s0ma/check",
+        "concept:contract",
+        "concept:nerve"
+      ],
+      "governed_by": [],
+      "id": "doc:guide/backing-a-contract-line",
+      "kind": "guide",
+      "prose_locator": "docs/guides/backing-a-contract-line.md",
+      "status": "living",
+      "title": "Backing a contract line with a check"
+    },
+    {
+      "audiences": [
+        "agent",
         "contributor"
       ],
       "authority": "",
