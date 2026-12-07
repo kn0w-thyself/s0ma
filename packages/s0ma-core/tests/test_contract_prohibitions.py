@@ -513,10 +513,25 @@ REPORT_AT = datetime(2026, 12, 7, tzinfo=UTC)
 VERIFIED_AT = datetime(2026, 12, 7, tzinfo=UTC)
 
 
-def _result(details: dict[str, Any] | None = None) -> VerificationResult:
+def _result(
+    details: dict[str, Any] | None = None, *, failed: bool = False
+) -> VerificationResult:
+    anomalies = (
+        [
+            Anomaly(
+                kind=AnomalyKind.PHANTOM_LIMB,
+                severity=AnomalySeverity.ERROR,
+                component_name="missing",
+                message="Component 'missing' is not registered",
+            )
+        ]
+        if failed
+        else []
+    )
     return VerificationResult(
         verifier_name="Contract Verifier",
         scope=VerificationScope.CONTRACT,
+        anomalies=anomalies,
         components_checked=2,
         checks_performed=2,
         duration_ms=1.0,
@@ -535,33 +550,45 @@ EXPECTED = (
     "Prohibitions: 4 declared, 1 backed by a check, 3 not checked "
     "(price_of, submit_order)"
 )
+DETAILS = {"prohibitions": _block(4, 1, ["price_of", "submit_order"])}
+
+
+def _lines_with(text: str, line: str) -> list[str]:
+    return [each for each in text.splitlines() if each.strip() == line]
 
 
 class TestRenderedLine:
-    """One line in four places, only when something is declared."""
+    """The line shows once per rendering, only when something is declared."""
 
-    def test_result_describe_shows_the_line(self) -> None:
-        details = {"prohibitions": _block(4, 1, ["price_of", "submit_order"])}
-        text = _result(details).describe()
-        assert f"  {EXPECTED}" in text.splitlines()
+    def test_result_describe_shows_the_line_once(self) -> None:
+        text = _result(DETAILS).describe()
+        assert _lines_with(text, EXPECTED) == [f"  {EXPECTED}"]
 
-    def test_result_explain_for_llm_shows_the_line(self) -> None:
-        details = {"prohibitions": _block(4, 1, ["price_of", "submit_order"])}
-        text = _result(details).explain_for_llm()
-        assert EXPECTED in text.splitlines()
+    def test_result_explain_for_llm_shows_the_line_once(self) -> None:
+        text = _result(DETAILS).explain_for_llm()
+        assert _lines_with(text, EXPECTED) == [EXPECTED]
 
-    def test_report_describe_footer_shows_the_line(self) -> None:
-        details = {"prohibitions": _block(4, 1, ["price_of", "submit_order"])}
-        lines = _report(_result(details)).describe().splitlines()
-        assert EXPECTED in lines
-        assert lines[-3:] == [EXPECTED, "", "=" * 72]
+    @pytest.mark.parametrize("failed", [False, True], ids=["passing", "failing"])
+    def test_report_describe_shows_the_line_once(self, failed: bool) -> None:
+        text = _report(_result(DETAILS, failed=failed)).describe()
+        # It comes from the result's own describe(), which the report
+        # includes; the report adds no line of its own.
+        assert _lines_with(text, EXPECTED) == [f"  {EXPECTED}"]
 
-    def test_report_explain_for_llm_footer_shows_the_line(self) -> None:
-        details = {"prohibitions": _block(4, 1, ["price_of", "submit_order"])}
-        text = _report(_result(details)).explain_for_llm()
-        # A passing verifier gets one summary line, so the footer is the
-        # only place the reader of the report sees the count.
-        assert text.endswith(f"\n{EXPECTED}\n")
+    def test_report_explain_for_llm_passing_shows_it_under_the_entry(
+        self,
+    ) -> None:
+        lines = _report(_result(DETAILS)).explain_for_llm().splitlines()
+        assert _lines_with("\n".join(lines), EXPECTED) == [f"  {EXPECTED}"]
+        entry = lines.index("- Contract Verifier: 2 components OK")
+        assert lines[entry + 1] == f"  {EXPECTED}"
+
+    def test_report_explain_for_llm_failing_shows_it_once(self) -> None:
+        text = _report(_result(DETAILS, failed=True)).explain_for_llm()
+        # A failing verifier is rendered in full, through its own
+        # explain_for_llm(), which carries the line.
+        assert "Passed Verifiers" not in text
+        assert _lines_with(text, EXPECTED) == [EXPECTED]
 
     def test_all_backed_has_no_names(self) -> None:
         details = {"prohibitions": _block(2, 2, [])}
@@ -578,10 +605,14 @@ class TestRenderedLine:
             + ", ".join(names[:10])
             + ", and 3 more)"
         )
-        assert f"  {expected}" in _result(details).describe().splitlines()
-        assert expected in _result(details).explain_for_llm().splitlines()
-        assert expected in _report(_result(details)).describe().splitlines()
-        assert expected in _report(_result(details)).explain_for_llm().splitlines()
+        for text in (
+            _result(details).describe(),
+            _result(details).explain_for_llm(),
+            _report(_result(details)).describe(),
+            _report(_result(details)).explain_for_llm(),
+            _report(_result(details, failed=True)).explain_for_llm(),
+        ):
+            assert len(_lines_with(text, expected)) == 1
 
     def test_exactly_ten_names_has_no_rest(self) -> None:
         names = [f"part_{i:02d}" for i in range(10)]
