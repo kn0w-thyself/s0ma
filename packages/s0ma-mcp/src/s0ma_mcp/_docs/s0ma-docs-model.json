@@ -160,7 +160,7 @@
     },
     {
       "authority_class": "adr",
-      "content_sha256": "696fcd9a206fc2126c7c54b773bbde1a8fbbc3526779d29e1dedcd54ef4655dc",
+      "content_sha256": "8181dde31a54bad5c7ae040afdb554b46de05090712fef711b2f4f3030ed17bc",
       "delegates": [],
       "id": "authority:adr/repo.ADR-016",
       "section": "ADR-016: A check can back a prohibition, and the contract verifier counts how many do",
@@ -5826,7 +5826,7 @@
     "build_channel": "preview",
     "release_version": "0.24.0",
     "schema": "s0ma-docs-model@1",
-    "snapshot_hash": "sha256:55a82466d1686366"
+    "snapshot_hash": "sha256:f468b7d502c2afc0"
   },
   "surfaces": [
     {
