@@ -2789,6 +2789,20 @@
     },
     {
       "audiences": [
+        "contributor"
+      ],
+      "authority": "authority:adr/repo.ADR-016",
+      "canonical_source": "docs/adr/ADR-016-prohibition-validators.md",
+      "covers": [],
+      "governed_by": [],
+      "id": "doc:normative/adr-016-prohibition-validators",
+      "kind": "normative",
+      "prose_locator": "docs/adr/ADR-016-prohibition-validators.md",
+      "status": "normative",
+      "title": "ADR-016: A check can back a prohibition, and the contract verifier counts how many do"
+    },
+    {
+      "audiences": [
         "agent"
       ],
       "authority": "",
