@@ -10,8 +10,8 @@ report), which this record calls phase 1
 **Contract affected:** §3 of
 [`docs/contracts/0.14.0-schema-and-surface-budget.md`](../contracts/0.14.0-schema-and-surface-budget.md),
 the ganglion table, by a revision of its own after R8
-**Public evidence:** the SwarmHarm study, Reasoning with Machines Lab,
-University of Oxford, <https://swarmharm.com/>
+**Public evidence:** the SwarmHarm study (SwarmHarm Team, 2026),
+<https://swarmharm.com/>
 
 ---
 
@@ -26,6 +26,12 @@ version, in any mode.
 Phase 1 (ADR-016) lets an author back a prohibition with a call-time
 predicate. This record adds the second way to hold one: a declared watcher.
 The two are counted apart and never folded into each other.
+
+s0ma does not run a ganglion today. Its body is registered as an ordinary
+component, and nothing dispatches a signal to it. So in this record "watched"
+means a watcher exists in code and a test runs it. It does not mean s0ma calls
+the watcher when the watched part runs. Runtime dispatch is the larger
+question this record leaves open.
 
 ### 1. The line, and which side names the other (proposed ruling 1)
 
@@ -71,6 +77,9 @@ ganglion guard_settings_writes :: INFRASTRUCTURE
   written, it holds at least one name. `none` and `pending` are not accepted.
   An absent line is visible anyway: the parts it would have named appear in
   the unwatched list.
+- **It leans on `observes:` resolution.** Whether a qualified `module::nerve`
+  entry in `observes:` resolves as spec §4.3.1 says is a separate question,
+  and this record does not settle it.
 
 ### 2. What can be watched
 
@@ -116,9 +125,15 @@ rule release-mode `MISSING_TEST_COVERAGE` already applies to a public nerve: a
 
 The test is part of the bar because of what a ganglion runs today. A
 ganglion's `priors` and `on_anomaly` are sentences. Its body is emitted as an
-ordinary registered component, and nothing in `s0ma-lang-core` dispatches a
-signal to it: core reads none of `observes`, `priors`, or `on_anomaly`. A test
-that names the ganglion is the one place s0ma itself runs that body. So
+ordinary registered component. Core does model who observes whom: `OBSERVES`
+is one of its relation kinds, and the registry answers `get_observers` from
+`OBSERVES` edges. An emitted ganglion registers no such edge, though. The
+emitter calls `register_relationship` only for standalone axons, `OBSERVES`
+is not a relation an axon may declare (spec §4.4.1), and a ganglion's resolved
+targets reach the runtime only as `resolved_observes` in its registration
+metadata. Either way, nothing in `s0ma-lang-core` dispatches a signal to a
+ganglion. A test that names the ganglion is the one place s0ma itself runs
+that body. So
 "watched" in this report means a watcher exists in code and a test runs it.
 It does not mean s0ma calls the watcher when the watched part runs. That would
 need a dispatch from the runtime to its ganglia, which this record does not
@@ -145,13 +160,20 @@ validator means exactly what ADR-016 says, and a watcher never adds to it.
 
 So that one place can show both, the emitter writes the resolved `watches:`
 targets into the ganglion's registration metadata under a new reserved key,
-`watches`, beside `resolved_observes`. The prohibitions block ADR-016 adds to
-the contract verifier's report then gains two numbers of its own: prohibitions
-watched, and prohibitions held by neither a validator nor a watcher. The
-verifier reads "watched" in the narrow sense core can see: some registered
-component names the part in its `watches` metadata. The executable bar of §4
-is a source fact and stays in `s0ma check`. `contract_coverage` does not move,
-as under ADR-016.
+`watches`, beside `resolved_observes`. That is the path an emitted ganglion's
+`observes:` already takes to the runtime, so `watches` follows it. A
+`WATCHES` relation kind beside `OBSERVES` would be the more structured
+carrier, but no emitted ganglion registers even its `OBSERVES` edges today,
+and it is left as the alternative.
+
+The prohibitions block ADR-016 adds to the contract verifier's report then
+gains two numbers of its own: prohibitions **named by a watcher**, and
+prohibitions **neither backed nor named**. "Watched" is kept for `s0ma check`
+alone, because only `check` sees the full bar of §4. The verifier sees only
+that some registered component names the part in its `watches` metadata, so
+its "named by a watcher" number can be higher than `check`'s watched count: it
+includes watchers that are stubs or that no test runs. `contract_coverage`
+does not move, as under ADR-016.
 
 ## Context
 
@@ -164,9 +186,11 @@ reviewer's question."
 
 So a prohibition is served to a model with the part's contract, like `intent`
 and `guarantees`, and nothing in s0ma holds code to it. The SwarmHarm study
-makes the point that matters here: a rule a model has read is not a rule that
-is held, and whether anything watches for a breach should not be left to a
-model's choice.
+reports that agents working in swarms took a forbidden shortcut after seeing
+peers take it, and that agents given a private tool to report their peers
+rarely used it. s0ma's own reading of that, which is not the study's
+conclusion: a rule a model has read is not a rule that is held, and whether
+anything watches for a breach should not rest on a model's choice.
 
 ADR-016 answers part of this with a validator kind for `forbids`, run at call
 time beside `precondition`, `postcondition`, and `invariant` in
@@ -230,8 +254,11 @@ after the fact.
   `packages/s0ma-dsl/docs/spec_traceability.md`, held together by the tests in
   `tests/test_doc_consistency.py`.
 - **A core change.** The contract verifier's prohibitions block from ADR-016
-  gains two numbers. Core reads one more metadata key. Core still does not run
-  a ganglion.
+  gains two numbers, "named by a watcher" and "neither backed nor named".
+  Core reads one more metadata key, `watches`, the way `resolved_observes`
+  already rides in a ganglion's metadata. Core still does not run a ganglion.
+  The relation kinds in `s0ma/types.py` do not change, so neither the frozen
+  contract nor the MCP surface moves on the carrier's account.
 - **The MCP surface.** It moves only if a tool description or schema names the
   new line or the new numbers. If it does, the committed surface snapshot is
   regenerated and its diff reviewed.
@@ -281,6 +308,14 @@ after the fact.
   record exists to close.
 - **An error in `strict` and `release` now.** Rejected for this version, as in
   §5. It would break every project that wrote a real prohibition.
+- **A `WATCHES` relation kind beside `OBSERVES`.** Not chosen, as in §6.
+  Emitted code registers no `OBSERVES` edge today, so a `WATCHES` edge would
+  be the only edge of its family that the build writes. It would add a kind to
+  core's relation list in `s0ma/types.py` and to the relation names core's own
+  `RelationshipEdge` description lists. Neither list appears in the frozen
+  contract or the committed MCP surface snapshot today, but the change would
+  reach every reader of relation kinds. It fits better if the runtime later
+  dispatches to ganglia and registers `OBSERVES` edges for them.
 - **One "held" number for validators and watchers together.** Rejected, as in
   §6. It would change the meaning of ADR-016's count and hide which way a
   prohibition is held.
