@@ -240,7 +240,7 @@ Contract(
 | `preconditions` | `list[str]` | What must be true before invocation |
 | `postconditions` | `list[str]` | What the component guarantees after execution |
 | `invariants` | `list[str]` | Properties that must always hold |
-| `forbids` | `list[str]` | What the component must never do — declared and shown, never executed |
+| `forbids` | `list[str]` | What the component must never do; a check can back each sentence, and the contract verifier counts how many are backed |
 | `max_latency_ms` | `float \| None` | Performance ceiling (must be positive) |
 | `error_rate_threshold` | `float \| None` | Maximum acceptable error rate (0.0–1.0) |
 | `input_type` | `str \| None` | Description of expected input |
@@ -248,7 +248,7 @@ Contract(
 | `configurable_properties` | `dict[str, ConfigurableProperty] \| None` | Runtime-configurable properties (theme, layout, etc.) |
 | `protocol` | `ProtocolContract \| None` | Cross-boundary interface contract (WebSocket, REST, gRPC, IPC) |
 
-`forbids` holds what the component must never do, however it is called and whatever happens while it runs, one plain sentence per item. It is declared and shown, never executed: s0ma keeps it with the component (`to_dict()` writes it only when the list is not empty), the self-model's formatted contract text lists it under `Forbids:` after `Invariants:`, and the teaching output includes it. No verifier counts it and nothing checks it at runtime; it is there for the people and agents who change the code.
+`forbids` holds what the component must never do, however it is called and whatever happens while it runs, one plain sentence per item. s0ma keeps it with the component (`to_dict()` writes it only when the list is not empty), the self-model's formatted contract text lists it under `Forbids:` after `Invariants:`, and the teaching output includes it. s0ma does not read the sentences. A check can back one: the `prohibition` decorator in `s0ma.verifiers.contracts` runs the check after each call and raises `ContractViolationError` when it fails, and `register_prohibition` records it in the contract registry. The contract verifier reports, in a `prohibitions` block of its own beside `contract_coverage`, how many prohibitions are declared and how many are backed by a registered check; `contract_coverage` does not count them. [Backing a contract line with a check](../../../docs/guides/backing-a-contract-line.md) walks through it on the service scaffold.
 
 #### Configurable Properties
 
