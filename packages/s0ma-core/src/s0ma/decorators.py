@@ -80,7 +80,11 @@ def component(
             forbids). ``forbids`` lists what the component must never
             do, however it is called and whatever happens while it
             runs; s0ma keeps it with the component and shows it, and
-            nothing executes it.
+            does not read the sentences. A check written with the
+            ``prohibition`` decorator in ``s0ma.verifiers.contracts``
+            runs at call time, and one registered with
+            ``register_prohibition`` is counted by the contract
+            verifier.
         dependencies: Names of components this one depends on.
         resource_profile: Expected resource usage for interoception.
         version: Semantic version string.

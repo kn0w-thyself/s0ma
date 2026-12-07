@@ -318,8 +318,11 @@ class Contract:
     configurable_properties: dict[str, ConfigurableProperty] | None = None
     protocol: ProtocolContract | None = None
     # What the component must never do, however it is called and
-    # whatever happens while it runs. Shown with the component;
-    # nothing executes it.
+    # whatever happens while it runs. Shown with the component. s0ma
+    # does not read the sentences; a check registered with
+    # register_prohibition backs one, the @prohibition decorator runs it
+    # at call time, and the contract verifier counts how many are backed
+    # (ADR-016).
     forbids: list[str] = field(default_factory=list)
 
     def validate(self) -> None:
@@ -1571,6 +1574,9 @@ class VerificationResult:
             f"Warnings: {self.warning_count}, "
             f"Info: {self.info_count}"
         )
+        prohibitions = _prohibitions_line(self.details)
+        if prohibitions is not None:
+            lines.append(f"  {prohibitions}")
         if self.anomalies:
             lines.append("  Anomalies:")
             for anomaly in self.anomalies:
@@ -1602,6 +1608,9 @@ class VerificationResult:
             f"performed {self.checks_performed} checks "
             f"in {self.duration_ms:.1f}ms."
         )
+        prohibitions = _prohibitions_line(self.details)
+        if prohibitions is not None:
+            lines.append(prohibitions)
         lines.append("")
 
         if not self.anomalies:
@@ -1714,6 +1723,11 @@ class VerificationReport:
                 )
                 lines.append("")
 
+            prohibitions = _prohibitions_line(result.details)
+            if prohibitions is not None:
+                lines.append(prohibitions)
+                lines.append("")
+
         lines.append("=" * 72)
         return "\n".join(lines)
 
@@ -1777,7 +1791,44 @@ class VerificationReport:
                 )
                 lines.append("")
 
+            prohibitions = _prohibitions_line(result.details)
+            if prohibitions is not None:
+                lines.append(prohibitions)
+                lines.append("")
+
         return "\n".join(lines)
+
+
+_PROHIBITION_NAMES_SHOWN = 10
+
+
+def _prohibitions_line(details: dict[str, Any]) -> str | None:
+    """Render the contract verifier's ``prohibitions`` block as one line.
+
+    Returns None when the block is missing or declares no prohibition,
+    so every other result renders as it did before (ADR-016 section 3).
+    Names past the first ten are given as a count; ``details`` keeps
+    the whole list.
+    """
+    block = details.get("prohibitions")
+    if not isinstance(block, dict):
+        return None
+    declared = block.get("declared", 0)
+    if not declared:
+        return None
+    line = (
+        f"Prohibitions: {declared} declared, "
+        f"{block.get('backed', 0)} backed by a check, "
+        f"{block.get('unbacked', 0)} not checked"
+    )
+    names = list(block.get("unbacked_components", []))
+    if names:
+        shown = ", ".join(names[:_PROHIBITION_NAMES_SHOWN])
+        rest = len(names) - _PROHIBITION_NAMES_SHOWN
+        if rest > 0:
+            shown += f", and {rest} more"
+        line += f" ({shown})"
+    return line
 
 
 def _suggest_fix(anomaly: Anomaly) -> str:
