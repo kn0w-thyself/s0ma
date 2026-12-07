@@ -33,6 +33,37 @@
       "visibility": "PUBLIC"
     },
     {
+      "canonical_id": "studi0_server::CONTENT_SECURITY_POLICY",
+      "declaration_type": "cell",
+      "fields": {
+        "covered_by": {
+          "state": "value",
+          "value": [
+            "tests/test_views.py — every answer carries the Content-Security-Policy"
+          ]
+        },
+        "invariants": {
+          "state": "value",
+          "value": "Names no origin but 'self', and the one other source it admits is data: for images, which the page's icon uses. Carries neither 'unsafe-inline' nor 'unsafe-eval'."
+        },
+        "schema": {
+          "state": "value",
+          "value": "str constant. Value: default-src 'self'; img-src 'self' data:; frame-ancestors 'self'; base-uri 'none'; form-action 'none'."
+        },
+        "value": "default-src 'self'; img-src 'self' data:; frame-ancestors 'self'; base-uri 'none'; form-action 'none'"
+      },
+      "intent": {
+        "state": "value",
+        "value": "The Content-Security-Policy header studi0 sends with every answer, on every path, refusals included. It lets a page studi0 serves load scripts, styles, images, frames and data from studi0 itself and from nowhere else, so no script in that page, studi0's own or an installed view's, can send a request off this machine; it lets only studi0's own pages frame a page it serves, and it turns off form submission and a base address. Inline script and inline style are refused by it too, which is why studi0's page loads its script and stylesheet as files."
+      },
+      "kind": "CONSTANT",
+      "location": {
+        "end_line": 41,
+        "start_line": 30
+      },
+      "visibility": "PUBLIC"
+    },
+    {
       "canonical_id": "studi0_server::ROUTE_TABLE",
       "declaration_type": "cell",
       "fields": {
@@ -44,11 +75,11 @@
         },
         "invariants": {
           "state": "value",
-          "value": "Every path here is a path route_request answers, and every path route_request answers is here — apart from the empty-string spelling of the root, which no HTTP request line can carry. Every path this table does NOT name answers NOT_FOUND: the fallback is what happens off the table, so it is not an entry on it. Every path, on the table or off it, answers FOREIGN_HOST to a request whose Host header names anything but a name in Studi0ServerConfig.answers_to: that refusal is decided before the path is read, alike for every path, so it is stated here once and is not in any entry's errors. answered_by names registered declarations of this package and nothing else."
+          "value": "Every path here is a path route_request answers, and every path route_request answers is here — apart from the empty-string spelling of the root, which no HTTP request line can carry. A path with a placeholder is matched in route_request by route_parameters with this same template, written out as a literal, so the two can still be compared. Every path this table does NOT name answers NOT_FOUND: the fallback is what happens off the table, so it is not an entry on it. Every path, on the table or off it, answers FOREIGN_HOST to a request whose Host header names anything but a name in Studi0ServerConfig.answers_to: that refusal is decided before the path is read, alike for every path, so it is stated here once and is not in any entry's errors. Every answer, on every path, carries CONTENT_SECURITY_POLICY. answered_by names registered declarations of this package and nothing else."
         },
         "schema": {
           "state": "value",
-          "value": "tuple[dict[str, str], ...] constant, ordered as route_request decides. Each entry carries seven keys — path: the path as served, leading slash kept; method: the HTTP method, always GET; purpose: one sentence naming what the caller gets; effects: none (embedded bytes, nothing read) or read (the session's current reading); answered_by: the declarations that produce the answer as canonical module::name ids, comma separated; media_type: the Content-Type of a successful answer; errors: the structured error codes this path can answer with to a request studi0 accepts, comma separated, empty where it has none."
+          "value": "tuple[dict[str, str], ...] constant, ordered as route_request decides. Each entry carries seven keys — path: the path as served, leading slash kept, where a segment written {name} is a placeholder for one segment of the request, and a placeholder that ends the path takes the rest of it; method: the HTTP method, always GET; purpose: one sentence naming what the caller gets; effects: none (embedded bytes, nothing read) or read (the session's current reading, or files read from disk); answered_by: the declarations that produce the answer as canonical module::name ids, comma separated; media_type: the Content-Type of a successful answer, or, for a route whose files are of several kinds, every Content-Type it can answer with, separated by a comma and a space; errors: the structured error codes this path can answer with to a request studi0 accepts, comma separated, empty where it has none."
         }
       },
       "intent": {
@@ -57,8 +88,8 @@
       },
       "kind": "CONSTANT",
       "location": {
-        "end_line": 84,
-        "start_line": 30
+        "end_line": 124,
+        "start_line": 43
       },
       "visibility": "PUBLIC"
     },
@@ -86,8 +117,8 @@
       },
       "kind": "CONSTANT",
       "location": {
-        "end_line": 103,
-        "start_line": 86
+        "end_line": 143,
+        "start_line": 126
       },
       "visibility": "PUBLIC"
     },
@@ -115,8 +146,8 @@
       },
       "kind": "CONSTANT",
       "location": {
-        "end_line": 118,
-        "start_line": 105
+        "end_line": 158,
+        "start_line": 145
       },
       "visibility": "PUBLIC"
     },
@@ -145,8 +176,8 @@
       },
       "kind": "CONSTANT",
       "location": {
-        "end_line": 138,
-        "start_line": 120
+        "end_line": 178,
+        "start_line": 160
       },
       "visibility": "PUBLIC"
     },
@@ -172,8 +203,8 @@
       },
       "kind": "CONSTANT",
       "location": {
-        "end_line": 148,
-        "start_line": 140
+        "end_line": 188,
+        "start_line": 180
       },
       "visibility": "INTERNAL"
     },
@@ -199,8 +230,8 @@
       },
       "kind": "CONSTANT",
       "location": {
-        "end_line": 158,
-        "start_line": 150
+        "end_line": 198,
+        "start_line": 190
       },
       "visibility": "INTERNAL"
     },
@@ -229,8 +260,8 @@
       },
       "kind": "CONSTANT",
       "location": {
-        "end_line": 168,
-        "start_line": 160
+        "end_line": 208,
+        "start_line": 200
       },
       "visibility": "INTERNAL"
     },
@@ -259,8 +290,8 @@
       },
       "kind": "CONSTANT",
       "location": {
-        "end_line": 178,
-        "start_line": 170
+        "end_line": 218,
+        "start_line": 210
       },
       "visibility": "INTERNAL"
     },
@@ -323,8 +354,8 @@
       },
       "kind": "FUNCTION",
       "location": {
-        "end_line": 237,
-        "start_line": 209
+        "end_line": 277,
+        "start_line": 249
       },
       "visibility": "PUBLIC"
     },
@@ -388,8 +419,73 @@
       },
       "kind": "FUNCTION",
       "location": {
-        "end_line": 277,
-        "start_line": 239
+        "end_line": 317,
+        "start_line": 279
+      },
+      "visibility": "PUBLIC"
+    },
+    {
+      "canonical_id": "studi0_server::route_parameters",
+      "declaration_type": "nerve",
+      "fields": {
+        "consumes_via_dict": {
+          "state": "none"
+        },
+        "covered_by": {
+          "state": "value",
+          "value": [
+            "tests/test_views.py — a template matches what it declares and nothing else",
+            "tests/test_api.py — the declared route table is the served routing table"
+          ]
+        },
+        "declares_attributes": {
+          "state": "none"
+        },
+        "depends_on": {
+          "state": "none"
+        },
+        "evaluates_at": "FUNCTION_BOUNDARY",
+        "expected_exceptions": {
+          "state": "none"
+        },
+        "expects": {
+          "state": "value",
+          "value": "path is the path component of a request; template is a ROUTE_TABLE path"
+        },
+        "forbids": {
+          "state": "none"
+        },
+        "guarantees": {
+          "state": "value",
+          "value": "Returns a mapping of each placeholder's name to what it matched when the path fits the template, and None when it does not. Decodes nothing, so a percent-encoded character reaches the caller as written."
+        },
+        "interface": {
+          "state": "none"
+        },
+        "internal_helpers": {
+          "state": "none"
+        },
+        "latency_ms": {
+          "state": "none"
+        },
+        "provides": {
+          "state": "none"
+        },
+        "raises": {
+          "state": "none"
+        },
+        "returns": {
+          "state": "none"
+        }
+      },
+      "intent": {
+        "state": "value",
+        "value": "Matches one request path against one route template from ROUTE_TABLE, so a route with placeholders is decided by the same written template the table declares. A segment written {name} matches one non-empty segment; a placeholder that ends the template takes the rest of the path, one segment or more. Every other segment must be equal."
+      },
+      "kind": "FUNCTION",
+      "location": {
+        "end_line": 362,
+        "start_line": 319
       },
       "visibility": "PUBLIC"
     },
@@ -422,7 +518,7 @@
         },
         "expects": {
           "state": "value",
-          "value": "path is the path component of a GET request, with any query string already stripped; session is the viewing session to answer the API routes from; host is the request's Host header as it arrived, or None when it carried none"
+          "value": "path is the path component of a GET request, with any query string already stripped; session is the viewing session to answer the API routes from; host is the request's Host header as it arrived, or None when it carried none; views is the launch's ViewRegistry, or None for a studi0 with no view installed"
         },
         "forbids": {
           "state": "value",
@@ -430,7 +526,7 @@
         },
         "guarantees": {
           "state": "value",
-          "value": "Returns a status, a content type, and an encoded body for every possible path and host — never raises, and never puts a traceback in a body. A host host_is_answered refuses gets 403 FOREIGN_HOST whatever the path, and no reading is taken for it. The three asset routes answer with the embedded bytes unchanged. Both API routes answer from a single reading, so their sequence numbers agree within one request."
+          "value": "Returns a status, a content type, and an encoded body for every possible path and host — never raises, and never puts a traceback in a body. A host host_is_answered refuses gets 403 FOREIGN_HOST whatever the path, and no reading is taken for it. The three asset routes answer with the embedded bytes unchanged. Both API routes answer from a single reading, so their sequence numbers agree within one request. The /views routes answer only for a view in views, and read nothing for any other name."
         },
         "interface": {
           "state": "none"
@@ -458,12 +554,12 @@
       },
       "intent": {
         "state": "value",
-        "value": "Decides what studi0 answers for one request: a structured FOREIGN_HOST refusal on every path when the request is addressed to a name studi0 does not go by, and otherwise, by path, the studi0 page at the root, the page's stylesheet and script on the two /assets routes, the session's current reading on the two graph API routes, a structured NOT_BUILT error when the project has no graph to serve, and a structured NOT_FOUND error for every path this build does not serve."
+        "value": "Decides what studi0 answers for one request: a structured FOREIGN_HOST refusal on every path when the request is addressed to a name studi0 does not go by, and otherwise, by path, the studi0 page at the root, the page's stylesheet and script on the two /assets routes, the session's current reading on the two graph API routes, a structured NOT_BUILT error when the project has no graph to serve, the installed views on /api/views, a view's own files and documents on the two /views routes, and a structured NOT_FOUND error for every path this build does not serve."
       },
       "kind": "FUNCTION",
       "location": {
-        "end_line": 354,
-        "start_line": 279
+        "end_line": 459,
+        "start_line": 364
       },
       "visibility": "PUBLIC"
     },
@@ -530,8 +626,8 @@
       },
       "kind": "FUNCTION",
       "location": {
-        "end_line": 379,
-        "start_line": 356
+        "end_line": 484,
+        "start_line": 461
       },
       "visibility": "PUBLIC"
     },
@@ -595,8 +691,8 @@
       },
       "kind": "FUNCTION",
       "location": {
-        "end_line": 404,
-        "start_line": 381
+        "end_line": 509,
+        "start_line": 486
       },
       "visibility": "PUBLIC"
     },
@@ -659,8 +755,8 @@
       },
       "kind": "FUNCTION",
       "location": {
-        "end_line": 440,
-        "start_line": 406
+        "end_line": 545,
+        "start_line": 511
       },
       "visibility": "PUBLIC"
     },
@@ -690,7 +786,7 @@
         },
         "expects": {
           "state": "value",
-          "value": "project_root is the root of the project being viewed; port is a free port, or 0 to let the OS assign one; session is the viewing session to answer the API from, or None to open a fresh one"
+          "value": "project_root is the root of the project being viewed; port is a free port, or 0 to let the OS assign one; session is the viewing session to answer the API from, or None to open a fresh one; views is the launch's ViewRegistry, or None for no view installed"
         },
         "forbids": {
           "state": "value",
@@ -698,7 +794,7 @@
         },
         "guarantees": {
           "state": "value",
-          "value": "Returns a server bound to the loopback address only, serving nothing until it is run; requests are answered by the routing table, with their Host header, and never logged to stderr. A port another socket is listening on fails to bind on every platform, Windows included, rather than being shared."
+          "value": "Returns a server bound to the loopback address only, serving nothing until it is run; requests are answered by the routing table, with their Host header and the launch's views, and never logged to stderr. Every answer carries Content-Type, Content-Length, Cache-Control: no-store and CONTENT_SECURITY_POLICY. A port another socket is listening on fails to bind on every platform, Windows included, rather than being shared."
         },
         "interface": {
           "state": "none"
@@ -725,8 +821,8 @@
       },
       "kind": "FUNCTION",
       "location": {
-        "end_line": 543,
-        "start_line": 442
+        "end_line": 656,
+        "start_line": 547
       },
       "visibility": "PUBLIC"
     },
@@ -756,7 +852,7 @@
         },
         "expects": {
           "state": "value",
-          "value": "project_root is the root of the project being viewed; port is None for the default port, 0 for a port the system assigns, or a port number; session is the viewing session to answer the API from"
+          "value": "project_root is the root of the project being viewed; port is None for the default port, 0 for a port the system assigns, or a port number; session is the viewing session to answer the API from; views is the launch's ViewRegistry, or None for no view installed"
         },
         "forbids": {
           "state": "value",
@@ -795,8 +891,8 @@
       },
       "kind": "FUNCTION",
       "location": {
-        "end_line": 601,
-        "start_line": 555
+        "end_line": 718,
+        "start_line": 668
       },
       "visibility": "PUBLIC"
     },
@@ -862,8 +958,8 @@
       },
       "kind": "FUNCTION",
       "location": {
-        "end_line": 640,
-        "start_line": 603
+        "end_line": 757,
+        "start_line": 720
       },
       "visibility": "PUBLIC"
     }
@@ -889,6 +985,15 @@
         "relation": "CALLS",
         "source": "studi0_server::bind_server",
         "target": "studi0_server::create_server"
+      },
+      {
+        "carries": "the policy every answer carries",
+        "coupling": "TIGHT",
+        "intent": "create_server READS CONTENT_SECURITY_POLICY: the policy every answer carries",
+        "origin": "inline_depends_on",
+        "relation": "READS",
+        "source": "studi0_server::create_server",
+        "target": "studi0_server::CONTENT_SECURITY_POLICY"
       },
       {
         "carries": "the loopback host to bind",
@@ -1017,6 +1122,15 @@
         "target": "studi0_server::host_is_answered"
       },
       {
+        "carries": "the requested path and a route template",
+        "coupling": "TIGHT",
+        "intent": "route_request CALLS route_parameters: the requested path and a route template",
+        "origin": "inline_depends_on",
+        "relation": "CALLS",
+        "source": "studi0_server::route_request",
+        "target": "studi0_server::route_parameters"
+      },
+      {
         "carries": "how often the loop checks for a shutdown request",
         "coupling": "TIGHT",
         "intent": "run_server READS Studi0ServerConfig: how often the loop checks for a shutdown request",
@@ -1063,6 +1177,12 @@
       {
         "origin": "function_signature",
         "relation": "TYPE_USES",
+        "source": "studi0_server::bind_server",
+        "target": "studi0_views::ViewRegistry"
+      },
+      {
+        "origin": "function_signature",
+        "relation": "TYPE_USES",
         "source": "studi0_server::create_server",
         "target": "studi0_state::Studi0Session"
       },
@@ -1071,6 +1191,18 @@
         "relation": "TYPE_USES",
         "source": "studi0_server::create_server",
         "target": "studi0_state::create_session"
+      },
+      {
+        "origin": "constant_reference",
+        "relation": "READS",
+        "source": "studi0_server::create_server",
+        "target": "studi0_views::NO_VIEWS"
+      },
+      {
+        "origin": "function_signature",
+        "relation": "TYPE_USES",
+        "source": "studi0_server::create_server",
+        "target": "studi0_views::ViewRegistry"
       },
       {
         "origin": "function_signature",
@@ -1095,6 +1227,36 @@
         "relation": "TYPE_USES",
         "source": "studi0_server::route_request",
         "target": "studi0_state::state_document"
+      },
+      {
+        "origin": "constant_reference",
+        "relation": "READS",
+        "source": "studi0_server::route_request",
+        "target": "studi0_views::NO_VIEWS"
+      },
+      {
+        "origin": "function_signature",
+        "relation": "TYPE_USES",
+        "source": "studi0_server::route_request",
+        "target": "studi0_views::ViewRegistry"
+      },
+      {
+        "origin": "constructor_call",
+        "relation": "TYPE_USES",
+        "source": "studi0_server::route_request",
+        "target": "studi0_views::view_asset_answer"
+      },
+      {
+        "origin": "constructor_call",
+        "relation": "TYPE_USES",
+        "source": "studi0_server::route_request",
+        "target": "studi0_views::view_document_answer"
+      },
+      {
+        "origin": "constructor_call",
+        "relation": "TYPE_USES",
+        "source": "studi0_server::route_request",
+        "target": "studi0_views::views_document"
       }
     ],
     "verification": []
@@ -1104,12 +1266,14 @@
     "state": "value",
     "value": [
       "Studi0ServerConfig",
+      "CONTENT_SECURITY_POLICY",
       "ROUTE_TABLE",
       "NOT_BUILT_ERROR",
       "NOT_FOUND_ERROR",
       "FOREIGN_HOST_ERROR",
       "project_display_name",
       "host_is_answered",
+      "route_parameters",
       "route_request",
       "bound_address",
       "named_url",
@@ -1134,8 +1298,8 @@
       },
       "layer": "PRESENTATION",
       "location": {
-        "end_line": 185,
-        "start_line": 180
+        "end_line": 225,
+        "start_line": 220
       },
       "module": "studi0_server",
       "name": "_json_bytes",
@@ -1155,8 +1319,8 @@
       },
       "layer": "PRESENTATION",
       "location": {
-        "end_line": 196,
-        "start_line": 187
+        "end_line": 236,
+        "start_line": 227
       },
       "module": "studi0_server",
       "name": "_text_response",
@@ -1176,8 +1340,8 @@
       },
       "layer": "PRESENTATION",
       "location": {
-        "end_line": 207,
-        "start_line": 198
+        "end_line": 247,
+        "start_line": 238
       },
       "module": "studi0_server",
       "name": "_json_response",
@@ -1197,8 +1361,8 @@
       },
       "layer": "PRESENTATION",
       "location": {
-        "end_line": 553,
-        "start_line": 545
+        "end_line": 666,
+        "start_line": 658
       },
       "module": "studi0_server",
       "name": "_port_in_use",
@@ -1241,19 +1405,24 @@
         "studi0_state.graph_document",
         "studi0_assets.INDEX_HTML",
         "studi0_assets.APP_CSS",
-        "studi0_assets.APP_JS"
+        "studi0_assets.APP_JS",
+        "studi0_views.ViewRegistry",
+        "studi0_views.NO_VIEWS",
+        "studi0_views.views_document",
+        "studi0_views.view_asset_answer",
+        "studi0_views.view_document_answer"
       ]
     }
   },
   "integrations": [],
   "module": {
-    "content_hash": "sha256:bebd77023825114fa577f3caadbb3d85e3b83dbd3ccfdba85720f99971638bf4",
+    "content_hash": "sha256:67fea80470560772e3e1ace3556aaebce66776190f241668033f2da76dbfa753",
     "exports_helpers": {
       "state": "none"
     },
     "intent": {
       "state": "value",
-      "value": "The studi0 local host: a loopback-only HTTP server that serves one page per s0ma project — the graph view of the project's own component graph — plus the read-only graph API the page polls. It binds 127.0.0.1 only, offers itself at http://studi0.localhost:5710/ by default, answers only requests addressed to its own names, answers GET only, and writes nothing at all: the one file studi0 ever puts in the project it is showing is the presence marker its launcher writes (studi0_narration.write_presence), and no request path touches disk."
+      "value": "The studi0 local host: a loopback-only HTTP server that serves one page per s0ma project — the graph view of the project's own component graph — plus the read-only graph API the page polls, and the static files and JSON documents of any view another installed package added (FR-STUDI0-11). It binds 127.0.0.1 only, offers itself at http://studi0.localhost:5710/ by default, answers only requests addressed to its own names, answers GET only, sends one Content-Security-Policy on every answer so that no script it serves can reach past studi0 itself, and writes nothing at all: the one file studi0 ever puts in the project it is showing is the presence marker its launcher writes (studi0_narration.write_presence), and no request path touches disk."
     },
     "layer": "PRESENTATION",
     "name": "studi0_server",
@@ -1263,6 +1432,6 @@
     "version": "0.24.0"
   },
   "schema_version": "3.0.0",
-  "source_hash": "sha256:bebd77023825114f",
+  "source_hash": "sha256:67fea80470560772",
   "transpiler_version": "1.0.0"
 }

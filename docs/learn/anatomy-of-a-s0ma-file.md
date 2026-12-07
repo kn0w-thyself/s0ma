@@ -264,4 +264,4 @@ nerve <name> :: <LAYER>
 ## Identity
 
 - Release: `0.24.0 (preview)`
-- Documentation snapshot: `sha256:df1674e84fdde2db`
+- Documentation snapshot: `sha256:8df13b7baaef5e1b`

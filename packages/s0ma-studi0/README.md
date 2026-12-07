@@ -91,13 +91,42 @@ studi0's whole job is to be honest about what a project did and did not declare,
 - **Declared versus not declared.** A value renders as itself; an absent field renders as a muted *not declared*; a field the author explicitly deferred renders as *pending: &lt;reason&gt;*, surfaced as authoring debt rather than hidden as an empty slot.
 - **Narration is separated from truth.** While studi0 is running, the authoring server may ask the agent to say which movement of the work it is in, and studi0 tails that log in a pane beside the graph. The pane says in words that it is self-reported and unverified, it never gains a checkmark or a badge, a line that does not parse is counted and dropped rather than guessed at, and a narrated name the graph does not carry is labelled *not in this graph* and moves nothing.
 
-`GET /api/graph` answers with four keys: `schema` (`s0ma-studi0-graph@1`), `seq`, `graph` (the graph export, passed through whole), and `terms`, which holds `source` (the slice's `release_version` and `snapshot_hash`, or `null` when the slice cannot be read) and `entries` (one per concept: `id`, `name`, `names`, `summary`, and `definition` when there is one, all copied verbatim). The terms are read once per server process. The routes studi0 serves, the contracts its build declares, the shape of a narration line, and the one file it writes are all in [studi0, the viewer](https://github.com/kn0w-thyself/s0ma/blob/main/docs/reference/studi0.md) — generated from studi0's own built source, so it describes the viewer that ships.
+`GET /api/graph` answers with four keys: `schema` (`s0ma-studi0-graph@1`), `seq`, `graph` (the graph export, passed through whole), and `terms`, which holds `source` (the slice's `release_version` and `snapshot_hash`, or `null` when the slice cannot be read) and `entries` (one per concept: `id`, `name`, `names`, `summary`, and `definition` when there is one, all copied verbatim). The terms are read once per server process. The routes studi0 serves, the contracts its build declares, including what an installed view may add, the shape of a narration line, and the one file it writes are all in [studi0, the viewer](https://github.com/kn0w-thyself/s0ma/blob/main/docs/reference/studi0.md) — generated from studi0's own built source, so it describes the viewer that ships.
+
+## Views another package adds
+
+Another installed package may add a view of its own: a page shown under its own tab beside the graph, reading JSON documents that some other process on this machine writes into the project. studi0 itself ships no view, and with none installed there is no tab and the page is exactly the one described above.
+
+**What a view may contribute.** Data, and nothing studi0 runs. A package names its view with an entry point in the `s0ma_studi0.views` group: the entry point's name is the view's name, one to 32 lowercase letters, digits and underscores, and its value is the dotted path of a package directory. That directory holds a `view.json`:
+
+```json
+{
+  "schema": "s0ma-studi0-view@1",
+  "name": "panel",
+  "title": "Panel",
+  "entry": "index.html",
+  "assets": ["index.html", "view.js", "view.css"],
+  "documents": "panel_docs"
+}
+```
+
+`title` is plain text of at most 40 characters. `assets` lists every file the view may serve, by plain file name, each ending in `.html`, `.css`, `.js`, `.json` or `.svg`, and `entry` is the `.html` one that is its page. `documents` names one folder, `<project>/.s0ma/<documents>/`, whose JSON files the view reads; it may not be `studi0`. Those six keys and no others.
+
+**What studi0 does with it.** When it starts, and only then, studi0 reads the entry points in that group as metadata and each `view.json` as data. It finds the directory by asking Python's import machinery where the top-level package is, without importing it, and never loads the entry point, so no code in the contributing package runs inside studi0. A view it cannot place, or whose `view.json` is not exactly as above, is refused: it is not shown, and the line studi0 prints at start, and `/api/views`, name it with one sentence saying why. A view that is shown gets a line too, so you see what else studi0 is serving before you open the page.
+
+It then serves three more routes, all `GET`, all read-only, all behind the same refusal of a foreign name as every other route:
+
+- `/api/views` lists the views shown, each with its title and the address of its page, and the views refused, each with its reason.
+- `/views/<name>/assets/<file>` serves a file that view lists, and nothing else in its directory, with the type its extension names.
+- `/views/<name>/docs/<path>` serves a document from the view's folder: one to three path segments, the last ending in `.json`, whose real path, every link followed, is still inside that folder, of at most 8 MiB, and parsing as JSON. It is served byte for byte, and never cached, so a view that asks again sees the file as it is now. Anything else on either view route is a structured refusal: `VIEW_NOT_FOUND`, `VIEW_ASSET_UNAVAILABLE`, `VIEW_DOCUMENT_REFUSED`, `VIEW_DOCUMENT_NOT_FOUND`, `VIEW_DOCUMENT_TOO_LARGE` or `VIEW_DOCUMENT_INVALID`.
+
+**What studi0 does not do with it.** It does not run the view: your browser does, inside the page's frame, and every answer studi0 sends carries the Content-Security-Policy `default-src 'self'; img-src 'self' data:; frame-ancestors 'self'; base-uri 'none'; form-action 'none'`. Under it a script on any page studi0 serves, its own or a view's, can load and send nothing except to studi0 itself, and inline script and inline style are refused, so a view's script and stylesheet are files it lists. studi0 does not read or interpret a view's documents beyond checking that they parse, does not add them to `/api/state` or `/api/graph`, which are unchanged, and writes nothing for a view: the one file studi0 writes is still the presence marker. A same-origin frame is not a wall between a view and the page around it, and the policy is what holds instead; what the policy does not govern is a page navigating itself away, which is why you should install a view only from a package you would install anyway.
 
 ## v1 limits
 
 v1 is deliberately a pure viewer, and the honest list of what it is not is short:
 
-- **Viewer only.** studi0 shows; it does not edit, scaffold, refactor, or run anything. Authoring stays in your editor and in `s0ma-lang-mcp`.
+- **Viewer only.** studi0 shows; it does not edit, scaffold, refactor, or run anything. An installed view is shown the same way: studi0 serves its files and never runs them. Authoring stays in your editor and in `s0ma-lang-mcp`.
 - **Deferred, not stubbed:** proposal "ghosts", evidence badges, the pause protocol, session summary and retention, multi-agent views, replay, and 3D. None of them are half-present in the UI.
 - **One project per process.** `launch()` serves one project root and blocks until interrupted.
 - **The page needs JavaScript.** With scripting off it says so and points at `s0ma graph --format json --detail full`, which is the same data.
@@ -115,7 +144,7 @@ Never hand-edit anything under `_built/` — a CI stage rebuilds it and byte-com
 uv run s0ma --project-root packages/s0ma-studi0 build packages/s0ma-studi0
 ```
 
-Point studi0 at itself to see the arrangement: `uv run s0ma studi0 packages/s0ma-studi0` draws five organs — the server, the state service, the watch loop, the narration side channel, and the embedded page assets. [CONTRIBUTING.md](https://github.com/kn0w-thyself/s0ma/blob/main/CONTRIBUTING.md) has the workspace setup and the one command that runs the whole gate.
+Point studi0 at itself to see the arrangement: `uv run s0ma studi0 packages/s0ma-studi0` draws six organs — the server, the state service, the watch loop, the narration side channel, the installed views, and the embedded page assets. [CONTRIBUTING.md](https://github.com/kn0w-thyself/s0ma/blob/main/CONTRIBUTING.md) has the workspace setup and the one command that runs the whole gate.
 
 ## Documentation
 

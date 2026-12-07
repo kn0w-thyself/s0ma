@@ -313,12 +313,21 @@
     },
     {
       "authority_class": "declared",
-      "content_sha256": "c6ad187f1e514a0ab175c6943681e64124f2e0fa8279c68976886fa325cd03b2",
+      "content_sha256": "0e7467ce6d86379985b3874eb3079ab05f883b3a6d836897abdb2fcbad1db257",
       "delegates": [],
       "id": "authority:declared/release",
       "section": "[0.24.0] — 2026-12-03",
       "source": "CHANGELOG.md",
       "status": "Released; date=2026-12-03; unreleased=present; version=0.24.0"
+    },
+    {
+      "authority_class": "declared",
+      "content_sha256": "bfccf99e1b5854c9635f71dad90743faf4b253aa09754a6cc69496e925e7dcdd",
+      "delegates": [],
+      "id": "authority:declared/studi0.installed-views",
+      "section": "VIEW_ENTRY_POINT_GROUP",
+      "source": "packages/s0ma-studi0/src/s0ma_studi0/_built/studi0_views.py",
+      "status": "Declared; asset_types=css,html,js,json,svg; documents=.s0ma/<documents>; entry_points=s0ma_studi0.views; imports=never; manifest=view.json; manifest_keys=assets,documents,entry,name,schema,title; manifest_schema=s0ma-studi0-view@1; max_bytes=8388608; max_depth=3; route=/api/views; schema=s0ma-studi0-views@1; writes=none"
     },
     {
       "authority_class": "declared",
@@ -340,12 +349,12 @@
     },
     {
       "authority_class": "declared",
-      "content_sha256": "a35432eed15bec61284ab34e5c88180116a488024a7973f7a7db81562d05f8d2",
+      "content_sha256": "1b030fd311b9e4b6be39b43048bdb7ac28710caca3047f78e86b9ff02c4ecc40",
       "delegates": [],
       "id": "authority:declared/studi0.serving-contract",
       "section": "Studi0ServerConfig",
       "source": "packages/s0ma-studi0/src/s0ma_studi0/_built/studi0_server.py",
-      "status": "Declared; answers_to=studi0.localhost,localhost,127.0.0.1; client_poll_ms=1000; default_port=5710; foreign_host=FOREIGN_HOST; host=127.0.0.1; methods=GET; name=studi0.localhost; routes=5; shutdown_poll_seconds=0.2; unserved=NOT_FOUND"
+      "status": "Declared; answers_to=studi0.localhost,localhost,127.0.0.1; client_poll_ms=1000; csp_base_uri='none'; csp_default_src='self'; csp_form_action='none'; csp_frame_ancestors='self'; csp_img_src='self' data:; default_port=5710; foreign_host=FOREIGN_HOST; host=127.0.0.1; methods=GET; name=studi0.localhost; routes=8; shutdown_poll_seconds=0.2; unserved=NOT_FOUND"
     },
     {
       "authority_class": "declared",
@@ -394,7 +403,7 @@
     },
     {
       "authority_class": "prd",
-      "content_sha256": "58394eeab2958f914a6eea99a7b63b64d39c13156e6f1e49de228732706a0a99",
+      "content_sha256": "659b7bc444b3495c0804001bf0b8ae0e4ae3aa3c1a7a3e7bbecea8ea26bad12c",
       "delegates": [],
       "id": "authority:prd/FR-COM-1",
       "section": "7.5 Commercial access (FR-COM) **[NEW v1.1; restated v1.12]**",
@@ -403,7 +412,7 @@
     },
     {
       "authority_class": "prd",
-      "content_sha256": "58394eeab2958f914a6eea99a7b63b64d39c13156e6f1e49de228732706a0a99",
+      "content_sha256": "659b7bc444b3495c0804001bf0b8ae0e4ae3aa3c1a7a3e7bbecea8ea26bad12c",
       "delegates": [],
       "id": "authority:prd/FR-COM-2",
       "section": "7.5 Commercial access (FR-COM) **[NEW v1.1; restated v1.12]**",
@@ -412,7 +421,7 @@
     },
     {
       "authority_class": "prd",
-      "content_sha256": "58394eeab2958f914a6eea99a7b63b64d39c13156e6f1e49de228732706a0a99",
+      "content_sha256": "659b7bc444b3495c0804001bf0b8ae0e4ae3aa3c1a7a3e7bbecea8ea26bad12c",
       "delegates": [],
       "id": "authority:prd/FR-COM-3",
       "section": "7.5 Commercial access (FR-COM) **[NEW v1.1; restated v1.12]**",
@@ -421,7 +430,7 @@
     },
     {
       "authority_class": "prd",
-      "content_sha256": "58394eeab2958f914a6eea99a7b63b64d39c13156e6f1e49de228732706a0a99",
+      "content_sha256": "659b7bc444b3495c0804001bf0b8ae0e4ae3aa3c1a7a3e7bbecea8ea26bad12c",
       "delegates": [],
       "id": "authority:prd/FR-COM-4",
       "section": "7.5 Commercial access (FR-COM) **[NEW v1.1; restated v1.12]**",
@@ -430,7 +439,7 @@
     },
     {
       "authority_class": "prd",
-      "content_sha256": "58394eeab2958f914a6eea99a7b63b64d39c13156e6f1e49de228732706a0a99",
+      "content_sha256": "659b7bc444b3495c0804001bf0b8ae0e4ae3aa3c1a7a3e7bbecea8ea26bad12c",
       "delegates": [],
       "id": "authority:prd/FR-COM-5",
       "section": "7.5 Commercial access (FR-COM) **[NEW v1.1; restated v1.12]**",
@@ -439,7 +448,7 @@
     },
     {
       "authority_class": "prd",
-      "content_sha256": "58394eeab2958f914a6eea99a7b63b64d39c13156e6f1e49de228732706a0a99",
+      "content_sha256": "659b7bc444b3495c0804001bf0b8ae0e4ae3aa3c1a7a3e7bbecea8ea26bad12c",
       "delegates": [],
       "id": "authority:prd/FR-CORE-1",
       "section": "7.1 `s0ma-lang-core` — the runtime (FR-CORE)",
@@ -448,7 +457,7 @@
     },
     {
       "authority_class": "prd",
-      "content_sha256": "58394eeab2958f914a6eea99a7b63b64d39c13156e6f1e49de228732706a0a99",
+      "content_sha256": "659b7bc444b3495c0804001bf0b8ae0e4ae3aa3c1a7a3e7bbecea8ea26bad12c",
       "delegates": [],
       "id": "authority:prd/FR-CORE-2",
       "section": "7.1 `s0ma-lang-core` — the runtime (FR-CORE)",
@@ -457,7 +466,7 @@
     },
     {
       "authority_class": "prd",
-      "content_sha256": "58394eeab2958f914a6eea99a7b63b64d39c13156e6f1e49de228732706a0a99",
+      "content_sha256": "659b7bc444b3495c0804001bf0b8ae0e4ae3aa3c1a7a3e7bbecea8ea26bad12c",
       "delegates": [],
       "id": "authority:prd/FR-CORE-3",
       "section": "7.1 `s0ma-lang-core` — the runtime (FR-CORE)",
@@ -466,7 +475,7 @@
     },
     {
       "authority_class": "prd",
-      "content_sha256": "58394eeab2958f914a6eea99a7b63b64d39c13156e6f1e49de228732706a0a99",
+      "content_sha256": "659b7bc444b3495c0804001bf0b8ae0e4ae3aa3c1a7a3e7bbecea8ea26bad12c",
       "delegates": [],
       "id": "authority:prd/FR-CORE-4",
       "section": "7.1 `s0ma-lang-core` — the runtime (FR-CORE)",
@@ -475,7 +484,7 @@
     },
     {
       "authority_class": "prd",
-      "content_sha256": "58394eeab2958f914a6eea99a7b63b64d39c13156e6f1e49de228732706a0a99",
+      "content_sha256": "659b7bc444b3495c0804001bf0b8ae0e4ae3aa3c1a7a3e7bbecea8ea26bad12c",
       "delegates": [],
       "id": "authority:prd/FR-CORE-5",
       "section": "7.1 `s0ma-lang-core` — the runtime (FR-CORE)",
@@ -484,7 +493,7 @@
     },
     {
       "authority_class": "prd",
-      "content_sha256": "58394eeab2958f914a6eea99a7b63b64d39c13156e6f1e49de228732706a0a99",
+      "content_sha256": "659b7bc444b3495c0804001bf0b8ae0e4ae3aa3c1a7a3e7bbecea8ea26bad12c",
       "delegates": [],
       "id": "authority:prd/FR-CORE-6",
       "section": "7.1 `s0ma-lang-core` — the runtime (FR-CORE)",
@@ -493,7 +502,7 @@
     },
     {
       "authority_class": "prd",
-      "content_sha256": "58394eeab2958f914a6eea99a7b63b64d39c13156e6f1e49de228732706a0a99",
+      "content_sha256": "659b7bc444b3495c0804001bf0b8ae0e4ae3aa3c1a7a3e7bbecea8ea26bad12c",
       "delegates": [],
       "id": "authority:prd/FR-CORE-7",
       "section": "7.1 `s0ma-lang-core` — the runtime (FR-CORE)",
@@ -502,7 +511,7 @@
     },
     {
       "authority_class": "prd",
-      "content_sha256": "58394eeab2958f914a6eea99a7b63b64d39c13156e6f1e49de228732706a0a99",
+      "content_sha256": "659b7bc444b3495c0804001bf0b8ae0e4ae3aa3c1a7a3e7bbecea8ea26bad12c",
       "delegates": [],
       "id": "authority:prd/FR-CORE-8",
       "section": "7.1 `s0ma-lang-core` — the runtime (FR-CORE)",
@@ -511,7 +520,7 @@
     },
     {
       "authority_class": "prd",
-      "content_sha256": "58394eeab2958f914a6eea99a7b63b64d39c13156e6f1e49de228732706a0a99",
+      "content_sha256": "659b7bc444b3495c0804001bf0b8ae0e4ae3aa3c1a7a3e7bbecea8ea26bad12c",
       "delegates": [],
       "id": "authority:prd/FR-CORE-9",
       "section": "7.1 `s0ma-lang-core` — the runtime (FR-CORE)",
@@ -520,7 +529,7 @@
     },
     {
       "authority_class": "prd",
-      "content_sha256": "58394eeab2958f914a6eea99a7b63b64d39c13156e6f1e49de228732706a0a99",
+      "content_sha256": "659b7bc444b3495c0804001bf0b8ae0e4ae3aa3c1a7a3e7bbecea8ea26bad12c",
       "delegates": [
         {
           "domain": "language",
@@ -535,7 +544,7 @@
     },
     {
       "authority_class": "prd",
-      "content_sha256": "58394eeab2958f914a6eea99a7b63b64d39c13156e6f1e49de228732706a0a99",
+      "content_sha256": "659b7bc444b3495c0804001bf0b8ae0e4ae3aa3c1a7a3e7bbecea8ea26bad12c",
       "delegates": [],
       "id": "authority:prd/FR-DSL-2",
       "section": "7.2 `s0ma-lang-dsl` — the language and compiler (FR-DSL)",
@@ -544,7 +553,7 @@
     },
     {
       "authority_class": "prd",
-      "content_sha256": "58394eeab2958f914a6eea99a7b63b64d39c13156e6f1e49de228732706a0a99",
+      "content_sha256": "659b7bc444b3495c0804001bf0b8ae0e4ae3aa3c1a7a3e7bbecea8ea26bad12c",
       "delegates": [],
       "id": "authority:prd/FR-DSL-3",
       "section": "7.2 `s0ma-lang-dsl` — the language and compiler (FR-DSL)",
@@ -553,7 +562,7 @@
     },
     {
       "authority_class": "prd",
-      "content_sha256": "58394eeab2958f914a6eea99a7b63b64d39c13156e6f1e49de228732706a0a99",
+      "content_sha256": "659b7bc444b3495c0804001bf0b8ae0e4ae3aa3c1a7a3e7bbecea8ea26bad12c",
       "delegates": [],
       "id": "authority:prd/FR-DSL-4",
       "section": "7.2 `s0ma-lang-dsl` — the language and compiler (FR-DSL)",
@@ -562,7 +571,7 @@
     },
     {
       "authority_class": "prd",
-      "content_sha256": "58394eeab2958f914a6eea99a7b63b64d39c13156e6f1e49de228732706a0a99",
+      "content_sha256": "659b7bc444b3495c0804001bf0b8ae0e4ae3aa3c1a7a3e7bbecea8ea26bad12c",
       "delegates": [],
       "id": "authority:prd/FR-DSL-5",
       "section": "7.2 `s0ma-lang-dsl` — the language and compiler (FR-DSL)",
@@ -571,7 +580,7 @@
     },
     {
       "authority_class": "prd",
-      "content_sha256": "58394eeab2958f914a6eea99a7b63b64d39c13156e6f1e49de228732706a0a99",
+      "content_sha256": "659b7bc444b3495c0804001bf0b8ae0e4ae3aa3c1a7a3e7bbecea8ea26bad12c",
       "delegates": [],
       "id": "authority:prd/FR-DSL-6",
       "section": "7.2 `s0ma-lang-dsl` — the language and compiler (FR-DSL)",
@@ -580,7 +589,7 @@
     },
     {
       "authority_class": "prd",
-      "content_sha256": "58394eeab2958f914a6eea99a7b63b64d39c13156e6f1e49de228732706a0a99",
+      "content_sha256": "659b7bc444b3495c0804001bf0b8ae0e4ae3aa3c1a7a3e7bbecea8ea26bad12c",
       "delegates": [],
       "id": "authority:prd/FR-DSL-7",
       "section": "7.2 `s0ma-lang-dsl` — the language and compiler (FR-DSL)",
@@ -589,7 +598,7 @@
     },
     {
       "authority_class": "prd",
-      "content_sha256": "58394eeab2958f914a6eea99a7b63b64d39c13156e6f1e49de228732706a0a99",
+      "content_sha256": "659b7bc444b3495c0804001bf0b8ae0e4ae3aa3c1a7a3e7bbecea8ea26bad12c",
       "delegates": [],
       "id": "authority:prd/FR-DSL-8",
       "section": "7.2 `s0ma-lang-dsl` — the language and compiler (FR-DSL)",
@@ -598,7 +607,7 @@
     },
     {
       "authority_class": "prd",
-      "content_sha256": "58394eeab2958f914a6eea99a7b63b64d39c13156e6f1e49de228732706a0a99",
+      "content_sha256": "659b7bc444b3495c0804001bf0b8ae0e4ae3aa3c1a7a3e7bbecea8ea26bad12c",
       "delegates": [],
       "id": "authority:prd/FR-FB-1",
       "section": "7.7 Feedback (FR-FB) **[NEW v1.9]**",
@@ -607,7 +616,7 @@
     },
     {
       "authority_class": "prd",
-      "content_sha256": "58394eeab2958f914a6eea99a7b63b64d39c13156e6f1e49de228732706a0a99",
+      "content_sha256": "659b7bc444b3495c0804001bf0b8ae0e4ae3aa3c1a7a3e7bbecea8ea26bad12c",
       "delegates": [],
       "id": "authority:prd/FR-FB-10",
       "section": "7.7 Feedback (FR-FB) **[NEW v1.9]**",
@@ -616,7 +625,7 @@
     },
     {
       "authority_class": "prd",
-      "content_sha256": "58394eeab2958f914a6eea99a7b63b64d39c13156e6f1e49de228732706a0a99",
+      "content_sha256": "659b7bc444b3495c0804001bf0b8ae0e4ae3aa3c1a7a3e7bbecea8ea26bad12c",
       "delegates": [],
       "id": "authority:prd/FR-FB-11",
       "section": "7.7 Feedback (FR-FB) **[NEW v1.9]**",
@@ -625,7 +634,7 @@
     },
     {
       "authority_class": "prd",
-      "content_sha256": "58394eeab2958f914a6eea99a7b63b64d39c13156e6f1e49de228732706a0a99",
+      "content_sha256": "659b7bc444b3495c0804001bf0b8ae0e4ae3aa3c1a7a3e7bbecea8ea26bad12c",
       "delegates": [],
       "id": "authority:prd/FR-FB-12",
       "section": "7.7 Feedback (FR-FB) **[NEW v1.9]**",
@@ -634,7 +643,7 @@
     },
     {
       "authority_class": "prd",
-      "content_sha256": "58394eeab2958f914a6eea99a7b63b64d39c13156e6f1e49de228732706a0a99",
+      "content_sha256": "659b7bc444b3495c0804001bf0b8ae0e4ae3aa3c1a7a3e7bbecea8ea26bad12c",
       "delegates": [],
       "id": "authority:prd/FR-FB-2",
       "section": "7.7 Feedback (FR-FB) **[NEW v1.9]**",
@@ -643,7 +652,7 @@
     },
     {
       "authority_class": "prd",
-      "content_sha256": "58394eeab2958f914a6eea99a7b63b64d39c13156e6f1e49de228732706a0a99",
+      "content_sha256": "659b7bc444b3495c0804001bf0b8ae0e4ae3aa3c1a7a3e7bbecea8ea26bad12c",
       "delegates": [],
       "id": "authority:prd/FR-FB-3",
       "section": "7.7 Feedback (FR-FB) **[NEW v1.9]**",
@@ -652,7 +661,7 @@
     },
     {
       "authority_class": "prd",
-      "content_sha256": "58394eeab2958f914a6eea99a7b63b64d39c13156e6f1e49de228732706a0a99",
+      "content_sha256": "659b7bc444b3495c0804001bf0b8ae0e4ae3aa3c1a7a3e7bbecea8ea26bad12c",
       "delegates": [],
       "id": "authority:prd/FR-FB-4",
       "section": "7.7 Feedback (FR-FB) **[NEW v1.9]**",
@@ -661,7 +670,7 @@
     },
     {
       "authority_class": "prd",
-      "content_sha256": "58394eeab2958f914a6eea99a7b63b64d39c13156e6f1e49de228732706a0a99",
+      "content_sha256": "659b7bc444b3495c0804001bf0b8ae0e4ae3aa3c1a7a3e7bbecea8ea26bad12c",
       "delegates": [],
       "id": "authority:prd/FR-FB-5",
       "section": "7.7 Feedback (FR-FB) **[NEW v1.9]**",
@@ -670,7 +679,7 @@
     },
     {
       "authority_class": "prd",
-      "content_sha256": "58394eeab2958f914a6eea99a7b63b64d39c13156e6f1e49de228732706a0a99",
+      "content_sha256": "659b7bc444b3495c0804001bf0b8ae0e4ae3aa3c1a7a3e7bbecea8ea26bad12c",
       "delegates": [],
       "id": "authority:prd/FR-FB-6",
       "section": "7.7 Feedback (FR-FB) **[NEW v1.9]**",
@@ -679,7 +688,7 @@
     },
     {
       "authority_class": "prd",
-      "content_sha256": "58394eeab2958f914a6eea99a7b63b64d39c13156e6f1e49de228732706a0a99",
+      "content_sha256": "659b7bc444b3495c0804001bf0b8ae0e4ae3aa3c1a7a3e7bbecea8ea26bad12c",
       "delegates": [],
       "id": "authority:prd/FR-FB-7",
       "section": "7.7 Feedback (FR-FB) **[NEW v1.9]**",
@@ -688,7 +697,7 @@
     },
     {
       "authority_class": "prd",
-      "content_sha256": "58394eeab2958f914a6eea99a7b63b64d39c13156e6f1e49de228732706a0a99",
+      "content_sha256": "659b7bc444b3495c0804001bf0b8ae0e4ae3aa3c1a7a3e7bbecea8ea26bad12c",
       "delegates": [],
       "id": "authority:prd/FR-FB-8",
       "section": "7.7 Feedback (FR-FB) **[NEW v1.9]**",
@@ -697,7 +706,7 @@
     },
     {
       "authority_class": "prd",
-      "content_sha256": "58394eeab2958f914a6eea99a7b63b64d39c13156e6f1e49de228732706a0a99",
+      "content_sha256": "659b7bc444b3495c0804001bf0b8ae0e4ae3aa3c1a7a3e7bbecea8ea26bad12c",
       "delegates": [],
       "id": "authority:prd/FR-FB-9",
       "section": "7.7 Feedback (FR-FB) **[NEW v1.9]**",
@@ -706,7 +715,7 @@
     },
     {
       "authority_class": "prd",
-      "content_sha256": "58394eeab2958f914a6eea99a7b63b64d39c13156e6f1e49de228732706a0a99",
+      "content_sha256": "659b7bc444b3495c0804001bf0b8ae0e4ae3aa3c1a7a3e7bbecea8ea26bad12c",
       "delegates": [],
       "id": "authority:prd/FR-MCP-1",
       "section": "7.3 `s0ma-lang-mcp` — the agent authoring interface (FR-MCP) **[NEW]**",
@@ -715,7 +724,7 @@
     },
     {
       "authority_class": "prd",
-      "content_sha256": "58394eeab2958f914a6eea99a7b63b64d39c13156e6f1e49de228732706a0a99",
+      "content_sha256": "659b7bc444b3495c0804001bf0b8ae0e4ae3aa3c1a7a3e7bbecea8ea26bad12c",
       "delegates": [],
       "id": "authority:prd/FR-MCP-10",
       "section": "7.3 `s0ma-lang-mcp` — the agent authoring interface (FR-MCP) **[NEW]**",
@@ -724,7 +733,7 @@
     },
     {
       "authority_class": "prd",
-      "content_sha256": "58394eeab2958f914a6eea99a7b63b64d39c13156e6f1e49de228732706a0a99",
+      "content_sha256": "659b7bc444b3495c0804001bf0b8ae0e4ae3aa3c1a7a3e7bbecea8ea26bad12c",
       "delegates": [],
       "id": "authority:prd/FR-MCP-11",
       "section": "7.3 `s0ma-lang-mcp` — the agent authoring interface (FR-MCP) **[NEW]**",
@@ -733,7 +742,7 @@
     },
     {
       "authority_class": "prd",
-      "content_sha256": "58394eeab2958f914a6eea99a7b63b64d39c13156e6f1e49de228732706a0a99",
+      "content_sha256": "659b7bc444b3495c0804001bf0b8ae0e4ae3aa3c1a7a3e7bbecea8ea26bad12c",
       "delegates": [],
       "id": "authority:prd/FR-MCP-2",
       "section": "7.3 `s0ma-lang-mcp` — the agent authoring interface (FR-MCP) **[NEW]**",
@@ -742,7 +751,7 @@
     },
     {
       "authority_class": "prd",
-      "content_sha256": "58394eeab2958f914a6eea99a7b63b64d39c13156e6f1e49de228732706a0a99",
+      "content_sha256": "659b7bc444b3495c0804001bf0b8ae0e4ae3aa3c1a7a3e7bbecea8ea26bad12c",
       "delegates": [],
       "id": "authority:prd/FR-MCP-3",
       "section": "7.3 `s0ma-lang-mcp` — the agent authoring interface (FR-MCP) **[NEW]**",
@@ -751,7 +760,7 @@
     },
     {
       "authority_class": "prd",
-      "content_sha256": "58394eeab2958f914a6eea99a7b63b64d39c13156e6f1e49de228732706a0a99",
+      "content_sha256": "659b7bc444b3495c0804001bf0b8ae0e4ae3aa3c1a7a3e7bbecea8ea26bad12c",
       "delegates": [],
       "id": "authority:prd/FR-MCP-4",
       "section": "7.3 `s0ma-lang-mcp` — the agent authoring interface (FR-MCP) **[NEW]**",
@@ -760,7 +769,7 @@
     },
     {
       "authority_class": "prd",
-      "content_sha256": "58394eeab2958f914a6eea99a7b63b64d39c13156e6f1e49de228732706a0a99",
+      "content_sha256": "659b7bc444b3495c0804001bf0b8ae0e4ae3aa3c1a7a3e7bbecea8ea26bad12c",
       "delegates": [],
       "id": "authority:prd/FR-MCP-5",
       "section": "7.3 `s0ma-lang-mcp` — the agent authoring interface (FR-MCP) **[NEW]**",
@@ -769,7 +778,7 @@
     },
     {
       "authority_class": "prd",
-      "content_sha256": "58394eeab2958f914a6eea99a7b63b64d39c13156e6f1e49de228732706a0a99",
+      "content_sha256": "659b7bc444b3495c0804001bf0b8ae0e4ae3aa3c1a7a3e7bbecea8ea26bad12c",
       "delegates": [],
       "id": "authority:prd/FR-MCP-6",
       "section": "7.3 `s0ma-lang-mcp` — the agent authoring interface (FR-MCP) **[NEW]**",
@@ -778,7 +787,7 @@
     },
     {
       "authority_class": "prd",
-      "content_sha256": "58394eeab2958f914a6eea99a7b63b64d39c13156e6f1e49de228732706a0a99",
+      "content_sha256": "659b7bc444b3495c0804001bf0b8ae0e4ae3aa3c1a7a3e7bbecea8ea26bad12c",
       "delegates": [],
       "id": "authority:prd/FR-MCP-7",
       "section": "7.3 `s0ma-lang-mcp` — the agent authoring interface (FR-MCP) **[NEW]**",
@@ -787,7 +796,7 @@
     },
     {
       "authority_class": "prd",
-      "content_sha256": "58394eeab2958f914a6eea99a7b63b64d39c13156e6f1e49de228732706a0a99",
+      "content_sha256": "659b7bc444b3495c0804001bf0b8ae0e4ae3aa3c1a7a3e7bbecea8ea26bad12c",
       "delegates": [],
       "id": "authority:prd/FR-MCP-8",
       "section": "7.3 `s0ma-lang-mcp` — the agent authoring interface (FR-MCP) **[NEW]**",
@@ -796,7 +805,7 @@
     },
     {
       "authority_class": "prd",
-      "content_sha256": "58394eeab2958f914a6eea99a7b63b64d39c13156e6f1e49de228732706a0a99",
+      "content_sha256": "659b7bc444b3495c0804001bf0b8ae0e4ae3aa3c1a7a3e7bbecea8ea26bad12c",
       "delegates": [],
       "id": "authority:prd/FR-MCP-9",
       "section": "7.3 `s0ma-lang-mcp` — the agent authoring interface (FR-MCP) **[NEW]**",
@@ -805,7 +814,7 @@
     },
     {
       "authority_class": "prd",
-      "content_sha256": "58394eeab2958f914a6eea99a7b63b64d39c13156e6f1e49de228732706a0a99",
+      "content_sha256": "659b7bc444b3495c0804001bf0b8ae0e4ae3aa3c1a7a3e7bbecea8ea26bad12c",
       "delegates": [],
       "id": "authority:prd/FR-STUDI0-1",
       "section": "7.6 `s0ma-lang-studi0` — the visual development environment (FR-STUDI0) **[NEW v1.6]**",
@@ -814,7 +823,7 @@
     },
     {
       "authority_class": "prd",
-      "content_sha256": "58394eeab2958f914a6eea99a7b63b64d39c13156e6f1e49de228732706a0a99",
+      "content_sha256": "659b7bc444b3495c0804001bf0b8ae0e4ae3aa3c1a7a3e7bbecea8ea26bad12c",
       "delegates": [],
       "id": "authority:prd/FR-STUDI0-10",
       "section": "7.6 `s0ma-lang-studi0` — the visual development environment (FR-STUDI0) **[NEW v1.6]**",
@@ -823,7 +832,16 @@
     },
     {
       "authority_class": "prd",
-      "content_sha256": "58394eeab2958f914a6eea99a7b63b64d39c13156e6f1e49de228732706a0a99",
+      "content_sha256": "659b7bc444b3495c0804001bf0b8ae0e4ae3aa3c1a7a3e7bbecea8ea26bad12c",
+      "delegates": [],
+      "id": "authority:prd/FR-STUDI0-11",
+      "section": "7.6 `s0ma-lang-studi0` — the visual development environment (FR-STUDI0) **[NEW v1.6]**",
+      "source": "references/s0ma-prd.md",
+      "status": "Current"
+    },
+    {
+      "authority_class": "prd",
+      "content_sha256": "659b7bc444b3495c0804001bf0b8ae0e4ae3aa3c1a7a3e7bbecea8ea26bad12c",
       "delegates": [],
       "id": "authority:prd/FR-STUDI0-2",
       "section": "7.6 `s0ma-lang-studi0` — the visual development environment (FR-STUDI0) **[NEW v1.6]**",
@@ -832,7 +850,7 @@
     },
     {
       "authority_class": "prd",
-      "content_sha256": "58394eeab2958f914a6eea99a7b63b64d39c13156e6f1e49de228732706a0a99",
+      "content_sha256": "659b7bc444b3495c0804001bf0b8ae0e4ae3aa3c1a7a3e7bbecea8ea26bad12c",
       "delegates": [],
       "id": "authority:prd/FR-STUDI0-3",
       "section": "7.6 `s0ma-lang-studi0` — the visual development environment (FR-STUDI0) **[NEW v1.6]**",
@@ -841,7 +859,7 @@
     },
     {
       "authority_class": "prd",
-      "content_sha256": "58394eeab2958f914a6eea99a7b63b64d39c13156e6f1e49de228732706a0a99",
+      "content_sha256": "659b7bc444b3495c0804001bf0b8ae0e4ae3aa3c1a7a3e7bbecea8ea26bad12c",
       "delegates": [],
       "id": "authority:prd/FR-STUDI0-4",
       "section": "7.6 `s0ma-lang-studi0` — the visual development environment (FR-STUDI0) **[NEW v1.6]**",
@@ -850,7 +868,7 @@
     },
     {
       "authority_class": "prd",
-      "content_sha256": "58394eeab2958f914a6eea99a7b63b64d39c13156e6f1e49de228732706a0a99",
+      "content_sha256": "659b7bc444b3495c0804001bf0b8ae0e4ae3aa3c1a7a3e7bbecea8ea26bad12c",
       "delegates": [],
       "id": "authority:prd/FR-STUDI0-5",
       "section": "7.6 `s0ma-lang-studi0` — the visual development environment (FR-STUDI0) **[NEW v1.6]**",
@@ -859,7 +877,7 @@
     },
     {
       "authority_class": "prd",
-      "content_sha256": "58394eeab2958f914a6eea99a7b63b64d39c13156e6f1e49de228732706a0a99",
+      "content_sha256": "659b7bc444b3495c0804001bf0b8ae0e4ae3aa3c1a7a3e7bbecea8ea26bad12c",
       "delegates": [],
       "id": "authority:prd/FR-STUDI0-6",
       "section": "7.6 `s0ma-lang-studi0` — the visual development environment (FR-STUDI0) **[NEW v1.6]**",
@@ -868,7 +886,7 @@
     },
     {
       "authority_class": "prd",
-      "content_sha256": "58394eeab2958f914a6eea99a7b63b64d39c13156e6f1e49de228732706a0a99",
+      "content_sha256": "659b7bc444b3495c0804001bf0b8ae0e4ae3aa3c1a7a3e7bbecea8ea26bad12c",
       "delegates": [],
       "id": "authority:prd/FR-STUDI0-7",
       "section": "7.6 `s0ma-lang-studi0` — the visual development environment (FR-STUDI0) **[NEW v1.6]**",
@@ -877,7 +895,7 @@
     },
     {
       "authority_class": "prd",
-      "content_sha256": "58394eeab2958f914a6eea99a7b63b64d39c13156e6f1e49de228732706a0a99",
+      "content_sha256": "659b7bc444b3495c0804001bf0b8ae0e4ae3aa3c1a7a3e7bbecea8ea26bad12c",
       "delegates": [],
       "id": "authority:prd/FR-STUDI0-8",
       "section": "7.6 `s0ma-lang-studi0` — the visual development environment (FR-STUDI0) **[NEW v1.6]**",
@@ -886,7 +904,7 @@
     },
     {
       "authority_class": "prd",
-      "content_sha256": "58394eeab2958f914a6eea99a7b63b64d39c13156e6f1e49de228732706a0a99",
+      "content_sha256": "659b7bc444b3495c0804001bf0b8ae0e4ae3aa3c1a7a3e7bbecea8ea26bad12c",
       "delegates": [],
       "id": "authority:prd/FR-STUDI0-9",
       "section": "7.6 `s0ma-lang-studi0` — the visual development environment (FR-STUDI0) **[NEW v1.6]**",
@@ -895,7 +913,7 @@
     },
     {
       "authority_class": "prd",
-      "content_sha256": "58394eeab2958f914a6eea99a7b63b64d39c13156e6f1e49de228732706a0a99",
+      "content_sha256": "659b7bc444b3495c0804001bf0b8ae0e4ae3aa3c1a7a3e7bbecea8ea26bad12c",
       "delegates": [],
       "id": "authority:prd/FR-X-1",
       "section": "7.4 Cross-cutting (FR-X)",
@@ -904,7 +922,7 @@
     },
     {
       "authority_class": "prd",
-      "content_sha256": "58394eeab2958f914a6eea99a7b63b64d39c13156e6f1e49de228732706a0a99",
+      "content_sha256": "659b7bc444b3495c0804001bf0b8ae0e4ae3aa3c1a7a3e7bbecea8ea26bad12c",
       "delegates": [],
       "id": "authority:prd/FR-X-2",
       "section": "7.4 Cross-cutting (FR-X)",
@@ -913,7 +931,7 @@
     },
     {
       "authority_class": "prd",
-      "content_sha256": "58394eeab2958f914a6eea99a7b63b64d39c13156e6f1e49de228732706a0a99",
+      "content_sha256": "659b7bc444b3495c0804001bf0b8ae0e4ae3aa3c1a7a3e7bbecea8ea26bad12c",
       "delegates": [],
       "id": "authority:prd/FR-X-3",
       "section": "7.4 Cross-cutting (FR-X)",
@@ -922,7 +940,7 @@
     },
     {
       "authority_class": "prd",
-      "content_sha256": "58394eeab2958f914a6eea99a7b63b64d39c13156e6f1e49de228732706a0a99",
+      "content_sha256": "659b7bc444b3495c0804001bf0b8ae0e4ae3aa3c1a7a3e7bbecea8ea26bad12c",
       "delegates": [],
       "id": "authority:prd/FR-X-4",
       "section": "7.4 Cross-cutting (FR-X)",
@@ -931,7 +949,7 @@
     },
     {
       "authority_class": "prd",
-      "content_sha256": "58394eeab2958f914a6eea99a7b63b64d39c13156e6f1e49de228732706a0a99",
+      "content_sha256": "659b7bc444b3495c0804001bf0b8ae0e4ae3aa3c1a7a3e7bbecea8ea26bad12c",
       "delegates": [],
       "id": "authority:prd/FR-X-5",
       "section": "7.4 Cross-cutting (FR-X)",
@@ -940,7 +958,7 @@
     },
     {
       "authority_class": "prd",
-      "content_sha256": "58394eeab2958f914a6eea99a7b63b64d39c13156e6f1e49de228732706a0a99",
+      "content_sha256": "659b7bc444b3495c0804001bf0b8ae0e4ae3aa3c1a7a3e7bbecea8ea26bad12c",
       "delegates": [],
       "id": "authority:prd/FR-X-6",
       "section": "7.4 Cross-cutting (FR-X)",
@@ -949,7 +967,7 @@
     },
     {
       "authority_class": "prd",
-      "content_sha256": "58394eeab2958f914a6eea99a7b63b64d39c13156e6f1e49de228732706a0a99",
+      "content_sha256": "659b7bc444b3495c0804001bf0b8ae0e4ae3aa3c1a7a3e7bbecea8ea26bad12c",
       "delegates": [],
       "id": "authority:prd/INV-1",
       "section": "6. Invariants (INV-#) — never break these",
@@ -958,7 +976,7 @@
     },
     {
       "authority_class": "prd",
-      "content_sha256": "58394eeab2958f914a6eea99a7b63b64d39c13156e6f1e49de228732706a0a99",
+      "content_sha256": "659b7bc444b3495c0804001bf0b8ae0e4ae3aa3c1a7a3e7bbecea8ea26bad12c",
       "delegates": [],
       "id": "authority:prd/INV-2",
       "section": "6. Invariants (INV-#) — never break these",
@@ -967,7 +985,7 @@
     },
     {
       "authority_class": "prd",
-      "content_sha256": "58394eeab2958f914a6eea99a7b63b64d39c13156e6f1e49de228732706a0a99",
+      "content_sha256": "659b7bc444b3495c0804001bf0b8ae0e4ae3aa3c1a7a3e7bbecea8ea26bad12c",
       "delegates": [],
       "id": "authority:prd/INV-3",
       "section": "6. Invariants (INV-#) — never break these",
@@ -976,7 +994,7 @@
     },
     {
       "authority_class": "prd",
-      "content_sha256": "58394eeab2958f914a6eea99a7b63b64d39c13156e6f1e49de228732706a0a99",
+      "content_sha256": "659b7bc444b3495c0804001bf0b8ae0e4ae3aa3c1a7a3e7bbecea8ea26bad12c",
       "delegates": [],
       "id": "authority:prd/INV-4",
       "section": "6. Invariants (INV-#) — never break these",
@@ -985,7 +1003,7 @@
     },
     {
       "authority_class": "prd",
-      "content_sha256": "58394eeab2958f914a6eea99a7b63b64d39c13156e6f1e49de228732706a0a99",
+      "content_sha256": "659b7bc444b3495c0804001bf0b8ae0e4ae3aa3c1a7a3e7bbecea8ea26bad12c",
       "delegates": [],
       "id": "authority:prd/INV-5",
       "section": "6. Invariants (INV-#) — never break these",
@@ -994,7 +1012,7 @@
     },
     {
       "authority_class": "prd",
-      "content_sha256": "58394eeab2958f914a6eea99a7b63b64d39c13156e6f1e49de228732706a0a99",
+      "content_sha256": "659b7bc444b3495c0804001bf0b8ae0e4ae3aa3c1a7a3e7bbecea8ea26bad12c",
       "delegates": [],
       "id": "authority:prd/INV-6",
       "section": "6. Invariants (INV-#) — never break these",
@@ -1003,7 +1021,7 @@
     },
     {
       "authority_class": "prd",
-      "content_sha256": "58394eeab2958f914a6eea99a7b63b64d39c13156e6f1e49de228732706a0a99",
+      "content_sha256": "659b7bc444b3495c0804001bf0b8ae0e4ae3aa3c1a7a3e7bbecea8ea26bad12c",
       "delegates": [],
       "id": "authority:prd/INV-7",
       "section": "6. Invariants (INV-#) — never break these",
@@ -1012,7 +1030,7 @@
     },
     {
       "authority_class": "prd",
-      "content_sha256": "58394eeab2958f914a6eea99a7b63b64d39c13156e6f1e49de228732706a0a99",
+      "content_sha256": "659b7bc444b3495c0804001bf0b8ae0e4ae3aa3c1a7a3e7bbecea8ea26bad12c",
       "delegates": [],
       "id": "authority:prd/INV-8",
       "section": "6. Invariants (INV-#) — never break these",
@@ -1021,7 +1039,7 @@
     },
     {
       "authority_class": "prd",
-      "content_sha256": "58394eeab2958f914a6eea99a7b63b64d39c13156e6f1e49de228732706a0a99",
+      "content_sha256": "659b7bc444b3495c0804001bf0b8ae0e4ae3aa3c1a7a3e7bbecea8ea26bad12c",
       "delegates": [],
       "id": "authority:prd/INV-9",
       "section": "6. Invariants (INV-#) — never break these",
@@ -1030,7 +1048,7 @@
     },
     {
       "authority_class": "prd",
-      "content_sha256": "58394eeab2958f914a6eea99a7b63b64d39c13156e6f1e49de228732706a0a99",
+      "content_sha256": "659b7bc444b3495c0804001bf0b8ae0e4ae3aa3c1a7a3e7bbecea8ea26bad12c",
       "delegates": [],
       "id": "authority:prd/NFR-1",
       "section": "8. Non-functional requirements (NFR)",
@@ -1039,7 +1057,7 @@
     },
     {
       "authority_class": "prd",
-      "content_sha256": "58394eeab2958f914a6eea99a7b63b64d39c13156e6f1e49de228732706a0a99",
+      "content_sha256": "659b7bc444b3495c0804001bf0b8ae0e4ae3aa3c1a7a3e7bbecea8ea26bad12c",
       "delegates": [],
       "id": "authority:prd/NFR-2",
       "section": "8. Non-functional requirements (NFR)",
@@ -1048,7 +1066,7 @@
     },
     {
       "authority_class": "prd",
-      "content_sha256": "58394eeab2958f914a6eea99a7b63b64d39c13156e6f1e49de228732706a0a99",
+      "content_sha256": "659b7bc444b3495c0804001bf0b8ae0e4ae3aa3c1a7a3e7bbecea8ea26bad12c",
       "delegates": [],
       "id": "authority:prd/NFR-3",
       "section": "8. Non-functional requirements (NFR)",
@@ -1057,7 +1075,7 @@
     },
     {
       "authority_class": "prd",
-      "content_sha256": "58394eeab2958f914a6eea99a7b63b64d39c13156e6f1e49de228732706a0a99",
+      "content_sha256": "659b7bc444b3495c0804001bf0b8ae0e4ae3aa3c1a7a3e7bbecea8ea26bad12c",
       "delegates": [],
       "id": "authority:prd/NFR-4",
       "section": "8. Non-functional requirements (NFR)",
@@ -1066,7 +1084,7 @@
     },
     {
       "authority_class": "prd",
-      "content_sha256": "58394eeab2958f914a6eea99a7b63b64d39c13156e6f1e49de228732706a0a99",
+      "content_sha256": "659b7bc444b3495c0804001bf0b8ae0e4ae3aa3c1a7a3e7bbecea8ea26bad12c",
       "delegates": [],
       "id": "authority:prd/NFR-5",
       "section": "8. Non-functional requirements (NFR)",
@@ -1075,7 +1093,7 @@
     },
     {
       "authority_class": "prd",
-      "content_sha256": "58394eeab2958f914a6eea99a7b63b64d39c13156e6f1e49de228732706a0a99",
+      "content_sha256": "659b7bc444b3495c0804001bf0b8ae0e4ae3aa3c1a7a3e7bbecea8ea26bad12c",
       "delegates": [],
       "id": "authority:prd/NFR-6",
       "section": "8. Non-functional requirements (NFR)",
@@ -1084,7 +1102,7 @@
     },
     {
       "authority_class": "prd",
-      "content_sha256": "58394eeab2958f914a6eea99a7b63b64d39c13156e6f1e49de228732706a0a99",
+      "content_sha256": "659b7bc444b3495c0804001bf0b8ae0e4ae3aa3c1a7a3e7bbecea8ea26bad12c",
       "delegates": [],
       "id": "authority:prd/NFR-7",
       "section": "8. Non-functional requirements (NFR)",
@@ -1093,7 +1111,7 @@
     },
     {
       "authority_class": "prd",
-      "content_sha256": "58394eeab2958f914a6eea99a7b63b64d39c13156e6f1e49de228732706a0a99",
+      "content_sha256": "659b7bc444b3495c0804001bf0b8ae0e4ae3aa3c1a7a3e7bbecea8ea26bad12c",
       "delegates": [],
       "id": "authority:prd/NFR-8",
       "section": "8. Non-functional requirements (NFR)",
@@ -1102,7 +1120,7 @@
     },
     {
       "authority_class": "prd",
-      "content_sha256": "58394eeab2958f914a6eea99a7b63b64d39c13156e6f1e49de228732706a0a99",
+      "content_sha256": "659b7bc444b3495c0804001bf0b8ae0e4ae3aa3c1a7a3e7bbecea8ea26bad12c",
       "delegates": [],
       "id": "authority:prd/P-1",
       "section": "5. Principles (P-#) — the philosophy, enforced",
@@ -1111,7 +1129,7 @@
     },
     {
       "authority_class": "prd",
-      "content_sha256": "58394eeab2958f914a6eea99a7b63b64d39c13156e6f1e49de228732706a0a99",
+      "content_sha256": "659b7bc444b3495c0804001bf0b8ae0e4ae3aa3c1a7a3e7bbecea8ea26bad12c",
       "delegates": [],
       "id": "authority:prd/P-2",
       "section": "5. Principles (P-#) — the philosophy, enforced",
@@ -1120,7 +1138,7 @@
     },
     {
       "authority_class": "prd",
-      "content_sha256": "58394eeab2958f914a6eea99a7b63b64d39c13156e6f1e49de228732706a0a99",
+      "content_sha256": "659b7bc444b3495c0804001bf0b8ae0e4ae3aa3c1a7a3e7bbecea8ea26bad12c",
       "delegates": [],
       "id": "authority:prd/P-3",
       "section": "5. Principles (P-#) — the philosophy, enforced",
@@ -1129,7 +1147,7 @@
     },
     {
       "authority_class": "prd",
-      "content_sha256": "58394eeab2958f914a6eea99a7b63b64d39c13156e6f1e49de228732706a0a99",
+      "content_sha256": "659b7bc444b3495c0804001bf0b8ae0e4ae3aa3c1a7a3e7bbecea8ea26bad12c",
       "delegates": [],
       "id": "authority:prd/P-4",
       "section": "5. Principles (P-#) — the philosophy, enforced",
@@ -1138,7 +1156,7 @@
     },
     {
       "authority_class": "prd",
-      "content_sha256": "58394eeab2958f914a6eea99a7b63b64d39c13156e6f1e49de228732706a0a99",
+      "content_sha256": "659b7bc444b3495c0804001bf0b8ae0e4ae3aa3c1a7a3e7bbecea8ea26bad12c",
       "delegates": [],
       "id": "authority:prd/P-5",
       "section": "5. Principles (P-#) — the philosophy, enforced",
@@ -1147,7 +1165,7 @@
     },
     {
       "authority_class": "prd",
-      "content_sha256": "58394eeab2958f914a6eea99a7b63b64d39c13156e6f1e49de228732706a0a99",
+      "content_sha256": "659b7bc444b3495c0804001bf0b8ae0e4ae3aa3c1a7a3e7bbecea8ea26bad12c",
       "delegates": [],
       "id": "authority:prd/P-6",
       "section": "5. Principles (P-#) — the philosophy, enforced",
@@ -1156,7 +1174,7 @@
     },
     {
       "authority_class": "prd",
-      "content_sha256": "58394eeab2958f914a6eea99a7b63b64d39c13156e6f1e49de228732706a0a99",
+      "content_sha256": "659b7bc444b3495c0804001bf0b8ae0e4ae3aa3c1a7a3e7bbecea8ea26bad12c",
       "delegates": [],
       "id": "authority:prd/P-7",
       "section": "5. Principles (P-#) — the philosophy, enforced",
@@ -1165,7 +1183,7 @@
     },
     {
       "authority_class": "prd",
-      "content_sha256": "58394eeab2958f914a6eea99a7b63b64d39c13156e6f1e49de228732706a0a99",
+      "content_sha256": "659b7bc444b3495c0804001bf0b8ae0e4ae3aa3c1a7a3e7bbecea8ea26bad12c",
       "delegates": [],
       "id": "authority:prd/P-8",
       "section": "5. Principles (P-#) — the philosophy, enforced",
@@ -1174,7 +1192,7 @@
     },
     {
       "authority_class": "prd",
-      "content_sha256": "58394eeab2958f914a6eea99a7b63b64d39c13156e6f1e49de228732706a0a99",
+      "content_sha256": "659b7bc444b3495c0804001bf0b8ae0e4ae3aa3c1a7a3e7bbecea8ea26bad12c",
       "delegates": [],
       "id": "authority:prd/P-9",
       "section": "5. Principles (P-#) — the philosophy, enforced",
@@ -1183,16 +1201,16 @@
     },
     {
       "authority_class": "prd",
-      "content_sha256": "58394eeab2958f914a6eea99a7b63b64d39c13156e6f1e49de228732706a0a99",
+      "content_sha256": "659b7bc444b3495c0804001bf0b8ae0e4ae3aa3c1a7a3e7bbecea8ea26bad12c",
       "delegates": [],
       "id": "authority:prd/document",
       "section": "",
       "source": "references/s0ma-prd.md",
-      "status": "Living; version=1.23"
+      "status": "Living; version=1.24"
     },
     {
       "authority_class": "prd",
-      "content_sha256": "58394eeab2958f914a6eea99a7b63b64d39c13156e6f1e49de228732706a0a99",
+      "content_sha256": "659b7bc444b3495c0804001bf0b8ae0e4ae3aa3c1a7a3e7bbecea8ea26bad12c",
       "delegates": [],
       "id": "authority:prd/glossary.adoption-ladder",
       "section": "11. Glossary",
@@ -1201,7 +1219,7 @@
     },
     {
       "authority_class": "prd",
-      "content_sha256": "58394eeab2958f914a6eea99a7b63b64d39c13156e6f1e49de228732706a0a99",
+      "content_sha256": "659b7bc444b3495c0804001bf0b8ae0e4ae3aa3c1a7a3e7bbecea8ea26bad12c",
       "delegates": [],
       "id": "authority:prd/glossary.axon",
       "section": "11. Glossary",
@@ -1210,7 +1228,7 @@
     },
     {
       "authority_class": "prd",
-      "content_sha256": "58394eeab2958f914a6eea99a7b63b64d39c13156e6f1e49de228732706a0a99",
+      "content_sha256": "659b7bc444b3495c0804001bf0b8ae0e4ae3aa3c1a7a3e7bbecea8ea26bad12c",
       "delegates": [],
       "id": "authority:prd/glossary.cell",
       "section": "11. Glossary",
@@ -1219,7 +1237,7 @@
     },
     {
       "authority_class": "prd",
-      "content_sha256": "58394eeab2958f914a6eea99a7b63b64d39c13156e6f1e49de228732706a0a99",
+      "content_sha256": "659b7bc444b3495c0804001bf0b8ae0e4ae3aa3c1a7a3e7bbecea8ea26bad12c",
       "delegates": [],
       "id": "authority:prd/glossary.component",
       "section": "11. Glossary",
@@ -1228,7 +1246,7 @@
     },
     {
       "authority_class": "prd",
-      "content_sha256": "58394eeab2958f914a6eea99a7b63b64d39c13156e6f1e49de228732706a0a99",
+      "content_sha256": "659b7bc444b3495c0804001bf0b8ae0e4ae3aa3c1a7a3e7bbecea8ea26bad12c",
       "delegates": [],
       "id": "authority:prd/glossary.dead-code-pathology",
       "section": "11. Glossary",
@@ -1237,7 +1255,7 @@
     },
     {
       "authority_class": "prd",
-      "content_sha256": "58394eeab2958f914a6eea99a7b63b64d39c13156e6f1e49de228732706a0a99",
+      "content_sha256": "659b7bc444b3495c0804001bf0b8ae0e4ae3aa3c1a7a3e7bbecea8ea26bad12c",
       "delegates": [],
       "id": "authority:prd/glossary.declaration-kind",
       "section": "11. Glossary",
@@ -1246,7 +1264,7 @@
     },
     {
       "authority_class": "prd",
-      "content_sha256": "58394eeab2958f914a6eea99a7b63b64d39c13156e6f1e49de228732706a0a99",
+      "content_sha256": "659b7bc444b3495c0804001bf0b8ae0e4ae3aa3c1a7a3e7bbecea8ea26bad12c",
       "delegates": [],
       "id": "authority:prd/glossary.derived-edge",
       "section": "11. Glossary",
@@ -1255,7 +1273,7 @@
     },
     {
       "authority_class": "prd",
-      "content_sha256": "58394eeab2958f914a6eea99a7b63b64d39c13156e6f1e49de228732706a0a99",
+      "content_sha256": "659b7bc444b3495c0804001bf0b8ae0e4ae3aa3c1a7a3e7bbecea8ea26bad12c",
       "delegates": [],
       "id": "authority:prd/glossary.doc-guide",
       "section": "11. Glossary",
@@ -1264,7 +1282,7 @@
     },
     {
       "authority_class": "prd",
-      "content_sha256": "58394eeab2958f914a6eea99a7b63b64d39c13156e6f1e49de228732706a0a99",
+      "content_sha256": "659b7bc444b3495c0804001bf0b8ae0e4ae3aa3c1a7a3e7bbecea8ea26bad12c",
       "delegates": [],
       "id": "authority:prd/glossary.doc-ref",
       "section": "11. Glossary",
@@ -1273,7 +1291,7 @@
     },
     {
       "authority_class": "prd",
-      "content_sha256": "58394eeab2958f914a6eea99a7b63b64d39c13156e6f1e49de228732706a0a99",
+      "content_sha256": "659b7bc444b3495c0804001bf0b8ae0e4ae3aa3c1a7a3e7bbecea8ea26bad12c",
       "delegates": [],
       "id": "authority:prd/glossary.drift",
       "section": "11. Glossary",
@@ -1282,7 +1300,7 @@
     },
     {
       "authority_class": "prd",
-      "content_sha256": "58394eeab2958f914a6eea99a7b63b64d39c13156e6f1e49de228732706a0a99",
+      "content_sha256": "659b7bc444b3495c0804001bf0b8ae0e4ae3aa3c1a7a3e7bbecea8ea26bad12c",
       "delegates": [],
       "id": "authority:prd/glossary.embodiment",
       "section": "11. Glossary",
@@ -1291,7 +1309,7 @@
     },
     {
       "authority_class": "prd",
-      "content_sha256": "58394eeab2958f914a6eea99a7b63b64d39c13156e6f1e49de228732706a0a99",
+      "content_sha256": "659b7bc444b3495c0804001bf0b8ae0e4ae3aa3c1a7a3e7bbecea8ea26bad12c",
       "delegates": [],
       "id": "authority:prd/glossary.example",
       "section": "11. Glossary",
@@ -1300,7 +1318,7 @@
     },
     {
       "authority_class": "prd",
-      "content_sha256": "58394eeab2958f914a6eea99a7b63b64d39c13156e6f1e49de228732706a0a99",
+      "content_sha256": "659b7bc444b3495c0804001bf0b8ae0e4ae3aa3c1a7a3e7bbecea8ea26bad12c",
       "delegates": [],
       "id": "authority:prd/glossary.ganglion",
       "section": "11. Glossary",
@@ -1309,7 +1327,7 @@
     },
     {
       "authority_class": "prd",
-      "content_sha256": "58394eeab2958f914a6eea99a7b63b64d39c13156e6f1e49de228732706a0a99",
+      "content_sha256": "659b7bc444b3495c0804001bf0b8ae0e4ae3aa3c1a7a3e7bbecea8ea26bad12c",
       "delegates": [],
       "id": "authority:prd/glossary.import-hook",
       "section": "11. Glossary",
@@ -1318,7 +1336,7 @@
     },
     {
       "authority_class": "prd",
-      "content_sha256": "58394eeab2958f914a6eea99a7b63b64d39c13156e6f1e49de228732706a0a99",
+      "content_sha256": "659b7bc444b3495c0804001bf0b8ae0e4ae3aa3c1a7a3e7bbecea8ea26bad12c",
       "delegates": [],
       "id": "authority:prd/glossary.interoception",
       "section": "11. Glossary",
@@ -1327,7 +1345,7 @@
     },
     {
       "authority_class": "prd",
-      "content_sha256": "58394eeab2958f914a6eea99a7b63b64d39c13156e6f1e49de228732706a0a99",
+      "content_sha256": "659b7bc444b3495c0804001bf0b8ae0e4ae3aa3c1a7a3e7bbecea8ea26bad12c",
       "delegates": [],
       "id": "authority:prd/glossary.ir",
       "section": "11. Glossary",
@@ -1336,7 +1354,7 @@
     },
     {
       "authority_class": "prd",
-      "content_sha256": "58394eeab2958f914a6eea99a7b63b64d39c13156e6f1e49de228732706a0a99",
+      "content_sha256": "659b7bc444b3495c0804001bf0b8ae0e4ae3aa3c1a7a3e7bbecea8ea26bad12c",
       "delegates": [],
       "id": "authority:prd/glossary.metacognition",
       "section": "11. Glossary",
@@ -1345,7 +1363,7 @@
     },
     {
       "authority_class": "prd",
-      "content_sha256": "58394eeab2958f914a6eea99a7b63b64d39c13156e6f1e49de228732706a0a99",
+      "content_sha256": "659b7bc444b3495c0804001bf0b8ae0e4ae3aa3c1a7a3e7bbecea8ea26bad12c",
       "delegates": [],
       "id": "authority:prd/glossary.mirror",
       "section": "11. Glossary",
@@ -1354,7 +1372,7 @@
     },
     {
       "authority_class": "prd",
-      "content_sha256": "58394eeab2958f914a6eea99a7b63b64d39c13156e6f1e49de228732706a0a99",
+      "content_sha256": "659b7bc444b3495c0804001bf0b8ae0e4ae3aa3c1a7a3e7bbecea8ea26bad12c",
       "delegates": [],
       "id": "authority:prd/glossary.naming-law",
       "section": "11. Glossary",
@@ -1363,7 +1381,7 @@
     },
     {
       "authority_class": "prd",
-      "content_sha256": "58394eeab2958f914a6eea99a7b63b64d39c13156e6f1e49de228732706a0a99",
+      "content_sha256": "659b7bc444b3495c0804001bf0b8ae0e4ae3aa3c1a7a3e7bbecea8ea26bad12c",
       "delegates": [],
       "id": "authority:prd/glossary.nerve",
       "section": "11. Glossary",
@@ -1372,7 +1390,7 @@
     },
     {
       "authority_class": "prd",
-      "content_sha256": "58394eeab2958f914a6eea99a7b63b64d39c13156e6f1e49de228732706a0a99",
+      "content_sha256": "659b7bc444b3495c0804001bf0b8ae0e4ae3aa3c1a7a3e7bbecea8ea26bad12c",
       "delegates": [],
       "id": "authority:prd/glossary.parity-baseline",
       "section": "11. Glossary",
@@ -1381,7 +1399,7 @@
     },
     {
       "authority_class": "prd",
-      "content_sha256": "58394eeab2958f914a6eea99a7b63b64d39c13156e6f1e49de228732706a0a99",
+      "content_sha256": "659b7bc444b3495c0804001bf0b8ae0e4ae3aa3c1a7a3e7bbecea8ea26bad12c",
       "delegates": [],
       "id": "authority:prd/glossary.perimeter",
       "section": "11. Glossary",
@@ -1390,7 +1408,7 @@
     },
     {
       "authority_class": "prd",
-      "content_sha256": "58394eeab2958f914a6eea99a7b63b64d39c13156e6f1e49de228732706a0a99",
+      "content_sha256": "659b7bc444b3495c0804001bf0b8ae0e4ae3aa3c1a7a3e7bbecea8ea26bad12c",
       "delegates": [],
       "id": "authority:prd/glossary.proprioception",
       "section": "11. Glossary",
@@ -1399,7 +1417,7 @@
     },
     {
       "authority_class": "prd",
-      "content_sha256": "58394eeab2958f914a6eea99a7b63b64d39c13156e6f1e49de228732706a0a99",
+      "content_sha256": "659b7bc444b3495c0804001bf0b8ae0e4ae3aa3c1a7a3e7bbecea8ea26bad12c",
       "delegates": [],
       "id": "authority:prd/glossary.release-channel",
       "section": "11. Glossary",
@@ -1408,7 +1426,7 @@
     },
     {
       "authority_class": "prd",
-      "content_sha256": "58394eeab2958f914a6eea99a7b63b64d39c13156e6f1e49de228732706a0a99",
+      "content_sha256": "659b7bc444b3495c0804001bf0b8ae0e4ae3aa3c1a7a3e7bbecea8ea26bad12c",
       "delegates": [],
       "id": "authority:prd/glossary.self-knowledge",
       "section": "11. Glossary",
@@ -1417,7 +1435,7 @@
     },
     {
       "authority_class": "prd",
-      "content_sha256": "58394eeab2958f914a6eea99a7b63b64d39c13156e6f1e49de228732706a0a99",
+      "content_sha256": "659b7bc444b3495c0804001bf0b8ae0e4ae3aa3c1a7a3e7bbecea8ea26bad12c",
       "delegates": [],
       "id": "authority:prd/glossary.self-model",
       "section": "11. Glossary",
@@ -1426,7 +1444,7 @@
     },
     {
       "authority_class": "prd",
-      "content_sha256": "58394eeab2958f914a6eea99a7b63b64d39c13156e6f1e49de228732706a0a99",
+      "content_sha256": "659b7bc444b3495c0804001bf0b8ae0e4ae3aa3c1a7a3e7bbecea8ea26bad12c",
       "delegates": [],
       "id": "authority:prd/glossary.strictness-modes",
       "section": "11. Glossary",
@@ -1435,7 +1453,7 @@
     },
     {
       "authority_class": "prd",
-      "content_sha256": "58394eeab2958f914a6eea99a7b63b64d39c13156e6f1e49de228732706a0a99",
+      "content_sha256": "659b7bc444b3495c0804001bf0b8ae0e4ae3aa3c1a7a3e7bbecea8ea26bad12c",
       "delegates": [],
       "id": "authority:prd/glossary.studi0",
       "section": "11. Glossary",
@@ -1444,7 +1462,7 @@
     },
     {
       "authority_class": "prd",
-      "content_sha256": "58394eeab2958f914a6eea99a7b63b64d39c13156e6f1e49de228732706a0a99",
+      "content_sha256": "659b7bc444b3495c0804001bf0b8ae0e4ae3aa3c1a7a3e7bbecea8ea26bad12c",
       "delegates": [],
       "id": "authority:prd/glossary.verifier",
       "section": "11. Glossary",
@@ -1453,7 +1471,7 @@
     },
     {
       "authority_class": "prd",
-      "content_sha256": "58394eeab2958f914a6eea99a7b63b64d39c13156e6f1e49de228732706a0a99",
+      "content_sha256": "659b7bc444b3495c0804001bf0b8ae0e4ae3aa3c1a7a3e7bbecea8ea26bad12c",
       "delegates": [],
       "id": "authority:prd/section.problem-statement",
       "section": "2",
@@ -1462,7 +1480,7 @@
     },
     {
       "authority_class": "prd",
-      "content_sha256": "58394eeab2958f914a6eea99a7b63b64d39c13156e6f1e49de228732706a0a99",
+      "content_sha256": "659b7bc444b3495c0804001bf0b8ae0e4ae3aa3c1a7a3e7bbecea8ea26bad12c",
       "delegates": [],
       "id": "authority:prd/section.product-thesis",
       "section": "3",
@@ -1471,7 +1489,7 @@
     },
     {
       "authority_class": "prd",
-      "content_sha256": "58394eeab2958f914a6eea99a7b63b64d39c13156e6f1e49de228732706a0a99",
+      "content_sha256": "659b7bc444b3495c0804001bf0b8ae0e4ae3aa3c1a7a3e7bbecea8ea26bad12c",
       "delegates": [],
       "id": "authority:prd/section.vision",
       "section": "1",
@@ -5781,7 +5799,7 @@
     "build_channel": "preview",
     "release_version": "0.24.0",
     "schema": "s0ma-docs-model@1",
-    "snapshot_hash": "sha256:df1674e84fdde2db"
+    "snapshot_hash": "sha256:8df13b7baaef5e1b"
   },
   "surfaces": [
     {
@@ -11757,7 +11775,7 @@
         "adapter_id": "studi0",
         "schema_version": "s0ma-docs-model@1",
         "source": "packages/s0ma-studi0/src/s0ma_studi0/_built/studi0_server.py",
-        "source_sha256": "a35432eed15bec61284ab34e5c88180116a488024a7973f7a7db81562d05f8d2"
+        "source_sha256": "1b030fd311b9e4b6be39b43048bdb7ac28710caca3047f78e86b9ff02c4ecc40"
       },
       "public_name": "/api/graph",
       "side_effects": [
@@ -11784,9 +11802,34 @@
         "adapter_id": "studi0",
         "schema_version": "s0ma-docs-model@1",
         "source": "packages/s0ma-studi0/src/s0ma_studi0/_built/studi0_server.py",
-        "source_sha256": "a35432eed15bec61284ab34e5c88180116a488024a7973f7a7db81562d05f8d2"
+        "source_sha256": "1b030fd311b9e4b6be39b43048bdb7ac28710caca3047f78e86b9ff02c4ecc40"
       },
       "public_name": "/api/state",
+      "side_effects": [
+        "read"
+      ]
+    },
+    {
+      "channel": "studi0",
+      "component_refs": [
+        "component:s0ma_studi0.studi0_server.route_request",
+        "component:s0ma_studi0.studi0_views.views_document"
+      ],
+      "errors": [],
+      "governed_by": [
+        "authority:declared/studi0.installed-views",
+        "authority:declared/studi0.serving-contract"
+      ],
+      "id": "studi0:action/api/views",
+      "intent": "The views other installed packages added to studi0, read once when it started: the ones it shows, with the address of each one's page, and the ones it refused, each with the reason.",
+      "manual_exception": "",
+      "provenance": {
+        "adapter_id": "studi0",
+        "schema_version": "s0ma-docs-model@1",
+        "source": "packages/s0ma-studi0/src/s0ma_studi0/_built/studi0_server.py",
+        "source_sha256": "1b030fd311b9e4b6be39b43048bdb7ac28710caca3047f78e86b9ff02c4ecc40"
+      },
+      "public_name": "/api/views",
       "side_effects": [
         "read"
       ]
@@ -11806,7 +11849,7 @@
         "adapter_id": "studi0",
         "schema_version": "s0ma-docs-model@1",
         "source": "packages/s0ma-studi0/src/s0ma_studi0/_built/studi0_server.py",
-        "source_sha256": "a35432eed15bec61284ab34e5c88180116a488024a7973f7a7db81562d05f8d2"
+        "source_sha256": "1b030fd311b9e4b6be39b43048bdb7ac28710caca3047f78e86b9ff02c4ecc40"
       },
       "public_name": "/assets/app.css",
       "side_effects": [
@@ -11828,7 +11871,7 @@
         "adapter_id": "studi0",
         "schema_version": "s0ma-docs-model@1",
         "source": "packages/s0ma-studi0/src/s0ma_studi0/_built/studi0_server.py",
-        "source_sha256": "a35432eed15bec61284ab34e5c88180116a488024a7973f7a7db81562d05f8d2"
+        "source_sha256": "1b030fd311b9e4b6be39b43048bdb7ac28710caca3047f78e86b9ff02c4ecc40"
       },
       "public_name": "/assets/app.js",
       "side_effects": [
@@ -11850,11 +11893,72 @@
         "adapter_id": "studi0",
         "schema_version": "s0ma-docs-model@1",
         "source": "packages/s0ma-studi0/src/s0ma_studi0/_built/studi0_server.py",
-        "source_sha256": "a35432eed15bec61284ab34e5c88180116a488024a7973f7a7db81562d05f8d2"
+        "source_sha256": "1b030fd311b9e4b6be39b43048bdb7ac28710caca3047f78e86b9ff02c4ecc40"
       },
       "public_name": "/",
       "side_effects": [
         "none"
+      ]
+    },
+    {
+      "channel": "studi0",
+      "component_refs": [
+        "component:s0ma_studi0.studi0_server.route_parameters",
+        "component:s0ma_studi0.studi0_server.route_request",
+        "component:s0ma_studi0.studi0_views.view_asset_answer"
+      ],
+      "errors": [
+        "VIEW_ASSET_UNAVAILABLE",
+        "VIEW_NOT_FOUND"
+      ],
+      "governed_by": [
+        "authority:declared/studi0.installed-views",
+        "authority:declared/studi0.serving-contract"
+      ],
+      "id": "studi0:action/views/{name}/assets/{file}",
+      "intent": "One of an installed view's own files, and only a file that view's view.json lists, served from disk with the type its extension names.",
+      "manual_exception": "",
+      "provenance": {
+        "adapter_id": "studi0",
+        "schema_version": "s0ma-docs-model@1",
+        "source": "packages/s0ma-studi0/src/s0ma_studi0/_built/studi0_server.py",
+        "source_sha256": "1b030fd311b9e4b6be39b43048bdb7ac28710caca3047f78e86b9ff02c4ecc40"
+      },
+      "public_name": "/views/{name}/assets/{file}",
+      "side_effects": [
+        "read"
+      ]
+    },
+    {
+      "channel": "studi0",
+      "component_refs": [
+        "component:s0ma_studi0.studi0_server.route_parameters",
+        "component:s0ma_studi0.studi0_server.route_request",
+        "component:s0ma_studi0.studi0_views.view_document_answer"
+      ],
+      "errors": [
+        "VIEW_DOCUMENT_INVALID",
+        "VIEW_DOCUMENT_NOT_FOUND",
+        "VIEW_DOCUMENT_REFUSED",
+        "VIEW_DOCUMENT_TOO_LARGE",
+        "VIEW_NOT_FOUND"
+      ],
+      "governed_by": [
+        "authority:declared/studi0.installed-views",
+        "authority:declared/studi0.serving-contract"
+      ],
+      "id": "studi0:action/views/{name}/docs/{document}",
+      "intent": "One JSON document from the folder an installed view reads, under the project's .s0ma folder, served byte for byte and only if it stays inside that folder, is at most 8 MiB and parses as JSON.",
+      "manual_exception": "",
+      "provenance": {
+        "adapter_id": "studi0",
+        "schema_version": "s0ma-docs-model@1",
+        "source": "packages/s0ma-studi0/src/s0ma_studi0/_built/studi0_server.py",
+        "source_sha256": "1b030fd311b9e4b6be39b43048bdb7ac28710caca3047f78e86b9ff02c4ecc40"
+      },
+      "public_name": "/views/{name}/docs/{document}",
+      "side_effects": [
+        "read"
       ]
     }
   ]

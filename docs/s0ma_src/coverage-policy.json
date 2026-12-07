@@ -292,6 +292,18 @@
     {
       "reason": "`verify_host` proves that built modules import under the host application's real Python. The agent-side form of the host-integration step above, with the same audience and the same caveat: it executes the project's own code, and that is a fact for the reference entry to state plainly.",
       "surface": "mcp:tool/verify_host"
+    },
+    {
+      "reason": "`/api/views` lists the views other installed packages added to studi0 and the ones it refused. studi0 ships no view of its own, so with nothing installed this route serves nothing and no path here can walk it. Its reader is the author of a package that adds a view, who needs the reference entry, the limits and the refusals, which the viewer's own README and its generated reference page give.",
+      "surface": "studi0:action/api/views"
+    },
+    {
+      "reason": "`/views/{name}/assets/{file}` serves the files of a view another installed package added. studi0 ships no view of its own, so with nothing installed this route serves nothing and no path here can walk it. Its reader is the author of a package that adds a view, who needs the reference entry, the limits and the refusals, which the viewer's own README and its generated reference page give.",
+      "surface": "studi0:action/views/{name}/assets/{file}"
+    },
+    {
+      "reason": "`/views/{name}/docs/{document}` serves the JSON documents a view another installed package added reads from the project. studi0 ships no view of its own, so with nothing installed this route serves nothing and no path here can walk it. Its reader is the author of a package that adds a view, who needs the reference entry, the limits and the refusals, which the viewer's own README and its generated reference page give.",
+      "surface": "studi0:action/views/{name}/docs/{document}"
     }
   ],
   "schema": "s0ma-docs-coverage-policy@1"

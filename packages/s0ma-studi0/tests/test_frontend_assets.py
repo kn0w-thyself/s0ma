@@ -56,6 +56,10 @@ Pinned here:
   pipeline graphs the tests toggle has parts and the framework toggle is
   hidden, on the synthetic fixture the framework toggle shows, and the
   stale banner says the decided words;
+* the page carries nothing inline that studi0's Content-Security-Policy
+  would refuse, and an installed view gets a real, keyboard-operable tab
+  list only when ``/api/views`` names one: with none, nothing is built and
+  the address is not read;
 * the page follows the system's light or dark setting: the dark set
   redefines exactly the light block's color tokens, with the decided
   values, and in both palettes every text and mark pair meets its
@@ -1865,3 +1869,113 @@ def test_the_stale_banner_says_the_decided_words() -> None:
     assert app_js.count('el("p", "inspector-note", STALE_TEXT)') == 2
     assert "changed since the last build" not in app_js
     assert "run s0ma build to refresh" not in app_js
+
+
+# ---------------------------------------------------------------------------
+# Installed views: the tab list, present only with a view
+# ---------------------------------------------------------------------------
+
+
+def test_the_page_carries_nothing_inline_the_policy_would_refuse() -> None:
+    """studi0 sends a Content-Security-Policy with no 'unsafe-inline'.
+
+    So the page may have no inline script, no inline style element, no
+    style attribute and no inline event handler: each would be refused
+    by the browser and the page would quietly lose it.
+    """
+    index = read(INDEX_HTML)
+    for script in re.findall(r"<script\b[^>]*>", index):
+        assert "src=" in script, script
+    assert "<style" not in index
+    assert "style=" not in index
+    assert not re.search(r"\son[a-z]+=", index)
+    app_js = read(APP_JS)
+    assert 'setAttribute("style"' not in app_js
+    assert "eval(" not in app_js
+    assert "new Function" not in app_js
+
+
+def test_views_are_asked_for_once_in_live_mode_only() -> None:
+    app_js = read(APP_JS)
+    boot = _between(app_js, "function boot(", "\n}\n")
+    # Fixture mode returns before it; live mode asks once, after the poll starts.
+    assert boot.index("return;") < boot.index("loadViews();")
+    assert boot.index("startLive();") < boot.index("loadViews();")
+    assert app_js.count("loadViews();") == 1
+    load = _between(app_js, "function loadViews(", "\n}\n")
+    assert 'fetch("/api/views", { cache: "no-store" })' in load
+
+
+def test_with_no_view_the_page_builds_no_tab_list() -> None:
+    """Nothing is made, and the address is not read, unless a view is named."""
+    app_js = read(APP_JS)
+    load = _between(app_js, "function loadViews(", "\n}\n")
+    assert load.index("if (!accepted.length) {\n        return;") < load.index(
+        "buildViewTabs(accepted);"
+    )
+    assert load.index("buildViewTabs(accepted);") < load.index("chooseFromAddress();")
+    assert load.index("buildViewTabs(accepted);") < load.index('"hashchange"')
+    # The tab list is made in one place only, and never by buildShell.
+    assert app_js.count('setAttribute("role", "tablist")') == 1
+    assert "view-tabs" not in _between(app_js, "function buildShell(", "\n}\n")
+
+
+def test_the_tab_list_is_a_real_tab_list() -> None:
+    app_js = read(APP_JS)
+    build = _between(app_js, "function buildViewTabs(", "\n}\n")
+    assert 'tablist.setAttribute("role", "tablist");' in build
+    assert 'ui.stage.setAttribute("role", "tabpanel");' in build
+    # The graph is the first tab.
+    assert 'viewTab("studi0-tab-graph", "graph", null, ui.stage.id)' in build
+    tab = _between(app_js, "function viewTab(", "\n}\n")
+    assert 'tab.setAttribute("role", "tab");' in tab
+    assert 'tab.setAttribute("aria-controls", panelId);' in tab
+    mark = _between(app_js, "function markChosenTab(", "\n}\n")
+    assert 'setAttribute("aria-selected", chosen ? "true" : "false")' in mark
+    assert "tabIndex = chosen ? 0 : -1" in mark
+    keys = _between(app_js, "function onViewTabKeyDown(", "\n}\n")
+    for key in ("ArrowRight", "ArrowLeft", "Home", "End"):
+        assert f'"{key}"' in keys, key
+
+
+def test_the_chosen_tab_is_not_marked_by_colour_alone() -> None:
+    app_css = read(APP_CSS)
+    chosen = _between(app_css, '.view-tab[aria-selected="true"] {', "\n}\n")
+    assert "font-weight: 600;" in chosen
+    assert "border-bottom-color:" in chosen
+    base = _between(app_css, ".view-tab {", "\n}\n")
+    assert "border-bottom: 2px solid" in base
+
+
+def test_choosing_a_view_hides_the_graph_and_keeps_it() -> None:
+    """The stage is hidden, never rebuilt, so the graph comes back as it was."""
+    app_js = read(APP_JS)
+    choose = _between(app_js, "function chooseView(", "\n}\n")
+    assert "ui.stage.hidden = Boolean(view);" in choose
+    assert "ui.toolbar.hidden = Boolean(view);" in choose
+    assert "keepAddressInStep();" in choose
+    assert "buildShell" not in choose and "render(" not in choose
+    app_css = read(APP_CSS)
+    assert ".stage[hidden]," in app_css and ".view-panel[hidden] {" in app_css
+    # The graph's own keys rest while a view is shown.
+    keys = _between(app_js, "function onDocumentKeyDown(", "\n}\n")
+    assert "if (installedViews.current) {\n    return;" in keys
+
+
+def test_a_view_is_framed_same_origin_from_its_own_route() -> None:
+    app_js = read(APP_JS)
+    panel = _between(app_js, "function buildViewPanel(", "\n}\n")
+    # No sandbox that a same-origin frame could lift: the policy is the wall.
+    assert "sandbox" not in panel
+    assert 'frame.setAttribute("src", view.entry);' in panel
+    assert "frame.title = view.title;" in panel
+    entry = _between(app_js, "function isViewEntry(", "\n}\n")
+    assert 'entry.entry.indexOf("/views/" + entry.name + "/assets/") === 0' in entry
+
+
+def test_the_address_names_the_chosen_view() -> None:
+    app_js = read(APP_JS)
+    assert "var VIEW_FRAGMENT = /^#view=([a-z0-9_]{1,32})$/;" in app_js
+    keep = _between(app_js, "function keepAddressInStep(", "\n}\n")
+    assert '"#view=" + installedViews.current' in keep
+    assert "window.history.replaceState(" in keep

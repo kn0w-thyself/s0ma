@@ -1,0 +1,1567 @@
+{
+  "components": [
+    {
+      "canonical_id": "studi0_views::VIEW_ENTRY_POINT_GROUP",
+      "declaration_type": "cell",
+      "fields": {
+        "covered_by": {
+          "state": "value",
+          "value": [
+            "tests/test_views.py — discovery reads the entry-point group and never loads it"
+          ]
+        },
+        "invariants": {
+          "state": "none"
+        },
+        "schema": {
+          "state": "value",
+          "value": "str constant. Value: s0ma_studi0.views."
+        },
+        "value": "s0ma_studi0.views"
+      },
+      "intent": {
+        "state": "value",
+        "value": "The entry-point group an installed package names its view in. The entry point's name is the view's name, and its value is the dotted path of the package directory that holds the view's view.json. studi0 reads both strings and never loads the entry point."
+      },
+      "kind": "CONSTANT",
+      "location": {
+        "end_line": 22,
+        "start_line": 14
+      },
+      "visibility": "PUBLIC"
+    },
+    {
+      "canonical_id": "studi0_views::VIEW_MANIFEST_NAME",
+      "declaration_type": "cell",
+      "fields": {
+        "covered_by": {
+          "state": "value",
+          "value": [
+            "tests/test_views.py — a valid view.json is accepted"
+          ]
+        },
+        "invariants": {
+          "state": "none"
+        },
+        "schema": {
+          "state": "value",
+          "value": "str constant. Value: view.json."
+        },
+        "value": "view.json"
+      },
+      "intent": {
+        "state": "value",
+        "value": "The file name of the description a view's directory must hold: what the view is called, which of its files is the page, every file it may serve, and the one folder of documents it reads."
+      },
+      "kind": "CONSTANT",
+      "location": {
+        "end_line": 32,
+        "start_line": 24
+      },
+      "visibility": "PUBLIC"
+    },
+    {
+      "canonical_id": "studi0_views::VIEW_MANIFEST_SCHEMA",
+      "declaration_type": "cell",
+      "fields": {
+        "covered_by": {
+          "state": "value",
+          "value": [
+            "tests/test_views.py — every way a view.json can be wrong is refused with a reason"
+          ]
+        },
+        "invariants": {
+          "state": "none"
+        },
+        "schema": {
+          "state": "value",
+          "value": "str constant. Value: s0ma-studi0-view@1."
+        },
+        "value": "s0ma-studi0-view@1"
+      },
+      "intent": {
+        "state": "value",
+        "value": "The versioned name a view.json carries in its schema key, so a description written for a later shape is refused by name rather than read as this one."
+      },
+      "kind": "CONSTANT",
+      "location": {
+        "end_line": 42,
+        "start_line": 34
+      },
+      "visibility": "PUBLIC"
+    },
+    {
+      "canonical_id": "studi0_views::VIEW_MANIFEST_KEYS",
+      "declaration_type": "cell",
+      "fields": {
+        "covered_by": {
+          "state": "value",
+          "value": [
+            "tests/test_views.py — every way a view.json can be wrong is refused with a reason"
+          ]
+        },
+        "invariants": {
+          "state": "none"
+        },
+        "schema": {
+          "state": "value",
+          "value": "tuple[str, ...] constant, sorted. Value: ('assets', 'documents', 'entry', 'name', 'schema', 'title')."
+        },
+        "value": [
+          "assets",
+          "documents",
+          "entry",
+          "name",
+          "schema",
+          "title"
+        ]
+      },
+      "intent": {
+        "state": "value",
+        "value": "Every field a view.json carries, and no others. Any other field is refused rather than ignored, because a field studi0 does not read is a promise the view's author believes is kept and is not."
+      },
+      "kind": "CONSTANT",
+      "location": {
+        "end_line": 52,
+        "start_line": 44
+      },
+      "visibility": "PUBLIC"
+    },
+    {
+      "canonical_id": "studi0_views::VIEWS_SCHEMA",
+      "declaration_type": "cell",
+      "fields": {
+        "covered_by": {
+          "state": "value",
+          "value": [
+            "tests/test_views.py — /api/views lists what was shown and what was refused"
+          ]
+        },
+        "invariants": {
+          "state": "none"
+        },
+        "schema": {
+          "state": "value",
+          "value": "str constant. Value: s0ma-studi0-views@1."
+        },
+        "value": "s0ma-studi0-views@1"
+      },
+      "intent": {
+        "state": "value",
+        "value": "The versioned name of the document GET /api/views answers with: the views studi0 shows, and the ones it refused with the reason for each."
+      },
+      "kind": "CONSTANT",
+      "location": {
+        "end_line": 62,
+        "start_line": 54
+      },
+      "visibility": "PUBLIC"
+    },
+    {
+      "canonical_id": "studi0_views::VIEW_ASSET_TYPES",
+      "declaration_type": "cell",
+      "fields": {
+        "covered_by": {
+          "state": "value",
+          "value": [
+            "tests/test_views.py — a view's assets are served with the type their extension names"
+          ]
+        },
+        "invariants": {
+          "state": "value",
+          "value": "Every text type names charset=utf-8."
+        },
+        "schema": {
+          "state": "value",
+          "value": "dict[str, str] constant mapping a lowercase extension without its dot to a Content-Type: css, html, js, json and svg."
+        }
+      },
+      "intent": {
+        "state": "value",
+        "value": "The only kinds of file a view may list, by extension, and the Content-Type each one is served with. A file of any other kind is refused when the view is read, so nothing a browser could treat as a plugin, a font or an archive is ever served under a view."
+      },
+      "kind": "CONSTANT",
+      "location": {
+        "end_line": 78,
+        "start_line": 64
+      },
+      "visibility": "PUBLIC"
+    },
+    {
+      "canonical_id": "studi0_views::VIEW_FILE_MAX_BYTES",
+      "declaration_type": "cell",
+      "fields": {
+        "covered_by": {
+          "state": "value",
+          "value": [
+            "tests/test_views.py — an oversized document is refused"
+          ]
+        },
+        "invariants": {
+          "state": "none"
+        },
+        "schema": {
+          "state": "value",
+          "value": "int constant. Value: 8388608, which is 8 MiB."
+        },
+        "value": 8388608
+      },
+      "intent": {
+        "state": "value",
+        "value": "The largest file studi0 serves under a view, asset or document alike, so a document that grew without bound costs a refusal rather than the viewer's memory."
+      },
+      "kind": "CONSTANT",
+      "location": {
+        "end_line": 88,
+        "start_line": 80
+      },
+      "visibility": "PUBLIC"
+    },
+    {
+      "canonical_id": "studi0_views::VIEW_DOCUMENT_MAX_DEPTH",
+      "declaration_type": "cell",
+      "fields": {
+        "covered_by": {
+          "state": "value",
+          "value": [
+            "tests/test_views.py — a document path studi0 does not accept is refused"
+          ]
+        },
+        "invariants": {
+          "state": "none"
+        },
+        "schema": {
+          "state": "value",
+          "value": "int constant. Value: 3."
+        },
+        "value": 3
+      },
+      "intent": {
+        "state": "value",
+        "value": "How many path segments a document's address under a view may have, so a view reads its own folder and a shallow tree under it and nothing deeper."
+      },
+      "kind": "CONSTANT",
+      "location": {
+        "end_line": 98,
+        "start_line": 90
+      },
+      "visibility": "PUBLIC"
+    },
+    {
+      "canonical_id": "studi0_views::VIEW_TITLE_MAX_LENGTH",
+      "declaration_type": "cell",
+      "fields": {
+        "covered_by": {
+          "state": "value",
+          "value": [
+            "tests/test_views.py — every way a view.json can be wrong is refused with a reason"
+          ]
+        },
+        "invariants": {
+          "state": "none"
+        },
+        "schema": {
+          "state": "value",
+          "value": "int constant. Value: 40."
+        },
+        "value": 40
+      },
+      "intent": {
+        "state": "value",
+        "value": "The longest title a view may give its tab, in characters, so a tab label stays a label."
+      },
+      "kind": "CONSTANT",
+      "location": {
+        "end_line": 108,
+        "start_line": 100
+      },
+      "visibility": "PUBLIC"
+    },
+    {
+      "canonical_id": "studi0_views::VIEW_NOT_FOUND_ERROR",
+      "declaration_type": "cell",
+      "fields": {
+        "covered_by": {
+          "state": "value",
+          "value": [
+            "tests/test_views.py — an unlisted asset and an unknown view are not found"
+          ]
+        },
+        "invariants": {
+          "state": "none"
+        },
+        "schema": {
+          "state": "value",
+          "value": "dict[str, dict[str, str]] — the frozen error envelope {'error': {'code', 'message'}}, answered with status 404."
+        }
+      },
+      "intent": {
+        "state": "value",
+        "value": "The answer for a view studi0 is not showing, or for a file the view's view.json does not list. A view serves only what it declared, so a file beside its declared ones is not found rather than served."
+      },
+      "kind": "CONSTANT",
+      "location": {
+        "end_line": 126,
+        "start_line": 110
+      },
+      "visibility": "PUBLIC"
+    },
+    {
+      "canonical_id": "studi0_views::VIEW_ASSET_UNAVAILABLE_ERROR",
+      "declaration_type": "cell",
+      "fields": {
+        "covered_by": {
+          "state": "value",
+          "value": [
+            "tests/test_views.py — a listed asset that leaves the view's directory is not served"
+          ]
+        },
+        "invariants": {
+          "state": "none"
+        },
+        "schema": {
+          "state": "value",
+          "value": "dict[str, dict[str, str]] — the frozen error envelope {'error': {'code', 'message'}}, answered with status 404."
+        }
+      },
+      "intent": {
+        "state": "value",
+        "value": "The answer for a file a view lists that cannot be served now: it is gone, it has become something other than a file, it now leads outside the view's directory, or it is larger than studi0 serves."
+      },
+      "kind": "CONSTANT",
+      "location": {
+        "end_line": 144,
+        "start_line": 128
+      },
+      "visibility": "PUBLIC"
+    },
+    {
+      "canonical_id": "studi0_views::VIEW_DOCUMENT_NOT_FOUND_ERROR",
+      "declaration_type": "cell",
+      "fields": {
+        "covered_by": {
+          "state": "value",
+          "value": [
+            "tests/test_views.py — a document that is not there is not found"
+          ]
+        },
+        "invariants": {
+          "state": "none"
+        },
+        "schema": {
+          "state": "value",
+          "value": "dict[str, dict[str, str]] — the frozen error envelope {'error': {'code', 'message'}}, answered with status 404."
+        }
+      },
+      "intent": {
+        "state": "value",
+        "value": "The answer for a document address studi0 accepts that names no file: the documents another process writes may simply not be there yet, and a view says so rather than guessing."
+      },
+      "kind": "CONSTANT",
+      "location": {
+        "end_line": 159,
+        "start_line": 146
+      },
+      "visibility": "PUBLIC"
+    },
+    {
+      "canonical_id": "studi0_views::VIEW_DOCUMENT_REFUSED_ERROR",
+      "declaration_type": "cell",
+      "fields": {
+        "covered_by": {
+          "state": "value",
+          "value": [
+            "tests/test_views.py — a path escape and a link escape are refused"
+          ]
+        },
+        "invariants": {
+          "state": "none"
+        },
+        "schema": {
+          "state": "value",
+          "value": "dict[str, dict[str, str]] — the frozen error envelope {'error': {'code', 'message'}}, answered with status 403."
+        }
+      },
+      "intent": {
+        "state": "value",
+        "value": "The answer for a document address studi0 will not read: a segment it does not accept, a path deeper than it reads, a name that is not a .json file, or a path that, followed through any link, leads outside the view's folder of documents."
+      },
+      "kind": "CONSTANT",
+      "location": {
+        "end_line": 179,
+        "start_line": 161
+      },
+      "visibility": "PUBLIC"
+    },
+    {
+      "canonical_id": "studi0_views::VIEW_DOCUMENT_TOO_LARGE_ERROR",
+      "declaration_type": "cell",
+      "fields": {
+        "covered_by": {
+          "state": "value",
+          "value": [
+            "tests/test_views.py — an oversized document is refused"
+          ]
+        },
+        "invariants": {
+          "state": "none"
+        },
+        "schema": {
+          "state": "value",
+          "value": "dict[str, dict[str, str]] — the frozen error envelope {'error': {'code', 'message'}}, answered with status 413."
+        }
+      },
+      "intent": {
+        "state": "value",
+        "value": "The answer for a document larger than studi0 serves."
+      },
+      "kind": "CONSTANT",
+      "location": {
+        "end_line": 194,
+        "start_line": 181
+      },
+      "visibility": "PUBLIC"
+    },
+    {
+      "canonical_id": "studi0_views::VIEW_DOCUMENT_INVALID_ERROR",
+      "declaration_type": "cell",
+      "fields": {
+        "covered_by": {
+          "state": "value",
+          "value": [
+            "tests/test_views.py — a document that is not JSON is refused"
+          ]
+        },
+        "invariants": {
+          "state": "none"
+        },
+        "schema": {
+          "state": "value",
+          "value": "dict[str, dict[str, str]] — the frozen error envelope {'error': {'code', 'message'}}, answered with status 422."
+        }
+      },
+      "intent": {
+        "state": "value",
+        "value": "The answer for a document that is not JSON. studi0 serves a document only when it parses, so a view is never handed a file half-written or written for some other purpose as though it were data."
+      },
+      "kind": "CONSTANT",
+      "location": {
+        "end_line": 209,
+        "start_line": 196
+      },
+      "visibility": "PUBLIC"
+    },
+    {
+      "canonical_id": "studi0_views::_VIEW_JSON_CONTENT_TYPE",
+      "declaration_type": "cell",
+      "fields": {
+        "covered_by": {
+          "state": "none"
+        },
+        "invariants": {
+          "state": "none"
+        },
+        "schema": {
+          "state": "value",
+          "value": "str constant. Value: application/json; charset=utf-8."
+        },
+        "value": "application/json; charset=utf-8"
+      },
+      "intent": {
+        "state": "value",
+        "value": "The Content-Type of every JSON answer this module builds, documents and errors alike."
+      },
+      "kind": "CONSTANT",
+      "location": {
+        "end_line": 219,
+        "start_line": 211
+      },
+      "visibility": "INTERNAL"
+    },
+    {
+      "canonical_id": "studi0_views::_VIEW_NAME",
+      "declaration_type": "cell",
+      "fields": {
+        "covered_by": {
+          "state": "none"
+        },
+        "invariants": {
+          "state": "none"
+        },
+        "schema": {
+          "state": "value",
+          "value": "re.Pattern[str] constant."
+        }
+      },
+      "intent": {
+        "state": "value",
+        "value": "What a view's name may be: one to thirty-two lowercase letters, digits and underscores, so a name is safe in an address, a tab and a fragment alike."
+      },
+      "kind": "CONSTANT",
+      "location": {
+        "end_line": 229,
+        "start_line": 221
+      },
+      "visibility": "INTERNAL"
+    },
+    {
+      "canonical_id": "studi0_views::_FILE_SEGMENT",
+      "declaration_type": "cell",
+      "fields": {
+        "covered_by": {
+          "state": "none"
+        },
+        "invariants": {
+          "state": "none"
+        },
+        "schema": {
+          "state": "value",
+          "value": "re.Pattern[str] constant."
+        }
+      },
+      "intent": {
+        "state": "value",
+        "value": "What one segment of a file name a view serves may be made of: letters, digits, dots, dashes and underscores. A leading dot is refused separately, which also refuses the two segments that name a directory rather than a file."
+      },
+      "kind": "CONSTANT",
+      "location": {
+        "end_line": 239,
+        "start_line": 231
+      },
+      "visibility": "INTERNAL"
+    },
+    {
+      "canonical_id": "studi0_views::_DOCUMENTS_FOLDER",
+      "declaration_type": "cell",
+      "fields": {
+        "covered_by": {
+          "state": "none"
+        },
+        "invariants": {
+          "state": "none"
+        },
+        "schema": {
+          "state": "value",
+          "value": "re.Pattern[str] constant."
+        }
+      },
+      "intent": {
+        "state": "value",
+        "value": "What the name of a view's folder of documents may be: lowercase letters, digits and underscores, one folder directly under the project's .s0ma/."
+      },
+      "kind": "CONSTANT",
+      "location": {
+        "end_line": 249,
+        "start_line": 241
+      },
+      "visibility": "INTERNAL"
+    },
+    {
+      "canonical_id": "studi0_views::_PACKAGE_PART",
+      "declaration_type": "cell",
+      "fields": {
+        "covered_by": {
+          "state": "none"
+        },
+        "invariants": {
+          "state": "none"
+        },
+        "schema": {
+          "state": "value",
+          "value": "re.Pattern[str] constant."
+        }
+      },
+      "intent": {
+        "state": "value",
+        "value": "What one part of the dotted package path an entry point names may be: a Python identifier."
+      },
+      "kind": "CONSTANT",
+      "location": {
+        "end_line": 259,
+        "start_line": 251
+      },
+      "visibility": "INTERNAL"
+    },
+    {
+      "canonical_id": "studi0_views::InstalledView",
+      "declaration_type": "cell",
+      "fields": {
+        "covered_by": {
+          "state": "value",
+          "value": [
+            "tests/test_views.py — a valid view.json is accepted"
+          ]
+        },
+        "invariants": {
+          "state": "value",
+          "value": "Every field was checked by read_view_manifest; an InstalledView is never built from a view.json that was refused."
+        },
+        "schema": {
+          "state": "value",
+          "value": "Frozen dataclass. name: str — the entry point's name; title: str — plain text, at most VIEW_TITLE_MAX_LENGTH characters; entry: str — one of assets, an .html file; assets: tuple[str, ...] — the file names it may serve, in view.json's order; documents: str — the folder under <project>/.s0ma/ its documents are read from; directory: Path — the resolved directory that holds view.json."
+        }
+      },
+      "intent": {
+        "state": "value",
+        "value": "One view studi0 shows, as its view.json described it and its entry point placed it: its name, its tab's title, the file that is its page, every file it may serve, the folder of documents it reads, and the directory its files are in."
+      },
+      "kind": "MODEL",
+      "location": {
+        "end_line": 278,
+        "start_line": 261
+      },
+      "visibility": "PUBLIC"
+    },
+    {
+      "canonical_id": "studi0_views::ViewRegistry",
+      "declaration_type": "cell",
+      "fields": {
+        "covered_by": {
+          "state": "value",
+          "value": [
+            "tests/test_views.py — /api/views lists what was shown and what was refused"
+          ]
+        },
+        "invariants": {
+          "state": "none"
+        },
+        "schema": {
+          "state": "value",
+          "value": "Frozen dataclass. views: tuple[InstalledView, ...] — sorted by name, names unique; refused: tuple[dict[str, str], ...] — one {'name', 'reason'} per refused entry point, sorted by name."
+        }
+      },
+      "intent": {
+        "state": "value",
+        "value": "Everything one launch of studi0 found in the view entry-point group: the views it shows, sorted by name, and the ones it refused, each with the one sentence that says why. It is read once, when studi0 starts, and never again."
+      },
+      "kind": "MODEL",
+      "location": {
+        "end_line": 300,
+        "start_line": 280
+      },
+      "visibility": "PUBLIC"
+    },
+    {
+      "canonical_id": "studi0_views::NO_VIEWS",
+      "declaration_type": "cell",
+      "fields": {
+        "covered_by": {
+          "state": "value",
+          "value": [
+            "tests/test_views.py — with nothing installed both lists are empty"
+          ]
+        },
+        "invariants": {
+          "state": "none"
+        },
+        "schema": {
+          "state": "value",
+          "value": "ViewRegistry constant with both lists empty."
+        }
+      },
+      "intent": {
+        "state": "value",
+        "value": "The registry of a studi0 with nothing installed: no view shown and none refused. A server built without a registry answers from this one."
+      },
+      "kind": "CONSTANT",
+      "location": {
+        "end_line": 310,
+        "start_line": 302
+      },
+      "visibility": "PUBLIC"
+    },
+    {
+      "canonical_id": "studi0_views::resolve_view_directory",
+      "declaration_type": "nerve",
+      "fields": {
+        "consumes_via_dict": {
+          "state": "none"
+        },
+        "covered_by": {
+          "state": "value",
+          "value": [
+            "tests/test_views.py — discovery reads the entry-point group and never loads it",
+            "tests/test_views.py — an entry point that cannot be resolved is refused"
+          ]
+        },
+        "declares_attributes": {
+          "state": "none"
+        },
+        "depends_on": {
+          "state": "none"
+        },
+        "evaluates_at": "FUNCTION_BOUNDARY",
+        "expected_exceptions": {
+          "state": "none"
+        },
+        "expects": {
+          "state": "value",
+          "value": "value is the entry point's value exactly as it was installed"
+        },
+        "forbids": {
+          "state": "value",
+          "value": "Never imports, loads or executes the package the value names, nor any part of it."
+        },
+        "guarantees": {
+          "state": "value",
+          "value": "Returns the resolved directory when value is a dotted path of identifiers, its first part is a package the finders can place, and the joined directory exists; otherwise returns the one-sentence reason it could not be resolved. The package is never imported and nothing in it is called."
+        },
+        "interface": {
+          "state": "none"
+        },
+        "internal_helpers": {
+          "state": "none"
+        },
+        "latency_ms": {
+          "state": "none"
+        },
+        "provides": {
+          "state": "none"
+        },
+        "raises": {
+          "state": "none"
+        },
+        "returns": {
+          "state": "none"
+        }
+      },
+      "intent": {
+        "state": "value",
+        "value": "Finds the directory an entry point's value names without importing or running anything in the package it names. Only the top-level name is looked up, with importlib.util.find_spec, which asks the installed finders where the package is and does not execute it; the remaining parts of the dotted path are joined onto that location as directory names."
+      },
+      "kind": "FUNCTION",
+      "location": {
+        "end_line": 409,
+        "start_line": 366
+      },
+      "visibility": "PUBLIC"
+    },
+    {
+      "canonical_id": "studi0_views::read_view_manifest",
+      "declaration_type": "nerve",
+      "fields": {
+        "consumes_via_dict": {
+          "state": "none"
+        },
+        "covered_by": {
+          "state": "value",
+          "value": [
+            "tests/test_views.py — a valid view.json is accepted",
+            "tests/test_views.py — every way a view.json can be wrong is refused with a reason"
+          ]
+        },
+        "declares_attributes": {
+          "state": "none"
+        },
+        "depends_on": {
+          "state": "none"
+        },
+        "evaluates_at": "FUNCTION_BOUNDARY",
+        "expected_exceptions": {
+          "state": "none"
+        },
+        "expects": {
+          "state": "value",
+          "value": "name is the entry point's name; directory is the directory resolve_view_directory found"
+        },
+        "forbids": {
+          "state": "value",
+          "value": "Never executes anything it reads, and never accepts a description it had to repair."
+        },
+        "guarantees": {
+          "state": "value",
+          "value": "Returns an InstalledView when the description is accepted, and otherwise the one-sentence reason it was refused. Reads view.json and checks that each listed asset exists, and reads nothing else."
+        },
+        "interface": {
+          "state": "none"
+        },
+        "internal_helpers": {
+          "state": "none"
+        },
+        "latency_ms": {
+          "state": "none"
+        },
+        "provides": {
+          "state": "none"
+        },
+        "raises": {
+          "state": "none"
+        },
+        "returns": {
+          "state": "none"
+        }
+      },
+      "intent": {
+        "state": "value",
+        "value": "Reads one view's view.json and accepts it only when every part of it is what studi0 serves: the schema it names, exactly the keys it may have, a name that is the entry point's own, a plain-text title short enough for a tab, an .html entry among its assets, every asset a plain file name of an accepted kind that is really a file in the directory, and a folder of documents studi0 does not keep for itself."
+      },
+      "kind": "FUNCTION",
+      "location": {
+        "end_line": 507,
+        "start_line": 411
+      },
+      "visibility": "PUBLIC"
+    },
+    {
+      "canonical_id": "studi0_views::discover_views",
+      "declaration_type": "nerve",
+      "fields": {
+        "consumes_via_dict": {
+          "state": "none"
+        },
+        "covered_by": {
+          "state": "value",
+          "value": [
+            "tests/test_views.py — discovery reads the entry-point group and never loads it",
+            "tests/test_views.py — an entry point that cannot be resolved is refused"
+          ]
+        },
+        "declares_attributes": {
+          "state": "none"
+        },
+        "depends_on": {
+          "state": "none"
+        },
+        "evaluates_at": "FUNCTION_BOUNDARY",
+        "expected_exceptions": {
+          "state": "none"
+        },
+        "expects": {
+          "state": "value",
+          "value": "nothing: the installed distributions' metadata is the input"
+        },
+        "forbids": {
+          "state": "value",
+          "value": "Never calls EntryPoint.load and never imports the package an entry point names."
+        },
+        "guarantees": {
+          "state": "value",
+          "value": "Returns a ViewRegistry whose views are sorted by name with unique names, and whose refused list names every entry point that is not shown, each with one sentence. Never loads an entry point, never imports a contributing package, and never raises for anything an installed package declares."
+        },
+        "interface": {
+          "state": "none"
+        },
+        "internal_helpers": {
+          "state": "none"
+        },
+        "latency_ms": {
+          "state": "none"
+        },
+        "provides": {
+          "state": "none"
+        },
+        "raises": {
+          "state": "none"
+        },
+        "returns": {
+          "state": "none"
+        }
+      },
+      "intent": {
+        "state": "value",
+        "value": "Reads the view entry-point group once, when studi0 starts, and decides for each entry whether studi0 shows it. Only the entry point's name and value are read: the value is resolved to a directory without importing anything, and the directory's view.json decides the rest. A name studi0 does not accept, a name more than one installed package claims, a value that cannot be resolved and a description that is not accepted are each refused with one sentence."
+      },
+      "kind": "FUNCTION",
+      "location": {
+        "end_line": 567,
+        "start_line": 509
+      },
+      "visibility": "PUBLIC"
+    },
+    {
+      "canonical_id": "studi0_views::view_lines",
+      "declaration_type": "nerve",
+      "fields": {
+        "consumes_via_dict": {
+          "state": "none"
+        },
+        "covered_by": {
+          "state": "value",
+          "value": [
+            "tests/test_views.py — launch names the views it shows and the ones it refused"
+          ]
+        },
+        "declares_attributes": {
+          "state": "none"
+        },
+        "depends_on": {
+          "state": "none"
+        },
+        "evaluates_at": "FUNCTION_BOUNDARY",
+        "expected_exceptions": {
+          "state": "none"
+        },
+        "expects": {
+          "state": "value",
+          "value": "registry is the launch's ViewRegistry"
+        },
+        "forbids": {
+          "state": "none"
+        },
+        "guarantees": {
+          "state": "value",
+          "value": "Returns '  view <name> is shown under the tab <title>' per shown view, then '  view <name> is not shown: <reason>' per refused one, in name order; an empty list when the registry holds neither."
+        },
+        "interface": {
+          "state": "none"
+        },
+        "internal_helpers": {
+          "state": "none"
+        },
+        "latency_ms": {
+          "state": "none"
+        },
+        "provides": {
+          "state": "none"
+        },
+        "raises": {
+          "state": "none"
+        },
+        "returns": {
+          "state": "none"
+        }
+      },
+      "intent": {
+        "state": "value",
+        "value": "Writes what studi0 prints about installed views when it starts serving: one line for each view it shows, and one for each it refused with the reason, so the person who started studi0 sees what else it is serving before they open the page. With nothing installed it writes nothing, and studi0 prints what it always printed."
+      },
+      "kind": "FUNCTION",
+      "location": {
+        "end_line": 599,
+        "start_line": 569
+      },
+      "visibility": "PUBLIC"
+    },
+    {
+      "canonical_id": "studi0_views::views_document",
+      "declaration_type": "nerve",
+      "fields": {
+        "consumes_via_dict": {
+          "state": "none"
+        },
+        "covered_by": {
+          "state": "value",
+          "value": [
+            "tests/test_views.py — /api/views lists what was shown and what was refused",
+            "tests/test_views.py — with nothing installed both lists are empty"
+          ]
+        },
+        "declares_attributes": {
+          "state": "none"
+        },
+        "depends_on": {
+          "state": "none"
+        },
+        "evaluates_at": "FUNCTION_BOUNDARY",
+        "expected_exceptions": {
+          "state": "none"
+        },
+        "expects": {
+          "state": "value",
+          "value": "registry is the launch's ViewRegistry"
+        },
+        "forbids": {
+          "state": "value",
+          "value": "Never names a directory on this machine."
+        },
+        "guarantees": {
+          "state": "value",
+          "value": "Returns {'schema': VIEWS_SCHEMA, 'views': [{'name', 'title', 'entry'}], 'refused': [{'name', 'reason'}]}, where entry is /views/<name>/assets/<entry>; with nothing installed both lists are empty."
+        },
+        "interface": {
+          "state": "none"
+        },
+        "internal_helpers": {
+          "state": "none"
+        },
+        "latency_ms": {
+          "state": "none"
+        },
+        "provides": {
+          "state": "none"
+        },
+        "raises": {
+          "state": "none"
+        },
+        "returns": {
+          "state": "none"
+        }
+      },
+      "intent": {
+        "state": "value",
+        "value": "Renders the answer to GET /api/views: the views studi0 shows, each with its name, its tab's title and the address of its page, and the ones it refused, each with its reason. The page builds its tabs from this and from nothing else."
+      },
+      "kind": "FUNCTION",
+      "location": {
+        "end_line": 635,
+        "start_line": 601
+      },
+      "visibility": "PUBLIC"
+    },
+    {
+      "canonical_id": "studi0_views::view_asset_answer",
+      "declaration_type": "nerve",
+      "fields": {
+        "consumes_via_dict": {
+          "state": "none"
+        },
+        "covered_by": {
+          "state": "value",
+          "value": [
+            "tests/test_views.py — a view's assets are served with the type their extension names",
+            "tests/test_views.py — an unlisted asset and an unknown view are not found",
+            "tests/test_views.py — a listed asset that leaves the view's directory is not served"
+          ]
+        },
+        "declares_attributes": {
+          "state": "none"
+        },
+        "depends_on": {
+          "state": "none"
+        },
+        "evaluates_at": "FUNCTION_BOUNDARY",
+        "expected_exceptions": {
+          "state": "none"
+        },
+        "expects": {
+          "state": "value",
+          "value": "registry is the launch's ViewRegistry; name and file are the two placeholders of /views/{name}/assets/{file} as the request carried them"
+        },
+        "forbids": {
+          "state": "value",
+          "value": "Never serves a file the view did not list, and never follows a link out of the view's directory."
+        },
+        "guarantees": {
+          "state": "value",
+          "value": "Returns 200 with the file's bytes unchanged when name is a shown view, file is one of its listed assets, and that file is still a regular file inside the view's directory of at most VIEW_FILE_MAX_BYTES; 404 VIEW_NOT_FOUND for an unknown view or an unlisted file; 404 VIEW_ASSET_UNAVAILABLE for a listed file that is missing, has left the directory or is too large. Never raises."
+        },
+        "interface": {
+          "state": "none"
+        },
+        "internal_helpers": {
+          "state": "none"
+        },
+        "latency_ms": {
+          "state": "none"
+        },
+        "provides": {
+          "state": "none"
+        },
+        "raises": {
+          "state": "none"
+        },
+        "returns": {
+          "state": "value",
+          "value": [
+            "status",
+            "content_type",
+            "body"
+          ]
+        }
+      },
+      "intent": {
+        "state": "value",
+        "value": "Answers a request for one of a view's own files: only a file the view's view.json lists, read from the view's directory as it is on disk, with the Content-Type its extension names."
+      },
+      "kind": "FUNCTION",
+      "location": {
+        "end_line": 675,
+        "start_line": 637
+      },
+      "visibility": "PUBLIC"
+    },
+    {
+      "canonical_id": "studi0_views::view_document_answer",
+      "declaration_type": "nerve",
+      "fields": {
+        "consumes_via_dict": {
+          "state": "none"
+        },
+        "covered_by": {
+          "state": "value",
+          "value": [
+            "tests/test_views.py — a view reads its documents byte for byte",
+            "tests/test_views.py — a path escape and a link escape are refused",
+            "tests/test_views.py — an oversized document is refused",
+            "tests/test_views.py — a document that is not JSON is refused"
+          ]
+        },
+        "declares_attributes": {
+          "state": "none"
+        },
+        "depends_on": {
+          "state": "none"
+        },
+        "evaluates_at": "FUNCTION_BOUNDARY",
+        "expected_exceptions": {
+          "state": "none"
+        },
+        "expects": {
+          "state": "value",
+          "value": "registry is the launch's ViewRegistry; project_root is the project being shown; name and document are the two placeholders of /views/{name}/docs/{document} as the request carried them, document holding the rest of the path"
+        },
+        "forbids": {
+          "state": "value",
+          "value": "Never reads outside the view's own folder of documents, never writes, and never changes a byte of the document it serves."
+        },
+        "guarantees": {
+          "state": "value",
+          "value": "Returns 200 with the file's bytes unchanged and the JSON Content-Type when every check passes; 404 VIEW_NOT_FOUND for a view studi0 does not show; 403 VIEW_DOCUMENT_REFUSED for an address of more than VIEW_DOCUMENT_MAX_DEPTH segments, a segment it does not accept, a last segment that does not end in .json, a folder whose real path is not inside the project, or a real path outside the folder; 404 VIEW_DOCUMENT_NOT_FOUND when no regular file is there; 413 VIEW_DOCUMENT_TOO_LARGE above VIEW_FILE_MAX_BYTES; 422 VIEW_DOCUMENT_INVALID when it is not UTF-8 JSON. Reads one file at most and writes nothing. Never raises."
+        },
+        "interface": {
+          "state": "none"
+        },
+        "internal_helpers": {
+          "state": "none"
+        },
+        "latency_ms": {
+          "state": "none"
+        },
+        "provides": {
+          "state": "none"
+        },
+        "raises": {
+          "state": "none"
+        },
+        "returns": {
+          "state": "value",
+          "value": [
+            "status",
+            "content_type",
+            "body"
+          ]
+        }
+      },
+      "intent": {
+        "state": "value",
+        "value": "Answers a view's request for one of its documents: a JSON file under <project>/.s0ma/<documents>/, which another process on this machine writes and studi0 only reads. The file is served byte for byte, and only when its address is one studi0 accepts, its real path is still inside that folder after every link is followed, it is no larger than studi0 serves, and it parses as JSON."
+      },
+      "kind": "FUNCTION",
+      "location": {
+        "end_line": 730,
+        "start_line": 677
+      },
+      "visibility": "PUBLIC"
+    }
+  ],
+  "doc_guides": [],
+  "doc_refs": [],
+  "edges": {
+    "authored": [
+      {
+        "carries": "the group to read",
+        "coupling": "TIGHT",
+        "intent": "discover_views READS VIEW_ENTRY_POINT_GROUP: the group to read",
+        "origin": "inline_depends_on",
+        "relation": "READS",
+        "source": "studi0_views::discover_views",
+        "target": "studi0_views::VIEW_ENTRY_POINT_GROUP"
+      },
+      {
+        "carries": "the entry point's name and its directory",
+        "coupling": "TIGHT",
+        "intent": "discover_views CALLS read_view_manifest: the entry point's name and its directory",
+        "origin": "inline_depends_on",
+        "relation": "CALLS",
+        "source": "studi0_views::discover_views",
+        "target": "studi0_views::read_view_manifest"
+      },
+      {
+        "carries": "the entry point's value",
+        "coupling": "TIGHT",
+        "intent": "discover_views CALLS resolve_view_directory: the entry point's value",
+        "origin": "inline_depends_on",
+        "relation": "CALLS",
+        "source": "studi0_views::discover_views",
+        "target": "studi0_views::resolve_view_directory"
+      },
+      {
+        "carries": "the kinds of file a view may list",
+        "coupling": "TIGHT",
+        "intent": "read_view_manifest READS VIEW_ASSET_TYPES: the kinds of file a view may list",
+        "origin": "inline_depends_on",
+        "relation": "READS",
+        "source": "studi0_views::read_view_manifest",
+        "target": "studi0_views::VIEW_ASSET_TYPES"
+      },
+      {
+        "carries": "the keys a description has",
+        "coupling": "TIGHT",
+        "intent": "read_view_manifest READS VIEW_MANIFEST_KEYS: the keys a description has",
+        "origin": "inline_depends_on",
+        "relation": "READS",
+        "source": "studi0_views::read_view_manifest",
+        "target": "studi0_views::VIEW_MANIFEST_KEYS"
+      },
+      {
+        "carries": "the description's file name",
+        "coupling": "TIGHT",
+        "intent": "read_view_manifest READS VIEW_MANIFEST_NAME: the description's file name",
+        "origin": "inline_depends_on",
+        "relation": "READS",
+        "source": "studi0_views::read_view_manifest",
+        "target": "studi0_views::VIEW_MANIFEST_NAME"
+      },
+      {
+        "carries": "the schema a description must name",
+        "coupling": "TIGHT",
+        "intent": "read_view_manifest READS VIEW_MANIFEST_SCHEMA: the schema a description must name",
+        "origin": "inline_depends_on",
+        "relation": "READS",
+        "source": "studi0_views::read_view_manifest",
+        "target": "studi0_views::VIEW_MANIFEST_SCHEMA"
+      },
+      {
+        "carries": "the longest title",
+        "coupling": "TIGHT",
+        "intent": "read_view_manifest READS VIEW_TITLE_MAX_LENGTH: the longest title",
+        "origin": "inline_depends_on",
+        "relation": "READS",
+        "source": "studi0_views::read_view_manifest",
+        "target": "studi0_views::VIEW_TITLE_MAX_LENGTH"
+      },
+      {
+        "carries": "what a part of the dotted path may be",
+        "coupling": "TIGHT",
+        "intent": "resolve_view_directory READS _PACKAGE_PART: what a part of the dotted path may be",
+        "origin": "inline_depends_on",
+        "relation": "READS",
+        "source": "studi0_views::resolve_view_directory",
+        "target": "studi0_views::_PACKAGE_PART"
+      },
+      {
+        "carries": "the type each kind of file is served with",
+        "coupling": "TIGHT",
+        "intent": "view_asset_answer READS VIEW_ASSET_TYPES: the type each kind of file is served with",
+        "origin": "inline_depends_on",
+        "relation": "READS",
+        "source": "studi0_views::view_asset_answer",
+        "target": "studi0_views::VIEW_ASSET_TYPES"
+      },
+      {
+        "carries": "the unavailable-file answer",
+        "coupling": "TIGHT",
+        "intent": "view_asset_answer READS VIEW_ASSET_UNAVAILABLE_ERROR: the unavailable-file answer",
+        "origin": "inline_depends_on",
+        "relation": "READS",
+        "source": "studi0_views::view_asset_answer",
+        "target": "studi0_views::VIEW_ASSET_UNAVAILABLE_ERROR"
+      },
+      {
+        "carries": "the unknown-view answer",
+        "coupling": "TIGHT",
+        "intent": "view_asset_answer READS VIEW_NOT_FOUND_ERROR: the unknown-view answer",
+        "origin": "inline_depends_on",
+        "relation": "READS",
+        "source": "studi0_views::view_asset_answer",
+        "target": "studi0_views::VIEW_NOT_FOUND_ERROR"
+      },
+      {
+        "carries": "the not-JSON answer",
+        "coupling": "TIGHT",
+        "intent": "view_document_answer READS VIEW_DOCUMENT_INVALID_ERROR: the not-JSON answer",
+        "origin": "inline_depends_on",
+        "relation": "READS",
+        "source": "studi0_views::view_document_answer",
+        "target": "studi0_views::VIEW_DOCUMENT_INVALID_ERROR"
+      },
+      {
+        "carries": "how deep an address may go",
+        "coupling": "TIGHT",
+        "intent": "view_document_answer READS VIEW_DOCUMENT_MAX_DEPTH: how deep an address may go",
+        "origin": "inline_depends_on",
+        "relation": "READS",
+        "source": "studi0_views::view_document_answer",
+        "target": "studi0_views::VIEW_DOCUMENT_MAX_DEPTH"
+      },
+      {
+        "carries": "the missing-document answer",
+        "coupling": "TIGHT",
+        "intent": "view_document_answer READS VIEW_DOCUMENT_NOT_FOUND_ERROR: the missing-document answer",
+        "origin": "inline_depends_on",
+        "relation": "READS",
+        "source": "studi0_views::view_document_answer",
+        "target": "studi0_views::VIEW_DOCUMENT_NOT_FOUND_ERROR"
+      },
+      {
+        "carries": "the refused-address answer",
+        "coupling": "TIGHT",
+        "intent": "view_document_answer READS VIEW_DOCUMENT_REFUSED_ERROR: the refused-address answer",
+        "origin": "inline_depends_on",
+        "relation": "READS",
+        "source": "studi0_views::view_document_answer",
+        "target": "studi0_views::VIEW_DOCUMENT_REFUSED_ERROR"
+      },
+      {
+        "carries": "the oversized-document answer",
+        "coupling": "TIGHT",
+        "intent": "view_document_answer READS VIEW_DOCUMENT_TOO_LARGE_ERROR: the oversized-document answer",
+        "origin": "inline_depends_on",
+        "relation": "READS",
+        "source": "studi0_views::view_document_answer",
+        "target": "studi0_views::VIEW_DOCUMENT_TOO_LARGE_ERROR"
+      },
+      {
+        "carries": "the unknown-view answer",
+        "coupling": "TIGHT",
+        "intent": "view_document_answer READS VIEW_NOT_FOUND_ERROR: the unknown-view answer",
+        "origin": "inline_depends_on",
+        "relation": "READS",
+        "source": "studi0_views::view_document_answer",
+        "target": "studi0_views::VIEW_NOT_FOUND_ERROR"
+      },
+      {
+        "carries": "the document's schema name",
+        "coupling": "TIGHT",
+        "intent": "views_document READS VIEWS_SCHEMA: the document's schema name",
+        "origin": "inline_depends_on",
+        "relation": "READS",
+        "source": "studi0_views::views_document",
+        "target": "studi0_views::VIEWS_SCHEMA"
+      }
+    ],
+    "derived": [
+      {
+        "origin": "function_signature",
+        "relation": "TYPE_USES",
+        "source": "studi0_views::discover_views",
+        "target": "studi0_views::ViewRegistry"
+      },
+      {
+        "origin": "constant_reference",
+        "relation": "READS",
+        "source": "studi0_views::discover_views",
+        "target": "studi0_views::_VIEW_NAME"
+      },
+      {
+        "origin": "function_signature",
+        "relation": "TYPE_USES",
+        "source": "studi0_views::read_view_manifest",
+        "target": "studi0_views::InstalledView"
+      },
+      {
+        "origin": "constant_reference",
+        "relation": "READS",
+        "source": "studi0_views::read_view_manifest",
+        "target": "studi0_views::_DOCUMENTS_FOLDER"
+      },
+      {
+        "origin": "function_signature",
+        "relation": "TYPE_USES",
+        "source": "studi0_views::view_asset_answer",
+        "target": "studi0_views::ViewRegistry"
+      },
+      {
+        "origin": "function_signature",
+        "relation": "TYPE_USES",
+        "source": "studi0_views::view_document_answer",
+        "target": "studi0_views::ViewRegistry"
+      },
+      {
+        "origin": "constant_reference",
+        "relation": "READS",
+        "source": "studi0_views::view_document_answer",
+        "target": "studi0_views::_VIEW_JSON_CONTENT_TYPE"
+      },
+      {
+        "origin": "function_signature",
+        "relation": "TYPE_USES",
+        "source": "studi0_views::view_lines",
+        "target": "studi0_views::ViewRegistry"
+      },
+      {
+        "origin": "function_signature",
+        "relation": "TYPE_USES",
+        "source": "studi0_views::views_document",
+        "target": "studi0_views::ViewRegistry"
+      }
+    ],
+    "verification": []
+  },
+  "examples": [],
+  "exports": {
+    "state": "value",
+    "value": [
+      "VIEW_ENTRY_POINT_GROUP",
+      "VIEW_MANIFEST_NAME",
+      "VIEW_MANIFEST_SCHEMA",
+      "VIEW_MANIFEST_KEYS",
+      "VIEWS_SCHEMA",
+      "VIEW_ASSET_TYPES",
+      "VIEW_FILE_MAX_BYTES",
+      "VIEW_DOCUMENT_MAX_DEPTH",
+      "VIEW_TITLE_MAX_LENGTH",
+      "VIEW_NOT_FOUND_ERROR",
+      "VIEW_ASSET_UNAVAILABLE_ERROR",
+      "VIEW_DOCUMENT_NOT_FOUND_ERROR",
+      "VIEW_DOCUMENT_REFUSED_ERROR",
+      "VIEW_DOCUMENT_TOO_LARGE_ERROR",
+      "VIEW_DOCUMENT_INVALID_ERROR",
+      "InstalledView",
+      "ViewRegistry",
+      "NO_VIEWS",
+      "resolve_view_directory",
+      "read_view_manifest",
+      "discover_views",
+      "view_lines",
+      "views_document",
+      "view_asset_answer",
+      "view_document_answer"
+    ]
+  },
+  "helpers": [
+    {
+      "body": {
+        "state": "value",
+        "value": "def _json_answer(status: int, document: dict[str, Any]) -> dict[str, Any]:\n    \"\"\"One routing-table answer carrying a JSON document.\"\"\"\n    return {\n        \"status\": status,\n        \"content_type\": _VIEW_JSON_CONTENT_TYPE,\n        \"body\": json.dumps(document, sort_keys=True).encode(\"utf-8\"),\n    }"
+      },
+      "body_kind": "function",
+      "canonical_id": "studi0_views::_json_answer",
+      "inline": false,
+      "intent": {
+        "state": "value",
+        "value": "Builds one JSON answer the way every studi0 JSON answer is built: status, content type, and sorted-key UTF-8 bytes."
+      },
+      "layer": "APPLICATION",
+      "location": {
+        "end_line": 321,
+        "start_line": 312
+      },
+      "module": "studi0_views",
+      "name": "_json_answer",
+      "tags": []
+    },
+    {
+      "body": {
+        "state": "value",
+        "value": "def _is_plain_segment(segment: str) -> bool:\n    \"\"\"Whether ``segment`` is an accepted file-name segment.\"\"\"\n    return bool(_FILE_SEGMENT.fullmatch(segment)) and not segment.startswith(\".\")"
+      },
+      "body_kind": "function",
+      "canonical_id": "studi0_views::_is_plain_segment",
+      "inline": false,
+      "intent": {
+        "state": "value",
+        "value": "Whether one path segment is one a view may name: made of the accepted characters and not starting with a dot."
+      },
+      "layer": "APPLICATION",
+      "location": {
+        "end_line": 328,
+        "start_line": 323
+      },
+      "module": "studi0_views",
+      "name": "_is_plain_segment",
+      "tags": []
+    },
+    {
+      "body": {
+        "state": "value",
+        "value": "def _inside(folder: str, candidate: str) -> bool:\n    \"\"\"Whether real path ``candidate`` is strictly inside real path ``folder``.\"\"\"\n    try:\n        common = os.path.commonpath([folder, candidate])\n    except ValueError:\n        return False\n    return common == folder and candidate != folder"
+      },
+      "body_kind": "function",
+      "canonical_id": "studi0_views::_inside",
+      "inline": false,
+      "intent": {
+        "state": "value",
+        "value": "Whether a resolved path lies strictly inside a resolved folder, compared on real paths so that no link can carry it out."
+      },
+      "layer": "APPLICATION",
+      "location": {
+        "end_line": 339,
+        "start_line": 330
+      },
+      "module": "studi0_views",
+      "name": "_inside",
+      "tags": []
+    },
+    {
+      "body": {
+        "state": "value",
+        "value": "def _read_capped(real: str) -> bytes | str:\n    \"\"\"The bytes of file ``real``, or 'missing' or 'too_large'.\"\"\"\n    if not os.path.isfile(real):\n        return \"missing\"\n    try:\n        if os.path.getsize(real) > VIEW_FILE_MAX_BYTES:\n            return \"too_large\"\n        with open(real, \"rb\") as handle:\n            data = handle.read(VIEW_FILE_MAX_BYTES + 1)\n    except OSError:\n        return \"missing\"\n    if len(data) > VIEW_FILE_MAX_BYTES:\n        return \"too_large\"\n    return data"
+      },
+      "body_kind": "function",
+      "canonical_id": "studi0_views::_read_capped",
+      "inline": false,
+      "intent": {
+        "state": "value",
+        "value": "Reads one regular file of at most VIEW_FILE_MAX_BYTES, or says why it will not: missing, not a regular file, or too large. The size is checked before reading and again on what was read, so a file that grows in between is still refused."
+      },
+      "layer": "APPLICATION",
+      "location": {
+        "end_line": 357,
+        "start_line": 341
+      },
+      "module": "studi0_views",
+      "name": "_read_capped",
+      "tags": []
+    },
+    {
+      "body": {
+        "state": "value",
+        "value": "def _refuse_constant(name: str) -> Any:\n    \"\"\"Raise for a constant JSON does not have.\"\"\"\n    raise ValueError(f\"{name} is not JSON\")"
+      },
+      "body_kind": "function",
+      "canonical_id": "studi0_views::_refuse_constant",
+      "inline": false,
+      "intent": {
+        "state": "value",
+        "value": "Refuses NaN and the infinities while a document is parsed: they are not JSON, though Python's reader accepts them."
+      },
+      "layer": "APPLICATION",
+      "location": {
+        "end_line": 364,
+        "start_line": 359
+      },
+      "module": "studi0_views",
+      "name": "_refuse_constant",
+      "tags": []
+    }
+  ],
+  "imports": {
+    "deferred_requires": {
+      "state": "none"
+    },
+    "privileged": [],
+    "requires": {
+      "state": "value",
+      "value": [
+        "json",
+        "os",
+        "re",
+        "dataclasses.dataclass",
+        "pathlib.Path",
+        "typing.Any",
+        "importlib.metadata.entry_points",
+        "importlib.util.find_spec"
+      ]
+    },
+    "runtime_only_requires": {
+      "state": "none"
+    },
+    "soft_requires": {
+      "state": "none"
+    },
+    "uses": {
+      "state": "none"
+    }
+  },
+  "integrations": [],
+  "module": {
+    "content_hash": "sha256:f8a101f5c7f3ae26fa84473d2e9ee4db998c498e092788a3a05c30d02366e8e1",
+    "exports_helpers": {
+      "state": "none"
+    },
+    "intent": {
+      "state": "value",
+      "value": "Installed views: a second page another installed package may add to studi0, shown under its own tab beside the graph (FR-STUDI0-11). A view is data, never code studi0 runs: an entry point in the s0ma_studi0.views group names a package directory, and that directory holds a view.json that lists the static files the view is made of and names the one folder under the project's .s0ma/ whose JSON documents it reads. studi0 reads the entry point's name and value and those files, and nothing else: it never imports the contributing package and never calls anything in it. A view that cannot be resolved, or whose view.json is not what this module accepts, is refused: it is not shown, and it is named with one sentence saying why."
+    },
+    "layer": "APPLICATION",
+    "name": "studi0_views",
+    "source_file": "s0ma_src/studi0_views.s0ma",
+    "tags": [],
+    "transpiled_file": "studi0_views.py",
+    "version": "0.24.0"
+  },
+  "schema_version": "3.0.0",
+  "source_hash": "sha256:f8a101f5c7f3ae26",
+  "transpiler_version": "1.0.0"
+}

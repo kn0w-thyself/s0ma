@@ -13,6 +13,29 @@ Historical entries describe artifacts as they were named at the time.
 
 ### Added
 
+- **studi0 can show a view another installed package adds.** A package
+  names its view with an entry point in the `s0ma_studi0.views` group, and
+  the entry point's value names a package directory holding a `view.json`:
+  the view's name, a title for its tab, its page, every file it may serve,
+  and one folder under the project's `.s0ma/` whose JSON documents it reads.
+  studi0 reads those once, when it starts, as data, and never imports the
+  package or loads the entry point. It serves three more read-only routes:
+  `/api/views`, which lists the views shown and the ones refused with the
+  reason for each; `/views/<name>/assets/<file>`, only a file the view
+  lists; and `/views/<name>/docs/<path>`, a JSON document from the view's
+  folder, at most three segments deep and 8 MiB, whose real path stays
+  inside the folder, served byte for byte. With a view installed, the top
+  bar gains a tab list, the graph first and then each view, and
+  `#view=<name>` in the address chooses a tab. With none installed, studi0
+  is unchanged. PRD FR-STUDI0-11 states the requirement, and the PRD is at
+  version 1.24.
+
+- **Every answer studi0 sends carries a Content-Security-Policy:**
+  `default-src 'self'; img-src 'self' data:; frame-ancestors 'self';
+  base-uri 'none'; form-action 'none'`. A script on any page studi0 serves,
+  its own or an installed view's, can load and send nothing except to
+  studi0 itself. studi0's own page already needed nothing more.
+
 - **`s0ma --version` prints the version of s0ma.** It writes one line, such
   as `s0ma 0.24.0`, and exits 0. It works in any folder, with or without a
   project. Before, the flag was refused as an unrecognized argument, and only

@@ -588,11 +588,11 @@ class TestTheSideEffectConvention:
         """The convention, stated over the whole composition.
 
         ``()`` is the unanswered question and ``('none',)`` is the answer
-        "nothing". Two hundred and seventy surfaces, twenty-nine of them
-        allowed to be silent, and no third case.
+        "nothing". Two hundred and seventy-three surfaces, twenty-nine of
+        them allowed to be silent, and no third case.
         """
         silent = [surface for surface in surfaces if not surface.side_effects]
-        assert len(surfaces) == 270
+        assert len(surfaces) == 273
         assert len(silent) == 29
         for surface in silent:
             key = (surface.provenance.adapter_id, surface.channel)
@@ -703,10 +703,13 @@ class TestTheLedgerDescribesTheRealComposition:
         hundred and sixty-ninth, and the diagnostic
         ``DEFERRED_IMPORT_ABOVE_TRY``, which arrived with the check for a
         deferred name used only inside a ``try`` that names
-        ``ImportError``, the two hundred and seventieth. A number that
-        moves without a change behind it is a reading that changed shape.
+        ``ImportError``, the two hundred and seventieth. studi0's three
+        installed-view routes, ``/api/views`` and the two ``/views`` route
+        templates, are the two hundred and seventy-first to seventy-third.
+        A number that moves without a change behind it is a reading that
+        changed shape.
         """
-        assert len(surfaces) == 270
+        assert len(surfaces) == 273
         by_adapter = collections.Counter(
             surface.provenance.adapter_id for surface in surfaces
         )
@@ -716,5 +719,5 @@ class TestTheLedgerDescribesTheRealComposition:
             "core": 43,
             "diagnostics": 124,
             "mcp": 36,
-            "studi0": 5,
+            "studi0": 8,
         }

@@ -708,6 +708,658 @@
     },
     {
       "dependencies": [],
+      "id": "studi0_views::InstalledView",
+      "intent": {
+        "state": "value",
+        "value": "One view studi0 shows, as its view.json described it and its entry point placed it: its name, its tab's title, the file that is its page, every file it may serve, the folder of documents it reads, and the directory its files are in."
+      },
+      "kind": "MODEL",
+      "layer": "APPLICATION",
+      "module": "studi0_views"
+    },
+    {
+      "dependencies": [],
+      "id": "studi0_views::NO_VIEWS",
+      "intent": {
+        "state": "value",
+        "value": "The registry of a studi0 with nothing installed: no view shown and none refused. A server built without a registry answers from this one."
+      },
+      "kind": "CONSTANT",
+      "layer": "APPLICATION",
+      "module": "studi0_views"
+    },
+    {
+      "dependencies": [],
+      "id": "studi0_views::VIEWS_SCHEMA",
+      "intent": {
+        "state": "value",
+        "value": "The versioned name of the document GET /api/views answers with: the views studi0 shows, and the ones it refused with the reason for each."
+      },
+      "kind": "CONSTANT",
+      "layer": "APPLICATION",
+      "module": "studi0_views",
+      "value": "s0ma-studi0-views@1"
+    },
+    {
+      "dependencies": [],
+      "id": "studi0_views::VIEW_ASSET_TYPES",
+      "intent": {
+        "state": "value",
+        "value": "The only kinds of file a view may list, by extension, and the Content-Type each one is served with. A file of any other kind is refused when the view is read, so nothing a browser could treat as a plugin, a font or an archive is ever served under a view."
+      },
+      "kind": "CONSTANT",
+      "layer": "APPLICATION",
+      "module": "studi0_views"
+    },
+    {
+      "dependencies": [],
+      "id": "studi0_views::VIEW_ASSET_UNAVAILABLE_ERROR",
+      "intent": {
+        "state": "value",
+        "value": "The answer for a file a view lists that cannot be served now: it is gone, it has become something other than a file, it now leads outside the view's directory, or it is larger than studi0 serves."
+      },
+      "kind": "CONSTANT",
+      "layer": "APPLICATION",
+      "module": "studi0_views"
+    },
+    {
+      "dependencies": [],
+      "id": "studi0_views::VIEW_DOCUMENT_INVALID_ERROR",
+      "intent": {
+        "state": "value",
+        "value": "The answer for a document that is not JSON. studi0 serves a document only when it parses, so a view is never handed a file half-written or written for some other purpose as though it were data."
+      },
+      "kind": "CONSTANT",
+      "layer": "APPLICATION",
+      "module": "studi0_views"
+    },
+    {
+      "dependencies": [],
+      "id": "studi0_views::VIEW_DOCUMENT_MAX_DEPTH",
+      "intent": {
+        "state": "value",
+        "value": "How many path segments a document's address under a view may have, so a view reads its own folder and a shallow tree under it and nothing deeper."
+      },
+      "kind": "CONSTANT",
+      "layer": "APPLICATION",
+      "module": "studi0_views",
+      "value": 3
+    },
+    {
+      "dependencies": [],
+      "id": "studi0_views::VIEW_DOCUMENT_NOT_FOUND_ERROR",
+      "intent": {
+        "state": "value",
+        "value": "The answer for a document address studi0 accepts that names no file: the documents another process writes may simply not be there yet, and a view says so rather than guessing."
+      },
+      "kind": "CONSTANT",
+      "layer": "APPLICATION",
+      "module": "studi0_views"
+    },
+    {
+      "dependencies": [],
+      "id": "studi0_views::VIEW_DOCUMENT_REFUSED_ERROR",
+      "intent": {
+        "state": "value",
+        "value": "The answer for a document address studi0 will not read: a segment it does not accept, a path deeper than it reads, a name that is not a .json file, or a path that, followed through any link, leads outside the view's folder of documents."
+      },
+      "kind": "CONSTANT",
+      "layer": "APPLICATION",
+      "module": "studi0_views"
+    },
+    {
+      "dependencies": [],
+      "id": "studi0_views::VIEW_DOCUMENT_TOO_LARGE_ERROR",
+      "intent": {
+        "state": "value",
+        "value": "The answer for a document larger than studi0 serves."
+      },
+      "kind": "CONSTANT",
+      "layer": "APPLICATION",
+      "module": "studi0_views"
+    },
+    {
+      "dependencies": [],
+      "id": "studi0_views::VIEW_ENTRY_POINT_GROUP",
+      "intent": {
+        "state": "value",
+        "value": "The entry-point group an installed package names its view in. The entry point's name is the view's name, and its value is the dotted path of the package directory that holds the view's view.json. studi0 reads both strings and never loads the entry point."
+      },
+      "kind": "CONSTANT",
+      "layer": "APPLICATION",
+      "module": "studi0_views",
+      "value": "s0ma_studi0.views"
+    },
+    {
+      "dependencies": [],
+      "id": "studi0_views::VIEW_FILE_MAX_BYTES",
+      "intent": {
+        "state": "value",
+        "value": "The largest file studi0 serves under a view, asset or document alike, so a document that grew without bound costs a refusal rather than the viewer's memory."
+      },
+      "kind": "CONSTANT",
+      "layer": "APPLICATION",
+      "module": "studi0_views",
+      "value": 8388608
+    },
+    {
+      "dependencies": [],
+      "id": "studi0_views::VIEW_MANIFEST_KEYS",
+      "intent": {
+        "state": "value",
+        "value": "Every field a view.json carries, and no others. Any other field is refused rather than ignored, because a field studi0 does not read is a promise the view's author believes is kept and is not."
+      },
+      "kind": "CONSTANT",
+      "layer": "APPLICATION",
+      "module": "studi0_views",
+      "value": [
+        "assets",
+        "documents",
+        "entry",
+        "name",
+        "schema",
+        "title"
+      ]
+    },
+    {
+      "dependencies": [],
+      "id": "studi0_views::VIEW_MANIFEST_NAME",
+      "intent": {
+        "state": "value",
+        "value": "The file name of the description a view's directory must hold: what the view is called, which of its files is the page, every file it may serve, and the one folder of documents it reads."
+      },
+      "kind": "CONSTANT",
+      "layer": "APPLICATION",
+      "module": "studi0_views",
+      "value": "view.json"
+    },
+    {
+      "dependencies": [],
+      "id": "studi0_views::VIEW_MANIFEST_SCHEMA",
+      "intent": {
+        "state": "value",
+        "value": "The versioned name a view.json carries in its schema key, so a description written for a later shape is refused by name rather than read as this one."
+      },
+      "kind": "CONSTANT",
+      "layer": "APPLICATION",
+      "module": "studi0_views",
+      "value": "s0ma-studi0-view@1"
+    },
+    {
+      "dependencies": [],
+      "id": "studi0_views::VIEW_NOT_FOUND_ERROR",
+      "intent": {
+        "state": "value",
+        "value": "The answer for a view studi0 is not showing, or for a file the view's view.json does not list. A view serves only what it declared, so a file beside its declared ones is not found rather than served."
+      },
+      "kind": "CONSTANT",
+      "layer": "APPLICATION",
+      "module": "studi0_views"
+    },
+    {
+      "dependencies": [],
+      "id": "studi0_views::VIEW_TITLE_MAX_LENGTH",
+      "intent": {
+        "state": "value",
+        "value": "The longest title a view may give its tab, in characters, so a tab label stays a label."
+      },
+      "kind": "CONSTANT",
+      "layer": "APPLICATION",
+      "module": "studi0_views",
+      "value": 40
+    },
+    {
+      "dependencies": [],
+      "id": "studi0_views::ViewRegistry",
+      "intent": {
+        "state": "value",
+        "value": "Everything one launch of studi0 found in the view entry-point group: the views it shows, sorted by name, and the ones it refused, each with the one sentence that says why. It is read once, when studi0 starts, and never again."
+      },
+      "kind": "MODEL",
+      "layer": "APPLICATION",
+      "module": "studi0_views"
+    },
+    {
+      "dependencies": [],
+      "id": "studi0_views::_DOCUMENTS_FOLDER",
+      "intent": {
+        "state": "value",
+        "value": "What the name of a view's folder of documents may be: lowercase letters, digits and underscores, one folder directly under the project's .s0ma/."
+      },
+      "kind": "CONSTANT",
+      "layer": "APPLICATION",
+      "module": "studi0_views"
+    },
+    {
+      "dependencies": [],
+      "id": "studi0_views::_FILE_SEGMENT",
+      "intent": {
+        "state": "value",
+        "value": "What one segment of a file name a view serves may be made of: letters, digits, dots, dashes and underscores. A leading dot is refused separately, which also refuses the two segments that name a directory rather than a file."
+      },
+      "kind": "CONSTANT",
+      "layer": "APPLICATION",
+      "module": "studi0_views"
+    },
+    {
+      "dependencies": [],
+      "id": "studi0_views::_PACKAGE_PART",
+      "intent": {
+        "state": "value",
+        "value": "What one part of the dotted package path an entry point names may be: a Python identifier."
+      },
+      "kind": "CONSTANT",
+      "layer": "APPLICATION",
+      "module": "studi0_views"
+    },
+    {
+      "dependencies": [],
+      "id": "studi0_views::_VIEW_JSON_CONTENT_TYPE",
+      "intent": {
+        "state": "value",
+        "value": "The Content-Type of every JSON answer this module builds, documents and errors alike."
+      },
+      "kind": "CONSTANT",
+      "layer": "APPLICATION",
+      "module": "studi0_views",
+      "value": "application/json; charset=utf-8"
+    },
+    {
+      "dependencies": [],
+      "id": "studi0_views::_VIEW_NAME",
+      "intent": {
+        "state": "value",
+        "value": "What a view's name may be: one to thirty-two lowercase letters, digits and underscores, so a name is safe in an address, a tab and a fragment alike."
+      },
+      "kind": "CONSTANT",
+      "layer": "APPLICATION",
+      "module": "studi0_views"
+    },
+    {
+      "dependencies": [
+        "studi0_views::VIEW_ENTRY_POINT_GROUP",
+        "studi0_views::read_view_manifest",
+        "studi0_views::resolve_view_directory"
+      ],
+      "edges": [
+        {
+          "authored": true,
+          "carries": "the group to read",
+          "origin": "inline_depends_on",
+          "relation": "READS",
+          "target": "studi0_views::VIEW_ENTRY_POINT_GROUP"
+        },
+        {
+          "authored": false,
+          "origin": "function_signature",
+          "relation": "TYPE_USES",
+          "target": "studi0_views::ViewRegistry"
+        },
+        {
+          "authored": false,
+          "origin": "constant_reference",
+          "relation": "READS",
+          "target": "studi0_views::_VIEW_NAME"
+        },
+        {
+          "authored": true,
+          "carries": "the entry point's name and its directory",
+          "origin": "inline_depends_on",
+          "relation": "CALLS",
+          "target": "studi0_views::read_view_manifest"
+        },
+        {
+          "authored": true,
+          "carries": "the entry point's value",
+          "origin": "inline_depends_on",
+          "relation": "CALLS",
+          "target": "studi0_views::resolve_view_directory"
+        }
+      ],
+      "expects": {
+        "state": "value",
+        "value": "nothing: the installed distributions' metadata is the input"
+      },
+      "forbids": {
+        "state": "value",
+        "value": "Never calls EntryPoint.load and never imports the package an entry point names."
+      },
+      "guarantees": {
+        "state": "value",
+        "value": "Returns a ViewRegistry whose views are sorted by name with unique names, and whose refused list names every entry point that is not shown, each with one sentence. Never loads an entry point, never imports a contributing package, and never raises for anything an installed package declares."
+      },
+      "id": "studi0_views::discover_views",
+      "intent": {
+        "state": "value",
+        "value": "Reads the view entry-point group once, when studi0 starts, and decides for each entry whether studi0 shows it. Only the entry point's name and value are read: the value is resolved to a directory without importing anything, and the directory's view.json decides the rest. A name studi0 does not accept, a name more than one installed package claims, a value that cannot be resolved and a description that is not accepted are each refused with one sentence."
+      },
+      "kind": "FUNCTION",
+      "layer": "APPLICATION",
+      "module": "studi0_views"
+    },
+    {
+      "dependencies": [
+        "studi0_views::VIEW_ASSET_TYPES",
+        "studi0_views::VIEW_MANIFEST_KEYS",
+        "studi0_views::VIEW_MANIFEST_NAME",
+        "studi0_views::VIEW_MANIFEST_SCHEMA",
+        "studi0_views::VIEW_TITLE_MAX_LENGTH"
+      ],
+      "edges": [
+        {
+          "authored": false,
+          "origin": "function_signature",
+          "relation": "TYPE_USES",
+          "target": "studi0_views::InstalledView"
+        },
+        {
+          "authored": true,
+          "carries": "the kinds of file a view may list",
+          "origin": "inline_depends_on",
+          "relation": "READS",
+          "target": "studi0_views::VIEW_ASSET_TYPES"
+        },
+        {
+          "authored": true,
+          "carries": "the keys a description has",
+          "origin": "inline_depends_on",
+          "relation": "READS",
+          "target": "studi0_views::VIEW_MANIFEST_KEYS"
+        },
+        {
+          "authored": true,
+          "carries": "the description's file name",
+          "origin": "inline_depends_on",
+          "relation": "READS",
+          "target": "studi0_views::VIEW_MANIFEST_NAME"
+        },
+        {
+          "authored": true,
+          "carries": "the schema a description must name",
+          "origin": "inline_depends_on",
+          "relation": "READS",
+          "target": "studi0_views::VIEW_MANIFEST_SCHEMA"
+        },
+        {
+          "authored": true,
+          "carries": "the longest title",
+          "origin": "inline_depends_on",
+          "relation": "READS",
+          "target": "studi0_views::VIEW_TITLE_MAX_LENGTH"
+        },
+        {
+          "authored": false,
+          "origin": "constant_reference",
+          "relation": "READS",
+          "target": "studi0_views::_DOCUMENTS_FOLDER"
+        }
+      ],
+      "expects": {
+        "state": "value",
+        "value": "name is the entry point's name; directory is the directory resolve_view_directory found"
+      },
+      "forbids": {
+        "state": "value",
+        "value": "Never executes anything it reads, and never accepts a description it had to repair."
+      },
+      "guarantees": {
+        "state": "value",
+        "value": "Returns an InstalledView when the description is accepted, and otherwise the one-sentence reason it was refused. Reads view.json and checks that each listed asset exists, and reads nothing else."
+      },
+      "id": "studi0_views::read_view_manifest",
+      "intent": {
+        "state": "value",
+        "value": "Reads one view's view.json and accepts it only when every part of it is what studi0 serves: the schema it names, exactly the keys it may have, a name that is the entry point's own, a plain-text title short enough for a tab, an .html entry among its assets, every asset a plain file name of an accepted kind that is really a file in the directory, and a folder of documents studi0 does not keep for itself."
+      },
+      "kind": "FUNCTION",
+      "layer": "APPLICATION",
+      "module": "studi0_views"
+    },
+    {
+      "dependencies": [
+        "studi0_views::_PACKAGE_PART"
+      ],
+      "edges": [
+        {
+          "authored": true,
+          "carries": "what a part of the dotted path may be",
+          "origin": "inline_depends_on",
+          "relation": "READS",
+          "target": "studi0_views::_PACKAGE_PART"
+        }
+      ],
+      "expects": {
+        "state": "value",
+        "value": "value is the entry point's value exactly as it was installed"
+      },
+      "forbids": {
+        "state": "value",
+        "value": "Never imports, loads or executes the package the value names, nor any part of it."
+      },
+      "guarantees": {
+        "state": "value",
+        "value": "Returns the resolved directory when value is a dotted path of identifiers, its first part is a package the finders can place, and the joined directory exists; otherwise returns the one-sentence reason it could not be resolved. The package is never imported and nothing in it is called."
+      },
+      "id": "studi0_views::resolve_view_directory",
+      "intent": {
+        "state": "value",
+        "value": "Finds the directory an entry point's value names without importing or running anything in the package it names. Only the top-level name is looked up, with importlib.util.find_spec, which asks the installed finders where the package is and does not execute it; the remaining parts of the dotted path are joined onto that location as directory names."
+      },
+      "kind": "FUNCTION",
+      "layer": "APPLICATION",
+      "module": "studi0_views"
+    },
+    {
+      "dependencies": [
+        "studi0_views::VIEW_ASSET_TYPES",
+        "studi0_views::VIEW_ASSET_UNAVAILABLE_ERROR",
+        "studi0_views::VIEW_NOT_FOUND_ERROR"
+      ],
+      "edges": [
+        {
+          "authored": true,
+          "carries": "the type each kind of file is served with",
+          "origin": "inline_depends_on",
+          "relation": "READS",
+          "target": "studi0_views::VIEW_ASSET_TYPES"
+        },
+        {
+          "authored": true,
+          "carries": "the unavailable-file answer",
+          "origin": "inline_depends_on",
+          "relation": "READS",
+          "target": "studi0_views::VIEW_ASSET_UNAVAILABLE_ERROR"
+        },
+        {
+          "authored": true,
+          "carries": "the unknown-view answer",
+          "origin": "inline_depends_on",
+          "relation": "READS",
+          "target": "studi0_views::VIEW_NOT_FOUND_ERROR"
+        },
+        {
+          "authored": false,
+          "origin": "function_signature",
+          "relation": "TYPE_USES",
+          "target": "studi0_views::ViewRegistry"
+        }
+      ],
+      "expects": {
+        "state": "value",
+        "value": "registry is the launch's ViewRegistry; name and file are the two placeholders of /views/{name}/assets/{file} as the request carried them"
+      },
+      "forbids": {
+        "state": "value",
+        "value": "Never serves a file the view did not list, and never follows a link out of the view's directory."
+      },
+      "guarantees": {
+        "state": "value",
+        "value": "Returns 200 with the file's bytes unchanged when name is a shown view, file is one of its listed assets, and that file is still a regular file inside the view's directory of at most VIEW_FILE_MAX_BYTES; 404 VIEW_NOT_FOUND for an unknown view or an unlisted file; 404 VIEW_ASSET_UNAVAILABLE for a listed file that is missing, has left the directory or is too large. Never raises."
+      },
+      "id": "studi0_views::view_asset_answer",
+      "intent": {
+        "state": "value",
+        "value": "Answers a request for one of a view's own files: only a file the view's view.json lists, read from the view's directory as it is on disk, with the Content-Type its extension names."
+      },
+      "kind": "FUNCTION",
+      "layer": "APPLICATION",
+      "module": "studi0_views"
+    },
+    {
+      "dependencies": [
+        "studi0_views::VIEW_DOCUMENT_INVALID_ERROR",
+        "studi0_views::VIEW_DOCUMENT_MAX_DEPTH",
+        "studi0_views::VIEW_DOCUMENT_NOT_FOUND_ERROR",
+        "studi0_views::VIEW_DOCUMENT_REFUSED_ERROR",
+        "studi0_views::VIEW_DOCUMENT_TOO_LARGE_ERROR",
+        "studi0_views::VIEW_NOT_FOUND_ERROR"
+      ],
+      "edges": [
+        {
+          "authored": true,
+          "carries": "the not-JSON answer",
+          "origin": "inline_depends_on",
+          "relation": "READS",
+          "target": "studi0_views::VIEW_DOCUMENT_INVALID_ERROR"
+        },
+        {
+          "authored": true,
+          "carries": "how deep an address may go",
+          "origin": "inline_depends_on",
+          "relation": "READS",
+          "target": "studi0_views::VIEW_DOCUMENT_MAX_DEPTH"
+        },
+        {
+          "authored": true,
+          "carries": "the missing-document answer",
+          "origin": "inline_depends_on",
+          "relation": "READS",
+          "target": "studi0_views::VIEW_DOCUMENT_NOT_FOUND_ERROR"
+        },
+        {
+          "authored": true,
+          "carries": "the refused-address answer",
+          "origin": "inline_depends_on",
+          "relation": "READS",
+          "target": "studi0_views::VIEW_DOCUMENT_REFUSED_ERROR"
+        },
+        {
+          "authored": true,
+          "carries": "the oversized-document answer",
+          "origin": "inline_depends_on",
+          "relation": "READS",
+          "target": "studi0_views::VIEW_DOCUMENT_TOO_LARGE_ERROR"
+        },
+        {
+          "authored": true,
+          "carries": "the unknown-view answer",
+          "origin": "inline_depends_on",
+          "relation": "READS",
+          "target": "studi0_views::VIEW_NOT_FOUND_ERROR"
+        },
+        {
+          "authored": false,
+          "origin": "function_signature",
+          "relation": "TYPE_USES",
+          "target": "studi0_views::ViewRegistry"
+        },
+        {
+          "authored": false,
+          "origin": "constant_reference",
+          "relation": "READS",
+          "target": "studi0_views::_VIEW_JSON_CONTENT_TYPE"
+        }
+      ],
+      "expects": {
+        "state": "value",
+        "value": "registry is the launch's ViewRegistry; project_root is the project being shown; name and document are the two placeholders of /views/{name}/docs/{document} as the request carried them, document holding the rest of the path"
+      },
+      "forbids": {
+        "state": "value",
+        "value": "Never reads outside the view's own folder of documents, never writes, and never changes a byte of the document it serves."
+      },
+      "guarantees": {
+        "state": "value",
+        "value": "Returns 200 with the file's bytes unchanged and the JSON Content-Type when every check passes; 404 VIEW_NOT_FOUND for a view studi0 does not show; 403 VIEW_DOCUMENT_REFUSED for an address of more than VIEW_DOCUMENT_MAX_DEPTH segments, a segment it does not accept, a last segment that does not end in .json, a folder whose real path is not inside the project, or a real path outside the folder; 404 VIEW_DOCUMENT_NOT_FOUND when no regular file is there; 413 VIEW_DOCUMENT_TOO_LARGE above VIEW_FILE_MAX_BYTES; 422 VIEW_DOCUMENT_INVALID when it is not UTF-8 JSON. Reads one file at most and writes nothing. Never raises."
+      },
+      "id": "studi0_views::view_document_answer",
+      "intent": {
+        "state": "value",
+        "value": "Answers a view's request for one of its documents: a JSON file under <project>/.s0ma/<documents>/, which another process on this machine writes and studi0 only reads. The file is served byte for byte, and only when its address is one studi0 accepts, its real path is still inside that folder after every link is followed, it is no larger than studi0 serves, and it parses as JSON."
+      },
+      "kind": "FUNCTION",
+      "layer": "APPLICATION",
+      "module": "studi0_views"
+    },
+    {
+      "dependencies": [],
+      "edges": [
+        {
+          "authored": false,
+          "origin": "function_signature",
+          "relation": "TYPE_USES",
+          "target": "studi0_views::ViewRegistry"
+        }
+      ],
+      "expects": {
+        "state": "value",
+        "value": "registry is the launch's ViewRegistry"
+      },
+      "guarantees": {
+        "state": "value",
+        "value": "Returns '  view <name> is shown under the tab <title>' per shown view, then '  view <name> is not shown: <reason>' per refused one, in name order; an empty list when the registry holds neither."
+      },
+      "id": "studi0_views::view_lines",
+      "intent": {
+        "state": "value",
+        "value": "Writes what studi0 prints about installed views when it starts serving: one line for each view it shows, and one for each it refused with the reason, so the person who started studi0 sees what else it is serving before they open the page. With nothing installed it writes nothing, and studi0 prints what it always printed."
+      },
+      "kind": "FUNCTION",
+      "layer": "APPLICATION",
+      "module": "studi0_views"
+    },
+    {
+      "dependencies": [
+        "studi0_views::VIEWS_SCHEMA"
+      ],
+      "edges": [
+        {
+          "authored": true,
+          "carries": "the document's schema name",
+          "origin": "inline_depends_on",
+          "relation": "READS",
+          "target": "studi0_views::VIEWS_SCHEMA"
+        },
+        {
+          "authored": false,
+          "origin": "function_signature",
+          "relation": "TYPE_USES",
+          "target": "studi0_views::ViewRegistry"
+        }
+      ],
+      "expects": {
+        "state": "value",
+        "value": "registry is the launch's ViewRegistry"
+      },
+      "forbids": {
+        "state": "value",
+        "value": "Never names a directory on this machine."
+      },
+      "guarantees": {
+        "state": "value",
+        "value": "Returns {'schema': VIEWS_SCHEMA, 'views': [{'name', 'title', 'entry'}], 'refused': [{'name', 'reason'}]}, where entry is /views/<name>/assets/<entry>; with nothing installed both lists are empty."
+      },
+      "id": "studi0_views::views_document",
+      "intent": {
+        "state": "value",
+        "value": "Renders the answer to GET /api/views: the views studi0 shows, each with its name, its tab's title and the address of its page, and the ones it refused, each with its reason. The page builds its tabs from this and from nothing else."
+      },
+      "kind": "FUNCTION",
+      "layer": "APPLICATION",
+      "module": "studi0_views"
+    },
+    {
+      "dependencies": [],
       "id": "studi0_watch::Studi0WatchConfig",
       "intent": {
         "state": "value",
@@ -878,6 +1530,18 @@
     },
     {
       "dependencies": [],
+      "id": "studi0_server::CONTENT_SECURITY_POLICY",
+      "intent": {
+        "state": "value",
+        "value": "The Content-Security-Policy header studi0 sends with every answer, on every path, refusals included. It lets a page studi0 serves load scripts, styles, images, frames and data from studi0 itself and from nowhere else, so no script in that page, studi0's own or an installed view's, can send a request off this machine; it lets only studi0's own pages frame a page it serves, and it turns off form submission and a base address. Inline script and inline style are refused by it too, which is why studi0's page loads its script and stylesheet as files."
+      },
+      "kind": "CONSTANT",
+      "layer": "PRESENTATION",
+      "module": "studi0_server",
+      "value": "default-src 'self'; img-src 'self' data:; frame-ancestors 'self'; base-uri 'none'; form-action 'none'"
+    },
+    {
+      "dependencies": [],
       "id": "studi0_server::FOREIGN_HOST_ERROR",
       "intent": {
         "state": "value",
@@ -1004,11 +1668,17 @@
           "origin": "function_signature",
           "relation": "TYPE_USES",
           "target": "studi0_state::Studi0Session"
+        },
+        {
+          "authored": false,
+          "origin": "function_signature",
+          "relation": "TYPE_USES",
+          "target": "studi0_views::ViewRegistry"
         }
       ],
       "expects": {
         "state": "value",
-        "value": "project_root is the root of the project being viewed; port is None for the default port, 0 for a port the system assigns, or a port number; session is the viewing session to answer the API from"
+        "value": "project_root is the root of the project being viewed; port is None for the default port, 0 for a port the system assigns, or a port number; session is the viewing session to answer the API from; views is the launch's ViewRegistry, or None for no view installed"
       },
       "forbids": {
         "state": "value",
@@ -1048,10 +1718,18 @@
     },
     {
       "dependencies": [
+        "studi0_server::CONTENT_SECURITY_POLICY",
         "studi0_server::Studi0ServerConfig",
         "studi0_server::route_request"
       ],
       "edges": [
+        {
+          "authored": true,
+          "carries": "the policy every answer carries",
+          "origin": "inline_depends_on",
+          "relation": "READS",
+          "target": "studi0_server::CONTENT_SECURITY_POLICY"
+        },
         {
           "authored": true,
           "carries": "the loopback host to bind",
@@ -1077,11 +1755,23 @@
           "origin": "constructor_call",
           "relation": "TYPE_USES",
           "target": "studi0_state::create_session"
+        },
+        {
+          "authored": false,
+          "origin": "constant_reference",
+          "relation": "READS",
+          "target": "studi0_views::NO_VIEWS"
+        },
+        {
+          "authored": false,
+          "origin": "function_signature",
+          "relation": "TYPE_USES",
+          "target": "studi0_views::ViewRegistry"
         }
       ],
       "expects": {
         "state": "value",
-        "value": "project_root is the root of the project being viewed; port is a free port, or 0 to let the OS assign one; session is the viewing session to answer the API from, or None to open a fresh one"
+        "value": "project_root is the root of the project being viewed; port is a free port, or 0 to let the OS assign one; session is the viewing session to answer the API from, or None to open a fresh one; views is the launch's ViewRegistry, or None for no view installed"
       },
       "forbids": {
         "state": "value",
@@ -1089,7 +1779,7 @@
       },
       "guarantees": {
         "state": "value",
-        "value": "Returns a server bound to the loopback address only, serving nothing until it is run; requests are answered by the routing table, with their Host header, and never logged to stderr. A port another socket is listening on fails to bind on every platform, Windows included, rather than being shared."
+        "value": "Returns a server bound to the loopback address only, serving nothing until it is run; requests are answered by the routing table, with their Host header and the launch's views, and never logged to stderr. Every answer carries Content-Type, Content-Length, Cache-Control: no-store and CONTENT_SECURITY_POLICY. A port another socket is listening on fails to bind on every platform, Windows included, rather than being shared."
       },
       "id": "studi0_server::create_server",
       "intent": {
@@ -1188,6 +1878,25 @@
       "module": "studi0_server"
     },
     {
+      "dependencies": [],
+      "expects": {
+        "state": "value",
+        "value": "path is the path component of a request; template is a ROUTE_TABLE path"
+      },
+      "guarantees": {
+        "state": "value",
+        "value": "Returns a mapping of each placeholder's name to what it matched when the path fits the template, and None when it does not. Decodes nothing, so a percent-encoded character reaches the caller as written."
+      },
+      "id": "studi0_server::route_parameters",
+      "intent": {
+        "state": "value",
+        "value": "Matches one request path against one route template from ROUTE_TABLE, so a route with placeholders is decided by the same written template the table declares. A segment written {name} matches one non-empty segment; a placeholder that ends the template takes the rest of the path, one segment or more. Every other segment must be equal."
+      },
+      "kind": "FUNCTION",
+      "layer": "PRESENTATION",
+      "module": "studi0_server"
+    },
+    {
       "dependencies": [
         "studi0_assets::APP_CSS",
         "studi0_assets::APP_JS",
@@ -1198,7 +1907,8 @@
         "studi0_server::_CSS_CONTENT_TYPE",
         "studi0_server::_HTML_CONTENT_TYPE",
         "studi0_server::_JS_CONTENT_TYPE",
-        "studi0_server::host_is_answered"
+        "studi0_server::host_is_answered",
+        "studi0_server::route_parameters"
       ],
       "edges": [
         {
@@ -1272,6 +1982,13 @@
           "target": "studi0_server::host_is_answered"
         },
         {
+          "authored": true,
+          "carries": "the requested path and a route template",
+          "origin": "inline_depends_on",
+          "relation": "CALLS",
+          "target": "studi0_server::route_parameters"
+        },
+        {
           "authored": false,
           "origin": "function_signature",
           "relation": "TYPE_USES",
@@ -1294,11 +2011,41 @@
           "origin": "constructor_call",
           "relation": "TYPE_USES",
           "target": "studi0_state::state_document"
+        },
+        {
+          "authored": false,
+          "origin": "constant_reference",
+          "relation": "READS",
+          "target": "studi0_views::NO_VIEWS"
+        },
+        {
+          "authored": false,
+          "origin": "function_signature",
+          "relation": "TYPE_USES",
+          "target": "studi0_views::ViewRegistry"
+        },
+        {
+          "authored": false,
+          "origin": "constructor_call",
+          "relation": "TYPE_USES",
+          "target": "studi0_views::view_asset_answer"
+        },
+        {
+          "authored": false,
+          "origin": "constructor_call",
+          "relation": "TYPE_USES",
+          "target": "studi0_views::view_document_answer"
+        },
+        {
+          "authored": false,
+          "origin": "constructor_call",
+          "relation": "TYPE_USES",
+          "target": "studi0_views::views_document"
         }
       ],
       "expects": {
         "state": "value",
-        "value": "path is the path component of a GET request, with any query string already stripped; session is the viewing session to answer the API routes from; host is the request's Host header as it arrived, or None when it carried none"
+        "value": "path is the path component of a GET request, with any query string already stripped; session is the viewing session to answer the API routes from; host is the request's Host header as it arrived, or None when it carried none; views is the launch's ViewRegistry, or None for a studi0 with no view installed"
       },
       "forbids": {
         "state": "value",
@@ -1306,12 +2053,12 @@
       },
       "guarantees": {
         "state": "value",
-        "value": "Returns a status, a content type, and an encoded body for every possible path and host — never raises, and never puts a traceback in a body. A host host_is_answered refuses gets 403 FOREIGN_HOST whatever the path, and no reading is taken for it. The three asset routes answer with the embedded bytes unchanged. Both API routes answer from a single reading, so their sequence numbers agree within one request."
+        "value": "Returns a status, a content type, and an encoded body for every possible path and host — never raises, and never puts a traceback in a body. A host host_is_answered refuses gets 403 FOREIGN_HOST whatever the path, and no reading is taken for it. The three asset routes answer with the embedded bytes unchanged. Both API routes answer from a single reading, so their sequence numbers agree within one request. The /views routes answer only for a view in views, and read nothing for any other name."
       },
       "id": "studi0_server::route_request",
       "intent": {
         "state": "value",
-        "value": "Decides what studi0 answers for one request: a structured FOREIGN_HOST refusal on every path when the request is addressed to a name studi0 does not go by, and otherwise, by path, the studi0 page at the root, the page's stylesheet and script on the two /assets routes, the session's current reading on the two graph API routes, a structured NOT_BUILT error when the project has no graph to serve, and a structured NOT_FOUND error for every path this build does not serve."
+        "value": "Decides what studi0 answers for one request: a structured FOREIGN_HOST refusal on every path when the request is addressed to a name studi0 does not go by, and otherwise, by path, the studi0 page at the root, the page's stylesheet and script on the two /assets routes, the session's current reading on the two graph API routes, a structured NOT_BUILT error when the project has no graph to serve, the installed views on /api/views, a view's own files and documents on the two /views routes, and a structured NOT_FOUND error for every path this build does not serve."
       },
       "kind": "FUNCTION",
       "layer": "PRESENTATION",
@@ -1444,11 +2191,15 @@
     },
     {
       "path": "studi0_server.s0ma.json",
-      "sha256": "sha256:50019156e0b719a4742c23c898c349ec8b969fb76ca8c934411eb43bcfd0c946"
+      "sha256": "sha256:4406cd395458a45f205c6691bc236916554c0d5d16bfb508f3ffbf2905f85d30"
     },
     {
       "path": "studi0_state.s0ma.json",
       "sha256": "sha256:3c13b209fa04900d5376331e010bdfec6b2e6cbba536cbc9708f88f8b3613aa3"
+    },
+    {
+      "path": "studi0_views.s0ma.json",
+      "sha256": "sha256:dc4d3192052ae8ccd0e50e3be373ab8c4db35cdda6312be7247452213ef01c07"
     },
     {
       "path": "studi0_watch.s0ma.json",

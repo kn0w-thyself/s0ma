@@ -39,7 +39,14 @@ import textwrap
 from typing import TYPE_CHECKING, Any
 
 import pytest
-from conftest import BUILD_DIR_NAME, PROBE_MODULE, build_project, touch_source, wait_until
+from conftest import (
+    BUILD_DIR_NAME,
+    FIXTURE_VIEW_DOCUMENTS,
+    PROBE_MODULE,
+    build_project,
+    touch_source,
+    wait_until,
+)
 from s0ma.api.teaching import packaged_slice
 from s0ma_dsl.graph_export import collect_graph
 from s0ma_studi0.studi0_server import ROUTE_TABLE, route_request
@@ -396,13 +403,25 @@ def _served_paths() -> set[str]:
 
     Structural, not textual: the function's real source is parsed and
     every comparison of ``path`` against a string — ``==`` or ``in`` —
-    gives up its literals. A route added to the chain shows up here
-    without anyone remembering to add it, which is the direction of
-    drift a hand-kept list cannot catch.
+    gives up its literals, and so does every ``route_parameters(path,
+    "<template>")`` call, which is how a route with placeholders is
+    decided. A route added to the chain shows up here without anyone
+    remembering to add it, which is the direction of drift a hand-kept
+    list cannot catch.
     """
     tree = ast.parse(textwrap.dedent(inspect.getsource(route_request)))
     found: set[str] = set()
     for node in ast.walk(tree):
+        if (
+            isinstance(node, ast.Call)
+            and isinstance(node.func, ast.Name)
+            and node.func.id == "route_parameters"
+        ):
+            first, template = node.args
+            assert isinstance(first, ast.Name) and first.id == "path"
+            assert isinstance(template, ast.Constant) and isinstance(template.value, str)
+            found.add(template.value)
+            continue
         if not isinstance(node, ast.Compare):
             continue
         if not (isinstance(node.left, ast.Name) and node.left.id == "path"):
@@ -422,6 +441,22 @@ def test_the_declared_route_table_is_the_served_routing_table() -> None:
     # a caller can actually ask for, and the two spellings fold here.
     served = {path or "/" for path in _served_paths()}
     assert served == declared
+    # The parameterised routes are really read, not merely tolerated:
+    # without this a reading that found no template would still pass.
+    assert {path for path in served if "{" in path} == set(TEMPLATE_EXAMPLES)
+
+
+#: A concrete request for every declared route with a placeholder, on
+#: the fixture view. A template without an example here fails the test
+#: above, so a new parameterised route cannot slip past the fetch below.
+TEMPLATE_EXAMPLES = {
+    "/views/{name}/assets/{file}": "/views/panel/assets/index.html",
+    "/views/{name}/docs/{document}": "/views/panel/docs/summary.json",
+}
+
+
+def _placeholders(path: str) -> list[str]:
+    return [segment for segment in path.split("/") if segment.startswith("{")]
 
 
 def test_every_route_table_entry_has_the_declared_shape() -> None:
@@ -429,6 +464,8 @@ def test_every_route_table_entry_has_the_declared_shape() -> None:
     for entry in ROUTE_TABLE:
         assert set(entry) == ROUTE_KEYS, entry.get("path")
         assert entry["path"].startswith("/")
+        for placeholder in _placeholders(entry["path"]):
+            assert placeholder.endswith("}") and placeholder[1:-1].isidentifier()
         assert entry["method"] == "GET"
         assert entry["effects"] in ROUTE_EFFECTS
         assert entry["purpose"].strip()
@@ -454,15 +491,23 @@ def test_every_route_names_declarations_that_exist() -> None:
 
 
 def test_every_declared_route_answers_as_declared(
-    launch_studi0: Callable[..., ServedStudi0], built_project: Path
+    launch_studi0: Callable[..., ServedStudi0], mutable_project: Path, fixture_view: Any
 ) -> None:
-    """Each declared path really is served, with the media type declared."""
-    studi0 = launch_studi0(built_project)
+    """Each declared path really is served, with the media type declared.
+
+    A route with placeholders is fetched through its example on the
+    fixture view, so it is held to the same answer as every other.
+    """
+    documents = mutable_project / ".s0ma" / FIXTURE_VIEW_DOCUMENTS
+    documents.mkdir(parents=True)
+    (documents / "summary.json").write_text('{"ok": true}\n', encoding="utf-8")
+    studi0 = launch_studi0(mutable_project, views=fixture_view)
     for entry in ROUTE_TABLE:
-        status, content_type, body = studi0.get(entry["path"])
-        assert status == 200, entry["path"]
-        assert content_type == entry["media_type"], entry["path"]
-        assert body, f"{entry['path']} answered with nothing"
+        path = TEMPLATE_EXAMPLES.get(entry["path"], entry["path"])
+        status, content_type, body = studi0.get(path)
+        assert status == 200, path
+        assert content_type in entry["media_type"].split(", "), path
+        assert body, f"{path} answered with nothing"
 
 
 def test_a_path_the_table_does_not_name_is_not_served(
@@ -471,7 +516,7 @@ def test_a_path_the_table_does_not_name_is_not_served(
     """The fallback is not an entry because it is what happens off the table."""
     declared = {entry["path"] for entry in ROUTE_TABLE}
     studi0 = launch_studi0(built_project)
-    for path in ("/api/nope", "/assets/app.map", "/nope"):
+    for path in ("/api/nope", "/assets/app.map", "/nope", "/views", "/views/panel"):
         assert path not in declared
         status, _, body = studi0.get(path)
         assert status == 404

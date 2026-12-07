@@ -24,6 +24,7 @@ from __future__ import annotations
 import json
 import queue
 import shutil
+import sys
 import threading
 import time
 import webbrowser
@@ -34,7 +35,7 @@ from urllib.request import Request, urlopen
 
 import pytest
 
-from s0ma_studi0 import launch, studi0_server
+from s0ma_studi0 import launch, studi0_server, studi0_views
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterator, Mapping
@@ -193,6 +194,10 @@ def mutable_project(tmp_path: Path) -> Path:
 # A running studi0
 # ---------------------------------------------------------------------------
 
+#: Passed as ``views=`` to the launch factory: run the real discovery
+#: rather than handing ``launch()`` a registry.
+DISCOVER = object()
+
 
 class ServedStudi0:
     """A studi0 launched on a background thread, and its shutdown."""
@@ -317,8 +322,9 @@ def launch_studi0(
         project_root: Path,
         port: int = 0,
         session: Any = None,
+        views: Any = None,
     ) -> ThreadingHTTPServer:
-        server = real_create_server(project_root, port, session)
+        server = real_create_server(project_root, port, session, views)
         built.put(server)
         return server
 
@@ -331,7 +337,15 @@ def launch_studi0(
         *,
         port: int | None = 0,
         open_browser: bool = False,
+        views: Any = None,
     ) -> ServedStudi0:
+        # Installed views are whatever this environment has installed,
+        # so a launch here sees exactly the registry the test hands it:
+        # none unless it says otherwise. DISCOVER leaves the real
+        # discovery in place, for a test that patches beneath it.
+        if views is not DISCOVER:
+            registry = studi0_views.NO_VIEWS if views is None else views
+            monkeypatch.setattr(studi0_views, "discover_views", lambda: registry)
         root = tmp_path / "demo-project" if project_root is None else project_root
         root.mkdir(parents=True, exist_ok=True)
         exit_codes: list[int] = []
@@ -354,3 +368,126 @@ def launch_studi0(
 
     for session in sessions:
         session.stop()
+
+
+# ---------------------------------------------------------------------------
+# An installed view, on disk, discovered without installing anything
+# ---------------------------------------------------------------------------
+
+#: The package a fixture view lives in. Its ``__init__`` refuses to run,
+#: so a discovery that imported it would fail loudly.
+FIXTURE_VIEW_PACKAGE = "studi0_fixture_views"
+
+#: The fixture view's name, and the folder under ``.s0ma/`` it reads.
+FIXTURE_VIEW_NAME = "panel"
+FIXTURE_VIEW_DOCUMENTS = "panel_docs"
+
+#: The fixture view's files, by name. The page reads one document and
+#: writes what it read into itself; nothing in it is inline, because
+#: studi0's Content-Security-Policy refuses inline script and style.
+FIXTURE_VIEW_FILES: dict[str, str] = {
+    "index.html": (
+        "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\" />\n"
+        "<title>Panel</title>\n<link rel=\"stylesheet\" href=\"view.css\" />\n"
+        "</head>\n<body>\n<h1>Panel</h1>\n<pre id=\"out\">waiting</pre>\n"
+        "<script src=\"view.js\"></script>\n</body>\n</html>\n"
+    ),
+    "view.css": "h1 { font-size: 16px; }\n",
+    "view.js": (
+        "fetch(\"../docs/summary.json\", { cache: \"no-store\" })\n"
+        "  .then(function (r) { return r.json(); })\n"
+        "  .then(function (d) {\n"
+        "    document.getElementById(\"out\").textContent = JSON.stringify(d);\n"
+        "  });\n"
+    ),
+    "mark.svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 1 1\"></svg>\n",
+    "data.json": "{\"kind\": \"static\"}\n",
+}
+
+
+def fixture_manifest(**overrides: Any) -> dict[str, Any]:
+    """The fixture view's ``view.json``, with any key replaced."""
+    manifest: dict[str, Any] = {
+        "schema": "s0ma-studi0-view@1",
+        "name": FIXTURE_VIEW_NAME,
+        "title": "Panel",
+        "entry": "index.html",
+        "assets": sorted(FIXTURE_VIEW_FILES),
+        "documents": FIXTURE_VIEW_DOCUMENTS,
+    }
+    manifest.update(overrides)
+    return manifest
+
+
+def write_fixture_view(
+    site: Path,
+    *,
+    name: str = FIXTURE_VIEW_NAME,
+    manifest: Any = None,
+    manifest_text: str | None = None,
+) -> Path:
+    """Write a view package under *site*; return the view's directory.
+
+    ``manifest`` replaces the whole ``view.json`` document, and
+    ``manifest_text`` its bytes, for the cases that must not parse.
+    """
+    package = site / FIXTURE_VIEW_PACKAGE
+    package.mkdir(parents=True, exist_ok=True)
+    (package / "__init__.py").write_text(
+        "raise RuntimeError('studi0 imported a view package')\n", encoding="utf-8"
+    )
+    directory = package / name
+    directory.mkdir(exist_ok=True)
+    for file_name, text in FIXTURE_VIEW_FILES.items():
+        (directory / file_name).write_text(text, encoding="utf-8", newline="\n")
+    if manifest_text is None:
+        document = fixture_manifest(name=name) if manifest is None else manifest
+        manifest_text = json.dumps(document, indent=2)
+    (directory / "view.json").write_text(manifest_text, encoding="utf-8", newline="\n")
+    return directory
+
+
+class FakeEntryPoint:
+    """An entry point as metadata alone: loading it fails the test."""
+
+    group = "s0ma_studi0.views"
+
+    def __init__(self, name: str, value: str) -> None:
+        self.name = name
+        self.value = value
+
+    def load(self) -> object:
+        raise AssertionError("studi0 loaded a view entry point")
+
+
+def install_views(
+    monkeypatch: pytest.MonkeyPatch, site: Path, points: dict[str, str] | list[tuple[str, str]]
+) -> None:
+    """Make *points* the installed view entry points, importable from *site*.
+
+    Nothing is installed: the entry-point lookup studi0 makes is
+    answered from *points*, and *site* is put on the import path so the
+    finders can place the package without anything being imported.
+    """
+    pairs = list(points.items()) if isinstance(points, dict) else list(points)
+    monkeypatch.syspath_prepend(str(site))
+    monkeypatch.delitem(sys.modules, FIXTURE_VIEW_PACKAGE, raising=False)
+
+    def _entry_points(*, group: str) -> list[FakeEntryPoint]:
+        assert group == "s0ma_studi0.views"
+        return [FakeEntryPoint(name, value) for name, value in pairs]
+
+    monkeypatch.setattr(studi0_views, "entry_points", _entry_points)
+
+
+@pytest.fixture()
+def fixture_view(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Any:
+    """The fixture view, installed and discovered: its registry."""
+    site = tmp_path / "site"
+    write_fixture_view(site)
+    install_views(
+        monkeypatch, site, {FIXTURE_VIEW_NAME: f"{FIXTURE_VIEW_PACKAGE}.{FIXTURE_VIEW_NAME}"}
+    )
+    registry = studi0_views.discover_views()
+    assert [view.name for view in registry.views] == [FIXTURE_VIEW_NAME], registry.refused
+    return registry

@@ -52,7 +52,15 @@ SERVING_LINE = re.compile(
 OWN_NAMES = ("studi0.localhost", "localhost", "127.0.0.1")
 
 #: The API and asset paths every name rule is checked on.
-EVERY_KIND_OF_PATH = ("/", "/assets/app.js", "/api/state", "/api/graph")
+EVERY_KIND_OF_PATH = (
+    "/",
+    "/assets/app.js",
+    "/api/state",
+    "/api/graph",
+    "/api/views",
+    "/views/panel/assets/index.html",
+    "/views/panel/docs/summary.json",
+)
 
 
 def _free_port() -> int:
@@ -247,10 +255,10 @@ def test_a_taken_default_port_falls_back_and_says_so(
     harness_create = studi0_server.create_server
 
     def _recording_create(
-        project_root: Path, port: int = 0, session: object = None
+        project_root: Path, port: int = 0, session: object = None, views: object = None
     ) -> object:
         tried.append(port)
-        return harness_create(project_root, port, session)
+        return harness_create(project_root, port, session, views)
 
     # Wraps the harness's own wrapper, so the server launch() ends up
     # with still reaches the harness and is shut down by it.
@@ -311,7 +319,9 @@ def test_a_bind_failure_that_is_not_a_clash_is_not_hidden(
 ) -> None:
     """Only a port in use moves studi0 off its default."""
 
-    def _refuse(project_root: Path, port: int = 0, session: object = None) -> object:
+    def _refuse(
+        project_root: Path, port: int = 0, session: object = None, views: object = None
+    ) -> object:
         raise OSError(99, "cannot assign requested address")
 
     monkeypatch.setattr(studi0_server, "create_server", _refuse)
@@ -329,9 +339,11 @@ def test_port_zero_is_still_assigned_by_the_system(
     tried: list[int] = []
     real_create = studi0_server.create_server
 
-    def _recording_create(project_root: Path, port: int = 0, session: object = None) -> object:
+    def _recording_create(
+        project_root: Path, port: int = 0, session: object = None, views: object = None
+    ) -> object:
         tried.append(port)
-        return real_create(project_root, port, session)
+        return real_create(project_root, port, session, views)
 
     monkeypatch.setattr(studi0_server, "create_server", _recording_create)
     session = launch_studi0(port=0)

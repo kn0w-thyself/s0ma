@@ -5,7 +5,7 @@
 | **Product** | s0ma — software self-knowledge platform |
 | **Document** | `references/s0ma-prd.md` |
 | **Status** | Living document — canonical alignment reference for developers and coding agents |
-| **Version** | 1.23 (2026-11-30) |
+| **Version** | 1.24 (2026-12-06) |
 | **Owner** | Rob (kn0wthyself) |
 | **Applies to** | The consolidated `s0ma` monorepo: `s0ma-lang-core`, `s0ma-lang-dsl`, `s0ma-lang-mcp`, `s0ma-lang-studi0` |
 | **Related** | `plans/complete/s0ma-new-consolidation-1.md` (how we get here) · package docs under `packages/*/docs/` |
@@ -524,11 +524,14 @@ commercial settings rather than requirements, and this document does not state t
   deterministic artifacts — canonical `.s0ma.json` IR, `build.s0ma.json`, self-context — and
   MUST NOT execute the target application, parse ordinary source, infer structure
   heuristically, or make any model call (P-6). Registry-snapshot-backed live introspection is
-  a post-v1 opt-in, not a v1 truth source.
+  a post-v1 opt-in, not a v1 truth source. *(v1.24)* A view another package installs
+  (FR-STUDI0-11) is not a rendering of the graph and is never a truth source for it.
 - **FR-STUDI0-3** MUST consume the same graph export mechanism as every other consumer: the
   versioned `s0ma graph` payload produced by `s0ma-lang-dsl` is the single graph contract, extended
   in place (never paralleled) when studi0 needs more. A duplicate extraction path is a defect
-  (owner directive 2026-08-15: no duplicate mechanisms).
+  (owner directive 2026-08-15: no duplicate mechanisms). *(v1.24)* The documents an installed
+  view reads (FR-STUDI0-11) are not a graph contract: studi0 serves them and does not interpret
+  them.
 - **FR-STUDI0-4** MUST implement live refresh by observing build artifacts from the studi0
   process (hash/mtime polling). No watcher, daemon, or push channel may be added to
   `s0ma-lang-core`, `s0ma-lang-dsl`, or `s0ma-lang-mcp` for visualization; v1 adds zero MCP surface.
@@ -542,11 +545,14 @@ commercial settings rather than requirements, and this document does not state t
   provenance.
 - **FR-STUDI0-7** MUST be local-first: loopback-only HTTP, no telemetry, no network access in
   any path, no secret values displayed, and a fully self-contained page (no CDN or external
-  asset).
+  asset). *(v1.24)* Every response carries a Content-Security-Policy that confines the page,
+  and any installed view (FR-STUDI0-11), to studi0's own origin.
 - **FR-STUDI0-8** MUST eat its own dog food (INV-7; FR-MCP-11 pattern): the host is authored
   in the `.s0ma` DSL and ships committed deterministic build output plus a single handwritten
-  bootstrap module; web assets (HTML/CSS/JS) are s0ma-owned via `content: @file(...)` embeds
-  and hash-tracked in the manifest; studi0 can render its own self-model.
+  bootstrap module; studi0's own web assets (HTML/CSS/JS) are s0ma-owned via `content: @file(...)`
+  embeds and hash-tracked in the manifest; studi0 can render its own self-model. *(v1.24)* The
+  files of an installed view (FR-STUDI0-11) belong to the package that installs it: studi0
+  serves them from disk and never embeds them.
 - **FR-STUDI0-9** MUST remain a viewer, not a second brain: no independent reasoning loop, no
   competing chat surface, and no writes to the target project's sources or artifacts.
 - **FR-STUDI0-10** *(v1.8)* Agent narration, studi0-scoped by principle (owner 2026-08-16,
@@ -563,6 +569,27 @@ commercial settings rather than requirements, and this document does not state t
   focuses them through the same selection path as click-to-inspect; unknown ids move nothing
   (GP-3 silence). The one qualified exception to FR-STUDI0-9's write ban is the presence file
   itself: exactly one marker under `.s0ma/studi0/`, never a source or build artifact.
+- **FR-STUDI0-11** *(v1.24)* MAY show views that other installed packages contribute, and MUST
+  keep every requirement above while it does. A view is data, never code studi0 runs: an entry
+  point in the `s0ma_studi0.views` group, whose name is the view's name and whose value names a
+  package directory holding a `view.json` (schema `s0ma-studi0-view@1`: the name, a plain-text
+  title of at most 40 characters, an `.html` entry, the list of the view's files, each of a small
+  closed set of kinds, and one folder of documents under the project's `.s0ma/`, never
+  `studi0/`). studi0 reads that entry-point metadata and those static files once, at launch, and
+  nothing else of the contributing package: it MUST NOT import or execute that package or load
+  its entry point. A view it cannot resolve, or whose `view.json` it does not accept, is refused:
+  not shown, and named with a one-sentence reason. Three read-only `GET` routes serve views:
+  `/api/views`, the views shown and refused; `/views/{name}/assets/{file}`, only a file that
+  view lists; and `/views/{name}/docs/{document}`, a JSON file under that view's folder, at most
+  three segments deep, whose real path stays inside the folder, of at most 8 MiB and parsing as
+  JSON, served byte for byte and never cached. The foreign-Host refusal comes first on each, as
+  on every route. Every response studi0 sends carries the Content-Security-Policy `default-src
+  'self'; img-src 'self' data:; frame-ancestors 'self'; base-uri 'none'; form-action 'none'`, so
+  no script on a page studi0 serves, its own or a view's, can send a request anywhere but
+  studi0. The page shows each view under its own tab beside the graph, in a same-origin frame;
+  `/api/state` and `/api/graph` do not change, and a view reads its own documents. A view adds
+  no file studi0 writes, no model call and no network access. With no view installed, studi0
+  serves the same page and behaves exactly as it did before this requirement.
 
 ### 7.7 Feedback (FR-FB) **[NEW v1.9]**
 
@@ -829,3 +856,4 @@ commercial settings rather than requirements, and this document does not state t
 | 1.21 | 2026-11-30 | Owner ruling of 2026-11-30: s0ma is easy to install, to remove, and to adjust on every surface it is offered on. FR-X-6 is new and says so for Claude Code and the Claude Desktop app, the command line, and any integration added later. NFR-6's launcher exception gains deletion: on the person's yes, the launcher, and on Windows the script that starts it, may delete by name what s0ma put in the user-scoped state directory, and, when the person asks for everything to go, the tool-call log s0ma-mcp writes when telemetry is on. No principle or invariant changes. |
 | 1.22 | 2026-11-30 | Owner ruling of 2026-11-30, made while hand-testing the Claude Desktop extension. **FR-COM-4 (b) is clarified, not changed:** *never mid-session* protects a session from having its toolchain changed underneath it, and a session that began with none has none to change. When the person asks, in that session, for s0ma to be installed, the launcher MAY start the version just installed in that same session. This is what lets the setup helper install s0ma on a yes and hand the session to the real server with no restart. An update to a toolchain that is already running still waits for the next start. No principle and no invariant changes. |
 | 1.23 | 2026-11-30 | Owner ruling of 2026-11-30: "we aren't doing anything with license keys at the moment. It's OK to maintain them in the infrastructure, but no part of the UI, interface, or our internal processes should concern them at all." **§7.5 gains a note saying so:** the channel's machinery stays as infrastructure, and a requirement that names a key, `activate` or `S0MA_LICENSE_KEY` describes that infrastructure, not a surface. **FR-COM-1's built list follows:** the Desktop extension no longer has a key setting, and `activate` is listed in no help and named on no page. **FR-COM-4's closing parenthesis:** `doctor`'s license line is removed; its update line stays a placeholder. **NFR-8's distribution paragraph** records that the control plane, the keyed installer and the feedback function's enrolment are offered and described by no surface, and that until sending feedback has a way in that needs no account, the product drafts the report and points to the public issue tracker. The rest of FR-COM, NFR-6's launcher exception and FR-FB are unchanged. No principle and no invariant changes. |
+| 1.24 | 2026-12-06 | Owner rulings of 2026-12-06. **Installed views:** new FR-STUDI0-11 lets another installed package add a view to studi0, shown under its own tab beside the graph, as data and never as code studi0 runs: an entry point and a `view.json` read once at launch, the package never imported, three read-only routes with their limits, and a Content-Security-Policy on every response that confines every page studi0 serves to studi0 itself. FR-STUDI0-2, -3, -7 and -8 each gain one sentence so that they stay true beside it: an installed view is not the graph and not a graph contract, the policy is part of being local-first, and a view's files are served rather than embedded. With no view installed, studi0 behaves exactly as before. No principle and no invariant changes. |

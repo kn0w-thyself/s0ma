@@ -64,6 +64,7 @@ from s0ma_dsl.docs_model.providers_studi0 import (
     SERVER_SOURCE,
     STATE_SOURCE,
     UNADDRESSABLE_ROUTES,
+    VIEWS_SOURCE,
     WATCH_SOURCE,
     Studi0Provider,
     Studi0ProviderError,
@@ -85,12 +86,13 @@ APP_JS = REPO_ROOT / "packages" / "s0ma-studi0" / "s0ma_src" / "assets" / "app.j
 RELEASE = "0.18.1"
 
 #: Every file the provider reads, so a fixture checkout can carry the
-#: same five and nothing else.
+#: same six and nothing else.
 SOURCES = (
     SERVER_SOURCE,
     STATE_SOURCE,
     WATCH_SOURCE,
     NARRATION_SOURCE,
+    VIEWS_SOURCE,
     SELF_CONTEXT_SOURCE,
 )
 
@@ -131,6 +133,17 @@ def _served_paths() -> set[str]:
     )
     found: set[str] = set()
     for node in ast.walk(function):
+        # A route with placeholders is decided by matching the request
+        # against its template, written out as a literal argument.
+        if (
+            isinstance(node, ast.Call)
+            and isinstance(node.func, ast.Name)
+            and node.func.id == "route_parameters"
+        ):
+            template = node.args[1]
+            assert isinstance(template, ast.Constant) and isinstance(template.value, str)
+            found.add(template.value)
+            continue
         if not isinstance(node, ast.Compare):
             continue
         if not (isinstance(node.left, ast.Name) and node.left.id == "path"):
@@ -180,17 +193,29 @@ class TestTheRoutesAreTheServedRoutes:
         emitted = {surface.public_name for surface in _surfaces(provider)}
         assert not emitted & set(provider.deferred_routes())
 
-    def test_the_emitted_routes_are_all_five_declared_routes(
+    def test_the_emitted_routes_are_all_eight_declared_routes(
         self, provider: Studi0Provider
     ) -> None:
-        """D5a's emission: what D4b counted as deferrals is now records."""
+        """D5a's emission, and the installed-view routes as templates."""
         assert {surface.id for surface in _surfaces(provider)} == {
             "studi0:action/index",
             "studi0:action/assets/app.css",
             "studi0:action/assets/app.js",
             "studi0:action/api/state",
             "studi0:action/api/graph",
+            "studi0:action/api/views",
+            "studi0:action/views/{name}/assets/{file}",
+            "studi0:action/views/{name}/docs/{document}",
         }
+
+    def test_a_route_with_placeholders_keeps_its_braces(
+        self, provider: Studi0Provider
+    ) -> None:
+        """The id names the template, as the rest form's ids do."""
+        templated = {
+            surface.public_name for surface in _surfaces(provider) if "{" in surface.id
+        }
+        assert templated == {"/views/{name}/assets/{file}", "/views/{name}/docs/{document}"}
 
     def test_the_id_drops_the_slash_and_the_served_name_keeps_it(
         self, provider: Studi0Provider
@@ -258,7 +283,7 @@ class TestTheRoutesAreTheServedRoutes:
     ) -> None:
         """Read off the table, which is why the three static routes differ.
 
-        HTTP's promise about ``GET`` would make all five of these reads.
+        HTTP's promise about ``GET`` would make all of these reads.
         studi0 declares otherwise about the three routes that hand back
         bytes the build embedded, and the whole point of D4a's promotion
         is that the record says what the package says. Before D5a only
@@ -272,6 +297,9 @@ class TestTheRoutesAreTheServedRoutes:
             "/assets/app.js": ("none",),
             "/api/state": ("read",),
             "/api/graph": ("read",),
+            "/api/views": ("read",),
+            "/views/{name}/assets/{file}": ("read",),
+            "/views/{name}/docs/{document}": ("read",),
         }
 
     def test_the_graph_route_carries_its_error(self, provider: Studi0Provider) -> None:
@@ -394,6 +422,7 @@ class TestTheDeclaredContracts:
 
     def test_every_contract_is_present(self, provider: Studi0Provider) -> None:
         assert set(_authorities(provider)) == {
+            "authority:declared/studi0.installed-views",
             "authority:declared/studi0.narration-event",
             "authority:declared/studi0.presence-marker",
             "authority:declared/studi0.serving-contract",
@@ -468,6 +497,26 @@ class TestTheDeclaredContracts:
         assert facts["methods"] == "GET"
         assert facts["unserved"] == "NOT_FOUND"
         assert facts["routes"] == str(len(_served_paths()))
+        assert facts["csp_default_src"] == "'self'"
+        assert facts["csp_img_src"] == "'self' data:"
+        assert facts["csp_frame_ancestors"] == "'self'"
+        assert facts["csp_base_uri"] == "'none'"
+        assert facts["csp_form_action"] == "'none'"
+
+    def test_the_installed_view_contract_is_the_declared_one(
+        self, provider: Studi0Provider
+    ) -> None:
+        facts = facts_of(
+            _authorities(provider)["authority:declared/studi0.installed-views"].status
+        )
+        assert facts["entry_points"] == "s0ma_studi0.views"
+        assert facts["manifest"] == "view.json"
+        assert facts["manifest_schema"] == "s0ma-studi0-view@1"
+        assert facts["schema"] == "s0ma-studi0-views@1"
+        assert facts["asset_types"] == "css,html,js,json,svg"
+        assert facts["max_bytes"] == "8388608"
+        assert facts["max_depth"] == "3"
+        assert facts["imports"] == "never"
 
     def test_the_api_routes_cite_the_contracts_that_govern_them(
         self, provider: Studi0Provider
@@ -483,7 +532,13 @@ class TestTheDeclaredContracts:
         citing = {
             surface.public_name for surface in _surfaces(provider) if surface.governed_by
         }
-        assert citing == {"/api/state", "/api/graph"}
+        assert citing == {
+            "/api/state",
+            "/api/graph",
+            "/api/views",
+            "/views/{name}/assets/{file}",
+            "/views/{name}/docs/{document}",
+        }
         for surface in _surfaces(provider):
             assert set(surface.governed_by) <= known
 
@@ -561,7 +616,7 @@ class TestHowItReads:
 
 
 def _checkout(root: Path) -> Path:
-    """The five files the provider reads, copied at their real paths."""
+    """The six files the provider reads, copied at their real paths."""
     for relative in SOURCES:
         target = root / relative
         target.parent.mkdir(parents=True, exist_ok=True)
