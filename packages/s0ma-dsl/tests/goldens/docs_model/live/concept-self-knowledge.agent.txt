@@ -1,6 +1,6 @@
 Topic: concept:self-knowledge
 Release: 0.18.1 (preview)
-Snapshot: sha256:a21bcea845ec07f0
+Snapshot: sha256:69e16bb613a4c63f
 Examples: none recorded
 Decided by: authority:prd/glossary.self-knowledge, authority:prd/section.vision
 

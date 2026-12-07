@@ -430,20 +430,27 @@ and **must be preserved** through the consolidation; items marked **[NEW]** are 
 > part of the product's interface, its pages, its messages, its skills or the project's own
 > internal processes concerns a key: none of them offers the channel, asks for a key, or says where
 > one goes. A requirement below that names a key, `activate` or `S0MA_LICENSE_KEY` describes that
-> infrastructure, not a surface.
+> infrastructure, not a surface. *(v1.24)* This note is about the surfaces this repository ships,
+> and it holds for every one of them. s0ma c0ntext tools, the add-on of FR-COM-6, lives outside
+> this repository; its own surfaces, including how it checks a subscription, are specified there.
 
-The commercial model is **open source plus a paid convenience channel** (NFR-8, amended v1.12). The channel follows the codebase: the public
+The commercial model is **open source plus a paid convenience channel** (NFR-8, amended v1.12),
+with one closed add-on sold beside it from its own repository (FR-COM-6, v1.24). The channel follows the codebase: the public
 repository's first release is the source tree on GitHub and offers no subscription, and the
 managed subscription opens after that release (NFR-8, amended v1.15).
-Every distribution is open source and every one of them runs free of charge and unconditionally:
-nothing in the product checks an entitlement in order to run, and no subscription state can switch
-installed software off (INV-9). What the subscription sells is the channel and the service around
+Every distribution this repository ships is open source and every one of them runs free of charge
+and unconditionally: nothing in them checks an entitlement in order to run, and no subscription
+state can switch them off (INV-9; scoped to this repository's distributions, v1.24). What the subscription sells is the channel and the service around
 it: the keyed installer's one-step installation, updates through that channel with pinning and
 rollback (FR-COM-4), and support. The agent integration is not among them (amended v1.19, owner
 ruling 2026-11-22): the Claude plugin needs no key and no account, puts s0ma into Claude in one
 step from the public package index, and is offered to everyone from the release NFR-8 names. What a
-subscription should buy beyond the channel, now that the plugin is free, is an open owner decision,
-and no requirement below answers it.
+subscription should buy beyond the channel, now that the plugin is free, is an open owner decision.
+*(v1.24, owner decision 2026-12-06)* Its first answer is s0ma c0ntext tools (distribution
+`s0ma-c0ntext-tools`): tools for designing what an application sends to a language model and for
+checking what it really sends against that design, sold as a closed-source add-on that runs only
+while a subscription is active (FR-COM-6). The rest of the question stays open, and no requirement
+below answers it.
 Once the channel is offered, two ways in stand side by side: accounts
 the owner provisions by hand for invited testers, who never enter payment details, and a
 self-serve paid tier anyone may buy. Prices, billing periods, programme dates and durations are
@@ -453,8 +460,9 @@ commercial settings rather than requirements, and this document does not state t
 > a subscription that lapses leaves every installed version installed and working, and stops the
 > channel serving new downloads to that key. The owner's stated direction — that lapsing should
 > keep what you have and lose only the convenience — agrees with that behavior and is recorded
-> here as *direction*, not as a requirement. What a lapse should cost beyond losing downloads is
-> an open owner decision, and no requirement below answers it.
+> here as *direction*, not as a requirement. *(v1.24)* A lapse also stops the add-on of FR-COM-6
+> from running its own tools, and nothing else (owner decision 2026-12-06). What a lapse should
+> cost beyond those two is an open owner decision, and no requirement below answers it.
 
 - **FR-COM-1** *(restated v1.12)* An entitlement service MUST manage access: it issues keys, holds
   each account's status, and is the one place that decides whether a key may download. **Built
@@ -467,13 +475,20 @@ commercial settings rather than requirements, and this document does not state t
   and `activate` is listed in no help and named on no page.
   **Not built, and named rather than left implied:** the browser device-code `login` flow, and
   organization accounts with seats. Both stay requirements; neither blocks the beta.
+  *(v1.24)* The same service also answers whether the add-on of FR-COM-6 may run: the add-on
+  asks it the key check `activate` already makes. How the add-on uses that check is specified by
+  the add-on, in its own repository, not here; nothing in this repository makes the check for it.
 - **FR-COM-2** *(restated v1.12; the offline-grace design is withdrawn)* The entitlement decision
   MUST be made at the channel and nowhere else. Nothing installed on a user's machine may check an
   entitlement in order to run, author, build, check or import — so there is nothing for an offline
   grace window to protect, and the locally cached signed token with a grace period this
   requirement previously specified is withdrawn rather than left standing as a MUST nothing
   satisfies. A transient network failure MUST at worst delay a download; it MUST never block work
-  on software already installed.
+  on software already installed. *(v1.24)* This requirement binds every distribution this
+  repository ships, without exception. One exception lies outside the repository: the add-on of
+  FR-COM-6 MAY check its own subscription online, for its own functions only, and never on a path
+  the open packages use. No offline grace is specified for it: its first version has no offline
+  mode (owner decision 2026-12-06).
 - **FR-COM-3** *(restated v1.12)* A refusal from the entitlement service MUST carry a stable
   machine-readable code and a plain-language remediation, and MUST never surface as a traceback or
   as a silent failure. Which codes exist is the entitlement service's own contract and is
@@ -505,6 +520,19 @@ commercial settings rather than requirements, and this document does not state t
   line is a labeled placeholder that contacts nobody, and its license line is removed, v1.23.)*
 - **FR-COM-5** Nothing in FR-COM may violate INV-9 or P-6: no entitlement check may enter the
   runtime path of a built application.
+- **FR-COM-6** *(v1.24, owner decision 2026-12-06)* **The add-on boundary.** s0ma c0ntext tools
+  (distribution `s0ma-c0ntext-tools`) is a closed-source add-on under its own licence, built and
+  sold from its own private repository, for designing what an application sends to a language
+  model and checking what it really sends against that design. It reads a s0ma project's build
+  record, shows its page in studi0, and has its own Claude plugin. Its specification is its own;
+  this requirement states what binds this repository. The packages this repository ships MUST
+  NOT import, require or look for the add-on, MUST NOT carry entitlement code for it, and MUST
+  behave identically whether it is installed, absent or refused, except that studi0 shows its
+  view as it shows any installed view. The add-on MUST reach studi0 only through FR-STUDI0-11. A
+  lapsed or missing subscription MUST stop the add-on's own tools and nothing else. The add-on
+  MUST NOT become a run-time dependency of an application built with s0ma (INV-9, FR-COM-5). Its
+  refusals MUST follow FR-COM-3: a stable code, and a plain sentence saying what happened and
+  what to do next.
 
 ### 7.6 `s0ma-lang-studi0` — the visual development environment (FR-STUDI0) **[NEW v1.6]**
 
@@ -684,13 +712,19 @@ commercial settings rather than requirements, and this document does not state t
   to go, it MAY also delete the one tool-call log that s0ma-mcp writes under the user's cache
   directory when telemetry is turned on. It MUST NOT delete anything else, MUST NOT follow a link
   out of the directory, and MUST NOT make a network request to do it.
+  *Add-on boundary (v1.24):* this requirement governs what this repository ships, and the
+  add-on of FR-COM-6 adds no exception to it. The add-on's own network use, its subscription check
+  and the local proxy that forwards a user's own requests to the provider the user's application
+  already calls, belongs to the add-on and is documented in its repository. No package in this
+  repository gains network, credential or proxy code for it, and studi0 stays loopback-only, with
+  the Content-Security-Policy FR-STUDI0-11 states.
 - **NFR-7 — Platform (amended v1.2).** Python ≥ 3.11; macOS, Linux, and **Windows** are
   first-class, CI-enforced platforms (Windows added v1.2; native CPython, not WSL). `uv` is
   the development package manager of record; runtime deps stay minimal (`lark` is the DSL's
   only third-party runtime dependency; core has none outside optional extras). Artifact
   determinism (INV-5, P-4) holds **across** platforms: building the same input on any
   supported OS yields byte-identical artifacts.
-- **NFR-8 — Licensing (amended v1.1; license amended 2026-08-10; v1.6 adds studi0; v1.11 relicenses `s0ma-lang-dsl`; v1.12 relicenses the remaining two and opens distribution).** **Every distribution the monorepo ships is Apache-2.0**, so the model is open source plus a paid convenience channel (§7.5), not open core. `s0ma-lang-core`: Apache-2.0, in perpetuity (INV-9; relicensed from MIT by owner decision 2026-08-10).
+- **NFR-8 — Licensing (amended v1.1; license amended 2026-08-10; v1.6 adds studi0; v1.11 relicenses `s0ma-lang-dsl`; v1.12 relicenses the remaining two and opens distribution).** **Every distribution the monorepo ships is Apache-2.0**, so the model is open source plus a paid convenience channel (§7.5). *(v1.24)* Every distribution this repository ships is complete and Apache-2.0, and nothing in them is withheld or switched off for the add-on of FR-COM-6; that one closed add-on is sold beside them, from its own repository and under its own licence. `s0ma-lang-core`: Apache-2.0, in perpetuity (INV-9; relicensed from MIT by owner decision 2026-08-10).
   `s0ma-lang-dsl`: Apache-2.0 (relicensed from the commercial license by owner decision 2026-09-17;
   releases up to and including 0.18.1 remain under the license they shipped with).
   `s0ma-lang-mcp` and `s0ma-lang-studi0`: Apache-2.0 (relicensed from LicenseRef-Proprietary by owner
@@ -754,6 +788,9 @@ commercial settings rather than requirements, and this document does not state t
    wrapping a call to it, a `CONSTANT` cell carrying a file verbatim — so it is in the model and
    in the dependency graph even though s0ma does not compile it.)*
 2. **An LLM inside s0ma.** No bundled model calls; s0ma is the substrate agents stand on (P-6).
+   *(v1.24)* The add-on of FR-COM-6 forwards and can record the requests a user's own application
+   makes to its model provider, and makes no model call of its own; s0ma still bundles none and
+   makes none.
 3. **PyPI publication in 0.5.0.** *(Superseded in v1.1; restated in v1.10; resolved in v1.12;
    widened in v1.14 — all four packages publish to PyPI from the first release cut of the public
    repository, by owner decisions 2026-09-18 and 2026-10-04, under the `s0ma-lang` names of
@@ -856,4 +893,4 @@ commercial settings rather than requirements, and this document does not state t
 | 1.21 | 2026-11-30 | Owner ruling of 2026-11-30: s0ma is easy to install, to remove, and to adjust on every surface it is offered on. FR-X-6 is new and says so for Claude Code and the Claude Desktop app, the command line, and any integration added later. NFR-6's launcher exception gains deletion: on the person's yes, the launcher, and on Windows the script that starts it, may delete by name what s0ma put in the user-scoped state directory, and, when the person asks for everything to go, the tool-call log s0ma-mcp writes when telemetry is on. No principle or invariant changes. |
 | 1.22 | 2026-11-30 | Owner ruling of 2026-11-30, made while hand-testing the Claude Desktop extension. **FR-COM-4 (b) is clarified, not changed:** *never mid-session* protects a session from having its toolchain changed underneath it, and a session that began with none has none to change. When the person asks, in that session, for s0ma to be installed, the launcher MAY start the version just installed in that same session. This is what lets the setup helper install s0ma on a yes and hand the session to the real server with no restart. An update to a toolchain that is already running still waits for the next start. No principle and no invariant changes. |
 | 1.23 | 2026-11-30 | Owner ruling of 2026-11-30: "we aren't doing anything with license keys at the moment. It's OK to maintain them in the infrastructure, but no part of the UI, interface, or our internal processes should concern them at all." **§7.5 gains a note saying so:** the channel's machinery stays as infrastructure, and a requirement that names a key, `activate` or `S0MA_LICENSE_KEY` describes that infrastructure, not a surface. **FR-COM-1's built list follows:** the Desktop extension no longer has a key setting, and `activate` is listed in no help and named on no page. **FR-COM-4's closing parenthesis:** `doctor`'s license line is removed; its update line stays a placeholder. **NFR-8's distribution paragraph** records that the control plane, the keyed installer and the feedback function's enrolment are offered and described by no surface, and that until sending feedback has a way in that needs no account, the product drafts the report and points to the public issue tracker. The rest of FR-COM, NFR-6's launcher exception and FR-FB are unchanged. No principle and no invariant changes. |
-| 1.24 | 2026-12-06 | Owner rulings of 2026-12-06. **Installed views:** new FR-STUDI0-11 lets another installed package add a view to studi0, shown under its own tab beside the graph, as data and never as code studi0 runs: an entry point and a `view.json` read once at launch, the package never imported, three read-only routes with their limits, and a Content-Security-Policy on every response that confines every page studi0 serves to studi0 itself. FR-STUDI0-2, -3, -7 and -8 each gain one sentence so that they stay true beside it: an installed view is not the graph and not a graph contract, the policy is part of being local-first, and a view's files are served rather than embedded. With no view installed, studi0 behaves exactly as before. No principle and no invariant changes. |
+| 1.24 | 2026-12-06 | Owner rulings of 2026-12-06. **Installed views:** new FR-STUDI0-11 lets another installed package add a view to studi0, shown under its own tab beside the graph, as data and never as code studi0 runs: an entry point and a `view.json` read once at launch, the package never imported, three read-only routes with their limits, and a Content-Security-Policy on every response that confines every page studi0 serves to studi0 itself. FR-STUDI0-2, -3, -7 and -8 each gain one sentence so that they stay true beside it: an installed view is not the graph and not a graph contract, the policy is part of being local-first, and a view's files are served rather than embedded. With no view installed, studi0 behaves exactly as before. **A separately sold add-on:** the owner's decision that a subscription's first purchase beyond the channel is s0ma c0ntext tools, a closed-source add-on built and sold from its own repository, is recorded where it bears on this one. §7.5's v1.23 note is scoped to the surfaces this repository ships, its opening paragraph names the add-on beside the open source and the channel and scopes its sentence on distributions that run unconditionally to the ones this repository ships, and it names the add-on as the first answer to what a subscription buys beyond the channel, leaving the rest of that question open. The lapse note adds that a lapse stops the add-on's own tools and nothing else. FR-COM-1 adds that the entitlement service also answers whether the add-on may run, through the existing key check, and that the add-on, not this document, specifies how it uses it. FR-COM-2 binds every distribution this repository ships without exception, and names the add-on's online check of its own subscription as the one exception outside the repository, with no offline grace. New FR-COM-6 states the boundary as requirements on this repository: the open packages never import, require or look for the add-on, carry no entitlement code for it, and behave identically whether it is installed, absent or refused, apart from studi0 showing its view; it reaches studi0 only through FR-STUDI0-11, a lapse stops only its own tools, it never becomes a run-time dependency of a built application, and its refusals follow FR-COM-3. NFR-6 records that the add-on's own network use belongs to the add-on and that no package here gains network, credential or proxy code for it. NFR-8 says that every distribution this repository ships is complete and Apache-2.0, that nothing in them is withheld or switched off for the add-on, and that one closed add-on is sold beside them; the words "not open core" are withdrawn from it. Non-goal 2 says that the add-on forwards and can record a user's own requests to a model provider and makes no model call of its own. No principle and no invariant changes. |

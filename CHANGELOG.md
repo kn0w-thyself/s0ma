@@ -162,6 +162,14 @@ Historical entries describe artifacts as they were named at the time.
   `mode` names the mode that ran. With `gate_mode`, the score runs in that
   same mode. An explicit `mode` still wins.
 
+- **The PRD, at version 1.24, also records how an add-on distributed
+  separately relates to this repository.** The add-on is closed-source, comes
+  from its own repository under its own licence, and reaches studi0 only as an
+  installed view. Nothing in the open packages changes: none of them imports
+  it, depends on it or looks for it, and each behaves the same with it or
+  without it, apart from studi0 showing its view. The trust model and the stability statement now say that their
+  promises cover what this repository ships.
+
 ## [0.24.0] — 2026-12-03
 
 ### Added

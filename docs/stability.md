@@ -28,10 +28,11 @@ changelog entry rather than a bigger version number
 ([the versioning model](RELEASING.md#the-versioning-model-prd-inv-4-nfr-3)).
 It does not mean the ground moves at random. Three things you can rely on:
 
-1. **What you have installed keeps working.** Nothing s0ma runs on your machine
-   asks anyone's permission first, and an application you build on the runtime
-   keeps running whatever happens outside that machine — written down as an
-   invariant, in perpetuity, in [the requirements](../references/s0ma-prd.md).
+1. **What you have installed keeps working.** Nothing the s0ma distributions
+   run on your machine asks anyone's permission first, and an application you
+   build on the runtime keeps running whatever happens outside that machine —
+   written down as an invariant, in perpetuity, in
+   [the requirements](../references/s0ma-prd.md).
 2. **Anything written for a program to read says what shape it is.** Every file
    and report s0ma writes for another program carries a version string, and a
    reader that meets a number it does not know is refused rather than misled.

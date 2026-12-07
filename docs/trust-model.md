@@ -274,8 +274,10 @@ Each of these is a "no" the code has to keep, not a reassurance:
   cache, and opens no socket — with the offline guard armed before anything at
   all is imported (`scripts/check_docs_application.py`).
 - **Nothing asks a server for permission before s0ma runs.** No part of a
-  built application, and no part of the toolchain, checks with anyone before
-  doing its work, and no part of s0ma contacts anything you did not ask it to.
+  built application, and no part of the toolchain this repository ships, checks
+  with anyone before doing its work, and no part of s0ma contacts anything you
+  did not ask it to. An add-on distributed separately, under its own licence,
+  is not part of what this page covers, and says for itself what it sends.
   [What can change, and how you will know](stability.md#what-beta-means)
   states that as a standing invariant.
 

@@ -6,7 +6,7 @@ This is the page s0ma writes about the thing that writes its pages. Everything b
 
 That last sentence is the point of the page. A documentation build that could not describe its own readings would be asking a reader to take on faith exactly the property the product exists to make checkable, so the account is generated from the build rather than written beside it, and it is byte-compared like every other output here.
 
-This page describes the build stamped `sha256:8df13b7baaef5e1b` at version `0.24.0 (preview)`. What each of those 68 files came out as, with the digest of its exact bytes, is in [`docs/_generated/docs-manifest.json`](../_generated/docs-manifest.json).
+This page describes the build stamped `sha256:616ec12802cc7c27` at version `0.24.0 (preview)`. What each of those 68 files came out as, with the digest of its exact bytes, is in [`docs/_generated/docs-manifest.json`](../_generated/docs-manifest.json).
 
 ## Contents
 
@@ -18,7 +18,7 @@ This page describes the build stamped `sha256:8df13b7baaef5e1b` at version `0.24
 
 ## The readings
 
-11 readings, 54 sources between them, 701 records composed. A reading is one adapter over one kind of source: it is handed a checkout, it produces records that each carry the source they came from and the digest of what was read, and it never sees another reading's answer. The merge is the only place they meet, and it sorts every group before the model is built — so the order the readings run in cannot change what the build says.
+11 readings, 54 sources between them, 702 records composed. A reading is one adapter over one kind of source: it is handed a checkout, it produces records that each carry the source they came from and the digest of what was read, and it never sees another reading's answer. The merge is the only place they meet, and it sorts every group before the model is built — so the order the readings run in cannot change what the build says.
 
 **Sources** is how many distinct files or in-process readings the adapter drew on, and **Records** is how many records it contributed. **Groups it fills** names which parts of the model those records landed in, with the count in each; an adapter that fills one group is not a lesser reading than one that fills four, it is a narrower question asked completely.
 
@@ -33,7 +33,7 @@ This page describes the build stamped `sha256:8df13b7baaef5e1b` at version `0.24
 | `diagnostics` | 1 | 124 | surfaces 124 |
 | `journeys` | 9 | 9 | journeys 9 |
 | `mcp` | 1 | 36 | surfaces 36 |
-| `repo` | 30 | 147 | authorities 147 |
+| `repo` | 30 | 148 | authorities 148 |
 | `studi0` | 5 | 15 | authorities 7, surfaces 8 |
 
 ## The gates
