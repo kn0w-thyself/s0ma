@@ -322,7 +322,7 @@
     },
     {
       "authority_class": "declared",
-      "content_sha256": "6198d9643d9c2c4abbd96fe9f21fc357f5f4d3ffe0d78421f4a56ecd62dd1c11",
+      "content_sha256": "7cad1e002aab87b39556c9ec892809245bc2b7a40747d9dad0e46ed02e267c5d",
       "delegates": [],
       "id": "authority:declared/release",
       "section": "[0.24.0] — 2026-12-03",
@@ -394,7 +394,7 @@
     },
     {
       "authority_class": "frozen_contract",
-      "content_sha256": "817802f4c8938e5027beb95063205b0d6b806fdc8f52cf5a8d719135d2305c9a",
+      "content_sha256": "5f380f4b611f6e9789af235dcbc5f8f87a04837823afa8bfb85893c8f3f97943",
       "delegates": [],
       "id": "authority:frozen_contract/0.14.0-schema-and-surface-budget",
       "section": "s0ma 0.14.0 Schema and Surface Budget",
@@ -5826,7 +5826,7 @@
     "build_channel": "preview",
     "release_version": "0.24.0",
     "schema": "s0ma-docs-model@1",
-    "snapshot_hash": "sha256:d68524dffff37806"
+    "snapshot_hash": "sha256:46687c9ab1f2a593"
   },
   "surfaces": [
     {

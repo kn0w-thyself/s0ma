@@ -71,4 +71,4 @@ Do not use self-model for the capability of having one; that is self-knowledge. 
 
 - Topic id: `concept:self-model`
 - Release: `0.24.0 (preview)`
-- Documentation snapshot: `sha256:d68524dffff37806`
+- Documentation snapshot: `sha256:46687c9ab1f2a593`
