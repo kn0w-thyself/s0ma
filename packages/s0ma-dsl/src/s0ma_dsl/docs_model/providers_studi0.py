@@ -1,13 +1,14 @@
 """studi0's served surface, read from the build studi0 ships.
 
 Milestone D4b of the docs-function plan (internal) §9, architecture plan
-§7.5. One adapter over five readings of one package, every one of them a
+§7.5. One adapter over six readings of one package, every one of them a
 committed file of this repository:
 
 ``_built/studi0_server.py``
     ``ROUTE_TABLE`` — the route table D4a promoted into package data —
-    ``Studi0ServerConfig``, and the refusal a request addressed to
-    another name gets. Every HTTP surface studi0 serves comes from here.
+    ``Studi0ServerConfig``, the refusal a request addressed to another
+    name gets, and the Content-Security-Policy every answer carries.
+    Every HTTP surface studi0 serves comes from here.
 ``_built/studi0_state.py``
     The wire identities: the two schema strings studi0 stamps, the
     schema string it expects to find inside the graph envelope, and the
@@ -19,9 +20,14 @@ committed file of this repository:
     The narration event contract and the presence marker: the record
     type studi0 will render, the phases it knows, the window it bounds
     the served list to, and the two paths the side channel uses.
+``_built/studi0_views.py``
+    The installed-view contract: the entry-point group a view is named
+    in, the description it carries and that description's schema, the
+    schema of ``/api/views``, the kinds of file a view may serve, and
+    the limits on the documents it reads.
 ``_built/self_context.json``
     Every component studi0 registers. This is the resolution universe
-    the route table's bindings are checked against. Four of the five
+    the route table's bindings are checked against. Five of the six
     stamp records; this one is the exception, for the same reason core's
     bootstrap is: what it yields is the component inventory, which this
     model addresses and does not hold. It is named here so a reader can
@@ -74,6 +80,12 @@ conventions rather than charset drift:
   strip, performed by :func:`~s0ma_dsl.docs_model.ids.normalize_id` and
   reversed by :func:`~s0ma_dsl.docs_model.ids.studi0_public_name`, so
   the id says ``index`` and the served name still says ``/``.
+
+Since FR-STUDI0-11, three routes carry placeholders — ``/views/{name}/
+assets/{file}`` and ``/views/{name}/docs/{document}`` among them — and
+the id form spells a whole-segment placeholder in braces, the way the
+``rest`` form already did, so they are addressed as the templates they
+are rather than deferred.
 
 The deferral machinery stays. :meth:`Studi0Provider.deferred_routes`
 returns nothing today and :data:`UNADDRESSABLE_ROUTES` is empty, but a
@@ -141,6 +153,7 @@ __all__ = [
     "SERVER_SOURCE",
     "STATE_SOURCE",
     "UNADDRESSABLE_ROUTES",
+    "VIEWS_SOURCE",
     "WATCH_SOURCE",
     "Studi0Provider",
     "Studi0ProviderError",
@@ -163,6 +176,7 @@ SERVER_SOURCE = f"{BUILT_DIR}/studi0_server.py"
 STATE_SOURCE = f"{BUILT_DIR}/studi0_state.py"
 WATCH_SOURCE = f"{BUILT_DIR}/studi0_watch.py"
 NARRATION_SOURCE = f"{BUILT_DIR}/studi0_narration.py"
+VIEWS_SOURCE = f"{BUILT_DIR}/studi0_views.py"
 SELF_CONTEXT_SOURCE = f"{BUILT_DIR}/self_context.json"
 
 #: The routes this provider cannot address, and therefore does not emit.
@@ -179,9 +193,10 @@ UNADDRESSABLE_ROUTES: tuple[str, ...] = ()
 
 #: Anti-vacuity floors, in the shape
 #: :func:`~s0ma_dsl.docs_model.validate.check_floors` reads. The
-#: authorities floor is exact and that is forced rather than chosen: six
-#: declared contracts leave no room between "all of them" and "none of
-#: them". The surfaces floor is four against five live routes, which is
+#: authorities floor is exact and that is forced rather than chosen:
+#: seven declared contracts leave no room between "all of them" and
+#: "none of them". The surfaces floor is four against what were five
+#: live routes and are eight since installed views, which is
 #: the first time this provider has had room for one at all — before D5a
 #: only two routes were addressable and an exact floor was the only
 #: honest number. Four is the usual shape: retiring one route does not
@@ -189,7 +204,7 @@ UNADDRESSABLE_ROUTES: tuple[str, ...] = ()
 #: product rather than the page it is served on — does.
 FLOORS: Mapping[tuple[str, str], int] = {
     (PROVIDER_ID, "surfaces"): 4,
-    (PROVIDER_ID, "authorities"): 6,
+    (PROVIDER_ID, "authorities"): 7,
 }
 
 #: The channel word for an HTTP route of the viewer (architecture §6.3).
@@ -562,6 +577,29 @@ def _effects(entry: Mapping[str, str]) -> tuple[str, ...]:
     return (word,)
 
 
+def _policy_facts(policy: str) -> dict[str, str]:
+    """The Content-Security-Policy, one fact per directive.
+
+    A status line separates its facts with semicolons, and so does a
+    policy, so the policy cannot ride as one fact without being cut
+    apart on the way back. Each directive is its own fact instead,
+    ``csp_<directive>`` with its sources as written: nothing is
+    reworded, and the whole policy can be read back in order.
+    """
+    facts: dict[str, str] = {}
+    for directive in policy.split(";"):
+        name, _, sources = directive.strip().partition(" ")
+        if not name:
+            continue
+        facts["csp_" + name.replace("-", "_")] = sources.strip()
+    if not facts:
+        raise Studi0ProviderError(
+            "CONTENT_SECURITY_POLICY declares no directive, so the policy "
+            "every studi0 answer carries cannot be read."
+        )
+    return facts
+
+
 # ---------------------------------------------------------------------------
 # The provider
 # ---------------------------------------------------------------------------
@@ -583,6 +621,7 @@ class Studi0Provider:
         state = self._read(STATE_SOURCE)
         watch = self._read(WATCH_SOURCE)
         narration = self._read(NARRATION_SOURCE)
+        views = self._read(VIEWS_SOURCE)
         context = self._read(SELF_CONTEXT_SOURCE)
 
         inventory = _inventory(context)
@@ -590,6 +629,7 @@ class Studi0Provider:
         state_constants = _module_constants(state)
         watch_constants = _module_constants(watch)
         narration_constants = _module_constants(narration)
+        views_constants = _module_constants(views)
 
         table = _route_table(server_constants)
         records: list[SourcedRecord] = []
@@ -637,6 +677,7 @@ class Studi0Provider:
         records.append(self._serving_record(server, server_constants, len(table)))
         records.append(self._watch_record(watch, watch_constants))
         records.extend(self._narration_records(narration, narration_constants))
+        records.append(self._views_record(views, views_constants))
 
         self._deferred = tuple(sorted(deferred))
         self._component_ids = tuple(sorted(inventory.values()))
@@ -749,6 +790,7 @@ class Studi0Provider:
                     constants, "Studi0ServerConfig", "answers_to", source.path
                 ),
                 "foreign_host": _error_code(constants, "FOREIGN_HOST_ERROR", source.path),
+                **_policy_facts(_text(constants, "CONTENT_SECURITY_POLICY", source.path)),
                 "methods": "GET",
                 "routes": str(routes),
                 "unserved": "NOT_FOUND",
@@ -829,15 +871,57 @@ class Studi0Provider:
             ),
         ]
 
+    def _views_record(
+        self, source: _Source, constants: Mapping[str, object]
+    ) -> SourcedRecord:
+        """The installed-view contract, as ``studi0_views`` declares it.
+
+        What another package may add to studi0, and what studi0 does with
+        it: an entry point read as metadata, a description read as data,
+        files of a closed set of kinds, and documents under one folder of
+        the project, bounded in size and depth. ``imports`` is the
+        registered guarantee of ``discover_views`` and of the module,
+        stated as a fact of this record rather than derived.
+        """
+        asset_types = constants.get("VIEW_ASSET_TYPES")
+        if not isinstance(asset_types, dict) or not asset_types:
+            raise Studi0ProviderError(
+                f"{source.path} declares no VIEW_ASSET_TYPES, so what a view "
+                f"may serve cannot be read. Declare it and rebuild."
+            )
+        return self._authority(
+            name="installed-views",
+            source=source,
+            section="VIEW_ENTRY_POINT_GROUP",
+            facts={
+                "entry_points": _text(constants, "VIEW_ENTRY_POINT_GROUP", source.path),
+                "manifest": _text(constants, "VIEW_MANIFEST_NAME", source.path),
+                "manifest_schema": _text(constants, "VIEW_MANIFEST_SCHEMA", source.path),
+                "manifest_keys": ",".join(_words(constants, "VIEW_MANIFEST_KEYS", source.path)),
+                "schema": _text(constants, "VIEWS_SCHEMA", source.path),
+                "route": "/api/views",
+                "asset_types": ",".join(sorted(str(key) for key in asset_types)),
+                "documents": ".s0ma/<documents>",
+                "max_bytes": _number(constants, "VIEW_FILE_MAX_BYTES", source.path),
+                "max_depth": _number(constants, "VIEW_DOCUMENT_MAX_DEPTH", source.path),
+                "imports": "never",
+                "writes": "none",
+            },
+        )
+
     def _governing(self, path: str) -> tuple[str, ...]:
         """The declared contracts one route answers under.
 
-        Only the two API routes are governed by a wire contract: the
-        asset routes hand back embedded bytes and answer to no document
-        shape. Every route is served under the serving contract, and the
-        two API routes are as current as the watch makes them, which is
-        why the watch is cited there and nowhere else.
+        Only the API routes and the view routes are governed by a
+        contract: the page's own asset routes hand back embedded bytes and
+        answer to no document shape. The graph and state routes are as
+        current as the watch makes them, which is why the watch is cited
+        there and nowhere else; the view routes answer under the
+        installed-view contract, which says what they may serve.
         """
+        views = f"authority:{_DECLARED}/studi0.installed-views"
+        if path == "/api/views" or path.startswith("/views/"):
+            return tuple(sorted((views, f"authority:{_DECLARED}/studi0.serving-contract")))
         wire = {
             "/api/state": f"authority:{_DECLARED}/studi0.wire-state",
             "/api/graph": f"authority:{_DECLARED}/studi0.wire-graph",

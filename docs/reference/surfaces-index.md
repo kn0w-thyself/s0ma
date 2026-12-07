@@ -2,13 +2,13 @@
 
 This page is generated. Every line below is read from s0ma itself when the documentation is built, so editing it here would be undone by the next build — the place to make a change is the thing being described.
 
-s0ma serves 270 capabilities across 9 channels. Each row names one of them: what it is called, the id the model addresses it by, what it does, what calling it touches, and whether the model can point at the code behind it. 92 of the 270 reach a registered component; the rest carry a written reason instead, and both are listed with their reasons in `docs/_generated/inventory-surfaces.json`.
+s0ma serves 273 capabilities across 9 channels. Each row names one of them: what it is called, the id the model addresses it by, what it does, what calling it touches, and whether the model can point at the code behind it. 95 of the 273 reach a registered component; the rest carry a written reason instead, and both are listed with their reasons in `docs/_generated/inventory-surfaces.json`.
 
 Effects are read from the thing itself wherever the thing declares them: `none`, `read`, `write`, `network`, `subprocess`, `credential`, `approval`. Where a capability declares nothing, the row says so rather than guessing.
 
 ## Command line
 
-43 of the 270. Channel: `cli`.
+43 of the 273. Channel: `cli`.
 
 | Name | Id | What it does | Effects | Binding |
 | --- | --- | --- | --- | --- |
@@ -58,7 +58,7 @@ Effects are read from the thing itself wherever the thing declares them: `none`,
 
 ## Tools an agent can call
 
-27 of the 270. Channel: `mcp_tool`.
+27 of the 273. Channel: `mcp_tool`.
 
 | Name | Id | What it does | Effects | Binding |
 | --- | --- | --- | --- | --- |
@@ -92,7 +92,7 @@ Effects are read from the thing itself wherever the thing declares them: `none`,
 
 ## Resources an agent can read
 
-24 of the 270. Channel: `mcp_resource`.
+24 of the 273. Channel: `mcp_resource`.
 
 | Name | Id | What it does | Effects | Binding |
 | --- | --- | --- | --- | --- |
@@ -123,7 +123,7 @@ Effects are read from the thing itself wherever the thing declares them: `none`,
 
 ## Prompts an agent can start from
 
-5 of the 270. Channel: `mcp_prompt`.
+5 of the 273. Channel: `mcp_prompt`.
 
 | Name | Id | What it does | Effects | Binding |
 | --- | --- | --- | --- | --- |
@@ -135,19 +135,22 @@ Effects are read from the thing itself wherever the thing declares them: `none`,
 
 ## The studi0 viewer
 
-5 of the 270. Channel: `studi0`.
+8 of the 273. Channel: `studi0`.
 
 | Name | Id | What it does | Effects | Binding |
 | --- | --- | --- | --- | --- |
 | /api/graph | `studi0:action/api/graph` | The whole component graph of the project being shown, wrapped in the sequence number it belongs to, fetched only when the sequence number says it is worth fetching. | read | bound |
 | /api/state | `studi0:action/api/state` | The cheap poll: which reading this is, whether the build still matches the sources it was built from, which modules have moved on, and what an agent has said it is doing. | read | bound |
+| /api/views | `studi0:action/api/views` | The views other installed packages added to studi0, read once when it started: the ones it shows, with the address of each one's page, and the ones it refused, each with the reason. | read | bound |
 | /assets/app.css | `studi0:action/assets/app.css` | The studi0 page's stylesheet, served as the build embedded it. | none | bound |
 | /assets/app.js | `studi0:action/assets/app.js` | The studi0 page's script, served as the build embedded it — the whole of the viewer's behaviour. | none | bound |
 | / | `studi0:action/index` | The studi0 page itself — the one document studi0 hands a browser, which then learns everything it draws from the graph API. | none | bound |
+| /views/{name}/assets/{file} | `studi0:action/views/{name}/assets/{file}` | One of an installed view's own files, and only a file that view's view.json lists, served from disk with the type its extension names. | read | bound |
+| /views/{name}/docs/{document} | `studi0:action/views/{name}/docs/{document}` | One JSON document from the folder an installed view reads, under the project's .s0ma folder, served byte for byte and only if it stays inside that folder, is at most 8 MiB and parses as JSON. | read | bound |
 
 ## The self-description interface
 
-14 of the 270. Channel: `rest`.
+14 of the 273. Channel: `rest`.
 
 | Name | Id | What it does | Effects | Binding |
 | --- | --- | --- | --- | --- |
@@ -168,7 +171,7 @@ Effects are read from the thing itself wherever the thing declares them: `none`,
 
 ## Project settings
 
-19 of the 270. Channel: `config`.
+19 of the 273. Channel: `config`.
 
 | Name | Id | What it does | Effects | Binding |
 | --- | --- | --- | --- | --- |
@@ -194,7 +197,7 @@ Effects are read from the thing itself wherever the thing declares them: `none`,
 
 ## Reports s0ma can make
 
-124 of the 270. Channel: `diagnostic`.
+124 of the 273. Channel: `diagnostic`.
 
 | Name | Id | What it does | Effects | Binding |
 | --- | --- | --- | --- | --- |
@@ -325,7 +328,7 @@ Effects are read from the thing itself wherever the thing declares them: `none`,
 
 ## The Python interface
 
-9 of the 270. Channel: `python`.
+9 of the 273. Channel: `python`.
 
 | Name | Id | What it does | Effects | Binding |
 | --- | --- | --- | --- | --- |

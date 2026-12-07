@@ -16,6 +16,7 @@ studi0_assets: ModuleType
 studi0_narration: ModuleType
 studi0_server: ModuleType
 studi0_state: ModuleType
+studi0_views: ModuleType
 studi0_watch: ModuleType
 
 class BootstrapModules(TypedDict):
@@ -23,6 +24,7 @@ class BootstrapModules(TypedDict):
     studi0_narration: ModuleType
     studi0_server: ModuleType
     studi0_state: ModuleType
+    studi0_views: ModuleType
     studi0_watch: ModuleType
 
 modules: BootstrapModules

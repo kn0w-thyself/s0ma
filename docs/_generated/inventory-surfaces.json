@@ -1,7 +1,7 @@
 {
   "counts": {
     "by_binding": {
-      "bound": 92,
+      "bound": 95,
       "exception": 178
     },
     "by_channel": {
@@ -13,17 +13,17 @@
       "mcp_tool": 27,
       "python": 9,
       "rest": 14,
-      "studi0": 5
+      "studi0": 8
     },
     "by_side_effect": {
       "approval": 5,
       "network": 6,
       "none": 151,
-      "read": 81,
+      "read": 84,
       "subprocess": 6,
       "write": 28
     },
-    "surfaces": 270,
+    "surfaces": 273,
     "undeclared_side_effects": 29
   },
   "entries": [
@@ -4436,6 +4436,25 @@
       "binding": "bound",
       "channel": "studi0",
       "component_refs": [
+        "component:s0ma_studi0.studi0_server.route_request",
+        "component:s0ma_studi0.studi0_views.views_document"
+      ],
+      "errors": [],
+      "governed_by": [
+        "authority:declared/studi0.installed-views",
+        "authority:declared/studi0.serving-contract"
+      ],
+      "id": "studi0:action/api/views",
+      "intent": "The views other installed packages added to studi0, read once when it started: the ones it shows, with the address of each one's page, and the ones it refused, each with the reason.",
+      "public_name": "/api/views",
+      "side_effects": [
+        "read"
+      ]
+    },
+    {
+      "binding": "bound",
+      "channel": "studi0",
+      "component_refs": [
         "component:s0ma_studi0.studi0_assets.APP_CSS",
         "component:s0ma_studi0.studi0_server.route_request"
       ],
@@ -4479,6 +4498,55 @@
       "side_effects": [
         "none"
       ]
+    },
+    {
+      "binding": "bound",
+      "channel": "studi0",
+      "component_refs": [
+        "component:s0ma_studi0.studi0_server.route_parameters",
+        "component:s0ma_studi0.studi0_server.route_request",
+        "component:s0ma_studi0.studi0_views.view_asset_answer"
+      ],
+      "errors": [
+        "VIEW_ASSET_UNAVAILABLE",
+        "VIEW_NOT_FOUND"
+      ],
+      "governed_by": [
+        "authority:declared/studi0.installed-views",
+        "authority:declared/studi0.serving-contract"
+      ],
+      "id": "studi0:action/views/{name}/assets/{file}",
+      "intent": "One of an installed view's own files, and only a file that view's view.json lists, served from disk with the type its extension names.",
+      "public_name": "/views/{name}/assets/{file}",
+      "side_effects": [
+        "read"
+      ]
+    },
+    {
+      "binding": "bound",
+      "channel": "studi0",
+      "component_refs": [
+        "component:s0ma_studi0.studi0_server.route_parameters",
+        "component:s0ma_studi0.studi0_server.route_request",
+        "component:s0ma_studi0.studi0_views.view_document_answer"
+      ],
+      "errors": [
+        "VIEW_DOCUMENT_INVALID",
+        "VIEW_DOCUMENT_NOT_FOUND",
+        "VIEW_DOCUMENT_REFUSED",
+        "VIEW_DOCUMENT_TOO_LARGE",
+        "VIEW_NOT_FOUND"
+      ],
+      "governed_by": [
+        "authority:declared/studi0.installed-views",
+        "authority:declared/studi0.serving-contract"
+      ],
+      "id": "studi0:action/views/{name}/docs/{document}",
+      "intent": "One JSON document from the folder an installed view reads, under the project's .s0ma folder, served byte for byte and only if it stays inside that folder, is at most 8 MiB and parses as JSON.",
+      "public_name": "/views/{name}/docs/{document}",
+      "side_effects": [
+        "read"
+      ]
     }
   ],
   "inventory": "surfaces",
@@ -4486,6 +4554,6 @@
   "source": {
     "model_schema": "s0ma-docs-model@1",
     "release_version": "0.24.0",
-    "snapshot_hash": "sha256:df1674e84fdde2db"
+    "snapshot_hash": "sha256:616ec12802cc7c27"
   }
 }

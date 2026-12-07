@@ -86,7 +86,19 @@ _PATH = r"[a-z0-9_]+(?:[-/][a-z0-9_]+)*"
 #: would ratify three charsets nobody asked for. Like :data:`_PATH`, it
 #: admits a dot only *between* word chunks, so a leading dot, a trailing
 #: dot and a doubled dot are all still refused.
-_ROUTE_PATH = r"[a-z0-9_]+(?:[-/.][a-z0-9_]+)*"
+#:
+#: A whole segment may instead be a placeholder, ``{name}``: studi0
+#: serves routes with parameters, and its route table declares them as
+#: templates. The braces are kept in the id, exactly as the ``rest`` form
+#: keeps them (``rest:GET:/self/component/{name}``), so the id names the
+#: template and not one request that fits it. A placeholder is a whole
+#: segment of lowercase letters and underscores; braces anywhere else are
+#: still refused. Every route that could be spelled before is spelled the
+#: same way now.
+_ROUTE_WORD = r"[a-z0-9_]+(?:[-.][a-z0-9_]+)*"
+_ROUTE_PLACEHOLDER = r"\{[a-z_]+\}"
+_ROUTE_SEGMENT = rf"(?:{_ROUTE_WORD}|{_ROUTE_PLACEHOLDER})"
+_ROUTE_PATH = rf"{_ROUTE_SEGMENT}(?:/{_ROUTE_SEGMENT})*"
 
 #: The methods the self-description interface serves, spelled its way.
 _METHOD = r"GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS"
@@ -215,7 +227,10 @@ ID_FORMS: tuple[IdForm, ...] = (
         "which is nothing *but* that slash — addressed as "
         "studi0:action/index while its public_name stays /. A segment may "
         "carry a dot, because an asset route's last segment is a filename "
-        "and app.css is its name rather than a word to be repaired.",
+        "and app.css is its name rather than a word to be repaired. A whole "
+        "segment may be a placeholder in braces, as in "
+        "studi0:action/views/{name}/docs/{document}, which names the route "
+        "template rather than one request.",
     ),
     IdForm(
         "example",

@@ -73,6 +73,7 @@ if TYPE_CHECKING:
     from s0ma_studi0._built import studi0_narration as studi0_narration
     from s0ma_studi0._built import studi0_server as studi0_server
     from s0ma_studi0._built import studi0_state as studi0_state
+    from s0ma_studi0._built import studi0_views as studi0_views
     from s0ma_studi0._built import studi0_watch as studi0_watch
 
 __version__ = "0.24.0"
@@ -85,6 +86,7 @@ __all__ = [
     "studi0_narration",
     "studi0_server",
     "studi0_state",
+    "studi0_views",
     "studi0_watch",
 ]
 
@@ -109,12 +111,14 @@ if not TYPE_CHECKING:
     studi0_narration = _built_modules["studi0_narration"]
     studi0_server = _built_modules["studi0_server"]
     studi0_state = _built_modules["studi0_state"]
+    studi0_views = _built_modules["studi0_views"]
     studi0_watch = _built_modules["studi0_watch"]
     for _flat_name in (
         "studi0_assets",
         "studi0_narration",
         "studi0_server",
         "studi0_state",
+        "studi0_views",
         "studi0_watch",
     ):
         sys.modules[__name__ + "." + _flat_name] = _built_modules[_flat_name]
@@ -140,6 +144,13 @@ def launch(
     first address unless asked not to, then serves until Ctrl-C (or
     until another thread calls ``shutdown()`` on the server). The
     watch is stopped on every exit path, including a failure to bind.
+
+    Installed views are read here, once, before the bind: the
+    ``s0ma_studi0.views`` entry points are read as metadata and their
+    ``view.json`` files as data, and no contributing package is
+    imported (FR-STUDI0-11). Each view shown, and each refused with its
+    reason, gets one line after the address lines; with nothing
+    installed there are no such lines.
 
     The name is written into the address, never looked up: a browser
     treats ``.localhost`` names as this machine, and the second line is
@@ -172,6 +183,7 @@ def launch(
     Returns:
         The process exit code: 0 after a clean shutdown.
     """
+    views = studi0_views.discover_views()
     session = studi0_state.create_session(project_root)
     watcher = studi0_watch.start_watcher(session)
 
@@ -181,7 +193,7 @@ def launch(
 
     marked = False
     try:
-        bound = studi0_server.bind_server(project_root, port, session)
+        bound = studi0_server.bind_server(project_root, port, session, views)
         server = bound["server"]
         address = studi0_server.bound_address(server)
         url = studi0_server.named_url(address["port"])
@@ -198,6 +210,8 @@ def launch(
         for line in studi0_server.serving_lines(
             project_root, address["port"], bool(bound["fell_back"])
         ):
+            print(line, flush=True)
+        for line in studi0_views.view_lines(views):
             print(line, flush=True)
         if open_browser:
             webbrowser.open(url)

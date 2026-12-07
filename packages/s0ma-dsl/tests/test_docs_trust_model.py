@@ -174,6 +174,9 @@ POINTERS: tuple[str, ...] = (
     "packages/s0ma-studi0/tests/test_launch.py",
     "packages/s0ma-studi0/tests/test_launch.py::test_a_foreign_name_is_refused",
     "packages/s0ma-studi0/tests/test_launch.py::test_binds_loopback_only",
+    "packages/s0ma-studi0/tests/test_views.py",
+    "packages/s0ma-studi0/tests/test_views.py"
+    "::test_every_answer_carries_the_content_security_policy",
     "scripts/check_docs_application.py",
 )
 

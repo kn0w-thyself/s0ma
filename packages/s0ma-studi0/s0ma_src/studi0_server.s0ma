@@ -1,11 +1,11 @@
 module studi0_server
     layer: PRESENTATION
     version: 0.24.0
-    intent: "The studi0 local host: a loopback-only HTTP server that serves one page per s0ma project — the graph view of the project's own component graph — plus the read-only graph API the page polls. It binds 127.0.0.1 only, offers itself at http://studi0.localhost:5710/ by default, answers only requests addressed to its own names, answers GET only, and writes nothing at all: the one file studi0 ever puts in the project it is showing is the presence marker its launcher writes (studi0_narration.write_presence), and no request path touches disk."
-    exports: [Studi0ServerConfig, ROUTE_TABLE, NOT_BUILT_ERROR, NOT_FOUND_ERROR, FOREIGN_HOST_ERROR, project_display_name, host_is_answered, route_request, bound_address, named_url, serving_lines, create_server, bind_server, run_server]
+    intent: "The studi0 local host: a loopback-only HTTP server that serves one page per s0ma project — the graph view of the project's own component graph — plus the read-only graph API the page polls, and the static files and JSON documents of any view another installed package added (FR-STUDI0-11). It binds 127.0.0.1 only, offers itself at http://studi0.localhost:5710/ by default, answers only requests addressed to its own names, answers GET only, sends one Content-Security-Policy on every answer so that no script it serves can reach past studi0 itself, and writes nothing at all: the one file studi0 ever puts in the project it is showing is the presence marker its launcher writes (studi0_narration.write_presence), and no request path touches disk."
+    exports: [Studi0ServerConfig, CONTENT_SECURITY_POLICY, ROUTE_TABLE, NOT_BUILT_ERROR, NOT_FOUND_ERROR, FOREIGN_HOST_ERROR, project_display_name, host_is_answered, route_parameters, route_request, bound_address, named_url, serving_lines, create_server, bind_server, run_server]
 
     requires: [errno, json, socket, sys, pathlib.Path, typing.Any, urllib.parse:urlsplit, http.server:BaseHTTPRequestHandler, http.server:ThreadingHTTPServer, socketserver:TCPServer]
-    uses: [studi0_state.Studi0Session, studi0_state.create_session, studi0_state.read_snapshot, studi0_state.state_document, studi0_state.graph_document, studi0_assets.INDEX_HTML, studi0_assets.APP_CSS, studi0_assets.APP_JS]
+    uses: [studi0_state.Studi0Session, studi0_state.create_session, studi0_state.read_snapshot, studi0_state.state_document, studi0_state.graph_document, studi0_assets.INDEX_HTML, studi0_assets.APP_CSS, studi0_assets.APP_JS, studi0_views.ViewRegistry, studi0_views.NO_VIEWS, studi0_views.views_document, studi0_views.view_asset_answer, studi0_views.view_document_answer]
     soft_requires: none
     runtime_only_requires: none
     deferred_requires: none
@@ -27,12 +27,25 @@ cell Studi0ServerConfig :: PRESENTATION
         shutdown_poll_seconds: float = 0.2
         client_poll_interval_ms: int = 1000
 
+cell CONTENT_SECURITY_POLICY :: PRESENTATION
+    kind: CONSTANT
+    visibility: PUBLIC
+    intent: "The Content-Security-Policy header studi0 sends with every answer, on every path, refusals included. It lets a page studi0 serves load scripts, styles, images, frames and data from studi0 itself and from nowhere else, so no script in that page, studi0's own or an installed view's, can send a request off this machine; it lets only studi0's own pages frame a page it serves, and it turns off form submission and a base address. Inline script and inline style are refused by it too, which is why studi0's page loads its script and stylesheet as files."
+    schema: "str constant. Value: default-src 'self'; img-src 'self' data:; frame-ancestors 'self'; base-uri 'none'; form-action 'none'."
+    invariants: "Names no origin but 'self', and the one other source it admits is data: for images, which the page's icon uses. Carries neither 'unsafe-inline' nor 'unsafe-eval'."
+    covered_by: ["tests/test_views.py — every answer carries the Content-Security-Policy"]
+    ---
+    CONTENT_SECURITY_POLICY: str = (
+        "default-src 'self'; img-src 'self' data:; frame-ancestors 'self'; "
+        "base-uri 'none'; form-action 'none'"
+    )
+
 cell ROUTE_TABLE :: PRESENTATION
     kind: CONSTANT
     visibility: PUBLIC
     intent: "Every path studi0 serves, declared as data: what a caller asks for, what comes back, which declarations produce it, and what answering costs. The routing decision is still taken in route_request one path at a time — this is that same table said out loud, so a person, a test and a documentation build can all read what studi0 serves without reading a function body and guessing. The two are held in step by tests/test_api.py: a path named here that route_request does not answer, or a path route_request answers that is not named here, fails there."
-    schema: "tuple[dict[str, str], ...] constant, ordered as route_request decides. Each entry carries seven keys — path: the path as served, leading slash kept; method: the HTTP method, always GET; purpose: one sentence naming what the caller gets; effects: none (embedded bytes, nothing read) or read (the session's current reading); answered_by: the declarations that produce the answer as canonical module::name ids, comma separated; media_type: the Content-Type of a successful answer; errors: the structured error codes this path can answer with to a request studi0 accepts, comma separated, empty where it has none."
-    invariants: "Every path here is a path route_request answers, and every path route_request answers is here — apart from the empty-string spelling of the root, which no HTTP request line can carry. Every path this table does NOT name answers NOT_FOUND: the fallback is what happens off the table, so it is not an entry on it. Every path, on the table or off it, answers FOREIGN_HOST to a request whose Host header names anything but a name in Studi0ServerConfig.answers_to: that refusal is decided before the path is read, alike for every path, so it is stated here once and is not in any entry's errors. answered_by names registered declarations of this package and nothing else."
+    schema: "tuple[dict[str, str], ...] constant, ordered as route_request decides. Each entry carries seven keys — path: the path as served, leading slash kept, where a segment written {name} is a placeholder for one segment of the request, and a placeholder that ends the path takes the rest of it; method: the HTTP method, always GET; purpose: one sentence naming what the caller gets; effects: none (embedded bytes, nothing read) or read (the session's current reading, or files read from disk); answered_by: the declarations that produce the answer as canonical module::name ids, comma separated; media_type: the Content-Type of a successful answer, or, for a route whose files are of several kinds, every Content-Type it can answer with, separated by a comma and a space; errors: the structured error codes this path can answer with to a request studi0 accepts, comma separated, empty where it has none."
+    invariants: "Every path here is a path route_request answers, and every path route_request answers is here — apart from the empty-string spelling of the root, which no HTTP request line can carry. A path with a placeholder is matched in route_request by route_parameters with this same template, written out as a literal, so the two can still be compared. Every path this table does NOT name answers NOT_FOUND: the fallback is what happens off the table, so it is not an entry on it. Every path, on the table or off it, answers FOREIGN_HOST to a request whose Host header names anything but a name in Studi0ServerConfig.answers_to: that refusal is decided before the path is read, alike for every path, so it is stated here once and is not in any entry's errors. Every answer, on every path, carries CONTENT_SECURITY_POLICY. answered_by names registered declarations of this package and nothing else."
     covered_by: ["tests/test_api.py — the declared route table is the served routing table"]
     ---
     ROUTE_TABLE: tuple[dict[str, str], ...] = (
@@ -80,6 +93,33 @@ cell ROUTE_TABLE :: PRESENTATION
             "answered_by": "studi0_server::route_request,studi0_state::read_snapshot,studi0_state::graph_document",
             "media_type": "application/json; charset=utf-8",
             "errors": "NOT_BUILT",
+        },
+        {
+            "path": "/api/views",
+            "method": "GET",
+            "purpose": "The views other installed packages added to studi0, read once when it started: the ones it shows, with the address of each one's page, and the ones it refused, each with the reason.",
+            "effects": "read",
+            "answered_by": "studi0_server::route_request,studi0_views::views_document",
+            "media_type": "application/json; charset=utf-8",
+            "errors": "",
+        },
+        {
+            "path": "/views/{name}/assets/{file}",
+            "method": "GET",
+            "purpose": "One of an installed view's own files, and only a file that view's view.json lists, served from disk with the type its extension names.",
+            "effects": "read",
+            "answered_by": "studi0_server::route_request,studi0_server::route_parameters,studi0_views::view_asset_answer",
+            "media_type": "application/json; charset=utf-8, image/svg+xml; charset=utf-8, text/css; charset=utf-8, text/html; charset=utf-8, text/javascript; charset=utf-8",
+            "errors": "VIEW_ASSET_UNAVAILABLE,VIEW_NOT_FOUND",
+        },
+        {
+            "path": "/views/{name}/docs/{document}",
+            "method": "GET",
+            "purpose": "One JSON document from the folder an installed view reads, under the project's .s0ma folder, served byte for byte and only if it stays inside that folder, is at most 8 MiB and parses as JSON.",
+            "effects": "read",
+            "answered_by": "studi0_server::route_request,studi0_server::route_parameters,studi0_views::view_document_answer",
+            "media_type": "application/json; charset=utf-8",
+            "errors": "VIEW_DOCUMENT_INVALID,VIEW_DOCUMENT_NOT_FOUND,VIEW_DOCUMENT_REFUSED,VIEW_DOCUMENT_TOO_LARGE,VIEW_NOT_FOUND",
         },
     )
 
@@ -276,12 +316,57 @@ nerve host_is_answered :: PRESENTATION
             name = written.partition(":")[0]
         return name.lower() in Studi0ServerConfig.answers_to
 
+nerve route_parameters :: PRESENTATION
+    kind: FUNCTION
+    visibility: PUBLIC
+    intent: "Matches one request path against one route template from ROUTE_TABLE, so a route with placeholders is decided by the same written template the table declares. A segment written {name} matches one non-empty segment; a placeholder that ends the template takes the rest of the path, one segment or more. Every other segment must be equal."
+    expects: "path is the path component of a request; template is a ROUTE_TABLE path"
+    guarantees: "Returns a mapping of each placeholder's name to what it matched when the path fits the template, and None when it does not. Decodes nothing, so a percent-encoded character reaches the caller as written."
+    forbids: none
+    evaluates_at: FUNCTION_BOUNDARY
+    provides: none
+    returns: none
+    raises: none
+    interface: none
+    latency_ms: none
+    internal: none
+    expected_exceptions: none
+    consumes_via_dict: none
+    declares_attributes: none
+    depends_on: none
+    covered_by: ["tests/test_views.py — a template matches what it declares and nothing else", "tests/test_api.py — the declared route table is the served routing table"]
+    ---
+    def route_parameters(path: str, template: str) -> dict[str, str] | None:
+        """What ``path`` fills ``template``'s placeholders with, or None.
+
+        ``/views/panel/docs/a/b.json`` fits ``/views/{name}/docs/{document}``
+        as ``{"name": "panel", "document": "a/b.json"}``.
+        """
+        wanted = template.split("/")
+        given = path.split("/")
+        takes_rest = wanted[-1].startswith("{") and wanted[-1].endswith("}")
+        if len(given) < len(wanted) or (not takes_rest and len(given) != len(wanted)):
+            return None
+        found: dict[str, str] = {}
+        for index, part in enumerate(wanted):
+            if part.startswith("{") and part.endswith("}"):
+                if index == len(wanted) - 1:
+                    value = "/".join(given[index:])
+                else:
+                    value = given[index]
+                if not value:
+                    return None
+                found[part[1:-1]] = value
+            elif part != given[index]:
+                return None
+        return found
+
 nerve route_request :: PRESENTATION
     kind: FUNCTION
     visibility: PUBLIC
-    intent: "Decides what studi0 answers for one request: a structured FOREIGN_HOST refusal on every path when the request is addressed to a name studi0 does not go by, and otherwise, by path, the studi0 page at the root, the page's stylesheet and script on the two /assets routes, the session's current reading on the two graph API routes, a structured NOT_BUILT error when the project has no graph to serve, and a structured NOT_FOUND error for every path this build does not serve."
-    expects: "path is the path component of a GET request, with any query string already stripped; session is the viewing session to answer the API routes from; host is the request's Host header as it arrived, or None when it carried none"
-    guarantees: "Returns a status, a content type, and an encoded body for every possible path and host — never raises, and never puts a traceback in a body. A host host_is_answered refuses gets 403 FOREIGN_HOST whatever the path, and no reading is taken for it. The three asset routes answer with the embedded bytes unchanged. Both API routes answer from a single reading, so their sequence numbers agree within one request."
+    intent: "Decides what studi0 answers for one request: a structured FOREIGN_HOST refusal on every path when the request is addressed to a name studi0 does not go by, and otherwise, by path, the studi0 page at the root, the page's stylesheet and script on the two /assets routes, the session's current reading on the two graph API routes, a structured NOT_BUILT error when the project has no graph to serve, the installed views on /api/views, a view's own files and documents on the two /views routes, and a structured NOT_FOUND error for every path this build does not serve."
+    expects: "path is the path component of a GET request, with any query string already stripped; session is the viewing session to answer the API routes from; host is the request's Host header as it arrived, or None when it carried none; views is the launch's ViewRegistry, or None for a studi0 with no view installed"
+    guarantees: "Returns a status, a content type, and an encoded body for every possible path and host — never raises, and never puts a traceback in a body. A host host_is_answered refuses gets 403 FOREIGN_HOST whatever the path, and no reading is taken for it. The three asset routes answer with the embedded bytes unchanged. Both API routes answer from a single reading, so their sequence numbers agree within one request. The /views routes answer only for a view in views, and read nothing for any other name."
     forbids: "Never puts a traceback in a response body, and never changes a byte of the embedded page, stylesheet or script it serves."
     evaluates_at: FUNCTION_BOUNDARY
     returns: [status, content_type, body]
@@ -302,12 +387,16 @@ nerve route_request :: PRESENTATION
         NOT_FOUND_ERROR: {relation: READS, carries: "the unserved-path answer", coupling: TIGHT}
         FOREIGN_HOST_ERROR: {relation: READS, carries: "the answer to a request addressed to another name", coupling: TIGHT}
         host_is_answered: {relation: CALLS, carries: "the request's Host header", coupling: TIGHT}
+        route_parameters: {relation: CALLS, carries: "the requested path and a route template", coupling: TIGHT}
         _HTML_CONTENT_TYPE: {relation: READS, carries: "the HTML content type header", coupling: TIGHT}
         _CSS_CONTENT_TYPE: {relation: READS, carries: "the stylesheet content type header", coupling: TIGHT}
         _JS_CONTENT_TYPE: {relation: READS, carries: "the script content type header", coupling: TIGHT}
     ---
     def route_request(
-        path: str, session: Studi0Session, host: str | None = None
+        path: str,
+        session: Studi0Session,
+        host: str | None = None,
+        views: ViewRegistry | None = None,
     ) -> dict[str, Any]:
         """Answer one requested path with a status, content type, and body.
 
@@ -335,7 +424,13 @@ nerve route_request :: PRESENTATION
         build landing mid-request cannot make ``/api/graph`` return a
         graph stamped with a sequence number ``/api/state`` never
         reported.
+
+        An installed view's routes are decided by ``route_parameters``
+        against the very templates ``ROUTE_TABLE`` declares. ``views``
+        left out is a studi0 with no view installed: ``/api/views``
+        answers two empty lists and every ``/views`` path is not found.
         """
+        registry = NO_VIEWS if views is None else views
         if not host_is_answered(host):
             return _json_response(403, FOREIGN_HOST_ERROR)
         if path in ("", "/"):
@@ -351,6 +446,16 @@ nerve route_request :: PRESENTATION
             if document is None:
                 return _json_response(500, NOT_BUILT_ERROR)
             return _json_response(200, document)
+        if path == "/api/views":
+            return _json_response(200, views_document(registry))
+        asset = route_parameters(path, "/views/{name}/assets/{file}")
+        if asset is not None:
+            return view_asset_answer(registry, asset["name"], asset["file"])
+        found = route_parameters(path, "/views/{name}/docs/{document}")
+        if found is not None:
+            return view_document_answer(
+                registry, session.project_root, found["name"], found["document"]
+            )
         return _json_response(404, NOT_FOUND_ERROR)
 
 nerve bound_address :: PRESENTATION
@@ -443,8 +548,8 @@ nerve create_server :: PRESENTATION
     kind: FUNCTION
     visibility: PUBLIC
     intent: "Builds the studi0 host for one project: a threading HTTP server bound to the loopback interface whose only behavior is to answer GET requests from the routing table, quietly, so the console stays the caller's."
-    expects: "project_root is the root of the project being viewed; port is a free port, or 0 to let the OS assign one; session is the viewing session to answer the API from, or None to open a fresh one"
-    guarantees: "Returns a server bound to the loopback address only, serving nothing until it is run; requests are answered by the routing table, with their Host header, and never logged to stderr. A port another socket is listening on fails to bind on every platform, Windows included, rather than being shared."
+    expects: "project_root is the root of the project being viewed; port is a free port, or 0 to let the OS assign one; session is the viewing session to answer the API from, or None to open a fresh one; views is the launch's ViewRegistry, or None for no view installed"
+    guarantees: "Returns a server bound to the loopback address only, serving nothing until it is run; requests are answered by the routing table, with their Host header and the launch's views, and never logged to stderr. Every answer carries Content-Type, Content-Length, Cache-Control: no-store and CONTENT_SECURITY_POLICY. A port another socket is listening on fails to bind on every platform, Windows included, rather than being shared."
     forbids: "Never binds to any address but loopback, so nothing beyond this machine can reach the server it builds."
     evaluates_at: FUNCTION_BOUNDARY
     provides: none
@@ -460,11 +565,13 @@ nerve create_server :: PRESENTATION
     depends_on:
         Studi0ServerConfig: {relation: READS, carries: "the loopback host to bind", coupling: TIGHT}
         route_request: {relation: CALLS, carries: "the requested path", coupling: TIGHT}
+        CONTENT_SECURITY_POLICY: {relation: READS, carries: "the policy every answer carries", coupling: TIGHT}
     ---
     def create_server(
         project_root: Path,
         port: int = 0,
         session: Studi0Session | None = None,
+        views: ViewRegistry | None = None,
     ) -> ThreadingHTTPServer:
         """Bind a studi0 server for ``project_root`` on the loopback interface.
 
@@ -482,11 +589,15 @@ nerve create_server :: PRESENTATION
                 out, a fresh session is opened and, with nothing
                 refreshing it, the API honestly reports a project it
                 has not read yet.
+            views: The views ``launch`` discovered. Left out, the
+                server shows none — a server never discovers views on
+                its own.
 
         Returns:
             A bound, not-yet-serving server. Run it with ``run_server``.
         """
         active_session = create_session(project_root) if session is None else session
+        active_views = NO_VIEWS if views is None else views
 
         class _Studi0RequestHandler(BaseHTTPRequestHandler):
             """Answers GET from the routing table and logs nothing."""
@@ -500,12 +611,14 @@ nerve create_server :: PRESENTATION
                     urlsplit(self.path).path,
                     active_session,
                     self.headers.get("Host"),
+                    active_views,
                 )
                 body: bytes = response["body"]
                 self.send_response(response["status"])
                 self.send_header("Content-Type", response["content_type"])
                 self.send_header("Content-Length", str(len(body)))
                 self.send_header("Cache-Control", "no-store")
+                self.send_header("Content-Security-Policy", CONTENT_SECURITY_POLICY)
                 self.end_headers()
                 self.wfile.write(body)
 
@@ -556,7 +669,7 @@ nerve bind_server :: PRESENTATION
     kind: FUNCTION
     visibility: PUBLIC
     intent: "Binds studi0 where its launcher asked. Asked for no port, studi0 tries its default port and, when another program holds it, takes a port the system assigns, so a second studi0 beside a first still starts. Asked for a port, it binds that one or fails as the bind failed; asked for 0, it takes a port the system assigns."
-    expects: "project_root is the root of the project being viewed; port is None for the default port, 0 for a port the system assigns, or a port number; session is the viewing session to answer the API from"
+    expects: "project_root is the root of the project being viewed; port is None for the default port, 0 for a port the system assigns, or a port number; session is the viewing session to answer the API from; views is the launch's ViewRegistry, or None for no view installed"
     guarantees: "Returns the bound server and fell_back, which is True only when port was None and the default port was in use. With port None, the default port is tried first and only a port-in-use failure moves on; any other failure is raised. With a port given, its bind error is raised unchanged. Every failure it does not recover from is raised as the OSError the bind raised."
     forbids: "Never looks a name up and never binds anything but the loopback address."
     evaluates_at: FUNCTION_BOUNDARY
@@ -578,6 +691,7 @@ nerve bind_server :: PRESENTATION
         project_root: Path,
         port: int | None,
         session: Studi0Session,
+        views: ViewRegistry | None = None,
     ) -> dict[str, Any]:
         """Bind a studi0 server on the port asked for, or on the default.
 
@@ -587,17 +701,20 @@ nerve bind_server :: PRESENTATION
         """
         if port is not None:
             return {
-                "server": create_server(project_root, port, session),
+                "server": create_server(project_root, port, session, views),
                 "fell_back": False,
             }
         try:
             server = create_server(
-                project_root, Studi0ServerConfig.default_port, session
+                project_root, Studi0ServerConfig.default_port, session, views
             )
         except OSError as error:
             if not _port_in_use(error):
                 raise
-            return {"server": create_server(project_root, 0, session), "fell_back": True}
+            return {
+                "server": create_server(project_root, 0, session, views),
+                "fell_back": True,
+            }
         return {"server": server, "fell_back": False}
 
 nerve run_server :: PRESENTATION

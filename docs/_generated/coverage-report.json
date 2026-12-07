@@ -104,7 +104,7 @@
     "binding": 178,
     "not a document": 4,
     "reference-only channel": 5,
-    "reference-only surface": 25
+    "reference-only surface": 28
   },
   "schema": "s0ma-docs-coverage@1",
   "sets": [
@@ -134,7 +134,7 @@
         }
       },
       "complete": true,
-      "covered": 92,
+      "covered": 95,
       "enforced_by": [
         "validate.check_surface_binding",
         "application.check_surface_index"
@@ -1038,7 +1038,7 @@
         "DOC_SURFACE_UNBOUND",
         "DOC_SURFACE_UNCOVERED"
       ],
-      "required": 270,
+      "required": 273,
       "set": "surfaces",
       "uncovered": []
     },
@@ -1046,7 +1046,7 @@
       "ceilings": {
         "reference_only_surfaces": {
           "ceiling": 30,
-          "used": 25
+          "used": 28
         }
       },
       "complete": true,
@@ -1055,7 +1055,7 @@
         "validate.check_journeys",
         "resolve.check_journey_coverage"
       ],
-      "exception_count": 30,
+      "exception_count": 33,
       "exceptions": [
         {
           "kind": "reference-only surface",
@@ -1183,6 +1183,21 @@
           "member": "mcp:tool/verify_host"
         },
         {
+          "kind": "reference-only surface",
+          "ledger": "docs/s0ma_src/coverage-policy.json",
+          "member": "studi0:action/api/views"
+        },
+        {
+          "kind": "reference-only surface",
+          "ledger": "docs/s0ma_src/coverage-policy.json",
+          "member": "studi0:action/views/{name}/assets/{file}"
+        },
+        {
+          "kind": "reference-only surface",
+          "ledger": "docs/s0ma_src/coverage-policy.json",
+          "member": "studi0:action/views/{name}/docs/{document}"
+        },
+        {
           "kind": "reference-only channel",
           "ledger": "docs/s0ma_src/coverage-policy.json",
           "member": "channel:config"
@@ -1280,12 +1295,12 @@
     "build_channel": "preview",
     "model_schema": "s0ma-docs-model@1",
     "release_version": "0.24.0",
-    "snapshot_hash": "sha256:df1674e84fdde2db"
+    "snapshot_hash": "sha256:616ec12802cc7c27"
   },
   "totals": {
-    "covered": 357,
-    "exceptions": 212,
-    "required": 535,
+    "covered": 360,
+    "exceptions": 215,
+    "required": 538,
     "sets": 5,
     "uncovered": 0
   }

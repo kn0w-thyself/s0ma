@@ -4,29 +4,29 @@
       "s0ma-lang-core": 63,
       "s0ma-lang-dsl": 10,
       "s0ma-lang-mcp": 40,
-      "s0ma-lang-studi0": 55
+      "s0ma-lang-studi0": 87
     },
     "by_kind": {
       "ADAPTER": 2,
       "CONFIG": 2,
-      "CONSTANT": 23,
+      "CONSTANT": 45,
       "FRAMEWORK": 64,
-      "FUNCTION": 71,
-      "MODEL": 4,
+      "FUNCTION": 79,
+      "MODEL": 6,
       "ORCHESTRATOR": 1,
       "SERVICE": 1
     },
     "by_layer": {
-      "APPLICATION": 35,
+      "APPLICATION": 65,
       "FRAMEWORK": 74,
-      "PRESENTATION": 59
+      "PRESENTATION": 61
     },
     "by_visibility": {
       "(not declared)": 75,
-      "INTERNAL": 5,
-      "PUBLIC": 88
+      "INTERNAL": 10,
+      "PUBLIC": 115
     },
-    "components": 168
+    "components": 200
   },
   "entries": [
     {
@@ -1183,6 +1183,15 @@
     },
     {
       "distribution": "s0ma-lang-studi0",
+      "id": "component:s0ma_studi0.studi0_server.CONTENT_SECURITY_POLICY",
+      "intent": "The Content-Security-Policy header studi0 sends with every answer, on every path, refusals included. It lets a page studi0 serves load scripts, styles, images, frames and data from studi0 itself and from nowhere else, so no script in that page, studi0's own or an installed view's, can send a request off this machine; it lets only studi0's own pages frame a page it serves, and it turns off form submission and a base address. Inline script and inline style are refused by it too, which is why studi0's page loads its script and stylesheet as files.",
+      "kind": "CONSTANT",
+      "layer": "PRESENTATION",
+      "read_from": "packages/s0ma-studi0/src/s0ma_studi0/_built/*.s0ma.json",
+      "visibility": "PUBLIC"
+    },
+    {
+      "distribution": "s0ma-lang-studi0",
       "id": "component:s0ma_studi0.studi0_server.FOREIGN_HOST_ERROR",
       "intent": "The answer for a request addressed to a name studi0 does not go by, on every path. studi0 answers only under its own names, so a page elsewhere that points a name of its own at this machine cannot read the project through it, and the answer names the addresses that do work so a person who typed another one knows where to go.",
       "kind": "CONSTANT",
@@ -1318,8 +1327,17 @@
     },
     {
       "distribution": "s0ma-lang-studi0",
+      "id": "component:s0ma_studi0.studi0_server.route_parameters",
+      "intent": "Matches one request path against one route template from ROUTE_TABLE, so a route with placeholders is decided by the same written template the table declares. A segment written {name} matches one non-empty segment; a placeholder that ends the template takes the rest of the path, one segment or more. Every other segment must be equal.",
+      "kind": "FUNCTION",
+      "layer": "PRESENTATION",
+      "read_from": "packages/s0ma-studi0/src/s0ma_studi0/_built/*.s0ma.json",
+      "visibility": "PUBLIC"
+    },
+    {
+      "distribution": "s0ma-lang-studi0",
       "id": "component:s0ma_studi0.studi0_server.route_request",
-      "intent": "Decides what studi0 answers for one request: a structured FOREIGN_HOST refusal on every path when the request is addressed to a name studi0 does not go by, and otherwise, by path, the studi0 page at the root, the page's stylesheet and script on the two /assets routes, the session's current reading on the two graph API routes, a structured NOT_BUILT error when the project has no graph to serve, and a structured NOT_FOUND error for every path this build does not serve.",
+      "intent": "Decides what studi0 answers for one request: a structured FOREIGN_HOST refusal on every path when the request is addressed to a name studi0 does not go by, and otherwise, by path, the studi0 page at the root, the page's stylesheet and script on the two /assets routes, the session's current reading on the two graph API routes, a structured NOT_BUILT error when the project has no graph to serve, the installed views on /api/views, a view's own files and documents on the two /views routes, and a structured NOT_FOUND error for every path this build does not serve.",
       "kind": "FUNCTION",
       "layer": "PRESENTATION",
       "read_from": "packages/s0ma-studi0/src/s0ma_studi0/_built/*.s0ma.json",
@@ -1498,6 +1516,276 @@
     },
     {
       "distribution": "s0ma-lang-studi0",
+      "id": "component:s0ma_studi0.studi0_views.InstalledView",
+      "intent": "One view studi0 shows, as its view.json described it and its entry point placed it: its name, its tab's title, the file that is its page, every file it may serve, the folder of documents it reads, and the directory its files are in.",
+      "kind": "MODEL",
+      "layer": "APPLICATION",
+      "read_from": "packages/s0ma-studi0/src/s0ma_studi0/_built/*.s0ma.json",
+      "visibility": "PUBLIC"
+    },
+    {
+      "distribution": "s0ma-lang-studi0",
+      "id": "component:s0ma_studi0.studi0_views.NO_VIEWS",
+      "intent": "The registry of a studi0 with nothing installed: no view shown and none refused. A server built without a registry answers from this one.",
+      "kind": "CONSTANT",
+      "layer": "APPLICATION",
+      "read_from": "packages/s0ma-studi0/src/s0ma_studi0/_built/*.s0ma.json",
+      "visibility": "PUBLIC"
+    },
+    {
+      "distribution": "s0ma-lang-studi0",
+      "id": "component:s0ma_studi0.studi0_views.VIEWS_SCHEMA",
+      "intent": "The versioned name of the document GET /api/views answers with: the views studi0 shows, and the ones it refused with the reason for each.",
+      "kind": "CONSTANT",
+      "layer": "APPLICATION",
+      "read_from": "packages/s0ma-studi0/src/s0ma_studi0/_built/*.s0ma.json",
+      "visibility": "PUBLIC"
+    },
+    {
+      "distribution": "s0ma-lang-studi0",
+      "id": "component:s0ma_studi0.studi0_views.VIEW_ASSET_TYPES",
+      "intent": "The only kinds of file a view may list, by extension, and the Content-Type each one is served with. A file of any other kind is refused when the view is read, so nothing a browser could treat as a plugin, a font or an archive is ever served under a view.",
+      "kind": "CONSTANT",
+      "layer": "APPLICATION",
+      "read_from": "packages/s0ma-studi0/src/s0ma_studi0/_built/*.s0ma.json",
+      "visibility": "PUBLIC"
+    },
+    {
+      "distribution": "s0ma-lang-studi0",
+      "id": "component:s0ma_studi0.studi0_views.VIEW_ASSET_UNAVAILABLE_ERROR",
+      "intent": "The answer for a file a view lists that cannot be served now: it is gone, it has become something other than a file, it now leads outside the view's directory, or it is larger than studi0 serves.",
+      "kind": "CONSTANT",
+      "layer": "APPLICATION",
+      "read_from": "packages/s0ma-studi0/src/s0ma_studi0/_built/*.s0ma.json",
+      "visibility": "PUBLIC"
+    },
+    {
+      "distribution": "s0ma-lang-studi0",
+      "id": "component:s0ma_studi0.studi0_views.VIEW_DOCUMENT_INVALID_ERROR",
+      "intent": "The answer for a document that is not JSON. studi0 serves a document only when it parses, so a view is never handed a file half-written or written for some other purpose as though it were data.",
+      "kind": "CONSTANT",
+      "layer": "APPLICATION",
+      "read_from": "packages/s0ma-studi0/src/s0ma_studi0/_built/*.s0ma.json",
+      "visibility": "PUBLIC"
+    },
+    {
+      "distribution": "s0ma-lang-studi0",
+      "id": "component:s0ma_studi0.studi0_views.VIEW_DOCUMENT_MAX_DEPTH",
+      "intent": "How many path segments a document's address under a view may have, so a view reads its own folder and a shallow tree under it and nothing deeper.",
+      "kind": "CONSTANT",
+      "layer": "APPLICATION",
+      "read_from": "packages/s0ma-studi0/src/s0ma_studi0/_built/*.s0ma.json",
+      "visibility": "PUBLIC"
+    },
+    {
+      "distribution": "s0ma-lang-studi0",
+      "id": "component:s0ma_studi0.studi0_views.VIEW_DOCUMENT_NOT_FOUND_ERROR",
+      "intent": "The answer for a document address studi0 accepts that names no file: the documents another process writes may simply not be there yet, and a view says so rather than guessing.",
+      "kind": "CONSTANT",
+      "layer": "APPLICATION",
+      "read_from": "packages/s0ma-studi0/src/s0ma_studi0/_built/*.s0ma.json",
+      "visibility": "PUBLIC"
+    },
+    {
+      "distribution": "s0ma-lang-studi0",
+      "id": "component:s0ma_studi0.studi0_views.VIEW_DOCUMENT_REFUSED_ERROR",
+      "intent": "The answer for a document address studi0 will not read: a segment it does not accept, a path deeper than it reads, a name that is not a .json file, or a path that, followed through any link, leads outside the view's folder of documents.",
+      "kind": "CONSTANT",
+      "layer": "APPLICATION",
+      "read_from": "packages/s0ma-studi0/src/s0ma_studi0/_built/*.s0ma.json",
+      "visibility": "PUBLIC"
+    },
+    {
+      "distribution": "s0ma-lang-studi0",
+      "id": "component:s0ma_studi0.studi0_views.VIEW_DOCUMENT_TOO_LARGE_ERROR",
+      "intent": "The answer for a document larger than studi0 serves.",
+      "kind": "CONSTANT",
+      "layer": "APPLICATION",
+      "read_from": "packages/s0ma-studi0/src/s0ma_studi0/_built/*.s0ma.json",
+      "visibility": "PUBLIC"
+    },
+    {
+      "distribution": "s0ma-lang-studi0",
+      "id": "component:s0ma_studi0.studi0_views.VIEW_ENTRY_POINT_GROUP",
+      "intent": "The entry-point group an installed package names its view in. The entry point's name is the view's name, and its value is the dotted path of the package directory that holds the view's view.json. studi0 reads both strings and never loads the entry point.",
+      "kind": "CONSTANT",
+      "layer": "APPLICATION",
+      "read_from": "packages/s0ma-studi0/src/s0ma_studi0/_built/*.s0ma.json",
+      "visibility": "PUBLIC"
+    },
+    {
+      "distribution": "s0ma-lang-studi0",
+      "id": "component:s0ma_studi0.studi0_views.VIEW_FILE_MAX_BYTES",
+      "intent": "The largest file studi0 serves under a view, asset or document alike, so a document that grew without bound costs a refusal rather than the viewer's memory.",
+      "kind": "CONSTANT",
+      "layer": "APPLICATION",
+      "read_from": "packages/s0ma-studi0/src/s0ma_studi0/_built/*.s0ma.json",
+      "visibility": "PUBLIC"
+    },
+    {
+      "distribution": "s0ma-lang-studi0",
+      "id": "component:s0ma_studi0.studi0_views.VIEW_MANIFEST_KEYS",
+      "intent": "Every field a view.json carries, and no others. Any other field is refused rather than ignored, because a field studi0 does not read is a promise the view's author believes is kept and is not.",
+      "kind": "CONSTANT",
+      "layer": "APPLICATION",
+      "read_from": "packages/s0ma-studi0/src/s0ma_studi0/_built/*.s0ma.json",
+      "visibility": "PUBLIC"
+    },
+    {
+      "distribution": "s0ma-lang-studi0",
+      "id": "component:s0ma_studi0.studi0_views.VIEW_MANIFEST_NAME",
+      "intent": "The file name of the description a view's directory must hold: what the view is called, which of its files is the page, every file it may serve, and the one folder of documents it reads.",
+      "kind": "CONSTANT",
+      "layer": "APPLICATION",
+      "read_from": "packages/s0ma-studi0/src/s0ma_studi0/_built/*.s0ma.json",
+      "visibility": "PUBLIC"
+    },
+    {
+      "distribution": "s0ma-lang-studi0",
+      "id": "component:s0ma_studi0.studi0_views.VIEW_MANIFEST_SCHEMA",
+      "intent": "The versioned name a view.json carries in its schema key, so a description written for a later shape is refused by name rather than read as this one.",
+      "kind": "CONSTANT",
+      "layer": "APPLICATION",
+      "read_from": "packages/s0ma-studi0/src/s0ma_studi0/_built/*.s0ma.json",
+      "visibility": "PUBLIC"
+    },
+    {
+      "distribution": "s0ma-lang-studi0",
+      "id": "component:s0ma_studi0.studi0_views.VIEW_NOT_FOUND_ERROR",
+      "intent": "The answer for a view studi0 is not showing, or for a file the view's view.json does not list. A view serves only what it declared, so a file beside its declared ones is not found rather than served.",
+      "kind": "CONSTANT",
+      "layer": "APPLICATION",
+      "read_from": "packages/s0ma-studi0/src/s0ma_studi0/_built/*.s0ma.json",
+      "visibility": "PUBLIC"
+    },
+    {
+      "distribution": "s0ma-lang-studi0",
+      "id": "component:s0ma_studi0.studi0_views.VIEW_TITLE_MAX_LENGTH",
+      "intent": "The longest title a view may give its tab, in characters, so a tab label stays a label.",
+      "kind": "CONSTANT",
+      "layer": "APPLICATION",
+      "read_from": "packages/s0ma-studi0/src/s0ma_studi0/_built/*.s0ma.json",
+      "visibility": "PUBLIC"
+    },
+    {
+      "distribution": "s0ma-lang-studi0",
+      "id": "component:s0ma_studi0.studi0_views.ViewRegistry",
+      "intent": "Everything one launch of studi0 found in the view entry-point group: the views it shows, sorted by name, and the ones it refused, each with the one sentence that says why. It is read once, when studi0 starts, and never again.",
+      "kind": "MODEL",
+      "layer": "APPLICATION",
+      "read_from": "packages/s0ma-studi0/src/s0ma_studi0/_built/*.s0ma.json",
+      "visibility": "PUBLIC"
+    },
+    {
+      "distribution": "s0ma-lang-studi0",
+      "id": "component:s0ma_studi0.studi0_views._DOCUMENTS_FOLDER",
+      "intent": "What the name of a view's folder of documents may be: lowercase letters, digits and underscores, one folder directly under the project's .s0ma/.",
+      "kind": "CONSTANT",
+      "layer": "APPLICATION",
+      "read_from": "packages/s0ma-studi0/src/s0ma_studi0/_built/*.s0ma.json",
+      "visibility": "INTERNAL"
+    },
+    {
+      "distribution": "s0ma-lang-studi0",
+      "id": "component:s0ma_studi0.studi0_views._FILE_SEGMENT",
+      "intent": "What one segment of a file name a view serves may be made of: letters, digits, dots, dashes and underscores. A leading dot is refused separately, which also refuses the two segments that name a directory rather than a file.",
+      "kind": "CONSTANT",
+      "layer": "APPLICATION",
+      "read_from": "packages/s0ma-studi0/src/s0ma_studi0/_built/*.s0ma.json",
+      "visibility": "INTERNAL"
+    },
+    {
+      "distribution": "s0ma-lang-studi0",
+      "id": "component:s0ma_studi0.studi0_views._PACKAGE_PART",
+      "intent": "What one part of the dotted package path an entry point names may be: a Python identifier.",
+      "kind": "CONSTANT",
+      "layer": "APPLICATION",
+      "read_from": "packages/s0ma-studi0/src/s0ma_studi0/_built/*.s0ma.json",
+      "visibility": "INTERNAL"
+    },
+    {
+      "distribution": "s0ma-lang-studi0",
+      "id": "component:s0ma_studi0.studi0_views._VIEW_JSON_CONTENT_TYPE",
+      "intent": "The Content-Type of every JSON answer this module builds, documents and errors alike.",
+      "kind": "CONSTANT",
+      "layer": "APPLICATION",
+      "read_from": "packages/s0ma-studi0/src/s0ma_studi0/_built/*.s0ma.json",
+      "visibility": "INTERNAL"
+    },
+    {
+      "distribution": "s0ma-lang-studi0",
+      "id": "component:s0ma_studi0.studi0_views._VIEW_NAME",
+      "intent": "What a view's name may be: one to thirty-two lowercase letters, digits and underscores, so a name is safe in an address, a tab and a fragment alike.",
+      "kind": "CONSTANT",
+      "layer": "APPLICATION",
+      "read_from": "packages/s0ma-studi0/src/s0ma_studi0/_built/*.s0ma.json",
+      "visibility": "INTERNAL"
+    },
+    {
+      "distribution": "s0ma-lang-studi0",
+      "id": "component:s0ma_studi0.studi0_views.discover_views",
+      "intent": "Reads the view entry-point group once, when studi0 starts, and decides for each entry whether studi0 shows it. Only the entry point's name and value are read: the value is resolved to a directory without importing anything, and the directory's view.json decides the rest. A name studi0 does not accept, a name more than one installed package claims, a value that cannot be resolved and a description that is not accepted are each refused with one sentence.",
+      "kind": "FUNCTION",
+      "layer": "APPLICATION",
+      "read_from": "packages/s0ma-studi0/src/s0ma_studi0/_built/*.s0ma.json",
+      "visibility": "PUBLIC"
+    },
+    {
+      "distribution": "s0ma-lang-studi0",
+      "id": "component:s0ma_studi0.studi0_views.read_view_manifest",
+      "intent": "Reads one view's view.json and accepts it only when every part of it is what studi0 serves: the schema it names, exactly the keys it may have, a name that is the entry point's own, a plain-text title short enough for a tab, an .html entry among its assets, every asset a plain file name of an accepted kind that is really a file in the directory, and a folder of documents studi0 does not keep for itself.",
+      "kind": "FUNCTION",
+      "layer": "APPLICATION",
+      "read_from": "packages/s0ma-studi0/src/s0ma_studi0/_built/*.s0ma.json",
+      "visibility": "PUBLIC"
+    },
+    {
+      "distribution": "s0ma-lang-studi0",
+      "id": "component:s0ma_studi0.studi0_views.resolve_view_directory",
+      "intent": "Finds the directory an entry point's value names without importing or running anything in the package it names. Only the top-level name is looked up, with importlib.util.find_spec, which asks the installed finders where the package is and does not execute it; the remaining parts of the dotted path are joined onto that location as directory names.",
+      "kind": "FUNCTION",
+      "layer": "APPLICATION",
+      "read_from": "packages/s0ma-studi0/src/s0ma_studi0/_built/*.s0ma.json",
+      "visibility": "PUBLIC"
+    },
+    {
+      "distribution": "s0ma-lang-studi0",
+      "id": "component:s0ma_studi0.studi0_views.view_asset_answer",
+      "intent": "Answers a request for one of a view's own files: only a file the view's view.json lists, read from the view's directory as it is on disk, with the Content-Type its extension names.",
+      "kind": "FUNCTION",
+      "layer": "APPLICATION",
+      "read_from": "packages/s0ma-studi0/src/s0ma_studi0/_built/*.s0ma.json",
+      "visibility": "PUBLIC"
+    },
+    {
+      "distribution": "s0ma-lang-studi0",
+      "id": "component:s0ma_studi0.studi0_views.view_document_answer",
+      "intent": "Answers a view's request for one of its documents: a JSON file under <project>/.s0ma/<documents>/, which another process on this machine writes and studi0 only reads. The file is served byte for byte, and only when its address is one studi0 accepts, its real path is still inside that folder after every link is followed, it is no larger than studi0 serves, and it parses as JSON.",
+      "kind": "FUNCTION",
+      "layer": "APPLICATION",
+      "read_from": "packages/s0ma-studi0/src/s0ma_studi0/_built/*.s0ma.json",
+      "visibility": "PUBLIC"
+    },
+    {
+      "distribution": "s0ma-lang-studi0",
+      "id": "component:s0ma_studi0.studi0_views.view_lines",
+      "intent": "Writes what studi0 prints about installed views when it starts serving: one line for each view it shows, and one for each it refused with the reason, so the person who started studi0 sees what else it is serving before they open the page. With nothing installed it writes nothing, and studi0 prints what it always printed.",
+      "kind": "FUNCTION",
+      "layer": "APPLICATION",
+      "read_from": "packages/s0ma-studi0/src/s0ma_studi0/_built/*.s0ma.json",
+      "visibility": "PUBLIC"
+    },
+    {
+      "distribution": "s0ma-lang-studi0",
+      "id": "component:s0ma_studi0.studi0_views.views_document",
+      "intent": "Renders the answer to GET /api/views: the views studi0 shows, each with its name, its tab's title and the address of its page, and the ones it refused, each with its reason. The page builds its tabs from this and from nothing else.",
+      "kind": "FUNCTION",
+      "layer": "APPLICATION",
+      "read_from": "packages/s0ma-studi0/src/s0ma_studi0/_built/*.s0ma.json",
+      "visibility": "PUBLIC"
+    },
+    {
+      "distribution": "s0ma-lang-studi0",
       "id": "component:s0ma_studi0.studi0_watch.Studi0WatchConfig",
       "intent": "The watch's two timings: how long it waits between readings of the project, and how long a shutdown waits for the watching thread to notice it was asked to stop.",
       "kind": "CONFIG",
@@ -1550,8 +1838,8 @@
       "source": "packages/s0ma-mcp/src/s0ma_mcp/_built/*.s0ma.json"
     },
     {
-      "components": 55,
-      "content_sha256": "c832a23e947d8d4ebb0bd0dabeb18c353ceba3ab0dc1720e37120acd6a803284",
+      "components": 87,
+      "content_sha256": "445f31d64f475283cff8ba7cd79c86f7ef681ce8f6232041a895023cef454e9e",
       "source": "packages/s0ma-studi0/src/s0ma_studi0/_built/*.s0ma.json"
     },
     {
@@ -1569,6 +1857,6 @@
   "source": {
     "model_schema": "s0ma-docs-model@1",
     "release_version": "0.24.0",
-    "snapshot_hash": "sha256:df1674e84fdde2db"
+    "snapshot_hash": "sha256:616ec12802cc7c27"
   }
 }

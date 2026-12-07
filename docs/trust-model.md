@@ -172,12 +172,24 @@ only requests addressed to its own names, `studi0.localhost`, `localhost` and
 machine and read your project through it. It shows you
 what your build produced; it does not run your application.
 
+Another installed package may add a view to it: a page under its own tab,
+reading JSON documents from one folder under your project's `.s0ma/`. The
+viewer reads that package's entry point and its `view.json` as data and never
+imports it, serves only the files the view lists and only documents that stay
+inside that folder, and sends a Content-Security-Policy with every answer, so
+no script on a page it serves, its own or a view's, can send anything anywhere
+but the viewer. Your browser runs a view's script; the viewer does not.
+[The viewer's own page](../packages/s0ma-studi0/README.md#views-another-package-adds)
+says what a view may contribute and what is refused.
+
 *Held by:* `packages/s0ma-studi0/tests/test_launch.py::test_binds_loopback_only`,
 which asserts both the running session's address and the server's own
-configured default, and
+configured default,
 `packages/s0ma-studi0/tests/test_launch.py::test_a_foreign_name_is_refused`,
-which sends a request under another name to the page, an asset, and both API
-routes and asserts each one is refused.
+which sends a request under another name to the page, an asset, the API routes
+and the view routes and asserts each one is refused, and
+`packages/s0ma-studi0/tests/test_views.py::test_every_answer_carries_the_content_security_policy`,
+which reads the policy off every route and every refusal.
 
 **The authoring server** — the one a coding agent talks to — does not listen on
 a network at all. It speaks over the standard input and output of a program your
@@ -236,7 +248,7 @@ yet.
 | What | Which way | Host | What travels | When | How often | Started by | How to stop it | Proved by |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | `uv` fetching s0ma itself: `s0ma-lang==<version>`, the umbrella at one exact version, and through it the four parts at that same version, with pytest, which `s0ma test` needs, in the same install | outbound request | **not ours:** whichever Python package index that machine is set to use | uv's own requests, in the ordinary way. The launcher sends nothing and asks nobody. This route trusts that index as any `pip install` does | Only when you run `install` or `update`, or say yes to the setup helper's install | Once per command | You | Do not run `install` or `update`, and say no when Claude offers to install s0ma. Point uv at the index you want, as you would for any Python project | `integrations/launcher/tests/test_keyless.py::test_the_serve_path_starts_nothing_with_no_key` |
-| The viewer, `s0ma studi0` | **local listener** | `127.0.0.1` and nothing else, on port 5710 unless you name one with `--port` or 5710 is taken, when the machine picks one. It answers only requests addressed to `studi0.localhost`, `localhost` or `127.0.0.1` | Nothing leaves the machine. It answers `GET` and nothing else, on a fixed list of paths, and writes nothing at all in response to any request | While you have it running | — | You | Ctrl-C in the terminal it is running in | `packages/s0ma-studi0/tests/test_api.py::test_every_route_table_entry_has_the_declared_shape` |
+| The viewer, `s0ma studi0` | **local listener** | `127.0.0.1` and nothing else, on port 5710 unless you name one with `--port` or 5710 is taken, when the machine picks one. It answers only requests addressed to `studi0.localhost`, `localhost` or `127.0.0.1` | Nothing leaves the machine. It answers `GET` and nothing else, on a fixed list of paths and path templates in its route table, and writes nothing at all in response to any request. A view another installed package adds is served from your disk, never imported, and its pages, like the viewer's own, can reach the viewer and nothing else | While you have it running | — | You | Ctrl-C in the terminal it is running in | `packages/s0ma-studi0/tests/test_api.py::test_every_route_table_entry_has_the_declared_shape` |
 | The authoring server, `s0ma-lang-mcp` — the one a coding agent talks to | **no socket at all** | none: there is no port and no address | It speaks over the standard input and output of a program your agent starts, so there is nothing for anyone to connect to, on this machine or any other. The stand-in server the launcher answers with when s0ma is not installed yet works the same way | Whenever your agent is running it | — | Your coding agent | Quit the agent, or take the registration out of it | `packages/s0ma-mcp/tests/test_stdio_smoke.py::TestStdioTransport` |
 | The optional HTTP view of a project's self-model, from the `api` extra | **a listener only if you make one** | whatever you bind it to. s0ma binds nothing: it builds the application object and hands it to you | Your project's whole self-model, over 14 read-only routes with no authentication of any kind. Thirteen answer `GET`; one, `/self/query`, takes a question as a `POST` and changes nothing | Only if you installed the extra *and* handed the object to a server yourself | — | You | Do not run one. If you do, bind `127.0.0.1` — see [what listens, and to whom](#what-listens-and-to-whom) | `packages/s0ma-core/src/s0ma/api/rest.py` |
 | The Claude plugin: what a session is told at its start, the checks around Claude's edits, and the thirteen commands you can ask for by name | **neither: no request, no listener** | none | Nothing. What a session is told is computed from files on this machine: the launcher's own, in its folder, and in the project its version pin, its own preferences file and the nearest `pyproject.toml`. It writes nothing, not even the tidying-up the launcher's ordinary reader does; on a machine where uv cannot run the launcher, it is one fixed sentence read from the plugin's own folder, or nothing at all when the project's preferences file turns s0ma off, and the server is a stand-in that reads the same sentence and speaks only over standard input and output. Before an edit, the plugin reads the nearest `pyproject.toml` and the project's preferences file; after an edit to a `.s0ma` file, the copy of s0ma already installed for the project runs `s0ma check` on that file, and nothing is installed or fetched for it. The twelve commands are instructions; what they run is `s0ma-launch` and `s0ma`, which is the rest of this table, and uv's own installer when uv is missing and you say yes to installing it, which fetches uv from uv's makers and not from s0ma. Four of them have Claude write that one preferences file in the project when you ask, or when you answer studi0's offer. `s0ma-launch remove` sends nothing either: with `--yes` it deletes, by name, what s0ma put in its own folder, and keeps your settings and feedback files unless you add `--all`. A file still in use is deleted the next time the server starts or you run `install`. It refuses a folder that is not s0ma's, and nothing outside s0ma's folders is deleted | At the start of a session: a line for you when there is something to say, and a note for Claude whenever s0ma can be used there. Before and after each of Claude's edits, in a s0ma project | — | Claude | Remove the plugin | `integrations/launcher/tests/test_session_hint.py::test_no_socket_is_opened` |
@@ -262,8 +274,10 @@ Each of these is a "no" the code has to keep, not a reassurance:
   cache, and opens no socket — with the offline guard armed before anything at
   all is imported (`scripts/check_docs_application.py`).
 - **Nothing asks a server for permission before s0ma runs.** No part of a
-  built application, and no part of the toolchain, checks with anyone before
-  doing its work, and no part of s0ma contacts anything you did not ask it to.
+  built application, and no part of the toolchain this repository ships, checks
+  with anyone before doing its work, and no part of s0ma contacts anything you
+  did not ask it to. An add-on distributed separately, under its own licence,
+  is not part of what this page covers, and says for itself what it sends.
   [What can change, and how you will know](stability.md#what-beta-means)
   states that as a standing invariant.
 
@@ -499,6 +513,7 @@ it, the source it read, the schema it read against, and a hash of the bytes.
 | No machine path survives into a transcript | `packages/s0ma-dsl/tests/test_docs_evidence.py` |
 | The viewer binds loopback and nothing else | `packages/s0ma-studi0/tests/test_launch.py` |
 | The viewer answers `GET` and nothing else | `packages/s0ma-studi0/tests/test_api.py` |
+| An installed view is never imported, and serves only what it declared | `packages/s0ma-studi0/tests/test_views.py` |
 | The authoring server opens no socket at all | `packages/s0ma-mcp/tests/test_stdio_smoke.py` |
 | The self-description interface binds nothing itself | `packages/s0ma-core/src/s0ma/api/rest.py` |
 | The health report contacts nobody | `packages/s0ma-dsl/src/s0ma_dsl/cli/doctor.py` |

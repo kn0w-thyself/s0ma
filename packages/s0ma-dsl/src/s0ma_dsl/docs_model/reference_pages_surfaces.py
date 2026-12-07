@@ -553,11 +553,12 @@ class Contract:
     blurb: str
 
 
-#: The six contracts studi0's build declares, in the order they matter to
-#: somebody reading the page top to bottom: what it serves, what it
-#: promises the two API routes will look like, what it does while it
-#: watches, and what it writes. A contract absent from this tuple is
-#: rendered after these under its own id rather than dropped.
+#: The seven contracts studi0's build declares, in the order they matter
+#: to somebody reading the page top to bottom: what it serves, what it
+#: promises the two graph API routes will look like, what it does while
+#: it watches, what it writes, and what an installed view may add. A
+#: contract absent from this tuple is rendered after these under its own
+#: id rather than dropped.
 STUDI0_CONTRACTS: tuple[Contract, ...] = (
     Contract(
         key="serving-contract",
@@ -620,6 +621,19 @@ STUDI0_CONTRACTS: tuple[Contract, ...] = (
             "one exception, named here: a marker saying a viewer is "
             "currently bound to this project. It is written when the viewer "
             "binds and removed when it exits."
+        ),
+    ),
+    Contract(
+        key="installed-views",
+        title="Views another package adds",
+        blurb=(
+            "Another installed package may add a page of its own, shown under "
+            "a tab beside the graph. studi0 reads that package's entry point "
+            "and its `view.json` as data and never imports or runs it; it "
+            "serves only the files the view lists, and only JSON documents "
+            "from one folder under the project's `.s0ma`, within the limits "
+            "below. With no view installed there is no tab and nothing "
+            "here is served."
         ),
     ),
 )
@@ -752,11 +766,19 @@ def studi0_reference(
     host = serving_facts.get("host", "")
     unserved = serving_facts.get("unserved", "")
     data = sum(1 for item in routes if item.public_name.startswith("/api/"))
+    views = sum(1 for item in routes if item.public_name.startswith("/views/"))
+    page_routes = len(routes) - data - views
     opening = (
         f"{len(routes)} routes, and nothing else is served. {data} of them "
-        f"answer with the data the page draws itself from; the other "
-        f"{len(routes) - data} are the page."
+        f"answer with the data the page draws itself from"
     )
+    if views:
+        opening += (
+            f", {views} serve the files and documents of a view another "
+            f"installed package added, and the other {page_routes} are the page."
+        )
+    else:
+        opening += f"; the other {page_routes} are the page."
     if host:
         opening += f" The server listens on `{cell(host)}` and nowhere else."
     if unserved:

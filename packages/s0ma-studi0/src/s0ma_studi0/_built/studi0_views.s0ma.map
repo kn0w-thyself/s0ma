@@ -1,0 +1,767 @@
+{
+  "mappings": {
+    "declarations": [
+      {
+        "body_output": {
+          "end_line": 34,
+          "start_line": 34
+        },
+        "body_source": {
+          "end_line": 22,
+          "start_line": 22
+        },
+        "name": "VIEW_ENTRY_POINT_GROUP",
+        "output": {
+          "end_line": 42,
+          "start_line": 34
+        },
+        "source": {
+          "end_line": 22,
+          "start_line": 14
+        },
+        "type": "cell"
+      },
+      {
+        "body_output": {
+          "end_line": 44,
+          "start_line": 44
+        },
+        "body_source": {
+          "end_line": 32,
+          "start_line": 32
+        },
+        "name": "VIEW_MANIFEST_NAME",
+        "output": {
+          "end_line": 52,
+          "start_line": 44
+        },
+        "source": {
+          "end_line": 32,
+          "start_line": 24
+        },
+        "type": "cell"
+      },
+      {
+        "body_output": {
+          "end_line": 54,
+          "start_line": 54
+        },
+        "body_source": {
+          "end_line": 42,
+          "start_line": 42
+        },
+        "name": "VIEW_MANIFEST_SCHEMA",
+        "output": {
+          "end_line": 62,
+          "start_line": 54
+        },
+        "source": {
+          "end_line": 42,
+          "start_line": 34
+        },
+        "type": "cell"
+      },
+      {
+        "body_output": {
+          "end_line": 64,
+          "start_line": 64
+        },
+        "body_source": {
+          "end_line": 52,
+          "start_line": 52
+        },
+        "name": "VIEW_MANIFEST_KEYS",
+        "output": {
+          "end_line": 72,
+          "start_line": 64
+        },
+        "source": {
+          "end_line": 52,
+          "start_line": 44
+        },
+        "type": "cell"
+      },
+      {
+        "body_output": {
+          "end_line": 74,
+          "start_line": 74
+        },
+        "body_source": {
+          "end_line": 62,
+          "start_line": 62
+        },
+        "name": "VIEWS_SCHEMA",
+        "output": {
+          "end_line": 82,
+          "start_line": 74
+        },
+        "source": {
+          "end_line": 62,
+          "start_line": 54
+        },
+        "type": "cell"
+      },
+      {
+        "body_output": {
+          "end_line": 90,
+          "start_line": 84
+        },
+        "body_source": {
+          "end_line": 78,
+          "start_line": 72
+        },
+        "name": "VIEW_ASSET_TYPES",
+        "output": {
+          "end_line": 97,
+          "start_line": 84
+        },
+        "source": {
+          "end_line": 78,
+          "start_line": 64
+        },
+        "type": "cell"
+      },
+      {
+        "body_output": {
+          "end_line": 99,
+          "start_line": 99
+        },
+        "body_source": {
+          "end_line": 88,
+          "start_line": 88
+        },
+        "name": "VIEW_FILE_MAX_BYTES",
+        "output": {
+          "end_line": 107,
+          "start_line": 99
+        },
+        "source": {
+          "end_line": 88,
+          "start_line": 80
+        },
+        "type": "cell"
+      },
+      {
+        "body_output": {
+          "end_line": 109,
+          "start_line": 109
+        },
+        "body_source": {
+          "end_line": 98,
+          "start_line": 98
+        },
+        "name": "VIEW_DOCUMENT_MAX_DEPTH",
+        "output": {
+          "end_line": 117,
+          "start_line": 109
+        },
+        "source": {
+          "end_line": 98,
+          "start_line": 90
+        },
+        "type": "cell"
+      },
+      {
+        "body_output": {
+          "end_line": 119,
+          "start_line": 119
+        },
+        "body_source": {
+          "end_line": 108,
+          "start_line": 108
+        },
+        "name": "VIEW_TITLE_MAX_LENGTH",
+        "output": {
+          "end_line": 127,
+          "start_line": 119
+        },
+        "source": {
+          "end_line": 108,
+          "start_line": 100
+        },
+        "type": "cell"
+      },
+      {
+        "body_output": {
+          "end_line": 137,
+          "start_line": 129
+        },
+        "body_source": {
+          "end_line": 126,
+          "start_line": 118
+        },
+        "name": "VIEW_NOT_FOUND_ERROR",
+        "output": {
+          "end_line": 144,
+          "start_line": 129
+        },
+        "source": {
+          "end_line": 126,
+          "start_line": 110
+        },
+        "type": "cell"
+      },
+      {
+        "body_output": {
+          "end_line": 154,
+          "start_line": 146
+        },
+        "body_source": {
+          "end_line": 144,
+          "start_line": 136
+        },
+        "name": "VIEW_ASSET_UNAVAILABLE_ERROR",
+        "output": {
+          "end_line": 161,
+          "start_line": 146
+        },
+        "source": {
+          "end_line": 144,
+          "start_line": 128
+        },
+        "type": "cell"
+      },
+      {
+        "body_output": {
+          "end_line": 168,
+          "start_line": 163
+        },
+        "body_source": {
+          "end_line": 159,
+          "start_line": 154
+        },
+        "name": "VIEW_DOCUMENT_NOT_FOUND_ERROR",
+        "output": {
+          "end_line": 175,
+          "start_line": 163
+        },
+        "source": {
+          "end_line": 159,
+          "start_line": 146
+        },
+        "type": "cell"
+      },
+      {
+        "body_output": {
+          "end_line": 187,
+          "start_line": 177
+        },
+        "body_source": {
+          "end_line": 179,
+          "start_line": 169
+        },
+        "name": "VIEW_DOCUMENT_REFUSED_ERROR",
+        "output": {
+          "end_line": 194,
+          "start_line": 177
+        },
+        "source": {
+          "end_line": 179,
+          "start_line": 161
+        },
+        "type": "cell"
+      },
+      {
+        "body_output": {
+          "end_line": 201,
+          "start_line": 196
+        },
+        "body_source": {
+          "end_line": 194,
+          "start_line": 189
+        },
+        "name": "VIEW_DOCUMENT_TOO_LARGE_ERROR",
+        "output": {
+          "end_line": 208,
+          "start_line": 196
+        },
+        "source": {
+          "end_line": 194,
+          "start_line": 181
+        },
+        "type": "cell"
+      },
+      {
+        "body_output": {
+          "end_line": 215,
+          "start_line": 210
+        },
+        "body_source": {
+          "end_line": 209,
+          "start_line": 204
+        },
+        "name": "VIEW_DOCUMENT_INVALID_ERROR",
+        "output": {
+          "end_line": 222,
+          "start_line": 210
+        },
+        "source": {
+          "end_line": 209,
+          "start_line": 196
+        },
+        "type": "cell"
+      },
+      {
+        "body_output": {
+          "end_line": 224,
+          "start_line": 224
+        },
+        "body_source": {
+          "end_line": 219,
+          "start_line": 219
+        },
+        "name": "_VIEW_JSON_CONTENT_TYPE",
+        "output": {
+          "end_line": 232,
+          "start_line": 224
+        },
+        "source": {
+          "end_line": 219,
+          "start_line": 211
+        },
+        "type": "cell"
+      },
+      {
+        "body_output": {
+          "end_line": 234,
+          "start_line": 234
+        },
+        "body_source": {
+          "end_line": 229,
+          "start_line": 229
+        },
+        "name": "_VIEW_NAME",
+        "output": {
+          "end_line": 241,
+          "start_line": 234
+        },
+        "source": {
+          "end_line": 229,
+          "start_line": 221
+        },
+        "type": "cell"
+      },
+      {
+        "body_output": {
+          "end_line": 243,
+          "start_line": 243
+        },
+        "body_source": {
+          "end_line": 239,
+          "start_line": 239
+        },
+        "name": "_FILE_SEGMENT",
+        "output": {
+          "end_line": 250,
+          "start_line": 243
+        },
+        "source": {
+          "end_line": 239,
+          "start_line": 231
+        },
+        "type": "cell"
+      },
+      {
+        "body_output": {
+          "end_line": 252,
+          "start_line": 252
+        },
+        "body_source": {
+          "end_line": 249,
+          "start_line": 249
+        },
+        "name": "_DOCUMENTS_FOLDER",
+        "output": {
+          "end_line": 259,
+          "start_line": 252
+        },
+        "source": {
+          "end_line": 249,
+          "start_line": 241
+        },
+        "type": "cell"
+      },
+      {
+        "body_output": {
+          "end_line": 261,
+          "start_line": 261
+        },
+        "body_source": {
+          "end_line": 259,
+          "start_line": 259
+        },
+        "name": "_PACKAGE_PART",
+        "output": {
+          "end_line": 268,
+          "start_line": 261
+        },
+        "source": {
+          "end_line": 259,
+          "start_line": 251
+        },
+        "type": "cell"
+      },
+      {
+        "body_output": {
+          "end_line": 287,
+          "start_line": 278
+        },
+        "body_source": {
+          "end_line": 278,
+          "start_line": 269
+        },
+        "decorator_output": {
+          "end_line": 276,
+          "start_line": 270
+        },
+        "name": "InstalledView",
+        "output": {
+          "end_line": 287,
+          "start_line": 270
+        },
+        "source": {
+          "end_line": 278,
+          "start_line": 261
+        },
+        "type": "cell"
+      },
+      {
+        "body_output": {
+          "end_line": 309,
+          "start_line": 297
+        },
+        "body_source": {
+          "end_line": 300,
+          "start_line": 288
+        },
+        "decorator_output": {
+          "end_line": 295,
+          "start_line": 289
+        },
+        "name": "ViewRegistry",
+        "output": {
+          "end_line": 309,
+          "start_line": 289
+        },
+        "source": {
+          "end_line": 300,
+          "start_line": 280
+        },
+        "type": "cell"
+      },
+      {
+        "body_output": {
+          "end_line": 311,
+          "start_line": 311
+        },
+        "body_source": {
+          "end_line": 310,
+          "start_line": 310
+        },
+        "name": "NO_VIEWS",
+        "output": {
+          "end_line": 318,
+          "start_line": 311
+        },
+        "source": {
+          "end_line": 310,
+          "start_line": 302
+        },
+        "type": "cell"
+      },
+      {
+        "body_output": {
+          "end_line": 328,
+          "start_line": 322
+        },
+        "body_source": {
+          "end_line": 321,
+          "start_line": 315
+        },
+        "name": "_json_answer",
+        "output": {
+          "end_line": 328,
+          "start_line": 320
+        },
+        "source": {
+          "end_line": 321,
+          "start_line": 312
+        },
+        "type": "helper"
+      },
+      {
+        "body_output": {
+          "end_line": 334,
+          "start_line": 332
+        },
+        "body_source": {
+          "end_line": 328,
+          "start_line": 326
+        },
+        "name": "_is_plain_segment",
+        "output": {
+          "end_line": 334,
+          "start_line": 330
+        },
+        "source": {
+          "end_line": 328,
+          "start_line": 323
+        },
+        "type": "helper"
+      },
+      {
+        "body_output": {
+          "end_line": 344,
+          "start_line": 338
+        },
+        "body_source": {
+          "end_line": 339,
+          "start_line": 333
+        },
+        "name": "_inside",
+        "output": {
+          "end_line": 344,
+          "start_line": 336
+        },
+        "source": {
+          "end_line": 339,
+          "start_line": 330
+        },
+        "type": "helper"
+      },
+      {
+        "body_output": {
+          "end_line": 361,
+          "start_line": 348
+        },
+        "body_source": {
+          "end_line": 357,
+          "start_line": 344
+        },
+        "name": "_read_capped",
+        "output": {
+          "end_line": 361,
+          "start_line": 346
+        },
+        "source": {
+          "end_line": 357,
+          "start_line": 341
+        },
+        "type": "helper"
+      },
+      {
+        "body_output": {
+          "end_line": 367,
+          "start_line": 365
+        },
+        "body_source": {
+          "end_line": 364,
+          "start_line": 362
+        },
+        "name": "_refuse_constant",
+        "output": {
+          "end_line": 367,
+          "start_line": 363
+        },
+        "source": {
+          "end_line": 364,
+          "start_line": 359
+        },
+        "type": "helper"
+      },
+      {
+        "body_output": {
+          "end_line": 404,
+          "start_line": 383
+        },
+        "body_source": {
+          "end_line": 409,
+          "start_line": 387
+        },
+        "decorator_output": {
+          "end_line": 381,
+          "start_line": 369
+        },
+        "name": "resolve_view_directory",
+        "output": {
+          "end_line": 404,
+          "start_line": 369
+        },
+        "source": {
+          "end_line": 409,
+          "start_line": 366
+        },
+        "type": "nerve"
+      },
+      {
+        "body_output": {
+          "end_line": 491,
+          "start_line": 420
+        },
+        "body_source": {
+          "end_line": 507,
+          "start_line": 436
+        },
+        "decorator_output": {
+          "end_line": 418,
+          "start_line": 406
+        },
+        "name": "read_view_manifest",
+        "output": {
+          "end_line": 491,
+          "start_line": 406
+        },
+        "source": {
+          "end_line": 507,
+          "start_line": 411
+        },
+        "type": "nerve"
+      },
+      {
+        "body_output": {
+          "end_line": 542,
+          "start_line": 507
+        },
+        "body_source": {
+          "end_line": 567,
+          "start_line": 532
+        },
+        "decorator_output": {
+          "end_line": 505,
+          "start_line": 493
+        },
+        "name": "discover_views",
+        "output": {
+          "end_line": 542,
+          "start_line": 493
+        },
+        "source": {
+          "end_line": 567,
+          "start_line": 509
+        },
+        "type": "nerve"
+      },
+      {
+        "body_output": {
+          "end_line": 566,
+          "start_line": 556
+        },
+        "body_source": {
+          "end_line": 599,
+          "start_line": 589
+        },
+        "decorator_output": {
+          "end_line": 554,
+          "start_line": 544
+        },
+        "name": "view_lines",
+        "output": {
+          "end_line": 566,
+          "start_line": 544
+        },
+        "source": {
+          "end_line": 599,
+          "start_line": 569
+        },
+        "type": "nerve"
+      },
+      {
+        "body_output": {
+          "end_line": 595,
+          "start_line": 582
+        },
+        "body_source": {
+          "end_line": 635,
+          "start_line": 622
+        },
+        "decorator_output": {
+          "end_line": 580,
+          "start_line": 568
+        },
+        "name": "views_document",
+        "output": {
+          "end_line": 595,
+          "start_line": 568
+        },
+        "source": {
+          "end_line": 635,
+          "start_line": 601
+        },
+        "type": "nerve"
+      },
+      {
+        "body_output": {
+          "end_line": 626,
+          "start_line": 611
+        },
+        "body_source": {
+          "end_line": 675,
+          "start_line": 660
+        },
+        "decorator_output": {
+          "end_line": 609,
+          "start_line": 597
+        },
+        "name": "view_asset_answer",
+        "output": {
+          "end_line": 626,
+          "start_line": 597
+        },
+        "source": {
+          "end_line": 675,
+          "start_line": 637
+        },
+        "type": "nerve"
+      },
+      {
+        "body_output": {
+          "end_line": 669,
+          "start_line": 642
+        },
+        "body_source": {
+          "end_line": 730,
+          "start_line": 703
+        },
+        "decorator_output": {
+          "end_line": 640,
+          "start_line": 628
+        },
+        "name": "view_document_answer",
+        "output": {
+          "end_line": 669,
+          "start_line": 628
+        },
+        "source": {
+          "end_line": 730,
+          "start_line": 677
+        },
+        "type": "nerve"
+      }
+    ],
+    "module_header": {
+      "output_all": {
+        "end_line": 24,
+        "start_line": 24
+      },
+      "output_header": {
+        "end_line": 5,
+        "start_line": 1
+      },
+      "output_imports": {
+        "end_line": 22,
+        "start_line": 6
+      },
+      "output_registration": {
+        "end_line": 32,
+        "start_line": 26
+      },
+      "source": {
+        "end_line": 12,
+        "start_line": 1
+      }
+    }
+  },
+  "output_file": "studi0_views.py",
+  "source_file": "s0ma_src/studi0_views.s0ma",
+  "version": "1.0.0"
+}

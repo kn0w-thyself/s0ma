@@ -1,0 +1,730 @@
+module studi0_views
+    layer: APPLICATION
+    version: 0.24.0
+    intent: "Installed views: a second page another installed package may add to studi0, shown under its own tab beside the graph (FR-STUDI0-11). A view is data, never code studi0 runs: an entry point in the s0ma_studi0.views group names a package directory, and that directory holds a view.json that lists the static files the view is made of and names the one folder under the project's .s0ma/ whose JSON documents it reads. studi0 reads the entry point's name and value and those files, and nothing else: it never imports the contributing package and never calls anything in it. A view that cannot be resolved, or whose view.json is not what this module accepts, is refused: it is not shown, and it is named with one sentence saying why."
+    exports: [VIEW_ENTRY_POINT_GROUP, VIEW_MANIFEST_NAME, VIEW_MANIFEST_SCHEMA, VIEW_MANIFEST_KEYS, VIEWS_SCHEMA, VIEW_ASSET_TYPES, VIEW_FILE_MAX_BYTES, VIEW_DOCUMENT_MAX_DEPTH, VIEW_TITLE_MAX_LENGTH, VIEW_NOT_FOUND_ERROR, VIEW_ASSET_UNAVAILABLE_ERROR, VIEW_DOCUMENT_NOT_FOUND_ERROR, VIEW_DOCUMENT_REFUSED_ERROR, VIEW_DOCUMENT_TOO_LARGE_ERROR, VIEW_DOCUMENT_INVALID_ERROR, InstalledView, ViewRegistry, NO_VIEWS, resolve_view_directory, read_view_manifest, discover_views, view_lines, views_document, view_asset_answer, view_document_answer]
+
+    requires: [json, os, re, dataclasses.dataclass, pathlib.Path, typing.Any, importlib.metadata:entry_points, importlib.util:find_spec]
+    uses: none
+    soft_requires: none
+    runtime_only_requires: none
+    deferred_requires: none
+    exports_helpers: none
+
+cell VIEW_ENTRY_POINT_GROUP :: APPLICATION
+    kind: CONSTANT
+    visibility: PUBLIC
+    intent: "The entry-point group an installed package names its view in. The entry point's name is the view's name, and its value is the dotted path of the package directory that holds the view's view.json. studi0 reads both strings and never loads the entry point."
+    schema: "str constant. Value: s0ma_studi0.views."
+    invariants: none
+    covered_by: ["tests/test_views.py — discovery reads the entry-point group and never loads it"]
+    ---
+    VIEW_ENTRY_POINT_GROUP: str = "s0ma_studi0.views"
+
+cell VIEW_MANIFEST_NAME :: APPLICATION
+    kind: CONSTANT
+    visibility: PUBLIC
+    intent: "The file name of the description a view's directory must hold: what the view is called, which of its files is the page, every file it may serve, and the one folder of documents it reads."
+    schema: "str constant. Value: view.json."
+    invariants: none
+    covered_by: ["tests/test_views.py — a valid view.json is accepted"]
+    ---
+    VIEW_MANIFEST_NAME: str = "view.json"
+
+cell VIEW_MANIFEST_SCHEMA :: APPLICATION
+    kind: CONSTANT
+    visibility: PUBLIC
+    intent: "The versioned name a view.json carries in its schema key, so a description written for a later shape is refused by name rather than read as this one."
+    schema: "str constant. Value: s0ma-studi0-view@1."
+    invariants: none
+    covered_by: ["tests/test_views.py — every way a view.json can be wrong is refused with a reason"]
+    ---
+    VIEW_MANIFEST_SCHEMA: str = "s0ma-studi0-view@1"
+
+cell VIEW_MANIFEST_KEYS :: APPLICATION
+    kind: CONSTANT
+    visibility: PUBLIC
+    intent: "Every field a view.json carries, and no others. Any other field is refused rather than ignored, because a field studi0 does not read is a promise the view's author believes is kept and is not."
+    schema: "tuple[str, ...] constant, sorted. Value: ('assets', 'documents', 'entry', 'name', 'schema', 'title')."
+    invariants: none
+    covered_by: ["tests/test_views.py — every way a view.json can be wrong is refused with a reason"]
+    ---
+    VIEW_MANIFEST_KEYS: tuple[str, ...] = ("assets", "documents", "entry", "name", "schema", "title")
+
+cell VIEWS_SCHEMA :: APPLICATION
+    kind: CONSTANT
+    visibility: PUBLIC
+    intent: "The versioned name of the document GET /api/views answers with: the views studi0 shows, and the ones it refused with the reason for each."
+    schema: "str constant. Value: s0ma-studi0-views@1."
+    invariants: none
+    covered_by: ["tests/test_views.py — /api/views lists what was shown and what was refused"]
+    ---
+    VIEWS_SCHEMA: str = "s0ma-studi0-views@1"
+
+cell VIEW_ASSET_TYPES :: APPLICATION
+    kind: CONSTANT
+    visibility: PUBLIC
+    intent: "The only kinds of file a view may list, by extension, and the Content-Type each one is served with. A file of any other kind is refused when the view is read, so nothing a browser could treat as a plugin, a font or an archive is ever served under a view."
+    schema: "dict[str, str] constant mapping a lowercase extension without its dot to a Content-Type: css, html, js, json and svg."
+    invariants: "Every text type names charset=utf-8."
+    covered_by: ["tests/test_views.py — a view's assets are served with the type their extension names"]
+    ---
+    VIEW_ASSET_TYPES: dict[str, str] = {
+        "css": "text/css; charset=utf-8",
+        "html": "text/html; charset=utf-8",
+        "js": "text/javascript; charset=utf-8",
+        "json": "application/json; charset=utf-8",
+        "svg": "image/svg+xml; charset=utf-8",
+    }
+
+cell VIEW_FILE_MAX_BYTES :: APPLICATION
+    kind: CONSTANT
+    visibility: PUBLIC
+    intent: "The largest file studi0 serves under a view, asset or document alike, so a document that grew without bound costs a refusal rather than the viewer's memory."
+    schema: "int constant. Value: 8388608, which is 8 MiB."
+    invariants: none
+    covered_by: ["tests/test_views.py — an oversized document is refused"]
+    ---
+    VIEW_FILE_MAX_BYTES: int = 8388608
+
+cell VIEW_DOCUMENT_MAX_DEPTH :: APPLICATION
+    kind: CONSTANT
+    visibility: PUBLIC
+    intent: "How many path segments a document's address under a view may have, so a view reads its own folder and a shallow tree under it and nothing deeper."
+    schema: "int constant. Value: 3."
+    invariants: none
+    covered_by: ["tests/test_views.py — a document path studi0 does not accept is refused"]
+    ---
+    VIEW_DOCUMENT_MAX_DEPTH: int = 3
+
+cell VIEW_TITLE_MAX_LENGTH :: APPLICATION
+    kind: CONSTANT
+    visibility: PUBLIC
+    intent: "The longest title a view may give its tab, in characters, so a tab label stays a label."
+    schema: "int constant. Value: 40."
+    invariants: none
+    covered_by: ["tests/test_views.py — every way a view.json can be wrong is refused with a reason"]
+    ---
+    VIEW_TITLE_MAX_LENGTH: int = 40
+
+cell VIEW_NOT_FOUND_ERROR :: APPLICATION
+    kind: CONSTANT
+    visibility: PUBLIC
+    intent: "The answer for a view studi0 is not showing, or for a file the view's view.json does not list. A view serves only what it declared, so a file beside its declared ones is not found rather than served."
+    schema: "dict[str, dict[str, str]] — the frozen error envelope {'error': {'code', 'message'}}, answered with status 404."
+    invariants: none
+    covered_by: ["tests/test_views.py — an unlisted asset and an unknown view are not found"]
+    ---
+    VIEW_NOT_FOUND_ERROR: dict[str, dict[str, str]] = {
+        "error": {
+            "code": "VIEW_NOT_FOUND",
+            "message": (
+                "studi0 shows no view by this name, or the view does not list "
+                "this file in its view.json"
+            ),
+        }
+    }
+
+cell VIEW_ASSET_UNAVAILABLE_ERROR :: APPLICATION
+    kind: CONSTANT
+    visibility: PUBLIC
+    intent: "The answer for a file a view lists that cannot be served now: it is gone, it has become something other than a file, it now leads outside the view's directory, or it is larger than studi0 serves."
+    schema: "dict[str, dict[str, str]] — the frozen error envelope {'error': {'code', 'message'}}, answered with status 404."
+    invariants: none
+    covered_by: ["tests/test_views.py — a listed asset that leaves the view's directory is not served"]
+    ---
+    VIEW_ASSET_UNAVAILABLE_ERROR: dict[str, dict[str, str]] = {
+        "error": {
+            "code": "VIEW_ASSET_UNAVAILABLE",
+            "message": (
+                "the view lists this file, but it is missing, is not a plain "
+                "file inside the view's directory, or is larger than 8 MiB"
+            ),
+        }
+    }
+
+cell VIEW_DOCUMENT_NOT_FOUND_ERROR :: APPLICATION
+    kind: CONSTANT
+    visibility: PUBLIC
+    intent: "The answer for a document address studi0 accepts that names no file: the documents another process writes may simply not be there yet, and a view says so rather than guessing."
+    schema: "dict[str, dict[str, str]] — the frozen error envelope {'error': {'code', 'message'}}, answered with status 404."
+    invariants: none
+    covered_by: ["tests/test_views.py — a document that is not there is not found"]
+    ---
+    VIEW_DOCUMENT_NOT_FOUND_ERROR: dict[str, dict[str, str]] = {
+        "error": {
+            "code": "VIEW_DOCUMENT_NOT_FOUND",
+            "message": "there is no document at this path in the view's folder of documents",
+        }
+    }
+
+cell VIEW_DOCUMENT_REFUSED_ERROR :: APPLICATION
+    kind: CONSTANT
+    visibility: PUBLIC
+    intent: "The answer for a document address studi0 will not read: a segment it does not accept, a path deeper than it reads, a name that is not a .json file, or a path that, followed through any link, leads outside the view's folder of documents."
+    schema: "dict[str, dict[str, str]] — the frozen error envelope {'error': {'code', 'message'}}, answered with status 403."
+    invariants: none
+    covered_by: ["tests/test_views.py — a path escape and a link escape are refused"]
+    ---
+    VIEW_DOCUMENT_REFUSED_ERROR: dict[str, dict[str, str]] = {
+        "error": {
+            "code": "VIEW_DOCUMENT_REFUSED",
+            "message": (
+                "a view reads only .json files inside its own folder of "
+                "documents, at most three segments deep, each segment made of "
+                "letters, digits, dots, dashes and underscores and not starting "
+                "with a dot"
+            ),
+        }
+    }
+
+cell VIEW_DOCUMENT_TOO_LARGE_ERROR :: APPLICATION
+    kind: CONSTANT
+    visibility: PUBLIC
+    intent: "The answer for a document larger than studi0 serves."
+    schema: "dict[str, dict[str, str]] — the frozen error envelope {'error': {'code', 'message'}}, answered with status 413."
+    invariants: none
+    covered_by: ["tests/test_views.py — an oversized document is refused"]
+    ---
+    VIEW_DOCUMENT_TOO_LARGE_ERROR: dict[str, dict[str, str]] = {
+        "error": {
+            "code": "VIEW_DOCUMENT_TOO_LARGE",
+            "message": "this document is larger than 8 MiB, which is the most studi0 serves",
+        }
+    }
+
+cell VIEW_DOCUMENT_INVALID_ERROR :: APPLICATION
+    kind: CONSTANT
+    visibility: PUBLIC
+    intent: "The answer for a document that is not JSON. studi0 serves a document only when it parses, so a view is never handed a file half-written or written for some other purpose as though it were data."
+    schema: "dict[str, dict[str, str]] — the frozen error envelope {'error': {'code', 'message'}}, answered with status 422."
+    invariants: none
+    covered_by: ["tests/test_views.py — a document that is not JSON is refused"]
+    ---
+    VIEW_DOCUMENT_INVALID_ERROR: dict[str, dict[str, str]] = {
+        "error": {
+            "code": "VIEW_DOCUMENT_INVALID",
+            "message": "this document is not UTF-8 JSON, so studi0 does not serve it",
+        }
+    }
+
+cell _VIEW_JSON_CONTENT_TYPE :: APPLICATION
+    kind: CONSTANT
+    visibility: INTERNAL
+    intent: "The Content-Type of every JSON answer this module builds, documents and errors alike."
+    schema: "str constant. Value: application/json; charset=utf-8."
+    invariants: none
+    covered_by: none
+    ---
+    _VIEW_JSON_CONTENT_TYPE: str = "application/json; charset=utf-8"
+
+cell _VIEW_NAME :: APPLICATION
+    kind: CONSTANT
+    visibility: INTERNAL
+    intent: "What a view's name may be: one to thirty-two lowercase letters, digits and underscores, so a name is safe in an address, a tab and a fragment alike."
+    schema: "re.Pattern[str] constant."
+    invariants: none
+    covered_by: none
+    ---
+    _VIEW_NAME: re.Pattern[str] = re.compile(r"[a-z0-9_]{1,32}")
+
+cell _FILE_SEGMENT :: APPLICATION
+    kind: CONSTANT
+    visibility: INTERNAL
+    intent: "What one segment of a file name a view serves may be made of: letters, digits, dots, dashes and underscores. A leading dot is refused separately, which also refuses the two segments that name a directory rather than a file."
+    schema: "re.Pattern[str] constant."
+    invariants: none
+    covered_by: none
+    ---
+    _FILE_SEGMENT: re.Pattern[str] = re.compile(r"[A-Za-z0-9_.-]+")
+
+cell _DOCUMENTS_FOLDER :: APPLICATION
+    kind: CONSTANT
+    visibility: INTERNAL
+    intent: "What the name of a view's folder of documents may be: lowercase letters, digits and underscores, one folder directly under the project's .s0ma/."
+    schema: "re.Pattern[str] constant."
+    invariants: none
+    covered_by: none
+    ---
+    _DOCUMENTS_FOLDER: re.Pattern[str] = re.compile(r"[a-z0-9_]+")
+
+cell _PACKAGE_PART :: APPLICATION
+    kind: CONSTANT
+    visibility: INTERNAL
+    intent: "What one part of the dotted package path an entry point names may be: a Python identifier."
+    schema: "re.Pattern[str] constant."
+    invariants: none
+    covered_by: none
+    ---
+    _PACKAGE_PART: re.Pattern[str] = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
+
+cell InstalledView :: APPLICATION
+    kind: MODEL
+    visibility: PUBLIC
+    intent: "One view studi0 shows, as its view.json described it and its entry point placed it: its name, its tab's title, the file that is its page, every file it may serve, the folder of documents it reads, and the directory its files are in."
+    schema: "Frozen dataclass. name: str — the entry point's name; title: str — plain text, at most VIEW_TITLE_MAX_LENGTH characters; entry: str — one of assets, an .html file; assets: tuple[str, ...] — the file names it may serve, in view.json's order; documents: str — the folder under <project>/.s0ma/ its documents are read from; directory: Path — the resolved directory that holds view.json."
+    invariants: "Every field was checked by read_view_manifest; an InstalledView is never built from a view.json that was refused."
+    covered_by: ["tests/test_views.py — a valid view.json is accepted"]
+    ---
+    @dataclass(frozen=True)
+    class InstalledView:
+        """One installed view, read and accepted."""
+
+        name: str
+        title: str
+        entry: str
+        assets: tuple[str, ...]
+        documents: str
+        directory: Path
+
+cell ViewRegistry :: APPLICATION
+    kind: MODEL
+    visibility: PUBLIC
+    intent: "Everything one launch of studi0 found in the view entry-point group: the views it shows, sorted by name, and the ones it refused, each with the one sentence that says why. It is read once, when studi0 starts, and never again."
+    schema: "Frozen dataclass. views: tuple[InstalledView, ...] — sorted by name, names unique; refused: tuple[dict[str, str], ...] — one {'name', 'reason'} per refused entry point, sorted by name."
+    invariants: none
+    covered_by: ["tests/test_views.py — /api/views lists what was shown and what was refused"]
+    ---
+    @dataclass(frozen=True)
+    class ViewRegistry:
+        """The views one studi0 launch shows, and the ones it refused."""
+
+        views: tuple[InstalledView, ...] = ()
+        refused: tuple[dict[str, str], ...] = ()
+
+        def view(self, name: str) -> InstalledView | None:
+            """The shown view called ``name``, or None."""
+            for candidate in self.views:
+                if candidate.name == name:
+                    return candidate
+            return None
+
+cell NO_VIEWS :: APPLICATION
+    kind: CONSTANT
+    visibility: PUBLIC
+    intent: "The registry of a studi0 with nothing installed: no view shown and none refused. A server built without a registry answers from this one."
+    schema: "ViewRegistry constant with both lists empty."
+    invariants: none
+    covered_by: ["tests/test_views.py — with nothing installed both lists are empty"]
+    ---
+    NO_VIEWS: ViewRegistry = ViewRegistry()
+
+helper _json_answer :: APPLICATION
+    intent: "Builds one JSON answer the way every studi0 JSON answer is built: status, content type, and sorted-key UTF-8 bytes."
+    ---
+    def _json_answer(status: int, document: dict[str, Any]) -> dict[str, Any]:
+        """One routing-table answer carrying a JSON document."""
+        return {
+            "status": status,
+            "content_type": _VIEW_JSON_CONTENT_TYPE,
+            "body": json.dumps(document, sort_keys=True).encode("utf-8"),
+        }
+
+helper _is_plain_segment :: APPLICATION
+    intent: "Whether one path segment is one a view may name: made of the accepted characters and not starting with a dot."
+    ---
+    def _is_plain_segment(segment: str) -> bool:
+        """Whether ``segment`` is an accepted file-name segment."""
+        return bool(_FILE_SEGMENT.fullmatch(segment)) and not segment.startswith(".")
+
+helper _inside :: APPLICATION
+    intent: "Whether a resolved path lies strictly inside a resolved folder, compared on real paths so that no link can carry it out."
+    ---
+    def _inside(folder: str, candidate: str) -> bool:
+        """Whether real path ``candidate`` is strictly inside real path ``folder``."""
+        try:
+            common = os.path.commonpath([folder, candidate])
+        except ValueError:
+            return False
+        return common == folder and candidate != folder
+
+helper _read_capped :: APPLICATION
+    intent: "Reads one regular file of at most VIEW_FILE_MAX_BYTES, or says why it will not: missing, not a regular file, or too large. The size is checked before reading and again on what was read, so a file that grows in between is still refused."
+    ---
+    def _read_capped(real: str) -> bytes | str:
+        """The bytes of file ``real``, or 'missing' or 'too_large'."""
+        if not os.path.isfile(real):
+            return "missing"
+        try:
+            if os.path.getsize(real) > VIEW_FILE_MAX_BYTES:
+                return "too_large"
+            with open(real, "rb") as handle:
+                data = handle.read(VIEW_FILE_MAX_BYTES + 1)
+        except OSError:
+            return "missing"
+        if len(data) > VIEW_FILE_MAX_BYTES:
+            return "too_large"
+        return data
+
+helper _refuse_constant :: APPLICATION
+    intent: "Refuses NaN and the infinities while a document is parsed: they are not JSON, though Python's reader accepts them."
+    ---
+    def _refuse_constant(name: str) -> Any:
+        """Raise for a constant JSON does not have."""
+        raise ValueError(f"{name} is not JSON")
+
+nerve resolve_view_directory :: APPLICATION
+    kind: FUNCTION
+    visibility: PUBLIC
+    intent: "Finds the directory an entry point's value names without importing or running anything in the package it names. Only the top-level name is looked up, with importlib.util.find_spec, which asks the installed finders where the package is and does not execute it; the remaining parts of the dotted path are joined onto that location as directory names."
+    expects: "value is the entry point's value exactly as it was installed"
+    guarantees: "Returns the resolved directory when value is a dotted path of identifiers, its first part is a package the finders can place, and the joined directory exists; otherwise returns the one-sentence reason it could not be resolved. The package is never imported and nothing in it is called."
+    forbids: "Never imports, loads or executes the package the value names, nor any part of it."
+    evaluates_at: FUNCTION_BOUNDARY
+    provides: none
+    returns: none
+    raises: none
+    interface: none
+    latency_ms: none
+    internal: none
+    expected_exceptions: none
+    consumes_via_dict: none
+    declares_attributes: none
+    covered_by: ["tests/test_views.py — discovery reads the entry-point group and never loads it", "tests/test_views.py — an entry point that cannot be resolved is refused"]
+    depends_on:
+        _PACKAGE_PART: {relation: READS, carries: "what a part of the dotted path may be", coupling: TIGHT}
+    ---
+    def resolve_view_directory(value: str) -> Path | str:
+        """The directory ``value`` names, or the reason it names none.
+
+        ``acme_views.panel`` is looked up as ``acme_views`` alone, which
+        runs the finders and not the package, and ``panel`` is joined on
+        as a directory. A value that names an object (``pkg:attr``) or
+        carries extras names no directory.
+        """
+        parts = value.strip().split(".")
+        if not all(_PACKAGE_PART.fullmatch(part) for part in parts):
+            return "its entry point does not name a package directory as a dotted path."
+        try:
+            spec = find_spec(parts[0])
+        except (ImportError, ValueError):
+            spec = None
+        locations = list(getattr(spec, "submodule_search_locations", None) or [])
+        if spec is None or not locations:
+            return f"no installed package called {parts[0]} could be found."
+        for location in locations:
+            directory = Path(location).joinpath(*parts[1:])
+            if directory.is_dir():
+                return directory.resolve()
+        return f"the package {parts[0]} has no directory {'/'.join(parts[1:]) or '.'}."
+
+nerve read_view_manifest :: APPLICATION
+    kind: FUNCTION
+    visibility: PUBLIC
+    intent: "Reads one view's view.json and accepts it only when every part of it is what studi0 serves: the schema it names, exactly the keys it may have, a name that is the entry point's own, a plain-text title short enough for a tab, an .html entry among its assets, every asset a plain file name of an accepted kind that is really a file in the directory, and a folder of documents studi0 does not keep for itself."
+    expects: "name is the entry point's name; directory is the directory resolve_view_directory found"
+    guarantees: "Returns an InstalledView when the description is accepted, and otherwise the one-sentence reason it was refused. Reads view.json and checks that each listed asset exists, and reads nothing else."
+    forbids: "Never executes anything it reads, and never accepts a description it had to repair."
+    evaluates_at: FUNCTION_BOUNDARY
+    provides: none
+    returns: none
+    raises: none
+    interface: none
+    latency_ms: none
+    internal: none
+    expected_exceptions: none
+    consumes_via_dict: none
+    declares_attributes: none
+    covered_by: ["tests/test_views.py — a valid view.json is accepted", "tests/test_views.py — every way a view.json can be wrong is refused with a reason"]
+    depends_on:
+        VIEW_MANIFEST_NAME: {relation: READS, carries: "the description's file name", coupling: TIGHT}
+        VIEW_MANIFEST_SCHEMA: {relation: READS, carries: "the schema a description must name", coupling: TIGHT}
+        VIEW_MANIFEST_KEYS: {relation: READS, carries: "the keys a description has", coupling: TIGHT}
+        VIEW_ASSET_TYPES: {relation: READS, carries: "the kinds of file a view may list", coupling: TIGHT}
+        VIEW_TITLE_MAX_LENGTH: {relation: READS, carries: "the longest title", coupling: TIGHT}
+    ---
+    def read_view_manifest(name: str, directory: Path) -> InstalledView | str:
+        """The view ``directory`` describes, or the reason it is refused."""
+        try:
+            text = (directory / VIEW_MANIFEST_NAME).read_text(encoding="utf-8")
+        except (OSError, UnicodeDecodeError):
+            return f"its directory has no readable {VIEW_MANIFEST_NAME}."
+        try:
+            manifest = json.loads(text, parse_constant=_refuse_constant)
+        except ValueError:
+            return f"its {VIEW_MANIFEST_NAME} is not JSON."
+        if not isinstance(manifest, dict):
+            return f"its {VIEW_MANIFEST_NAME} is not a JSON object."
+        if tuple(sorted(manifest)) != VIEW_MANIFEST_KEYS:
+            return (
+                f"its {VIEW_MANIFEST_NAME} must have exactly the keys "
+                f"{', '.join(VIEW_MANIFEST_KEYS)}."
+            )
+        if manifest["schema"] != VIEW_MANIFEST_SCHEMA:
+            return f"its {VIEW_MANIFEST_NAME} does not name the schema {VIEW_MANIFEST_SCHEMA}."
+        if manifest["name"] != name:
+            return f"its {VIEW_MANIFEST_NAME} names a view other than its entry point."
+        title = manifest["title"]
+        if (
+            not isinstance(title, str)
+            or not title.strip()
+            or title != title.strip()
+            or len(title) > VIEW_TITLE_MAX_LENGTH
+            or any(ord(character) < 32 or ord(character) == 127 for character in title)
+        ):
+            return (
+                f"its title must be plain text of 1 to {VIEW_TITLE_MAX_LENGTH} "
+                f"characters with no control characters or surrounding spaces."
+            )
+        assets = manifest["assets"]
+        if (
+            not isinstance(assets, list)
+            or not assets
+            or not all(isinstance(asset, str) for asset in assets)
+            or len(set(assets)) != len(assets)
+        ):
+            return "its assets must be a non-empty list of distinct file names."
+        for asset in assets:
+            extension = asset.rpartition(".")[2].lower() if "." in asset else ""
+            if not _is_plain_segment(asset) or extension not in VIEW_ASSET_TYPES:
+                return (
+                    f"its asset {asset!r} is not a plain file name ending in one "
+                    f"of .{', .'.join(sorted(VIEW_ASSET_TYPES))}."
+                )
+            real = os.path.realpath(directory / asset)
+            if not _inside(os.path.realpath(directory), real) or not os.path.isfile(real):
+                return f"its asset {asset!r} is not a file in its directory."
+        entry = manifest["entry"]
+        if not isinstance(entry, str) or entry not in assets or not entry.lower().endswith(".html"):
+            return "its entry must be one of its assets and an .html file."
+        documents = manifest["documents"]
+        if (
+            not isinstance(documents, str)
+            or not _DOCUMENTS_FOLDER.fullmatch(documents)
+            or documents == "studi0"
+        ):
+            return (
+                "its documents must name one folder of lowercase letters, digits "
+                "and underscores, and not studi0's own."
+            )
+        return InstalledView(
+            name=name,
+            title=title,
+            entry=entry,
+            assets=tuple(assets),
+            documents=documents,
+            directory=directory,
+        )
+
+nerve discover_views :: APPLICATION
+    kind: FUNCTION
+    visibility: PUBLIC
+    intent: "Reads the view entry-point group once, when studi0 starts, and decides for each entry whether studi0 shows it. Only the entry point's name and value are read: the value is resolved to a directory without importing anything, and the directory's view.json decides the rest. A name studi0 does not accept, a name more than one installed package claims, a value that cannot be resolved and a description that is not accepted are each refused with one sentence."
+    expects: "nothing: the installed distributions' metadata is the input"
+    guarantees: "Returns a ViewRegistry whose views are sorted by name with unique names, and whose refused list names every entry point that is not shown, each with one sentence. Never loads an entry point, never imports a contributing package, and never raises for anything an installed package declares."
+    forbids: "Never calls EntryPoint.load and never imports the package an entry point names."
+    evaluates_at: FUNCTION_BOUNDARY
+    provides: none
+    returns: none
+    raises: none
+    interface: none
+    latency_ms: none
+    internal: none
+    expected_exceptions: none
+    consumes_via_dict: none
+    declares_attributes: none
+    covered_by: ["tests/test_views.py — discovery reads the entry-point group and never loads it", "tests/test_views.py — an entry point that cannot be resolved is refused"]
+    depends_on:
+        VIEW_ENTRY_POINT_GROUP: {relation: READS, carries: "the group to read", coupling: TIGHT}
+        resolve_view_directory: {relation: CALLS, carries: "the entry point's value", coupling: TIGHT}
+        read_view_manifest: {relation: CALLS, carries: "the entry point's name and its directory", coupling: TIGHT}
+    ---
+    def discover_views() -> ViewRegistry:
+        """Every view installed in this environment, read without running it."""
+        try:
+            found = list(entry_points(group=VIEW_ENTRY_POINT_GROUP))
+        except Exception:  # noqa: BLE001 - broken metadata must not stop studi0
+            return ViewRegistry(
+                refused=(
+                    {
+                        "name": VIEW_ENTRY_POINT_GROUP,
+                        "reason": "the installed packages' entry points could not be read.",
+                    },
+                )
+            )
+        claims: dict[str, list[str]] = {}
+        for point in found:
+            claims.setdefault(str(point.name), []).append(str(point.value))
+        views: list[InstalledView] = []
+        refused: list[dict[str, str]] = []
+        for name in sorted(claims):
+            values = claims[name]
+            if not _VIEW_NAME.fullmatch(name):
+                reason = "its name is not 1 to 32 lowercase letters, digits and underscores."
+            elif len(values) > 1:
+                reason = "more than one installed package contributes a view by this name."
+            else:
+                directory = resolve_view_directory(values[0])
+                if isinstance(directory, str):
+                    reason = directory
+                else:
+                    accepted = read_view_manifest(name, directory)
+                    if isinstance(accepted, InstalledView):
+                        views.append(accepted)
+                        continue
+                    reason = accepted
+            refused.append({"name": name, "reason": reason})
+        return ViewRegistry(views=tuple(views), refused=tuple(refused))
+
+nerve view_lines :: APPLICATION
+    kind: FUNCTION
+    visibility: PUBLIC
+    intent: "Writes what studi0 prints about installed views when it starts serving: one line for each view it shows, and one for each it refused with the reason, so the person who started studi0 sees what else it is serving before they open the page. With nothing installed it writes nothing, and studi0 prints what it always printed."
+    expects: "registry is the launch's ViewRegistry"
+    guarantees: "Returns '  view <name> is shown under the tab <title>' per shown view, then '  view <name> is not shown: <reason>' per refused one, in name order; an empty list when the registry holds neither."
+    forbids: none
+    evaluates_at: FUNCTION_BOUNDARY
+    provides: none
+    returns: none
+    raises: none
+    interface: none
+    latency_ms: none
+    internal: none
+    expected_exceptions: none
+    consumes_via_dict: none
+    declares_attributes: none
+    covered_by: ["tests/test_views.py — launch names the views it shows and the ones it refused"]
+    depends_on: none
+    ---
+    def view_lines(registry: ViewRegistry) -> list[str]:
+        """The lines studi0 prints about installed views, shown ones first."""
+        lines = [
+            f"  view {view.name} is shown under the tab {view.title}"
+            for view in registry.views
+        ]
+        lines.extend(
+            f"  view {entry['name']} is not shown: {entry['reason']}"
+            for entry in registry.refused
+        )
+        return lines
+
+nerve views_document :: APPLICATION
+    kind: FUNCTION
+    visibility: PUBLIC
+    intent: "Renders the answer to GET /api/views: the views studi0 shows, each with its name, its tab's title and the address of its page, and the ones it refused, each with its reason. The page builds its tabs from this and from nothing else."
+    expects: "registry is the launch's ViewRegistry"
+    guarantees: "Returns {'schema': VIEWS_SCHEMA, 'views': [{'name', 'title', 'entry'}], 'refused': [{'name', 'reason'}]}, where entry is /views/<name>/assets/<entry>; with nothing installed both lists are empty."
+    forbids: "Never names a directory on this machine."
+    evaluates_at: FUNCTION_BOUNDARY
+    provides: none
+    returns: none
+    raises: none
+    interface: none
+    latency_ms: none
+    internal: none
+    expected_exceptions: none
+    consumes_via_dict: none
+    declares_attributes: none
+    covered_by: ["tests/test_views.py — /api/views lists what was shown and what was refused", "tests/test_views.py — with nothing installed both lists are empty"]
+    depends_on:
+        VIEWS_SCHEMA: {relation: READS, carries: "the document's schema name", coupling: TIGHT}
+    ---
+    def views_document(registry: ViewRegistry) -> dict[str, Any]:
+        """The /api/views document for ``registry``."""
+        return {
+            "schema": VIEWS_SCHEMA,
+            "views": [
+                {
+                    "name": view.name,
+                    "title": view.title,
+                    "entry": f"/views/{view.name}/assets/{view.entry}",
+                }
+                for view in registry.views
+            ],
+            "refused": [dict(entry) for entry in registry.refused],
+        }
+
+nerve view_asset_answer :: APPLICATION
+    kind: FUNCTION
+    visibility: PUBLIC
+    intent: "Answers a request for one of a view's own files: only a file the view's view.json lists, read from the view's directory as it is on disk, with the Content-Type its extension names."
+    expects: "registry is the launch's ViewRegistry; name and file are the two placeholders of /views/{name}/assets/{file} as the request carried them"
+    guarantees: "Returns 200 with the file's bytes unchanged when name is a shown view, file is one of its listed assets, and that file is still a regular file inside the view's directory of at most VIEW_FILE_MAX_BYTES; 404 VIEW_NOT_FOUND for an unknown view or an unlisted file; 404 VIEW_ASSET_UNAVAILABLE for a listed file that is missing, has left the directory or is too large. Never raises."
+    forbids: "Never serves a file the view did not list, and never follows a link out of the view's directory."
+    evaluates_at: FUNCTION_BOUNDARY
+    provides: none
+    returns: [status, content_type, body]
+    raises: none
+    interface: none
+    latency_ms: none
+    internal: none
+    expected_exceptions: none
+    consumes_via_dict: none
+    declares_attributes: none
+    covered_by: ["tests/test_views.py — a view's assets are served with the type their extension names", "tests/test_views.py — an unlisted asset and an unknown view are not found", "tests/test_views.py — a listed asset that leaves the view's directory is not served"]
+    depends_on:
+        VIEW_ASSET_TYPES: {relation: READS, carries: "the type each kind of file is served with", coupling: TIGHT}
+        VIEW_NOT_FOUND_ERROR: {relation: READS, carries: "the unknown-view answer", coupling: TIGHT}
+        VIEW_ASSET_UNAVAILABLE_ERROR: {relation: READS, carries: "the unavailable-file answer", coupling: TIGHT}
+    ---
+    def view_asset_answer(registry: ViewRegistry, name: str, file: str) -> dict[str, Any]:
+        """Answer GET /views/<name>/assets/<file>."""
+        view = registry.view(name)
+        if view is None or file not in view.assets:
+            return _json_answer(404, VIEW_NOT_FOUND_ERROR)
+        real = os.path.realpath(view.directory / file)
+        if not _inside(os.path.realpath(view.directory), real):
+            return _json_answer(404, VIEW_ASSET_UNAVAILABLE_ERROR)
+        data = _read_capped(real)
+        if isinstance(data, str):
+            return _json_answer(404, VIEW_ASSET_UNAVAILABLE_ERROR)
+        return {
+            "status": 200,
+            "content_type": VIEW_ASSET_TYPES[file.rpartition(".")[2].lower()],
+            "body": data,
+        }
+
+nerve view_document_answer :: APPLICATION
+    kind: FUNCTION
+    visibility: PUBLIC
+    intent: "Answers a view's request for one of its documents: a JSON file under <project>/.s0ma/<documents>/, which another process on this machine writes and studi0 only reads. The file is served byte for byte, and only when its address is one studi0 accepts, its real path is still inside that folder after every link is followed, it is no larger than studi0 serves, and it parses as JSON."
+    expects: "registry is the launch's ViewRegistry; project_root is the project being shown; name and document are the two placeholders of /views/{name}/docs/{document} as the request carried them, document holding the rest of the path"
+    guarantees: "Returns 200 with the file's bytes unchanged and the JSON Content-Type when every check passes; 404 VIEW_NOT_FOUND for a view studi0 does not show; 403 VIEW_DOCUMENT_REFUSED for an address of more than VIEW_DOCUMENT_MAX_DEPTH segments, a segment it does not accept, a last segment that does not end in .json, a folder whose real path is not inside the project, or a real path outside the folder; 404 VIEW_DOCUMENT_NOT_FOUND when no regular file is there; 413 VIEW_DOCUMENT_TOO_LARGE above VIEW_FILE_MAX_BYTES; 422 VIEW_DOCUMENT_INVALID when it is not UTF-8 JSON. Reads one file at most and writes nothing. Never raises."
+    forbids: "Never reads outside the view's own folder of documents, never writes, and never changes a byte of the document it serves."
+    evaluates_at: FUNCTION_BOUNDARY
+    provides: none
+    returns: [status, content_type, body]
+    raises: none
+    interface: none
+    latency_ms: none
+    internal: none
+    expected_exceptions: none
+    consumes_via_dict: none
+    declares_attributes: none
+    covered_by: ["tests/test_views.py — a view reads its documents byte for byte", "tests/test_views.py — a path escape and a link escape are refused", "tests/test_views.py — an oversized document is refused", "tests/test_views.py — a document that is not JSON is refused"]
+    depends_on:
+        VIEW_DOCUMENT_MAX_DEPTH: {relation: READS, carries: "how deep an address may go", coupling: TIGHT}
+        VIEW_NOT_FOUND_ERROR: {relation: READS, carries: "the unknown-view answer", coupling: TIGHT}
+        VIEW_DOCUMENT_REFUSED_ERROR: {relation: READS, carries: "the refused-address answer", coupling: TIGHT}
+        VIEW_DOCUMENT_NOT_FOUND_ERROR: {relation: READS, carries: "the missing-document answer", coupling: TIGHT}
+        VIEW_DOCUMENT_TOO_LARGE_ERROR: {relation: READS, carries: "the oversized-document answer", coupling: TIGHT}
+        VIEW_DOCUMENT_INVALID_ERROR: {relation: READS, carries: "the not-JSON answer", coupling: TIGHT}
+    ---
+    def view_document_answer(
+        registry: ViewRegistry, project_root: Path, name: str, document: str
+    ) -> dict[str, Any]:
+        """Answer GET /views/<name>/docs/<document>."""
+        view = registry.view(name)
+        if view is None:
+            return _json_answer(404, VIEW_NOT_FOUND_ERROR)
+        segments = document.split("/")
+        if (
+            len(segments) > VIEW_DOCUMENT_MAX_DEPTH
+            or not all(_is_plain_segment(segment) for segment in segments)
+            or not segments[-1].endswith(".json")
+        ):
+            return _json_answer(403, VIEW_DOCUMENT_REFUSED_ERROR)
+        folder = os.path.realpath(project_root / ".s0ma" / view.documents)
+        real = os.path.realpath(os.path.join(folder, *segments))
+        if not _inside(os.path.realpath(project_root), folder) or not _inside(folder, real):
+            return _json_answer(403, VIEW_DOCUMENT_REFUSED_ERROR)
+        data = _read_capped(real)
+        if data == "missing":
+            return _json_answer(404, VIEW_DOCUMENT_NOT_FOUND_ERROR)
+        if isinstance(data, str):
+            return _json_answer(413, VIEW_DOCUMENT_TOO_LARGE_ERROR)
+        try:
+            json.loads(data.decode("utf-8"), parse_constant=_refuse_constant)
+        except ValueError:
+            return _json_answer(422, VIEW_DOCUMENT_INVALID_ERROR)
+        return {"status": 200, "content_type": _VIEW_JSON_CONTENT_TYPE, "body": data}
