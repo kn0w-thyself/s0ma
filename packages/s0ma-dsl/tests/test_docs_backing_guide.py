@@ -56,7 +56,9 @@ def _blocks() -> tuple[tuple[str, str], ...]:
 def _listing(language: str, marker: str) -> str:
     """The guide's one fenced block in *language* whose text holds *marker*."""
     found = [body for lang, body in _blocks() if lang == language and marker in body]
-    assert len(found) == 1, f"expected one {language} listing holding {marker!r}, found {len(found)}"
+    assert len(found) == 1, (
+        f"expected one {language} listing holding {marker!r}, found {len(found)}"
+    )
     return found[0]
 
 
@@ -106,10 +108,7 @@ def _assert_count(project: Path, marker: str) -> None:
 
 
 def test_the_worked_example_runs_as_the_guide_shows(tmp_path: Path) -> None:
-    made = _run(
-        [sys.executable, "-m", "s0ma_dsl", "new", "project", "shop", "--template", "service", "--quiet"],
-        tmp_path,
-    )
+    made = _s0ma(tmp_path, "new", "project", "shop", "--template", "service", "--quiet")
     project = tmp_path / "shop"
     assert made.returncode == 0, made.stdout + made.stderr
     source = project / MODULE
