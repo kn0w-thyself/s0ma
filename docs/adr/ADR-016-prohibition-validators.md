@@ -35,7 +35,9 @@ validator)`, beside `register_precondition`, `register_postcondition` and
 `"prohibition"`. The module gains a decorator, `prohibition(validator,
 description="", *, pass_args=False)`, which records its entry on the function
 as `__contract_prohibitions__`, as `postcondition` records
-`__contract_postconditions__`. Both new names join the module's `__all__`.
+`__contract_postconditions__`. The decorator joins the module's `__all__`;
+`register_prohibition` is a method of `ContractRegistry` and needs no entry
+there.
 
 The three existing names are nouns for the thing (`postcondition`, not
 `guarantees`), and ADR-014 already calls what the line holds "a prohibition".
@@ -119,10 +121,16 @@ their footer. And `VerificationReport.explain_for_llm()` gives a passing
 verifier one line, `- Contract Verifier: N components OK`, without calling the
 result's own `explain_for_llm()`. The contract verifier usually passes, so a
 line placed only in the result's rendering would not reach the reader of a
-report. The block is therefore rendered in four places: the result's
-`describe()` and `explain_for_llm()`, and the report's `describe()` and
-`explain_for_llm()` footers, beside the two keys they already read. Each
-renders one line, only when `declared` is above zero, in this shape:
+report. The line therefore appears once in each rendering:
+
+- the result's `describe()` and `explain_for_llm()`;
+- the report's `explain_for_llm()`, only for a passing contract verifier,
+  with that verifier's one-line entry. A failing verifier is rendered in full
+  there, through its own `explain_for_llm()`, which already carries the line;
+- the report's `describe()` adds nothing of its own, because it already
+  includes each result's `describe()` and so carries the result's line.
+
+The line is rendered only when `declared` is above zero, in this shape:
 
 ```text
 Prohibitions: 4 declared, 1 backed by a check, 3 not checked (price_of, submit_order)
@@ -309,7 +317,8 @@ ones before it.
   `self_model/formatters.py` read named keys only). The health summary those
   two build (`format_health_summary`) does not gain the line in this step.
 - The rendered text of a contract-verifier result and of a report changes for a
-  project that declares at least one prohibition, by one line.
+  project that declares at least one prohibition, by one line, shown once in
+  each rendering.
 - The implementing pull request carries the `CHANGELOG.md` entry, the R9
   revision for the owner's ruling, and the tests. This record changes no code.
 
@@ -354,3 +363,7 @@ ones before it.
    `explain_for_llm()`.** Rejected. The report's `explain_for_llm()` does not
    call a passing verifier's own rendering, so the line would rarely reach the
    reader it is for.
+7. **Render the block in a footer of both report renderings as well.**
+   Rejected. The report's `describe()` already includes each result's
+   `describe()`, and its `explain_for_llm()` renders a failing verifier in
+   full, so a footer would show the same line twice in both.
