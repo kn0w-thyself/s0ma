@@ -220,6 +220,23 @@ Those two commands are for the terminal. The Desktop app's Code tab has no `/plu
 
 Write down the host, the system, the Claude version and the s0ma version for each pass, and stop the publication at the first step that does not look as described.
 
+## ☐ OWNER: publish the plugin to the catalog
+
+Once the hand run above passes on the release's tag, publish that release's plugin to the public catalog, `kn0w-thyself/claude-plugins`, with the `publish-catalog` workflow ([`.github/workflows/publish-catalog.yml`](../.github/workflows/publish-catalog.yml)). Start it from `main`, with the tag as its input: older tags do not hold the workflow, and it checks out the tag itself. On the repository's **Actions** tab, choose **publish-catalog** in the list of workflows, then **Run workflow** on the right: leave `main` under "Use workflow from", type `vX.Y.Z` as the tag, and run it. From a terminal it is one line:
+
+```bash
+gh workflow run publish-catalog.yml --ref main -f tag=vX.Y.Z
+```
+
+Its `export` job exports the catalog tree at the tag with `scripts/export_claude_marketplace.py`, has the Claude Code that `first-run` pins validate it, and refuses a tag s0ma does not have, a plugin version that is not the tag's, a tag the catalog already has, and a version lower than the catalog's. Its log shows what the publish would change in the catalog. The `publish` job then waits in the `catalog` environment: read that log, and approve the run there. It commits the export to the catalog's `main` as one commit, tags it `vX.Y.Z`, pushes both, and prints the catalog's plugin version and tag as it reads them back. Check both yourself afterwards; the version should be `X.Y.Z` and the tag should be listed:
+
+```bash
+gh api -H "Accept: application/vnd.github.raw+json" repos/kn0w-thyself/claude-plugins/contents/plugins/s0ma/.claude-plugin/plugin.json | grep '"version"'
+git ls-remote --tags https://github.com/kn0w-thyself/claude-plugins.git vX.Y.Z
+```
+
+**One-time setup, before the first run.** The workflow pushes with a deploy key, not with this repository's token. On `kn0w-thyself/claude-plugins`, add a deploy key with write access. In this repository, create an environment named exactly `catalog`, add yourself as its required reviewer (leave "Prevent self-review" off, since you start the run and approve it), and store the key's private half there as the environment secret `CATALOG_DEPLOY_KEY`. Create the environment before the first run: GitHub creates a missing environment the first time a job names it, with no reviewer on it. Without the secret the `publish` job stops at its first step and pushes nothing.
+
 ## The teaching-slice build order
 
 A wheel makes claims about a documentation build. This section is how the release makes those claims true, and how it proves it did.
