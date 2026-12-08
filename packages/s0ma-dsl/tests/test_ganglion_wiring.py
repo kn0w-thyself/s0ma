@@ -760,6 +760,46 @@ print(json.dumps(out))
 """
 
 
+_PACKAGE_DRIVER = r"""
+import importlib, json, logging, sys
+from pathlib import Path
+
+build_dir, notes_dir = Path(sys.argv[1]), Path(sys.argv[2])
+records = []
+
+class Keep(logging.Handler):
+    def emit(self, record):
+        records.append(record.getMessage())
+
+logging.getLogger("s0ma.ganglia").addHandler(Keep())
+logging.getLogger("s0ma.ganglia").setLevel(logging.WARNING)
+
+# The build's parent is on sys.path, not the build directory itself, and
+# the project is imported as a package, the form ``s0ma build`` prints.
+sys.path.insert(0, str(build_dir.parent))
+from s0ma.exceptions import ContractViolationError
+
+notes = importlib.import_module(build_dir.name + ".notes")
+read_note = notes.read_note
+out = {"build_dir_on_path": any(
+    Path(entry or ".").resolve() == build_dir.resolve() for entry in sys.path
+)}
+out["held"] = read_note(str(notes_dir / "plain.txt"))
+out["empty"] = read_note(str(notes_dir / "empty.txt"))
+try:
+    read_note(str(notes_dir / "note.touch"))
+except ContractViolationError as error:
+    out["raised"] = str(error)
+else:
+    out["raised"] = None
+audit = sys.modules.get(build_dir.name + ".audit")
+out["audit_calls"] = getattr(getattr(audit, "audit_reads", None), "calls", 0)
+out["bare_modules"] = sorted(name for name in ("notes", "audit") if name in sys.modules)
+out["log"] = records
+print(json.dumps(out))
+"""
+
+
 @pytest.fixture
 def built_e2e(tmp_path, capsys) -> Path:
     root = make_project(tmp_path, E2E_FILES)
@@ -769,14 +809,16 @@ def built_e2e(tmp_path, capsys) -> Path:
     return root
 
 
-def _drive(root: Path, tmp_path: Path, **env: str) -> dict:
+def _drive(
+    root: Path, tmp_path: Path, driver_text: str = _DRIVER, **env: str,
+) -> dict:
     notes = tmp_path / "notes"
     notes.mkdir(exist_ok=True)
     (notes / "plain.txt").write_text("a plain note", encoding="utf-8")
     (notes / "empty.txt").write_text("", encoding="utf-8")
     (notes / "note.touch").write_text("touched", encoding="utf-8")
     driver = tmp_path / "driver.py"
-    driver.write_text(_DRIVER, encoding="utf-8")
+    driver.write_text(driver_text, encoding="utf-8")
     proc = subprocess.run(
         [sys.executable, str(driver), str(root / BUILD_DIR), str(notes)],
         capture_output=True,
@@ -825,3 +867,29 @@ class TestEndToEnd:
         assert out["touched"] == "touched!"
         assert out["audit_calls"] == 0
         assert out["log"] == []
+
+    def test_a_build_imported_as_a_package_loads_its_ganglia(
+        self, built_e2e, tmp_path,
+    ) -> None:
+        """``from <build_dir> import notes``, with only the build's parent on sys.path.
+
+        The ganglia are named by their bare modules, and each is loaded
+        beside the part's own package, so no bare copy of a module is made.
+        """
+        out = _drive(built_e2e, tmp_path, _PACKAGE_DRIVER)
+        assert out["build_dir_on_path"] is False
+        # A watched part whose prohibition held returns as written.
+        assert out["held"] == "a plain note"
+        # An observed-only breach is logged and the call returns.
+        assert out["empty"] == ""
+        assert out["log"] == [
+            "Ganglion audit:audit_reads found a breach in a call of "
+            "read_note: the note was empty",
+        ]
+        # A watched breach fails the call.
+        assert out["raised"] == (
+            "Prohibition breached for read_note, watched by "
+            "notes:guard_reads: the note changed during a read"
+        )
+        assert out["audit_calls"] == 3
+        assert out["bare_modules"] == []
