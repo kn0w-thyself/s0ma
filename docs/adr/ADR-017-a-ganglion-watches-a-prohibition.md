@@ -1,7 +1,7 @@
 # ADR-017: A ganglion watches a prohibition, and `s0ma check` lists what nobody watches
 
-**Status:** Proposed, awaiting the owner's ruling. Each ruling below is a
-proposal until the owner accepts, changes, or rejects it.
+**Status:** Accepted by the owner's merge of #136 on 2026-12-08.
+[ADR-018](ADR-018-the-runtime-calls-a-ganglion.md) changes §1, §3 and §4, and the first item of "What this ADR does not decide".
 **Date:** 2026-12-07
 **Builds on:** [ADR-014](ADR-014-the-forbids-line.md) (the `forbids` line),
 whose text this record leaves alone, and

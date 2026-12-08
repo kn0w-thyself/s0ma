@@ -6,7 +6,7 @@ This is the map of record: every document this repository keeps, what it is, who
 
 A row here is wrong, or a document is missing? The place to fix it is the catalog this page is rendered from — [`docs/s0ma_src/catalog.json`](s0ma_src/catalog.json) — and the next build writes the page again.
 
-There are 196 documents. 153 of them describe s0ma as it is now and are grouped below by what you would be trying to do; the rest are copies that ship inside the wheels, records of the past, and working notes, each behind its own heading further down. 4 more tracked files are listed at the end as what they are: test data rather than documentation.
+There are 197 documents. 154 of them describe s0ma as it is now and are grouped below by what you would be trying to do; the rest are copies that ship inside the wheels, records of the past, and working notes, each behind its own heading further down. 4 more tracked files are listed at the end as what they are: test data rather than documentation.
 
 ## Contents
 
@@ -203,6 +203,7 @@ Running s0ma when something has gone wrong, releasing it, and working on s0ma it
 | [ADR-015: A build without the runtime packages records what it could not verify](adr/ADR-015-build-without-runtime-packages.md) | `docs/adr/ADR-015-build-without-runtime-packages.md` | contributors | binding | links checked |
 | [ADR-016: A check can back a prohibition, and the contract verifier counts how many do](adr/ADR-016-prohibition-validators.md) | `docs/adr/ADR-016-prohibition-validators.md` | contributors | binding | links checked |
 | [ADR-017: A ganglion watches a prohibition, and `s0ma check` lists what nobody watches](adr/ADR-017-a-ganglion-watches-a-prohibition.md) | `docs/adr/ADR-017-a-ganglion-watches-a-prohibition.md` | contributors | binding | links checked |
+| [ADR-018: The runtime calls a `FUNCTION_BOUNDARY` ganglion at each call of a part it observes](adr/ADR-018-the-runtime-calls-a-ganglion.md) | `docs/adr/ADR-018-the-runtime-calls-a-ganglion.md` | contributors | binding | links checked |
 | [Architecture Decision Records](../packages/s0ma-dsl/docs/adr/README.md) | `packages/s0ma-dsl/docs/adr/README.md` | contributors | maintained | links checked |
 | [Code of conduct](../CODE_OF_CONDUCT.md) | `CODE_OF_CONDUCT.md` | contributors | maintained | version checked |
 | [Contributing to s0ma](../CONTRIBUTING.md) | `CONTRIBUTING.md` | contributors | maintained | links checked, version checked |

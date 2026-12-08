@@ -1,7 +1,7 @@
 # ADR-016: A check can back a prohibition, and the contract verifier counts how many do
 
-**Status:** Proposed, put to the owner with this pull request; merging the
-pull request is the ruling that accepts it
+**Status:** Accepted by the owner's merge of #133
+on 2026-12-08
 **Date:** 2026-12-07
 **Context:** the `forbids` line of [ADR-014](ADR-014-the-forbids-line.md),
 which is required, shown to every reader of a part's contract, and held to
