@@ -2836,6 +2836,20 @@
     },
     {
       "audiences": [
+        "contributor"
+      ],
+      "authority": "authority:adr/repo.ADR-018",
+      "canonical_source": "docs/adr/ADR-018-the-runtime-calls-a-ganglion.md",
+      "covers": [],
+      "governed_by": [],
+      "id": "doc:normative/adr-018-the-runtime-calls-a-ganglion",
+      "kind": "normative",
+      "prose_locator": "docs/adr/ADR-018-the-runtime-calls-a-ganglion.md",
+      "status": "normative",
+      "title": "ADR-018: The runtime calls a `FUNCTION_BOUNDARY` ganglion at each call of a part it observes"
+    },
+    {
+      "audiences": [
         "agent"
       ],
       "authority": "",
