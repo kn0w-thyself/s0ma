@@ -63,7 +63,9 @@ class AnomalyKind(Enum):
     IMMUNE_RESPONSE = auto()   # Unregistered code detected (foreign body)
     ATROPHIED_MUSCLE = auto()  # Deprecated API still receiving traffic
     INFLAMMATION = auto()      # Component exceeding resource profile
-    NOCICEPTION = auto()       # Live call violating an executable contract
+    # Live call violating an executable contract, or a live call that a
+    # ganglion judged wrong
+    NOCICEPTION = auto()
 
 
 class VerificationScope(Enum):
