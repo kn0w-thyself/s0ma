@@ -24,9 +24,10 @@ Historical entries describe artifacts as they were named at the time.
   `ContractRegistry.register_prohibition` records a check for the verifier,
   whose result gains a `prohibitions` block in `details`, beside
   `contract_coverage`: `declared`, `backed`, `unbacked` and the sorted
-  `unbacked_components`. When a project declares any prohibition, the
-  verifier's `describe()` and `explain_for_llm()` and the report's footers
-  show it in one line, such as `Prohibitions: 4 declared, 1 backed by a
+  `unbacked_components`. When a project declares any prohibition, it shows
+  as one line, once in each rendering: the verifier's `describe()` and
+  `explain_for_llm()`, and in a report under the contract verifier's entry
+  when it passed. An example is `Prohibitions: 4 declared, 1 backed by a
   check, 3 not checked (price_of, submit_order)`. `contract_coverage` and
   the automation metric do not change. ADR-016 has the decision, and
   revision R9 of the 0.14.0 contract records it for the owner's ruling.

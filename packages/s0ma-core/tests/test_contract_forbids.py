@@ -2,7 +2,10 @@
 
 The field holds plain sentences. s0ma keeps them with the component,
 stores them, shows them and counts them in the component's content hash;
-nothing executes them.
+it does not read them. A check written with the ``prohibition``
+decorator runs at call time, and the contract verifier counts how many
+sentences have one registered (ADR-016, tested in
+``test_contract_prohibitions.py``).
 """
 
 from __future__ import annotations

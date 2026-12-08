@@ -1723,11 +1723,6 @@ class VerificationReport:
                 )
                 lines.append("")
 
-            prohibitions = _prohibitions_line(result.details)
-            if prohibitions is not None:
-                lines.append(prohibitions)
-                lines.append("")
-
         lines.append("=" * 72)
         return "\n".join(lines)
 
@@ -1772,6 +1767,11 @@ class VerificationReport:
                     f"- {result.verifier_name}: "
                     f"{result.components_checked} components OK"
                 )
+                # A passing verifier gets only this entry, so its own
+                # rendering, which carries the line, is not shown here.
+                prohibitions = _prohibitions_line(result.details)
+                if prohibitions is not None:
+                    lines.append(f"  {prohibitions}")
             lines.append("")
 
         # Include erosion coverage and automation metric if available
@@ -1789,11 +1789,6 @@ class VerificationReport:
                     f"## Automation Metric (Kounev & Spinner 2015): "
                     f"{automation:.1%}"
                 )
-                lines.append("")
-
-            prohibitions = _prohibitions_line(result.details)
-            if prohibitions is not None:
-                lines.append(prohibitions)
                 lines.append("")
 
         return "\n".join(lines)
