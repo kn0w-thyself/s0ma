@@ -842,6 +842,39 @@ Deferred surface (3 declaration(s)):
 
 The same payload is available as JSON via `--format json`. **The reporter always exits 0** — deferred declarations are explicitly not a build blocker; the field exists to make the stub surface visible, not to gate releases. When run as `s0ma check --report-deferred`, the report appears after the standard diagnostic block so warnings/errors stay visible alongside the deferred surface.
 
+**Which prohibitions a ganglion watches: the count line and `s0ma check --report-unwatched`.** `s0ma check` gives each nerve and ganglion of the checked modules whose `forbids:` holds a sentence (§4.1.14; not `none`, not `pending(...)`) one of three states (ADR-017 §4, as ADR-018 §8 changes it):
+
+- **watched**: a ganglion the build wires to the part (§4.3.2: a `FUNCTION_BOUNDARY` ganglion with a real body the runtime can call with one signal) names it in `watches:`;
+- **named only**: at least one ganglion names it in `watches:`, and the build wires none of them to it, for example because the ganglion is a stub or its body is an `async def`;
+- **unwatched**: no ganglion names it. A `watches:` entry that does not hold (`WATCH_TARGET_INVALID`, for example one on a `SUBSYSTEM` ganglion) names nothing. A ganglion's own prohibition is always unwatched, since `watches:` names nerves only (ADR-017 §2).
+
+Text output gains one line after the diagnostic block, and after the `No errors.` line, whenever the checked modules hold at least one prohibition sentence:
+
+```
+Ganglion watchers: 1 watched, 1 named only, 3 unwatched, of 5 prohibitions. A prohibition check registered in code is not counted here.
+```
+
+These are counts of ganglion watchers only. `s0ma check` reads sources and cannot see a `prohibition` check registered in code at run time (ADR-016), so a prohibition backed that way still counts as unwatched here; the line does not say a prohibition is not held. The line is left out under `--quiet` and is not part of `--format json`. `--report-unwatched` lists each counted part after the standard diagnostic block, and after the `--report-deferred` report when both are given:
+
+```bash
+$ s0ma check --report-unwatched
+
+3 file(s) checked. No errors.
+
+Ganglion watchers: 1 watched, 1 named only, 3 unwatched, of 5 prohibitions. A prohibition check registered in code is not counted here.
+  notes::read_note [nerve] watched
+    watched by: watch:guard_reads
+    at: src/notes.s0ma:13
+  notes::write_note [nerve] named only
+    named by: watch:guard_writes, not wired: it is a stub: its body is absent or pending(...), or it carries a deferred: line
+    at: src/notes.s0ma:36
+  notes::drop_note [nerve] unwatched
+    at: src/notes.s0ma:59
+  ...
+```
+
+Ganglia are named as `module:name`, the form `@observed_by` names them, and the reason a naming ganglion is not wired is the one the build's wiring test gives. With `--format json` the flag adds a top-level `ganglion_watchers` block to the one diagnostics document (§4.16), with `reported`, `reason`, `note` (the caveat above), `counts` (`watched`, `named_only`, `unwatched`, `prohibitions`) and `parts`, one entry per part with `module`, `name`, `declaration_type`, `state` (`watched`, `named_only` or `unwatched`), `watched_by`, `named_only_by` (each a `ganglion` and its `not_wired` reason), `file` and `line`. When a file does not parse or a module is dropped for a name collision, the count would be wrong, so the line is left out and the flag reports `reported: false` with the reason. **Neither the line nor the flag changes the exit code**, in any mode or format (ADR-017 §5): an unwatched or named-only prohibition is reported, never an error. The MCP `check` tool does not carry the report.
+
 #### 4.1.10 The `consumes_via_dict:` field (POST-12d, 0.16.0)
 
 `consumes_via_dict:` declares **duck-typed couplings** — contract relationships where the nerve body reads an injected dependency via dict-key access (`config["api_key"]`) rather than attribute access (`config.api_key`). The contract relationship was historically invisible because the body's access shape is dict-key indirection, not direct name resolution; the field makes the relationship explicit so the registry's introspection surface exposes the coupling.
@@ -3353,7 +3386,7 @@ axon process_signal -> select_evaluator
 
 ## 9. Open Questions & Next Decisions
 
-- Evaluator signal format: Signal object structure? Correlation IDs, payload redaction, retention, sampling, backpressure?
+- Evaluator signal format for a batch of calls to `SUBSYSTEM` and `SYSTEM` ganglia: correlation IDs, payload redaction, retention, sampling, backpressure? (One call's `Signal` and `EvaluationResult` are defined in `s0ma.ganglia`, §4.3, ADR-018.)
 - Prior specification language: Prose + LLM interpretation, or hybrid with structured subfields?
 - Ganglion activation model for `SUBSYSTEM` and `SYSTEM`: how does a batch of calls reach them? (`FUNCTION_BOUNDARY` is settled: called at each call of each part it observes, §6.)
 - Transpiler error message format: Structured for AI. Fields and remediation detail?
@@ -3409,7 +3442,7 @@ Items explicitly deferred from v1.
 ### Evaluator System
 
 - Ganglion activation model for `SUBSYSTEM` and `SYSTEM` ganglia. `FUNCTION_BOUNDARY` ganglia are called at each call of each part they observe (§6).
-- Signal schema standardisation.
+- Signal schema standardisation for batch signals to `SUBSYSTEM` and `SYSTEM` ganglia.
 - Evaluator chaining.
 - Belief persistence across restarts.
 

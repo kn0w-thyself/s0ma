@@ -59,7 +59,7 @@ Historical entries describe artifacts as they were named at the time.
   part called inside a watcher runs bare. `S0MA_DISPATCH_GANGLIA=0`, read at
   import, or `set_ganglion_dispatch(False)` turns dispatch off;
   `S0MA_VERIFY_CONTRACTS=0` keeps ganglia running and stops only the raise.
-  Nothing the build emits calls `observed_by` yet. ADR-018 has the decision.
+  ADR-018 has the decision.
 
 - **A `FUNCTION_BOUNDARY` ganglion is now called at each call of each part
   it observes.** `s0ma build` writes `@observed_by(...)` directly under

@@ -3386,7 +3386,7 @@ axon process_signal -> select_evaluator
 
 ## 9. Open Questions & Next Decisions
 
-- Evaluator signal format: Signal object structure? Correlation IDs, payload redaction, retention, sampling, backpressure?
+- Evaluator signal format for a batch of calls to `SUBSYSTEM` and `SYSTEM` ganglia: correlation IDs, payload redaction, retention, sampling, backpressure? (One call's `Signal` and `EvaluationResult` are defined in `s0ma.ganglia`, §4.3, ADR-018.)
 - Prior specification language: Prose + LLM interpretation, or hybrid with structured subfields?
 - Ganglion activation model for `SUBSYSTEM` and `SYSTEM`: how does a batch of calls reach them? (`FUNCTION_BOUNDARY` is settled: called at each call of each part it observes, §6.)
 - Transpiler error message format: Structured for AI. Fields and remediation detail?
@@ -3442,7 +3442,7 @@ Items explicitly deferred from v1.
 ### Evaluator System
 
 - Ganglion activation model for `SUBSYSTEM` and `SYSTEM` ganglia. `FUNCTION_BOUNDARY` ganglia are called at each call of each part they observe (§6).
-- Signal schema standardisation.
+- Signal schema standardisation for batch signals to `SUBSYSTEM` and `SYSTEM` ganglia.
 - Evaluator chaining.
 - Belief persistence across restarts.
 
