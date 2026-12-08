@@ -4,12 +4,14 @@
 proposal until the owner accepts, changes, or rejects it.
 **Date:** 2026-12-07
 **Builds on:** [ADR-014](ADR-014-the-forbids-line.md) (the `forbids` line),
-whose text this record leaves alone, and ADR-016 (a validator kind for
-`forbids` in `s0ma-lang-core`, with its own block in the contract verifier's
-report), which this record calls phase 1
+whose text this record leaves alone, and
+[ADR-016](ADR-016-prohibition-validators.md) (the `prohibition` validator kind
+in `s0ma-lang-core`, registered with `register_prohibition`, and the
+`prohibitions` block in the contract verifier's `details`), which this record
+calls phase 1
 **Contract affected:** §3 of
 [`docs/contracts/0.14.0-schema-and-surface-budget.md`](../contracts/0.14.0-schema-and-surface-budget.md),
-the ganglion table, by a revision of its own after R8
+the ganglion table, by a revision of its own after R9
 **Public evidence:** the SwarmHarm study (SwarmHarm Team, 2026),
 <https://swarmharm.com/>
 
@@ -23,8 +25,8 @@ states: unwatched, named but with nothing executable behind the watcher, and
 watched. The report is a list and a count. It is never an error in this
 version, in any mode.
 
-Phase 1 (ADR-016) lets an author back a prohibition with a call-time
-predicate. This record adds the second way to hold one: a declared watcher.
+Phase 1 (ADR-016) lets an author back a prohibition with a call-time check
+of the `prohibition` kind. This record adds the second way to hold one: a declared watcher.
 The two are counted apart and never folded into each other.
 
 s0ma does not run a ganglion today. Its body is registered as an ordinary
@@ -90,8 +92,9 @@ ganglion guard_settings_writes :: INFRASTRUCTURE
   must observe what it watches, so `watches:` resolves against nerves only.
   This excludes a ganglion watching its own prohibition, and one ganglion
   watching another's. A ganglion's own prohibition is still listed in the
-  report. In this version no watcher can be named for it, so it is watched by
-  nobody unless ADR-016's validator backs it.
+  report. In this version no watcher can be named for it, so it stays
+  unwatched. Only a `prohibition` check on the ganglion's `def` can back it,
+  which ADR-016 §2 notes is the only validator a ganglion can carry.
 
 ### 3. When a name does not hold
 
@@ -155,8 +158,9 @@ the diagnostic block, and always exits 0.
 
 ### 6. How this reads beside phase 1 (proposed ruling 4)
 
-The two are counted apart. ADR-016's count of prohibitions backed by a
-validator means exactly what ADR-016 says, and a watcher never adds to it.
+The two are counted apart. ADR-016's `backed` count, the prohibitions with a
+registered `prohibition` check, means exactly what ADR-016 says, and a watcher
+never adds to it.
 
 So that one place can show both, the emitter writes the resolved `watches:`
 targets into the ganglion's registration metadata under a new reserved key,
@@ -166,9 +170,12 @@ targets into the ganglion's registration metadata under a new reserved key,
 carrier, but no emitted ganglion registers even its `OBSERVES` edges today,
 and it is left as the alternative.
 
-The prohibitions block ADR-016 adds to the contract verifier's report then
-gains two numbers of its own: prohibitions **named by a watcher**, and
-prohibitions **neither backed nor named**. "Watched" is kept for `s0ma check`
+The `prohibitions` block ADR-016 adds to the contract verifier's `details`,
+beside `declared`, `backed`, `unbacked` and `unbacked_components`, then gains
+two numbers of its own: prohibitions **named by a watcher**, under the proposed
+key `named_by_watcher`, and prohibitions **neither backed nor named**, under the
+proposed key `unbacked_unnamed`. Both names are proposals in the block's own
+style, and the ruling on this section settles them. "Watched" is kept for `s0ma check`
 alone, because only `check` sees the full bar of §4. The verifier sees only
 that some registered component names the part in its `watches` metadata, so
 its "named by a watcher" number can be higher than `check`'s watched count: it
@@ -192,14 +199,18 @@ rarely used it. s0ma's own reading of that, which is not the study's
 conclusion: a rule a model has read is not a rule that is held, and whether
 anything watches for a breach should not rest on a model's choice.
 
-ADR-016 answers part of this with a validator kind for `forbids`, run at call
-time beside `precondition`, `postcondition`, and `invariant` in
-`packages/s0ma-core/src/s0ma/verifiers/contracts.py`. A call-time predicate
-sees the arguments and the result. Many prohibitions are about side effects
+ADR-016 answers part of this with a validator kind of its own, `prohibition`,
+registered with `register_prohibition` and run at call time beside
+`precondition`, `postcondition`, and `invariant` in
+`packages/s0ma-core/src/s0ma/verifiers/contracts.py`. A call-time check sees
+the arguments and the result. Many prohibitions are about side effects
 that neither shows, such as "never creates, changes or deletes a file", the
 example in spec §4.1.14. Those need a watcher that looks at the world, and
 s0ma already has a declared watcher: the ganglion, with `observes`, `priors`,
-and `on_anomaly`.
+and `on_anomaly`. Of the two things ADR-016 leaves to a later record, this
+one takes up the ganglion as a prohibition's named watcher, with the
+`s0ma check` report of what no ganglion watches, and still leaves open a check
+that runs when the function raises.
 
 ## Rationale
 
@@ -253,8 +264,9 @@ after the fact.
   severity row, a description, and a row in
   `packages/s0ma-dsl/docs/spec_traceability.md`, held together by the tests in
   `tests/test_doc_consistency.py`.
-- **A core change.** The contract verifier's prohibitions block from ADR-016
-  gains two numbers, "named by a watcher" and "neither backed nor named".
+- **A core change.** The contract verifier's `prohibitions` block from
+  ADR-016 gains two numbers, "named by a watcher" and "neither backed nor
+  named", under the proposed keys `named_by_watcher` and `unbacked_unnamed`.
   Core reads one more metadata key, `watches`, the way `resolved_observes`
   already rides in a ganglion's metadata. Core still does not run a ganglion.
   The relation kinds in `s0ma/types.py` do not change, so neither the frozen
