@@ -340,7 +340,7 @@
     },
     {
       "authority_class": "declared",
-      "content_sha256": "e0272617d4782f040fec75cc25776de4311eb2334506218d2d38d510b6543a4d",
+      "content_sha256": "c500e43c78e63bb51c7318a2033fcd6cc64a42abc93e21e32954e7f0a917b11d",
       "delegates": [],
       "id": "authority:declared/release",
       "section": "[0.24.0] — 2026-12-03",
@@ -1534,7 +1534,7 @@
     },
     {
       "authority_class": "spec",
-      "content_sha256": "35c4e088ab13407e5c1b961945f7acd6939ab2dd0deaf04f1df5bf088ddd38c5",
+      "content_sha256": "c2a452082c3f4b62b371700c8fa8792a6e4d304aede5a7f3cd12397f7cf4b4fd",
       "delegates": [],
       "id": "authority:spec/axon-declaration",
       "section": "4.4",
@@ -1543,7 +1543,7 @@
     },
     {
       "authority_class": "spec",
-      "content_sha256": "35c4e088ab13407e5c1b961945f7acd6939ab2dd0deaf04f1df5bf088ddd38c5",
+      "content_sha256": "c2a452082c3f4b62b371700c8fa8792a6e4d304aede5a7f3cd12397f7cf4b4fd",
       "delegates": [],
       "id": "authority:spec/body-separator",
       "section": "4.9",
@@ -1552,7 +1552,7 @@
     },
     {
       "authority_class": "spec",
-      "content_sha256": "35c4e088ab13407e5c1b961945f7acd6939ab2dd0deaf04f1df5bf088ddd38c5",
+      "content_sha256": "c2a452082c3f4b62b371700c8fa8792a6e4d304aede5a7f3cd12397f7cf4b4fd",
       "delegates": [],
       "id": "authority:spec/build-pipeline",
       "section": "2.1",
@@ -1561,7 +1561,7 @@
     },
     {
       "authority_class": "spec",
-      "content_sha256": "35c4e088ab13407e5c1b961945f7acd6939ab2dd0deaf04f1df5bf088ddd38c5",
+      "content_sha256": "c2a452082c3f4b62b371700c8fa8792a6e4d304aede5a7f3cd12397f7cf4b4fd",
       "delegates": [],
       "id": "authority:spec/canonical-ir",
       "section": "4.14.5",
@@ -1570,7 +1570,7 @@
     },
     {
       "authority_class": "spec",
-      "content_sha256": "35c4e088ab13407e5c1b961945f7acd6939ab2dd0deaf04f1df5bf088ddd38c5",
+      "content_sha256": "c2a452082c3f4b62b371700c8fa8792a6e4d304aede5a7f3cd12397f7cf4b4fd",
       "delegates": [],
       "id": "authority:spec/cell-declaration",
       "section": "4.2",
@@ -1579,7 +1579,7 @@
     },
     {
       "authority_class": "spec",
-      "content_sha256": "35c4e088ab13407e5c1b961945f7acd6939ab2dd0deaf04f1df5bf088ddd38c5",
+      "content_sha256": "c2a452082c3f4b62b371700c8fa8792a6e4d304aede5a7f3cd12397f7cf4b4fd",
       "delegates": [],
       "id": "authority:spec/current",
       "section": "s0ma DSL — Language Specification & Coding Agent Rulebook",
@@ -1588,7 +1588,7 @@
     },
     {
       "authority_class": "spec",
-      "content_sha256": "35c4e088ab13407e5c1b961945f7acd6939ab2dd0deaf04f1df5bf088ddd38c5",
+      "content_sha256": "c2a452082c3f4b62b371700c8fa8792a6e4d304aede5a7f3cd12397f7cf4b4fd",
       "delegates": [],
       "id": "authority:spec/declaration-types",
       "section": "4",
@@ -1597,7 +1597,7 @@
     },
     {
       "authority_class": "spec",
-      "content_sha256": "35c4e088ab13407e5c1b961945f7acd6939ab2dd0deaf04f1df5bf088ddd38c5",
+      "content_sha256": "c2a452082c3f4b62b371700c8fa8792a6e4d304aede5a7f3cd12397f7cf4b4fd",
       "delegates": [],
       "id": "authority:spec/dependency-categories",
       "section": "4.5.1",
@@ -1606,7 +1606,7 @@
     },
     {
       "authority_class": "spec",
-      "content_sha256": "35c4e088ab13407e5c1b961945f7acd6939ab2dd0deaf04f1df5bf088ddd38c5",
+      "content_sha256": "c2a452082c3f4b62b371700c8fa8792a6e4d304aede5a7f3cd12397f7cf4b4fd",
       "delegates": [],
       "id": "authority:spec/doc-guide-declaration",
       "section": "4.12.2",
@@ -1615,7 +1615,7 @@
     },
     {
       "authority_class": "spec",
-      "content_sha256": "35c4e088ab13407e5c1b961945f7acd6939ab2dd0deaf04f1df5bf088ddd38c5",
+      "content_sha256": "c2a452082c3f4b62b371700c8fa8792a6e4d304aede5a7f3cd12397f7cf4b4fd",
       "delegates": [],
       "id": "authority:spec/doc-ref-declaration",
       "section": "4.12.1",
@@ -1624,7 +1624,7 @@
     },
     {
       "authority_class": "spec",
-      "content_sha256": "35c4e088ab13407e5c1b961945f7acd6939ab2dd0deaf04f1df5bf088ddd38c5",
+      "content_sha256": "c2a452082c3f4b62b371700c8fa8792a6e4d304aede5a7f3cd12397f7cf4b4fd",
       "delegates": [],
       "id": "authority:spec/doc-validation-layers",
       "section": "4.12.4",
@@ -1633,7 +1633,7 @@
     },
     {
       "authority_class": "spec",
-      "content_sha256": "35c4e088ab13407e5c1b961945f7acd6939ab2dd0deaf04f1df5bf088ddd38c5",
+      "content_sha256": "c2a452082c3f4b62b371700c8fa8792a6e4d304aede5a7f3cd12397f7cf4b4fd",
       "delegates": [],
       "id": "authority:spec/documentation-declarations",
       "section": "4.12",
@@ -1642,7 +1642,7 @@
     },
     {
       "authority_class": "spec",
-      "content_sha256": "35c4e088ab13407e5c1b961945f7acd6939ab2dd0deaf04f1df5bf088ddd38c5",
+      "content_sha256": "c2a452082c3f4b62b371700c8fa8792a6e4d304aede5a7f3cd12397f7cf4b4fd",
       "delegates": [],
       "id": "authority:spec/drift-check",
       "section": "4.12.5",
@@ -1651,7 +1651,7 @@
     },
     {
       "authority_class": "spec",
-      "content_sha256": "35c4e088ab13407e5c1b961945f7acd6939ab2dd0deaf04f1df5bf088ddd38c5",
+      "content_sha256": "c2a452082c3f4b62b371700c8fa8792a6e4d304aede5a7f3cd12397f7cf4b4fd",
       "delegates": [],
       "id": "authority:spec/example-declaration",
       "section": "4.12.3",
@@ -1660,7 +1660,7 @@
     },
     {
       "authority_class": "spec",
-      "content_sha256": "35c4e088ab13407e5c1b961945f7acd6939ab2dd0deaf04f1df5bf088ddd38c5",
+      "content_sha256": "c2a452082c3f4b62b371700c8fa8792a6e4d304aede5a7f3cd12397f7cf4b4fd",
       "delegates": [],
       "id": "authority:spec/ganglion-declaration",
       "section": "4.3",
@@ -1669,7 +1669,7 @@
     },
     {
       "authority_class": "spec",
-      "content_sha256": "35c4e088ab13407e5c1b961945f7acd6939ab2dd0deaf04f1df5bf088ddd38c5",
+      "content_sha256": "c2a452082c3f4b62b371700c8fa8792a6e4d304aede5a7f3cd12397f7cf4b4fd",
       "delegates": [],
       "id": "authority:spec/helper-declaration",
       "section": "4.4a",
@@ -1678,7 +1678,7 @@
     },
     {
       "authority_class": "spec",
-      "content_sha256": "35c4e088ab13407e5c1b961945f7acd6939ab2dd0deaf04f1df5bf088ddd38c5",
+      "content_sha256": "c2a452082c3f4b62b371700c8fa8792a6e4d304aede5a7f3cd12397f7cf4b4fd",
       "delegates": [],
       "id": "authority:spec/integration-declaration",
       "section": "4.4b",
@@ -1687,7 +1687,7 @@
     },
     {
       "authority_class": "spec",
-      "content_sha256": "35c4e088ab13407e5c1b961945f7acd6939ab2dd0deaf04f1df5bf088ddd38c5",
+      "content_sha256": "c2a452082c3f4b62b371700c8fa8792a6e4d304aede5a7f3cd12397f7cf4b4fd",
       "delegates": [],
       "id": "authority:spec/intermediate-representation",
       "section": "4.10.5",
@@ -1696,7 +1696,7 @@
     },
     {
       "authority_class": "spec",
-      "content_sha256": "35c4e088ab13407e5c1b961945f7acd6939ab2dd0deaf04f1df5bf088ddd38c5",
+      "content_sha256": "c2a452082c3f4b62b371700c8fa8792a6e4d304aede5a7f3cd12397f7cf4b4fd",
       "delegates": [],
       "id": "authority:spec/kind-taxonomy",
       "section": "3.1",
@@ -1705,7 +1705,7 @@
     },
     {
       "authority_class": "spec",
-      "content_sha256": "35c4e088ab13407e5c1b961945f7acd6939ab2dd0deaf04f1df5bf088ddd38c5",
+      "content_sha256": "c2a452082c3f4b62b371700c8fa8792a6e4d304aede5a7f3cd12397f7cf4b4fd",
       "delegates": [],
       "id": "authority:spec/layer-consistency",
       "section": "4.0.1",
@@ -1714,7 +1714,7 @@
     },
     {
       "authority_class": "spec",
-      "content_sha256": "35c4e088ab13407e5c1b961945f7acd6939ab2dd0deaf04f1df5bf088ddd38c5",
+      "content_sha256": "c2a452082c3f4b62b371700c8fa8792a6e4d304aede5a7f3cd12397f7cf4b4fd",
       "delegates": [],
       "id": "authority:spec/layer-reachability",
       "section": "4.0.2",
@@ -1723,7 +1723,7 @@
     },
     {
       "authority_class": "spec",
-      "content_sha256": "35c4e088ab13407e5c1b961945f7acd6939ab2dd0deaf04f1df5bf088ddd38c5",
+      "content_sha256": "c2a452082c3f4b62b371700c8fa8792a6e4d304aede5a7f3cd12397f7cf4b4fd",
       "delegates": [],
       "id": "authority:spec/module-declaration",
       "section": "4.5",
@@ -1732,7 +1732,7 @@
     },
     {
       "authority_class": "spec",
-      "content_sha256": "35c4e088ab13407e5c1b961945f7acd6939ab2dd0deaf04f1df5bf088ddd38c5",
+      "content_sha256": "c2a452082c3f4b62b371700c8fa8792a6e4d304aede5a7f3cd12397f7cf4b4fd",
       "delegates": [],
       "id": "authority:spec/namespace-model",
       "section": "4.10.1",
@@ -1741,7 +1741,7 @@
     },
     {
       "authority_class": "spec",
-      "content_sha256": "35c4e088ab13407e5c1b961945f7acd6939ab2dd0deaf04f1df5bf088ddd38c5",
+      "content_sha256": "c2a452082c3f4b62b371700c8fa8792a6e4d304aede5a7f3cd12397f7cf4b4fd",
       "delegates": [],
       "id": "authority:spec/nerve-declaration",
       "section": "4.1",
@@ -1750,7 +1750,7 @@
     },
     {
       "authority_class": "spec",
-      "content_sha256": "35c4e088ab13407e5c1b961945f7acd6939ab2dd0deaf04f1df5bf088ddd38c5",
+      "content_sha256": "c2a452082c3f4b62b371700c8fa8792a6e4d304aede5a7f3cd12397f7cf4b4fd",
       "delegates": [],
       "id": "authority:spec/primitive-vocabulary",
       "section": "3",
@@ -1759,7 +1759,7 @@
     },
     {
       "authority_class": "spec",
-      "content_sha256": "35c4e088ab13407e5c1b961945f7acd6939ab2dd0deaf04f1df5bf088ddd38c5",
+      "content_sha256": "c2a452082c3f4b62b371700c8fa8792a6e4d304aede5a7f3cd12397f7cf4b4fd",
       "delegates": [],
       "id": "authority:spec/registry-storage",
       "section": "4.10.4",
@@ -1768,7 +1768,7 @@
     },
     {
       "authority_class": "spec",
-      "content_sha256": "35c4e088ab13407e5c1b961945f7acd6939ab2dd0deaf04f1df5bf088ddd38c5",
+      "content_sha256": "c2a452082c3f4b62b371700c8fa8792a6e4d304aede5a7f3cd12397f7cf4b4fd",
       "delegates": [],
       "id": "authority:spec/strictness-modes",
       "section": "2.4",
@@ -1777,7 +1777,7 @@
     },
     {
       "authority_class": "spec",
-      "content_sha256": "35c4e088ab13407e5c1b961945f7acd6939ab2dd0deaf04f1df5bf088ddd38c5",
+      "content_sha256": "c2a452082c3f4b62b371700c8fa8792a6e4d304aede5a7f3cd12397f7cf4b4fd",
       "delegates": [],
       "id": "authority:spec/test-declaration",
       "section": "4.8",
@@ -1786,7 +1786,7 @@
     },
     {
       "authority_class": "spec",
-      "content_sha256": "35c4e088ab13407e5c1b961945f7acd6939ab2dd0deaf04f1df5bf088ddd38c5",
+      "content_sha256": "c2a452082c3f4b62b371700c8fa8792a6e4d304aede5a7f3cd12397f7cf4b4fd",
       "delegates": [],
       "id": "authority:spec/test-execution",
       "section": "4.15",
@@ -1795,7 +1795,7 @@
     },
     {
       "authority_class": "spec",
-      "content_sha256": "35c4e088ab13407e5c1b961945f7acd6939ab2dd0deaf04f1df5bf088ddd38c5",
+      "content_sha256": "c2a452082c3f4b62b371700c8fa8792a6e4d304aede5a7f3cd12397f7cf4b4fd",
       "delegates": [],
       "id": "authority:spec/validation-command",
       "section": "4.16",
@@ -1804,7 +1804,7 @@
     },
     {
       "authority_class": "spec",
-      "content_sha256": "35c4e088ab13407e5c1b961945f7acd6939ab2dd0deaf04f1df5bf088ddd38c5",
+      "content_sha256": "c2a452082c3f4b62b371700c8fa8792a6e4d304aede5a7f3cd12397f7cf4b4fd",
       "delegates": [],
       "id": "authority:spec/visibility-system",
       "section": "5",
@@ -5875,7 +5875,7 @@
     "build_channel": "preview",
     "release_version": "0.24.0",
     "schema": "s0ma-docs-model@1",
-    "snapshot_hash": "sha256:421123b345f7970d"
+    "snapshot_hash": "sha256:ca175ef295d6f17c"
   },
   "surfaces": [
     {
@@ -5892,7 +5892,7 @@
         "adapter_id": "cli",
         "schema_version": "s0ma-docs-model@1",
         "source": "python:s0ma_dsl.cli.main.S0maCLI.build_parser",
-        "source_sha256": "b25472cde156e686b6d7644b8ad712b54cb0f8d4498a09bd509de775e460b652"
+        "source_sha256": "aea527f359d889881bfb799992b94fd7d34b47c95c250f8e995a2d2b29437c8a"
       },
       "public_name": "s0ma adopt",
       "side_effects": [
@@ -5913,7 +5913,7 @@
         "adapter_id": "cli",
         "schema_version": "s0ma-docs-model@1",
         "source": "python:s0ma_dsl.cli.main.S0maCLI.build_parser",
-        "source_sha256": "b25472cde156e686b6d7644b8ad712b54cb0f8d4498a09bd509de775e460b652"
+        "source_sha256": "aea527f359d889881bfb799992b94fd7d34b47c95c250f8e995a2d2b29437c8a"
       },
       "public_name": "s0ma adopt baseline",
       "side_effects": [
@@ -5935,7 +5935,7 @@
         "adapter_id": "cli",
         "schema_version": "s0ma-docs-model@1",
         "source": "python:s0ma_dsl.cli.main.S0maCLI.build_parser",
-        "source_sha256": "b25472cde156e686b6d7644b8ad712b54cb0f8d4498a09bd509de775e460b652"
+        "source_sha256": "aea527f359d889881bfb799992b94fd7d34b47c95c250f8e995a2d2b29437c8a"
       },
       "public_name": "s0ma adopt draft",
       "side_effects": [
@@ -5955,7 +5955,7 @@
         "adapter_id": "cli",
         "schema_version": "s0ma-docs-model@1",
         "source": "python:s0ma_dsl.cli.main.S0maCLI.build_parser",
-        "source_sha256": "b25472cde156e686b6d7644b8ad712b54cb0f8d4498a09bd509de775e460b652"
+        "source_sha256": "aea527f359d889881bfb799992b94fd7d34b47c95c250f8e995a2d2b29437c8a"
       },
       "public_name": "s0ma adopt file",
       "side_effects": [
@@ -5977,7 +5977,7 @@
         "adapter_id": "cli",
         "schema_version": "s0ma-docs-model@1",
         "source": "python:s0ma_dsl.cli.main.S0maCLI.build_parser",
-        "source_sha256": "b25472cde156e686b6d7644b8ad712b54cb0f8d4498a09bd509de775e460b652"
+        "source_sha256": "aea527f359d889881bfb799992b94fd7d34b47c95c250f8e995a2d2b29437c8a"
       },
       "public_name": "s0ma adopt init",
       "side_effects": [
@@ -5999,7 +5999,7 @@
         "adapter_id": "cli",
         "schema_version": "s0ma-docs-model@1",
         "source": "python:s0ma_dsl.cli.main.S0maCLI.build_parser",
-        "source_sha256": "b25472cde156e686b6d7644b8ad712b54cb0f8d4498a09bd509de775e460b652"
+        "source_sha256": "aea527f359d889881bfb799992b94fd7d34b47c95c250f8e995a2d2b29437c8a"
       },
       "public_name": "s0ma adopt scan",
       "side_effects": [
@@ -6020,7 +6020,7 @@
         "adapter_id": "cli",
         "schema_version": "s0ma-docs-model@1",
         "source": "python:s0ma_dsl.cli.main.S0maCLI.build_parser",
-        "source_sha256": "b25472cde156e686b6d7644b8ad712b54cb0f8d4498a09bd509de775e460b652"
+        "source_sha256": "aea527f359d889881bfb799992b94fd7d34b47c95c250f8e995a2d2b29437c8a"
       },
       "public_name": "s0ma adopt status",
       "side_effects": [
@@ -6041,7 +6041,7 @@
         "adapter_id": "cli",
         "schema_version": "s0ma-docs-model@1",
         "source": "python:s0ma_dsl.cli.main.S0maCLI.build_parser",
-        "source_sha256": "b25472cde156e686b6d7644b8ad712b54cb0f8d4498a09bd509de775e460b652"
+        "source_sha256": "aea527f359d889881bfb799992b94fd7d34b47c95c250f8e995a2d2b29437c8a"
       },
       "public_name": "s0ma adopt verify-parity",
       "side_effects": [
@@ -6062,7 +6062,7 @@
         "adapter_id": "cli",
         "schema_version": "s0ma-docs-model@1",
         "source": "python:s0ma_dsl.cli.main.S0maCLI.build_parser",
-        "source_sha256": "b25472cde156e686b6d7644b8ad712b54cb0f8d4498a09bd509de775e460b652"
+        "source_sha256": "aea527f359d889881bfb799992b94fd7d34b47c95c250f8e995a2d2b29437c8a"
       },
       "public_name": "s0ma build",
       "side_effects": [
@@ -6084,7 +6084,7 @@
         "adapter_id": "cli",
         "schema_version": "s0ma-docs-model@1",
         "source": "python:s0ma_dsl.cli.main.S0maCLI.build_parser",
-        "source_sha256": "b25472cde156e686b6d7644b8ad712b54cb0f8d4498a09bd509de775e460b652"
+        "source_sha256": "aea527f359d889881bfb799992b94fd7d34b47c95c250f8e995a2d2b29437c8a"
       },
       "public_name": "s0ma check",
       "side_effects": [
@@ -6106,7 +6106,7 @@
         "adapter_id": "cli",
         "schema_version": "s0ma-docs-model@1",
         "source": "python:s0ma_dsl.cli.main.S0maCLI.build_parser",
-        "source_sha256": "b25472cde156e686b6d7644b8ad712b54cb0f8d4498a09bd509de775e460b652"
+        "source_sha256": "aea527f359d889881bfb799992b94fd7d34b47c95c250f8e995a2d2b29437c8a"
       },
       "public_name": "s0ma deferred-surface",
       "side_effects": [
@@ -6127,7 +6127,7 @@
         "adapter_id": "cli",
         "schema_version": "s0ma-docs-model@1",
         "source": "python:s0ma_dsl.cli.main.S0maCLI.build_parser",
-        "source_sha256": "b25472cde156e686b6d7644b8ad712b54cb0f8d4498a09bd509de775e460b652"
+        "source_sha256": "aea527f359d889881bfb799992b94fd7d34b47c95c250f8e995a2d2b29437c8a"
       },
       "public_name": "s0ma docs",
       "side_effects": [
@@ -6148,7 +6148,7 @@
         "adapter_id": "cli",
         "schema_version": "s0ma-docs-model@1",
         "source": "python:s0ma_dsl.cli.main.S0maCLI.build_parser",
-        "source_sha256": "b25472cde156e686b6d7644b8ad712b54cb0f8d4498a09bd509de775e460b652"
+        "source_sha256": "aea527f359d889881bfb799992b94fd7d34b47c95c250f8e995a2d2b29437c8a"
       },
       "public_name": "s0ma docs check",
       "side_effects": [
@@ -6169,7 +6169,7 @@
         "adapter_id": "cli",
         "schema_version": "s0ma-docs-model@1",
         "source": "python:s0ma_dsl.cli.main.S0maCLI.build_parser",
-        "source_sha256": "b25472cde156e686b6d7644b8ad712b54cb0f8d4498a09bd509de775e460b652"
+        "source_sha256": "aea527f359d889881bfb799992b94fd7d34b47c95c250f8e995a2d2b29437c8a"
       },
       "public_name": "s0ma docs check-drift",
       "side_effects": [
@@ -6190,7 +6190,7 @@
         "adapter_id": "cli",
         "schema_version": "s0ma-docs-model@1",
         "source": "python:s0ma_dsl.cli.main.S0maCLI.build_parser",
-        "source_sha256": "b25472cde156e686b6d7644b8ad712b54cb0f8d4498a09bd509de775e460b652"
+        "source_sha256": "aea527f359d889881bfb799992b94fd7d34b47c95c250f8e995a2d2b29437c8a"
       },
       "public_name": "s0ma docs compose",
       "side_effects": [
@@ -6212,7 +6212,7 @@
         "adapter_id": "cli",
         "schema_version": "s0ma-docs-model@1",
         "source": "python:s0ma_dsl.cli.main.S0maCLI.build_parser",
-        "source_sha256": "b25472cde156e686b6d7644b8ad712b54cb0f8d4498a09bd509de775e460b652"
+        "source_sha256": "aea527f359d889881bfb799992b94fd7d34b47c95c250f8e995a2d2b29437c8a"
       },
       "public_name": "s0ma docs list",
       "side_effects": [
@@ -6233,7 +6233,7 @@
         "adapter_id": "cli",
         "schema_version": "s0ma-docs-model@1",
         "source": "python:s0ma_dsl.cli.main.S0maCLI.build_parser",
-        "source_sha256": "b25472cde156e686b6d7644b8ad712b54cb0f8d4498a09bd509de775e460b652"
+        "source_sha256": "aea527f359d889881bfb799992b94fd7d34b47c95c250f8e995a2d2b29437c8a"
       },
       "public_name": "s0ma docs render",
       "side_effects": [
@@ -6255,7 +6255,7 @@
         "adapter_id": "cli",
         "schema_version": "s0ma-docs-model@1",
         "source": "python:s0ma_dsl.cli.main.S0maCLI.build_parser",
-        "source_sha256": "b25472cde156e686b6d7644b8ad712b54cb0f8d4498a09bd509de775e460b652"
+        "source_sha256": "aea527f359d889881bfb799992b94fd7d34b47c95c250f8e995a2d2b29437c8a"
       },
       "public_name": "s0ma docs search",
       "side_effects": [
@@ -6276,7 +6276,7 @@
         "adapter_id": "cli",
         "schema_version": "s0ma-docs-model@1",
         "source": "python:s0ma_dsl.cli.main.S0maCLI.build_parser",
-        "source_sha256": "b25472cde156e686b6d7644b8ad712b54cb0f8d4498a09bd509de775e460b652"
+        "source_sha256": "aea527f359d889881bfb799992b94fd7d34b47c95c250f8e995a2d2b29437c8a"
       },
       "public_name": "s0ma docs show",
       "side_effects": [
@@ -6297,7 +6297,7 @@
         "adapter_id": "cli",
         "schema_version": "s0ma-docs-model@1",
         "source": "python:s0ma_dsl.cli.main.S0maCLI.build_parser",
-        "source_sha256": "b25472cde156e686b6d7644b8ad712b54cb0f8d4498a09bd509de775e460b652"
+        "source_sha256": "aea527f359d889881bfb799992b94fd7d34b47c95c250f8e995a2d2b29437c8a"
       },
       "public_name": "s0ma docs verify",
       "side_effects": [
@@ -6318,7 +6318,7 @@
         "adapter_id": "cli",
         "schema_version": "s0ma-docs-model@1",
         "source": "python:s0ma_dsl.cli.main.S0maCLI.build_parser",
-        "source_sha256": "b25472cde156e686b6d7644b8ad712b54cb0f8d4498a09bd509de775e460b652"
+        "source_sha256": "aea527f359d889881bfb799992b94fd7d34b47c95c250f8e995a2d2b29437c8a"
       },
       "public_name": "s0ma doctor",
       "side_effects": [
@@ -6339,7 +6339,7 @@
         "adapter_id": "cli",
         "schema_version": "s0ma-docs-model@1",
         "source": "python:s0ma_dsl.cli.main.S0maCLI.build_parser",
-        "source_sha256": "b25472cde156e686b6d7644b8ad712b54cb0f8d4498a09bd509de775e460b652"
+        "source_sha256": "aea527f359d889881bfb799992b94fd7d34b47c95c250f8e995a2d2b29437c8a"
       },
       "public_name": "s0ma examples",
       "side_effects": [
@@ -6360,7 +6360,7 @@
         "adapter_id": "cli",
         "schema_version": "s0ma-docs-model@1",
         "source": "python:s0ma_dsl.cli.main.S0maCLI.build_parser",
-        "source_sha256": "b25472cde156e686b6d7644b8ad712b54cb0f8d4498a09bd509de775e460b652"
+        "source_sha256": "aea527f359d889881bfb799992b94fd7d34b47c95c250f8e995a2d2b29437c8a"
       },
       "public_name": "s0ma examples run",
       "side_effects": [
@@ -6383,7 +6383,7 @@
         "adapter_id": "cli",
         "schema_version": "s0ma-docs-model@1",
         "source": "python:s0ma_dsl.cli.main.S0maCLI.build_parser",
-        "source_sha256": "b25472cde156e686b6d7644b8ad712b54cb0f8d4498a09bd509de775e460b652"
+        "source_sha256": "aea527f359d889881bfb799992b94fd7d34b47c95c250f8e995a2d2b29437c8a"
       },
       "public_name": "s0ma feedback",
       "side_effects": [
@@ -6405,7 +6405,7 @@
         "adapter_id": "cli",
         "schema_version": "s0ma-docs-model@1",
         "source": "python:s0ma_dsl.cli.main.S0maCLI.build_parser",
-        "source_sha256": "b25472cde156e686b6d7644b8ad712b54cb0f8d4498a09bd509de775e460b652"
+        "source_sha256": "aea527f359d889881bfb799992b94fd7d34b47c95c250f8e995a2d2b29437c8a"
       },
       "public_name": "s0ma feedback delete",
       "side_effects": [
@@ -6426,7 +6426,7 @@
         "adapter_id": "cli",
         "schema_version": "s0ma-docs-model@1",
         "source": "python:s0ma_dsl.cli.main.S0maCLI.build_parser",
-        "source_sha256": "b25472cde156e686b6d7644b8ad712b54cb0f8d4498a09bd509de775e460b652"
+        "source_sha256": "aea527f359d889881bfb799992b94fd7d34b47c95c250f8e995a2d2b29437c8a"
       },
       "public_name": "s0ma feedback drafts",
       "side_effects": [
@@ -6446,7 +6446,7 @@
         "adapter_id": "cli",
         "schema_version": "s0ma-docs-model@1",
         "source": "python:s0ma_dsl.cli.main.S0maCLI.build_parser",
-        "source_sha256": "b25472cde156e686b6d7644b8ad712b54cb0f8d4498a09bd509de775e460b652"
+        "source_sha256": "aea527f359d889881bfb799992b94fd7d34b47c95c250f8e995a2d2b29437c8a"
       },
       "public_name": "s0ma feedback list",
       "side_effects": [
@@ -6466,7 +6466,7 @@
         "adapter_id": "cli",
         "schema_version": "s0ma-docs-model@1",
         "source": "python:s0ma_dsl.cli.main.S0maCLI.build_parser",
-        "source_sha256": "b25472cde156e686b6d7644b8ad712b54cb0f8d4498a09bd509de775e460b652"
+        "source_sha256": "aea527f359d889881bfb799992b94fd7d34b47c95c250f8e995a2d2b29437c8a"
       },
       "public_name": "s0ma feedback submit",
       "side_effects": [
@@ -6490,7 +6490,7 @@
         "adapter_id": "cli",
         "schema_version": "s0ma-docs-model@1",
         "source": "python:s0ma_dsl.cli.main.S0maCLI.build_parser",
-        "source_sha256": "b25472cde156e686b6d7644b8ad712b54cb0f8d4498a09bd509de775e460b652"
+        "source_sha256": "aea527f359d889881bfb799992b94fd7d34b47c95c250f8e995a2d2b29437c8a"
       },
       "public_name": "s0ma graph",
       "side_effects": [
@@ -6511,7 +6511,7 @@
         "adapter_id": "cli",
         "schema_version": "s0ma-docs-model@1",
         "source": "python:s0ma_dsl.cli.main.S0maCLI.build_parser",
-        "source_sha256": "b25472cde156e686b6d7644b8ad712b54cb0f8d4498a09bd509de775e460b652"
+        "source_sha256": "aea527f359d889881bfb799992b94fd7d34b47c95c250f8e995a2d2b29437c8a"
       },
       "public_name": "s0ma inspect",
       "side_effects": [
@@ -6532,7 +6532,7 @@
         "adapter_id": "cli",
         "schema_version": "s0ma-docs-model@1",
         "source": "python:s0ma_dsl.cli.main.S0maCLI.build_parser",
-        "source_sha256": "b25472cde156e686b6d7644b8ad712b54cb0f8d4498a09bd509de775e460b652"
+        "source_sha256": "aea527f359d889881bfb799992b94fd7d34b47c95c250f8e995a2d2b29437c8a"
       },
       "public_name": "s0ma migrate",
       "side_effects": [
@@ -6553,7 +6553,7 @@
         "adapter_id": "cli",
         "schema_version": "s0ma-docs-model@1",
         "source": "python:s0ma_dsl.cli.main.S0maCLI.build_parser",
-        "source_sha256": "b25472cde156e686b6d7644b8ad712b54cb0f8d4498a09bd509de775e460b652"
+        "source_sha256": "aea527f359d889881bfb799992b94fd7d34b47c95c250f8e995a2d2b29437c8a"
       },
       "public_name": "s0ma migrate-ext",
       "side_effects": [
@@ -6575,7 +6575,7 @@
         "adapter_id": "cli",
         "schema_version": "s0ma-docs-model@1",
         "source": "python:s0ma_dsl.cli.main.S0maCLI.build_parser",
-        "source_sha256": "b25472cde156e686b6d7644b8ad712b54cb0f8d4498a09bd509de775e460b652"
+        "source_sha256": "aea527f359d889881bfb799992b94fd7d34b47c95c250f8e995a2d2b29437c8a"
       },
       "public_name": "s0ma migrate-layout",
       "side_effects": [
@@ -6595,7 +6595,7 @@
         "adapter_id": "cli",
         "schema_version": "s0ma-docs-model@1",
         "source": "python:s0ma_dsl.cli.main.S0maCLI.build_parser",
-        "source_sha256": "b25472cde156e686b6d7644b8ad712b54cb0f8d4498a09bd509de775e460b652"
+        "source_sha256": "aea527f359d889881bfb799992b94fd7d34b47c95c250f8e995a2d2b29437c8a"
       },
       "public_name": "s0ma migrate grammar",
       "side_effects": [
@@ -6617,7 +6617,7 @@
         "adapter_id": "cli",
         "schema_version": "s0ma-docs-model@1",
         "source": "python:s0ma_dsl.cli.main.S0maCLI.build_parser",
-        "source_sha256": "b25472cde156e686b6d7644b8ad712b54cb0f8d4498a09bd509de775e460b652"
+        "source_sha256": "aea527f359d889881bfb799992b94fd7d34b47c95c250f8e995a2d2b29437c8a"
       },
       "public_name": "s0ma new",
       "side_effects": [
@@ -6639,7 +6639,7 @@
         "adapter_id": "cli",
         "schema_version": "s0ma-docs-model@1",
         "source": "python:s0ma_dsl.cli.main.S0maCLI.build_parser",
-        "source_sha256": "b25472cde156e686b6d7644b8ad712b54cb0f8d4498a09bd509de775e460b652"
+        "source_sha256": "aea527f359d889881bfb799992b94fd7d34b47c95c250f8e995a2d2b29437c8a"
       },
       "public_name": "s0ma score",
       "side_effects": [
@@ -6660,7 +6660,7 @@
         "adapter_id": "cli",
         "schema_version": "s0ma-docs-model@1",
         "source": "python:s0ma_dsl.cli.main.S0maCLI.build_parser",
-        "source_sha256": "b25472cde156e686b6d7644b8ad712b54cb0f8d4498a09bd509de775e460b652"
+        "source_sha256": "aea527f359d889881bfb799992b94fd7d34b47c95c250f8e995a2d2b29437c8a"
       },
       "public_name": "s0ma studi0",
       "side_effects": [
@@ -6683,7 +6683,7 @@
         "adapter_id": "cli",
         "schema_version": "s0ma-docs-model@1",
         "source": "python:s0ma_dsl.cli.main.S0maCLI.build_parser",
-        "source_sha256": "b25472cde156e686b6d7644b8ad712b54cb0f8d4498a09bd509de775e460b652"
+        "source_sha256": "aea527f359d889881bfb799992b94fd7d34b47c95c250f8e995a2d2b29437c8a"
       },
       "public_name": "s0ma test",
       "side_effects": [
@@ -6706,7 +6706,7 @@
         "adapter_id": "cli",
         "schema_version": "s0ma-docs-model@1",
         "source": "python:s0ma_dsl.cli.main.S0maCLI.build_parser",
-        "source_sha256": "b25472cde156e686b6d7644b8ad712b54cb0f8d4498a09bd509de775e460b652"
+        "source_sha256": "aea527f359d889881bfb799992b94fd7d34b47c95c250f8e995a2d2b29437c8a"
       },
       "public_name": "s0ma test-conftest",
       "side_effects": [
@@ -6728,7 +6728,7 @@
         "adapter_id": "cli",
         "schema_version": "s0ma-docs-model@1",
         "source": "python:s0ma_dsl.cli.main.S0maCLI.build_parser",
-        "source_sha256": "b25472cde156e686b6d7644b8ad712b54cb0f8d4498a09bd509de775e460b652"
+        "source_sha256": "aea527f359d889881bfb799992b94fd7d34b47c95c250f8e995a2d2b29437c8a"
       },
       "public_name": "s0ma topo",
       "side_effects": [
@@ -6749,7 +6749,7 @@
         "adapter_id": "cli",
         "schema_version": "s0ma-docs-model@1",
         "source": "python:s0ma_dsl.cli.main.S0maCLI.build_parser",
-        "source_sha256": "b25472cde156e686b6d7644b8ad712b54cb0f8d4498a09bd509de775e460b652"
+        "source_sha256": "aea527f359d889881bfb799992b94fd7d34b47c95c250f8e995a2d2b29437c8a"
       },
       "public_name": "s0ma transpile",
       "side_effects": [
@@ -6771,7 +6771,7 @@
         "adapter_id": "cli",
         "schema_version": "s0ma-docs-model@1",
         "source": "python:s0ma_dsl.cli.main.S0maCLI.build_parser",
-        "source_sha256": "b25472cde156e686b6d7644b8ad712b54cb0f8d4498a09bd509de775e460b652"
+        "source_sha256": "aea527f359d889881bfb799992b94fd7d34b47c95c250f8e995a2d2b29437c8a"
       },
       "public_name": "s0ma verify",
       "side_effects": [
@@ -6792,7 +6792,7 @@
         "adapter_id": "cli",
         "schema_version": "s0ma-docs-model@1",
         "source": "python:s0ma_dsl.cli.main.S0maCLI.build_parser",
-        "source_sha256": "b25472cde156e686b6d7644b8ad712b54cb0f8d4498a09bd509de775e460b652"
+        "source_sha256": "aea527f359d889881bfb799992b94fd7d34b47c95c250f8e995a2d2b29437c8a"
       },
       "public_name": "s0ma verify-host",
       "side_effects": [
