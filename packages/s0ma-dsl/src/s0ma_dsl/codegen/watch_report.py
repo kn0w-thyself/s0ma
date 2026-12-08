@@ -25,7 +25,7 @@ still counts as unwatched here.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 from s0ma.decorators import component
 from s0ma.types import ComponentKind
@@ -49,10 +49,12 @@ __all__ = [
     "UNWATCHED",
     "WATCHED",
     "WATCH_REPORT_CAVEAT",
+    "WATCH_REPORT_NOT_MADE",
     "NamingGanglion",
     "ProhibitionWatch",
     "prohibition_watches",
     "watch_count_line",
+    "watch_report_payload",
 ]
 
 WATCHED = "watched"
@@ -63,6 +65,9 @@ WATCH_REPORT_CAVEAT = (
     "A prohibition check registered in code is not counted here."
 )
 """What the counts leave out: they are of ganglion watchers only."""
+
+WATCH_REPORT_NOT_MADE = "a file does not parse or a module name collides"
+"""Why ``s0ma check`` made no report: a module is missing from what it read."""
 
 
 @component(
@@ -294,3 +299,42 @@ def watch_count_line(report: list[ProhibitionWatch]) -> str:
         f"{counts[NAMED_ONLY]} named only, {counts[UNWATCHED]} unwatched, "
         f"of {_plural(len(report), 'prohibition')}. {WATCH_REPORT_CAVEAT}"
     )
+
+
+@component(
+    name="S0maDSL_watch_report_payload",
+    kind=ComponentKind.FUNCTION,
+    layer=S0maLayer.FRAMEWORK,
+    intent=(
+        "Shapes the ganglion-watcher report as the ganglion_watchers block of "
+        "the check JSON document: whether it was made, the caveat, the counts "
+        "and one entry per part."
+    ),
+    idempotent=True,
+    is_framework=True,
+)
+def watch_report_payload(report: list[ProhibitionWatch] | None) -> dict[str, Any]:
+    """The ``ganglion_watchers`` block; *report* is None when it was not made."""
+    if report is None:
+        return {
+            "reported": False,
+            "reason": WATCH_REPORT_NOT_MADE,
+            "note": WATCH_REPORT_CAVEAT,
+            "counts": None,
+            "parts": [],
+        }
+    counts = {WATCHED: 0, NAMED_ONLY: 0, UNWATCHED: 0}
+    for each in report:
+        counts[each.state] += 1
+    return {
+        "reported": True,
+        "reason": None,
+        "note": WATCH_REPORT_CAVEAT,
+        "counts": {
+            "watched": counts[WATCHED],
+            "named_only": counts[NAMED_ONLY],
+            "unwatched": counts[UNWATCHED],
+            "prohibitions": len(report),
+        },
+        "parts": [each.to_dict() for each in report],
+    }

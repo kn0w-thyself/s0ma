@@ -184,7 +184,7 @@ def check(
 
 
 def json_documents(text: str) -> list[dict[str, Any]]:
-    """Every JSON document printed one after another on stdout."""
+    """Every JSON document on stdout; ``--report-deferred`` adds a second."""
     decoder = json.JSONDecoder()
     documents: list[dict[str, Any]] = []
     index = 0
@@ -321,9 +321,10 @@ class TestReportUnwatched:
     ) -> None:
         code, out = check(project, capsys, "--report-unwatched", "--format", "json")
         assert code == EXIT_SUCCESS
-        diagnostics, report = json_documents(out)
-        assert "errors" in diagnostics
-        watchers = report["ganglion_watchers"]
+        # One JSON document: the report is a key beside the diagnostics.
+        (document,) = json_documents(out)
+        assert document["summary"]["errors"] == 0
+        watchers = document["ganglion_watchers"]
         assert watchers["reported"] is True
         assert watchers["reason"] is None
         assert watchers["note"] == (
@@ -391,10 +392,9 @@ class TestReportUnwatched:
             project, capsys, "--report-unwatched", "--report-deferred",
             "--format", "json",
         )
-        documents = json_documents(out)
-        assert [list(d)[0] for d in documents[1:]] == [
-            "deferred", "ganglion_watchers",
-        ]
+        diagnostics, deferred = json_documents(out)
+        assert diagnostics["ganglion_watchers"]["reported"] is True
+        assert list(deferred) == ["deferred"]
 
     def test_says_when_there_is_nothing_to_report(
         self, tmp_path: Path, capsys: pytest.CaptureFixture[str],

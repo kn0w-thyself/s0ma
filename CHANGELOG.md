@@ -104,8 +104,8 @@ Historical entries describe artifacts as they were named at the time.
   only, 3 unwatched, of 5 prohibitions. A prohibition check registered in
   code is not counted here.` A new flag, `--report-unwatched`, lists each
   part with its state, the ganglia that name it, why a naming ganglion is
-  not wired, and where the part is written, in text or as one more JSON
-  document keyed by `ganglion_watchers`. The line is left out under
+  not wired, and where the part is written, in text or as a
+  `ganglion_watchers` block in the JSON document. The line is left out under
   `--quiet`, and JSON output without the flag is unchanged. When a file
   does not parse or a module name collides, the count is left out, and the
   flag says it was not made. Neither the line nor the flag changes the exit

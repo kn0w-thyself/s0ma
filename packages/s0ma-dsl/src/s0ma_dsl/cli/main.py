@@ -315,6 +315,7 @@ def _format_diagnostics_json(
     delta: DeltaReport | None = None,
     build_override: dict[str, Any] | None = None,
     build_environment: dict[str, Any] | None = None,
+    ganglion_watchers: dict[str, Any] | None = None,
 ) -> str:
     """Format diagnostics as JSON per PRD §2.4.4.
 
@@ -337,6 +338,10 @@ def _format_diagnostics_json(
     the record of the ``requires:`` entries that build could not find in an
     environment the caller said lacks the project's runtime packages. It
     rides into the document as a top-level ``build_environment`` block.
+
+    *ganglion_watchers* is set only by ``check --report-unwatched``: which
+    prohibitions a ganglion watches (ADR-017 §4-§5). It rides into the
+    document as a top-level ``ganglion_watchers`` block.
     """
     # Build per-file groups for structured output
     all_diags = errors + warnings
@@ -373,6 +378,8 @@ def _format_diagnostics_json(
         result["build_override"] = build_override
     if build_environment is not None:
         result["build_environment"] = build_environment
+    if ganglion_watchers is not None:
+        result["ganglion_watchers"] = ganglion_watchers
     return json.dumps(result, indent=2, sort_keys=True)
 
 
@@ -512,6 +519,7 @@ def _print_diagnostics(
     build_override: dict[str, Any] | None = None,
     build_environment: dict[str, Any] | None = None,
     manifest_written: bool = True,
+    ganglion_watchers: dict[str, Any] | None = None,
 ) -> None:
     """Print diagnostics in the requested format.
 
@@ -536,6 +544,10 @@ def _print_diagnostics(
     That line names the manifest only when *manifest_written* says the
     build wrote one (a build with no build directory, such as one of a
     project without ``[tool.s0ma]``, writes none).
+
+    *ganglion_watchers* (supplied only by ``check --report-unwatched`` in
+    JSON) rides into the JSON document as a top-level ``ganglion_watchers``
+    block. Text output ignores it.
     """
     errors, warnings = _split_diagnostics(all_errors)
     if output_format == "json":
@@ -543,6 +555,7 @@ def _print_diagnostics(
             errors, warnings, files_processed, mode=mode, delta=delta,
             build_override=build_override,
             build_environment=build_environment,
+            ganglion_watchers=ganglion_watchers,
         ))
         return
     # M2: the override note leads the text output (before any warnings) so
@@ -6210,24 +6223,6 @@ class S0maCLI:
         else:
             delta = self._record_check_baseline(s0ma_project, all_diagnostics)
 
-        # Report
-        quiet = args.quiet
-        _print_diagnostics(
-            all_diagnostics,
-            output_format=args.output_format,
-            files_processed=len(s0ma_files),
-            mode=args.mode,
-            quiet=quiet,
-            delta=delta,
-        )
-
-        errors, warnings = _split_diagnostics(all_diagnostics)
-        if not errors and args.output_format == "text":
-            if quiet:
-                print(f"Checked {len(s0ma_files)} file(s). 0 errors, {len(warnings)} warning(s).")
-            else:
-                print(f"\n{len(s0ma_files)} file(s) checked. No errors.")
-
         # ADR-017 §5 and ADR-018 §8: which prohibitions a ganglion
         # watches. One count line in text output (not under --quiet), and
         # the full list under --report-unwatched. Never changes the exit
@@ -6241,7 +6236,7 @@ class S0maCLI:
         watch_report = None
         if not modules_missing and (
             report_unwatched
-            or (args.output_format == "text" and not quiet)
+            or (args.output_format == "text" and not args.quiet)
         ):
             from s0ma_dsl.codegen.observes_resolver import ProjectContext
             from s0ma_dsl.codegen.watch_report import prohibition_watches
@@ -6250,6 +6245,30 @@ class S0maCLI:
                 ProjectContext(modules=list(modules.values())),
                 module_filenames,
             )
+        ganglion_watchers = None
+        if report_unwatched and args.output_format == "json":
+            from s0ma_dsl.codegen.watch_report import watch_report_payload
+            ganglion_watchers = watch_report_payload(watch_report)
+
+        # Report
+        quiet = args.quiet
+        _print_diagnostics(
+            all_diagnostics,
+            output_format=args.output_format,
+            files_processed=len(s0ma_files),
+            mode=args.mode,
+            quiet=quiet,
+            delta=delta,
+            ganglion_watchers=ganglion_watchers,
+        )
+
+        errors, warnings = _split_diagnostics(all_diagnostics)
+        if not errors and args.output_format == "text":
+            if quiet:
+                print(f"Checked {len(s0ma_files)} file(s). 0 errors, {len(warnings)} warning(s).")
+            else:
+                print(f"\n{len(s0ma_files)} file(s) checked. No errors.")
+
         if (
             not report_unwatched
             and args.output_format == "text"
@@ -6274,71 +6293,34 @@ class S0maCLI:
                 output_format=args.output_format,
             )
 
-        if report_unwatched:
-            self._render_unwatched_report(
-                watch_report, output_format=args.output_format,
-            )
+        if report_unwatched and args.output_format == "text":
+            self._render_unwatched_report(watch_report)
 
         return EXIT_VALIDATION_ERROR if errors else EXIT_SUCCESS
 
     def _render_unwatched_report(
-        self,
-        report: list[ProhibitionWatch] | None,
-        *,
-        output_format: str,
+        self, report: list[ProhibitionWatch] | None,
     ) -> None:
-        """Render ``s0ma check --report-unwatched``.
+        """Render ``s0ma check --report-unwatched`` as text.
 
         Lists every part whose ``forbids:`` holds a sentence with its
         watch state and source location, after the diagnostic block and
         after ``--report-deferred``'s report when both are given. *report*
         is None when a file did not parse or a module was dropped for a
-        name collision, and the report then says it was not made. In JSON it is one more
-        document, keyed by ``"ganglion_watchers"``, as ``--report-deferred``
-        prints one keyed by ``"deferred"``.
+        name collision, and the report then says it was not made. In JSON
+        the same report is the ``ganglion_watchers`` key of the one
+        diagnostics document (:func:`watch_report_payload`).
         """
         from s0ma_dsl.codegen.watch_report import (
-            NAMED_ONLY,
-            UNWATCHED,
-            WATCH_REPORT_CAVEAT,
-            WATCHED,
+            WATCH_REPORT_NOT_MADE,
             watch_count_line,
         )
-
-        reason = "a file does not parse or a module name collides"
-        if output_format == "json":
-            import json as _json
-            if report is None:
-                payload: dict[str, object] = {
-                    "reported": False,
-                    "reason": reason,
-                    "note": WATCH_REPORT_CAVEAT,
-                    "counts": None,
-                    "parts": [],
-                }
-            else:
-                counts = {WATCHED: 0, NAMED_ONLY: 0, UNWATCHED: 0}
-                for each in report:
-                    counts[each.state] += 1
-                payload = {
-                    "reported": True,
-                    "reason": None,
-                    "note": WATCH_REPORT_CAVEAT,
-                    "counts": {
-                        "watched": counts[WATCHED],
-                        "named_only": counts[NAMED_ONLY],
-                        "unwatched": counts[UNWATCHED],
-                        "prohibitions": len(report),
-                    },
-                    "parts": [each.to_dict() for each in report],
-                }
-            print(_json.dumps({"ganglion_watchers": payload}, indent=2))
-            return
 
         print()
         if report is None:
             print(
-                f"Ganglion watchers: not reported, because {reason}. "
+                f"Ganglion watchers: not reported, because "
+                f"{WATCH_REPORT_NOT_MADE}. "
                 f"Fix the errors above first."
             )
             return
