@@ -200,13 +200,15 @@ def read_settings(path: str) -> str:
   already use `functools.wraps` (`contracts.py:265, 317, 375`) and
   `observed_by` will too, so a wired part, and a part under an authored
   contract decorator today, keeps its own file. FR-CORE-1 still holds, since
-  the entity is returned unmodified. The reason, by reading; not run:
-  `inspect.getfile` names the file of the outermost wrapper it is given, core's
-  module for a wired part, and the structural verifier compares each
-  component's `source_file` with its module
+  the entity is returned unmodified. A run at commit `9d62fe01` confirmed the
+  reason: `inspect.getfile` names the file of the outermost wrapper it is
+  given, core's module for a wired part, and the structural verifier compares
+  each component's `source_file` with its module
   (`packages/s0ma-core/src/s0ma/verifiers/_checks_m1.py:384-403`, run at
   `verifiers/structural.py:120-126`), so without this ruling it would report a
-  mismatch as a `WARNING`.
+  mismatch as a `WARNING`. In that run, a part under `@postcondition` recorded
+  core's `contracts.py` as its `source_file`, and the verifier reported a
+  `source_file mismatch`, a `PHANTOM_LIMB` anomaly of severity `WARNING`.
 
 Not wired:
 
