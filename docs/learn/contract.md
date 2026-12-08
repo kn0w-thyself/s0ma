@@ -62,6 +62,7 @@ nerve <name> :: <LAYER>
 - [Every report s0ma can make](../reference/diagnostics.md)
 - [What s0ma answers an agent with](../reference/mcp.md)
 - [What the viewer shows you](../reference/studi0.md)
+- [Backing a contract line with a check](../guides/backing-a-contract-line.md)
 - [Watch an app being built](../guides/watch-an-app-being-built.md)
 - [Your first module: the anatomy of a .s0ma file](../guides/first-module.md)
 
@@ -71,4 +72,4 @@ nerve <name> :: <LAYER>
 
 - Topic id: `concept:contract`
 - Release: `0.24.0 (preview)`
-- Documentation snapshot: `sha256:46687c9ab1f2a593`
+- Documentation snapshot: `sha256:aa5a7e1cecf89112`

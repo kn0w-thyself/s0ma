@@ -322,7 +322,7 @@
     },
     {
       "authority_class": "declared",
-      "content_sha256": "7cad1e002aab87b39556c9ec892809245bc2b7a40747d9dad0e46ed02e267c5d",
+      "content_sha256": "84be39e306e89649da6ab564def7a6fe335b7cb666b9132cf94b47cba6f7660d",
       "delegates": [],
       "id": "authority:declared/release",
       "section": "[0.24.0] — 2026-12-03",
@@ -3711,6 +3711,19 @@
     },
     {
       "authority": "",
+      "canonical_source": "docs/guides/backing-a-contract-line.md",
+      "covers": [
+        "cli:s0ma/check",
+        "concept:contract",
+        "concept:nerve"
+      ],
+      "governed_by": [],
+      "id": "doc:guide/backing-a-contract-line",
+      "prose_locator": "docs/guides/backing-a-contract-line.md",
+      "title": "Backing a contract line with a check"
+    },
+    {
+      "authority": "",
       "canonical_source": "docs/operations/bench-runtime-contracts.md",
       "covers": [],
       "governed_by": [],
@@ -5826,7 +5839,7 @@
     "build_channel": "preview",
     "release_version": "0.24.0",
     "schema": "s0ma-docs-model@1",
-    "snapshot_hash": "sha256:46687c9ab1f2a593"
+    "snapshot_hash": "sha256:aa5a7e1cecf89112"
   },
   "surfaces": [
     {
