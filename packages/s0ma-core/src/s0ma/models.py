@@ -1803,7 +1803,10 @@ def _prohibitions_line(details: dict[str, Any]) -> str | None:
     Returns None when the block is missing or declares no prohibition,
     so every other result renders as it did before (ADR-016 section 3).
     Names past the first ten are given as a count; ``details`` keeps
-    the whole list.
+    the whole list. When a watcher names any part, the line goes on
+    with the prohibitions named by a watcher and those neither backed
+    nor named (ADR-017 section 6); with none named, the second number
+    would repeat ``unbacked``, so the line stops where it did before.
     """
     block = details.get("prohibitions")
     if not isinstance(block, dict):
@@ -1823,6 +1826,12 @@ def _prohibitions_line(details: dict[str, Any]) -> str | None:
         if rest > 0:
             shown += f", and {rest} more"
         line += f" ({shown})"
+    named = block.get("named_by_watcher", 0)
+    if named:
+        line += (
+            f"; {named} named by a watcher, "
+            f"{block.get('unbacked_unnamed', 0)} neither backed nor named"
+        )
     return line
 
 

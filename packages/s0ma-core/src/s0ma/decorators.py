@@ -143,9 +143,12 @@ def component(
             f"{module_path}.{entity_qualname}" if module_path else entity_qualname
         )
 
+        # Read the file of the function the wrappers wrap, so a part under
+        # a contract decorator or ``observed_by`` keeps its own file
+        # rather than the file the wrapper was defined in.
         source_file: str | None = None
-        with contextlib.suppress(TypeError, OSError):
-            source_file = inspect.getfile(entity)
+        with contextlib.suppress(TypeError, OSError, ValueError):
+            source_file = inspect.getfile(inspect.unwrap(entity))
 
         # Build the ComponentSpec
         spec = ComponentSpec(
