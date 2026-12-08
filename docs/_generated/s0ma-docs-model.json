@@ -340,7 +340,7 @@
     },
     {
       "authority_class": "declared",
-      "content_sha256": "62f85a48a056d1905212032b05b20946e306182100b0220e145132a5ddbf8109",
+      "content_sha256": "a1dc68811b28d11422daac65a6c16fb6fe03f6e268fa5835cd3f7c37e46b7206",
       "delegates": [],
       "id": "authority:declared/release",
       "section": "[0.24.0] — 2026-12-03",
@@ -1534,7 +1534,7 @@
     },
     {
       "authority_class": "spec",
-      "content_sha256": "75a68a4cfdfe61e1264a0d06ebff6e58593648e3750e8e342ef77e34320621c0",
+      "content_sha256": "35c4e088ab13407e5c1b961945f7acd6939ab2dd0deaf04f1df5bf088ddd38c5",
       "delegates": [],
       "id": "authority:spec/axon-declaration",
       "section": "4.4",
@@ -1543,7 +1543,7 @@
     },
     {
       "authority_class": "spec",
-      "content_sha256": "75a68a4cfdfe61e1264a0d06ebff6e58593648e3750e8e342ef77e34320621c0",
+      "content_sha256": "35c4e088ab13407e5c1b961945f7acd6939ab2dd0deaf04f1df5bf088ddd38c5",
       "delegates": [],
       "id": "authority:spec/body-separator",
       "section": "4.9",
@@ -1552,7 +1552,7 @@
     },
     {
       "authority_class": "spec",
-      "content_sha256": "75a68a4cfdfe61e1264a0d06ebff6e58593648e3750e8e342ef77e34320621c0",
+      "content_sha256": "35c4e088ab13407e5c1b961945f7acd6939ab2dd0deaf04f1df5bf088ddd38c5",
       "delegates": [],
       "id": "authority:spec/build-pipeline",
       "section": "2.1",
@@ -1561,7 +1561,7 @@
     },
     {
       "authority_class": "spec",
-      "content_sha256": "75a68a4cfdfe61e1264a0d06ebff6e58593648e3750e8e342ef77e34320621c0",
+      "content_sha256": "35c4e088ab13407e5c1b961945f7acd6939ab2dd0deaf04f1df5bf088ddd38c5",
       "delegates": [],
       "id": "authority:spec/canonical-ir",
       "section": "4.14.5",
@@ -1570,7 +1570,7 @@
     },
     {
       "authority_class": "spec",
-      "content_sha256": "75a68a4cfdfe61e1264a0d06ebff6e58593648e3750e8e342ef77e34320621c0",
+      "content_sha256": "35c4e088ab13407e5c1b961945f7acd6939ab2dd0deaf04f1df5bf088ddd38c5",
       "delegates": [],
       "id": "authority:spec/cell-declaration",
       "section": "4.2",
@@ -1579,7 +1579,7 @@
     },
     {
       "authority_class": "spec",
-      "content_sha256": "75a68a4cfdfe61e1264a0d06ebff6e58593648e3750e8e342ef77e34320621c0",
+      "content_sha256": "35c4e088ab13407e5c1b961945f7acd6939ab2dd0deaf04f1df5bf088ddd38c5",
       "delegates": [],
       "id": "authority:spec/current",
       "section": "s0ma DSL — Language Specification & Coding Agent Rulebook",
@@ -1588,7 +1588,7 @@
     },
     {
       "authority_class": "spec",
-      "content_sha256": "75a68a4cfdfe61e1264a0d06ebff6e58593648e3750e8e342ef77e34320621c0",
+      "content_sha256": "35c4e088ab13407e5c1b961945f7acd6939ab2dd0deaf04f1df5bf088ddd38c5",
       "delegates": [],
       "id": "authority:spec/declaration-types",
       "section": "4",
@@ -1597,7 +1597,7 @@
     },
     {
       "authority_class": "spec",
-      "content_sha256": "75a68a4cfdfe61e1264a0d06ebff6e58593648e3750e8e342ef77e34320621c0",
+      "content_sha256": "35c4e088ab13407e5c1b961945f7acd6939ab2dd0deaf04f1df5bf088ddd38c5",
       "delegates": [],
       "id": "authority:spec/dependency-categories",
       "section": "4.5.1",
@@ -1606,7 +1606,7 @@
     },
     {
       "authority_class": "spec",
-      "content_sha256": "75a68a4cfdfe61e1264a0d06ebff6e58593648e3750e8e342ef77e34320621c0",
+      "content_sha256": "35c4e088ab13407e5c1b961945f7acd6939ab2dd0deaf04f1df5bf088ddd38c5",
       "delegates": [],
       "id": "authority:spec/doc-guide-declaration",
       "section": "4.12.2",
@@ -1615,7 +1615,7 @@
     },
     {
       "authority_class": "spec",
-      "content_sha256": "75a68a4cfdfe61e1264a0d06ebff6e58593648e3750e8e342ef77e34320621c0",
+      "content_sha256": "35c4e088ab13407e5c1b961945f7acd6939ab2dd0deaf04f1df5bf088ddd38c5",
       "delegates": [],
       "id": "authority:spec/doc-ref-declaration",
       "section": "4.12.1",
@@ -1624,7 +1624,7 @@
     },
     {
       "authority_class": "spec",
-      "content_sha256": "75a68a4cfdfe61e1264a0d06ebff6e58593648e3750e8e342ef77e34320621c0",
+      "content_sha256": "35c4e088ab13407e5c1b961945f7acd6939ab2dd0deaf04f1df5bf088ddd38c5",
       "delegates": [],
       "id": "authority:spec/doc-validation-layers",
       "section": "4.12.4",
@@ -1633,7 +1633,7 @@
     },
     {
       "authority_class": "spec",
-      "content_sha256": "75a68a4cfdfe61e1264a0d06ebff6e58593648e3750e8e342ef77e34320621c0",
+      "content_sha256": "35c4e088ab13407e5c1b961945f7acd6939ab2dd0deaf04f1df5bf088ddd38c5",
       "delegates": [],
       "id": "authority:spec/documentation-declarations",
       "section": "4.12",
@@ -1642,7 +1642,7 @@
     },
     {
       "authority_class": "spec",
-      "content_sha256": "75a68a4cfdfe61e1264a0d06ebff6e58593648e3750e8e342ef77e34320621c0",
+      "content_sha256": "35c4e088ab13407e5c1b961945f7acd6939ab2dd0deaf04f1df5bf088ddd38c5",
       "delegates": [],
       "id": "authority:spec/drift-check",
       "section": "4.12.5",
@@ -1651,7 +1651,7 @@
     },
     {
       "authority_class": "spec",
-      "content_sha256": "75a68a4cfdfe61e1264a0d06ebff6e58593648e3750e8e342ef77e34320621c0",
+      "content_sha256": "35c4e088ab13407e5c1b961945f7acd6939ab2dd0deaf04f1df5bf088ddd38c5",
       "delegates": [],
       "id": "authority:spec/example-declaration",
       "section": "4.12.3",
@@ -1660,7 +1660,7 @@
     },
     {
       "authority_class": "spec",
-      "content_sha256": "75a68a4cfdfe61e1264a0d06ebff6e58593648e3750e8e342ef77e34320621c0",
+      "content_sha256": "35c4e088ab13407e5c1b961945f7acd6939ab2dd0deaf04f1df5bf088ddd38c5",
       "delegates": [],
       "id": "authority:spec/ganglion-declaration",
       "section": "4.3",
@@ -1669,7 +1669,7 @@
     },
     {
       "authority_class": "spec",
-      "content_sha256": "75a68a4cfdfe61e1264a0d06ebff6e58593648e3750e8e342ef77e34320621c0",
+      "content_sha256": "35c4e088ab13407e5c1b961945f7acd6939ab2dd0deaf04f1df5bf088ddd38c5",
       "delegates": [],
       "id": "authority:spec/helper-declaration",
       "section": "4.4a",
@@ -1678,7 +1678,7 @@
     },
     {
       "authority_class": "spec",
-      "content_sha256": "75a68a4cfdfe61e1264a0d06ebff6e58593648e3750e8e342ef77e34320621c0",
+      "content_sha256": "35c4e088ab13407e5c1b961945f7acd6939ab2dd0deaf04f1df5bf088ddd38c5",
       "delegates": [],
       "id": "authority:spec/integration-declaration",
       "section": "4.4b",
@@ -1687,7 +1687,7 @@
     },
     {
       "authority_class": "spec",
-      "content_sha256": "75a68a4cfdfe61e1264a0d06ebff6e58593648e3750e8e342ef77e34320621c0",
+      "content_sha256": "35c4e088ab13407e5c1b961945f7acd6939ab2dd0deaf04f1df5bf088ddd38c5",
       "delegates": [],
       "id": "authority:spec/intermediate-representation",
       "section": "4.10.5",
@@ -1696,7 +1696,7 @@
     },
     {
       "authority_class": "spec",
-      "content_sha256": "75a68a4cfdfe61e1264a0d06ebff6e58593648e3750e8e342ef77e34320621c0",
+      "content_sha256": "35c4e088ab13407e5c1b961945f7acd6939ab2dd0deaf04f1df5bf088ddd38c5",
       "delegates": [],
       "id": "authority:spec/kind-taxonomy",
       "section": "3.1",
@@ -1705,7 +1705,7 @@
     },
     {
       "authority_class": "spec",
-      "content_sha256": "75a68a4cfdfe61e1264a0d06ebff6e58593648e3750e8e342ef77e34320621c0",
+      "content_sha256": "35c4e088ab13407e5c1b961945f7acd6939ab2dd0deaf04f1df5bf088ddd38c5",
       "delegates": [],
       "id": "authority:spec/layer-consistency",
       "section": "4.0.1",
@@ -1714,7 +1714,7 @@
     },
     {
       "authority_class": "spec",
-      "content_sha256": "75a68a4cfdfe61e1264a0d06ebff6e58593648e3750e8e342ef77e34320621c0",
+      "content_sha256": "35c4e088ab13407e5c1b961945f7acd6939ab2dd0deaf04f1df5bf088ddd38c5",
       "delegates": [],
       "id": "authority:spec/layer-reachability",
       "section": "4.0.2",
@@ -1723,7 +1723,7 @@
     },
     {
       "authority_class": "spec",
-      "content_sha256": "75a68a4cfdfe61e1264a0d06ebff6e58593648e3750e8e342ef77e34320621c0",
+      "content_sha256": "35c4e088ab13407e5c1b961945f7acd6939ab2dd0deaf04f1df5bf088ddd38c5",
       "delegates": [],
       "id": "authority:spec/module-declaration",
       "section": "4.5",
@@ -1732,7 +1732,7 @@
     },
     {
       "authority_class": "spec",
-      "content_sha256": "75a68a4cfdfe61e1264a0d06ebff6e58593648e3750e8e342ef77e34320621c0",
+      "content_sha256": "35c4e088ab13407e5c1b961945f7acd6939ab2dd0deaf04f1df5bf088ddd38c5",
       "delegates": [],
       "id": "authority:spec/namespace-model",
       "section": "4.10.1",
@@ -1741,7 +1741,7 @@
     },
     {
       "authority_class": "spec",
-      "content_sha256": "75a68a4cfdfe61e1264a0d06ebff6e58593648e3750e8e342ef77e34320621c0",
+      "content_sha256": "35c4e088ab13407e5c1b961945f7acd6939ab2dd0deaf04f1df5bf088ddd38c5",
       "delegates": [],
       "id": "authority:spec/nerve-declaration",
       "section": "4.1",
@@ -1750,7 +1750,7 @@
     },
     {
       "authority_class": "spec",
-      "content_sha256": "75a68a4cfdfe61e1264a0d06ebff6e58593648e3750e8e342ef77e34320621c0",
+      "content_sha256": "35c4e088ab13407e5c1b961945f7acd6939ab2dd0deaf04f1df5bf088ddd38c5",
       "delegates": [],
       "id": "authority:spec/primitive-vocabulary",
       "section": "3",
@@ -1759,7 +1759,7 @@
     },
     {
       "authority_class": "spec",
-      "content_sha256": "75a68a4cfdfe61e1264a0d06ebff6e58593648e3750e8e342ef77e34320621c0",
+      "content_sha256": "35c4e088ab13407e5c1b961945f7acd6939ab2dd0deaf04f1df5bf088ddd38c5",
       "delegates": [],
       "id": "authority:spec/registry-storage",
       "section": "4.10.4",
@@ -1768,7 +1768,7 @@
     },
     {
       "authority_class": "spec",
-      "content_sha256": "75a68a4cfdfe61e1264a0d06ebff6e58593648e3750e8e342ef77e34320621c0",
+      "content_sha256": "35c4e088ab13407e5c1b961945f7acd6939ab2dd0deaf04f1df5bf088ddd38c5",
       "delegates": [],
       "id": "authority:spec/strictness-modes",
       "section": "2.4",
@@ -1777,7 +1777,7 @@
     },
     {
       "authority_class": "spec",
-      "content_sha256": "75a68a4cfdfe61e1264a0d06ebff6e58593648e3750e8e342ef77e34320621c0",
+      "content_sha256": "35c4e088ab13407e5c1b961945f7acd6939ab2dd0deaf04f1df5bf088ddd38c5",
       "delegates": [],
       "id": "authority:spec/test-declaration",
       "section": "4.8",
@@ -1786,7 +1786,7 @@
     },
     {
       "authority_class": "spec",
-      "content_sha256": "75a68a4cfdfe61e1264a0d06ebff6e58593648e3750e8e342ef77e34320621c0",
+      "content_sha256": "35c4e088ab13407e5c1b961945f7acd6939ab2dd0deaf04f1df5bf088ddd38c5",
       "delegates": [],
       "id": "authority:spec/test-execution",
       "section": "4.15",
@@ -1795,7 +1795,7 @@
     },
     {
       "authority_class": "spec",
-      "content_sha256": "75a68a4cfdfe61e1264a0d06ebff6e58593648e3750e8e342ef77e34320621c0",
+      "content_sha256": "35c4e088ab13407e5c1b961945f7acd6939ab2dd0deaf04f1df5bf088ddd38c5",
       "delegates": [],
       "id": "authority:spec/validation-command",
       "section": "4.16",
@@ -1804,7 +1804,7 @@
     },
     {
       "authority_class": "spec",
-      "content_sha256": "75a68a4cfdfe61e1264a0d06ebff6e58593648e3750e8e342ef77e34320621c0",
+      "content_sha256": "35c4e088ab13407e5c1b961945f7acd6939ab2dd0deaf04f1df5bf088ddd38c5",
       "delegates": [],
       "id": "authority:spec/visibility-system",
       "section": "5",
@@ -5875,7 +5875,7 @@
     "build_channel": "preview",
     "release_version": "0.24.0",
     "schema": "s0ma-docs-model@1",
-    "snapshot_hash": "sha256:df4ba1b569da4c7f"
+    "snapshot_hash": "sha256:6d28bd26970b78c2"
   },
   "surfaces": [
     {
