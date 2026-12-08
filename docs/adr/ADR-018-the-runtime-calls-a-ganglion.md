@@ -8,8 +8,9 @@ pull request is the ruling that accepts it
 [ADR-017](ADR-017-a-ganglion-watches-a-prohibition.md) (the `watches:` line
 and the report of what no ganglion watches)
 **Changes:** ADR-017 §1, §3 and §4, and the first item of its "What this ADR
-does not decide", as listed under "What this changes in ADR-017". No earlier
-record's text is edited.
+does not decide", as listed under "What this changes in ADR-017". ADR-016's
+and ADR-017's status lines now record their acceptance, and ADR-017's points
+here; no other text in an earlier record is edited.
 **Contract affected:** no versioned document moves on this record's account.
 The revision after R9 that ADR-017 already needs, to §3 of
 [`docs/contracts/0.14.0-schema-and-surface-budget.md`](../contracts/0.14.0-schema-and-surface-budget.md),
