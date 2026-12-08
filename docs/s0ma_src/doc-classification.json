@@ -121,6 +121,12 @@
     },
     {
       "audience": "contributor",
+      "disposition": "normative-current",
+      "note": "Status: Proposed with its own pull request; the owner's merge is the ruling. A ganglion names the prohibitions it watches, and s0ma check reports which have no watcher.",
+      "path": "docs/adr/ADR-017-a-ganglion-watches-a-prohibition.md"
+    },
+    {
+      "audience": "contributor",
       "disposition": "generated",
       "note": "Generated index of every registered component (F4): what each one is, which layer and distribution it belongs to, and where its code is. It succeeds the hand-maintained architecture document the August 2026 audit found had stopped naming half of them. Byte-gated by `s0ma docs check`.",
       "path": "docs/architecture/component-index.md"

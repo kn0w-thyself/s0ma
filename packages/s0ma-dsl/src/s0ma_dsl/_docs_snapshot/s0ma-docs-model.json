@@ -169,6 +169,15 @@
     },
     {
       "authority_class": "adr",
+      "content_sha256": "646dd093dacd8ceeb655ecb45acd1aa7bea95b1357eee6196b8f34a43e413f0f",
+      "delegates": [],
+      "id": "authority:adr/repo.ADR-017",
+      "section": "ADR-017: A ganglion watches a prohibition, and `s0ma check` lists what nobody watches",
+      "source": "docs/adr/ADR-017-a-ganglion-watches-a-prohibition.md",
+      "status": "Proposed; index=none; tree=repo"
+    },
+    {
+      "authority_class": "adr",
       "content_sha256": "716fdea091f813be0144df58e05faa139d4fbb5cdc1ccb0fcb8c183862ae5775",
       "delegates": [],
       "id": "authority:adr/s0ma-dsl.ADR-001",
@@ -4945,6 +4954,15 @@
       "title": "ADR-016: A check can back a prohibition, and the contract verifier counts how many do"
     },
     {
+      "authority": "authority:adr/repo.ADR-017",
+      "canonical_source": "docs/adr/ADR-017-a-ganglion-watches-a-prohibition.md",
+      "covers": [],
+      "governed_by": [],
+      "id": "doc:normative/adr-017-a-ganglion-watches-a-prohibition",
+      "prose_locator": "docs/adr/ADR-017-a-ganglion-watches-a-prohibition.md",
+      "title": "ADR-017: A ganglion watches a prohibition, and `s0ma check` lists what nobody watches"
+    },
+    {
       "authority": "",
       "canonical_source": "AGENTS.md",
       "covers": [],
@@ -5839,7 +5857,7 @@
     "build_channel": "preview",
     "release_version": "0.24.0",
     "schema": "s0ma-docs-model@1",
-    "snapshot_hash": "sha256:aa5a7e1cecf89112"
+    "snapshot_hash": "sha256:a25296b32c755ce6"
   },
   "surfaces": [
     {
