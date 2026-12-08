@@ -72,4 +72,4 @@ integration <Name> :: INFRASTRUCTURE
 
 - Topic id: `concept:integration`
 - Release: `0.24.0 (preview)`
-- Documentation snapshot: `sha256:616ec12802cc7c27`
+- Documentation snapshot: `sha256:f468b7d502c2afc0`

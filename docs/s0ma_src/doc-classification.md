@@ -44,7 +44,7 @@ migration map; the catalog is what the build reads.
 
 | Disposition | Meaning | Count |
 |---|---|---|
-| `normative-current` | Binding today. The PRD, the current DSL spec, the current core spec, accepted ADRs, frozen contracts, and the repo agent contract. | 25 |
+| `normative-current` | Binding today. The PRD, the current DSL spec, the current core spec, accepted ADRs, frozen contracts, and the repo agent contract. | 26 |
 | `living-authored` | Hand-written and actively maintained. Guides, READMEs, runbooks, the changelog. | 60 |
 | `generated` | A rendered output of a generator or the s0ma build. Never hand-edited. | 60 |
 | `mirror` | A byte-for-byte copy of another file in this repo, kept honest by a gate. | 9 |
@@ -52,7 +52,7 @@ migration map; the catalog is what the build reads.
 | `superseded-pointer` | A short stub whose only content is "this moved — go here". | 11 |
 | `working-plan` | Plans, notes, and review records: those under `plans/`, this summary beside the ledger it explains, and the result records of the B-phase spikes under `scripts/spikes/`. | 1 |
 | `non-documentation` | A `.md` file that is test data or test scaffolding, not part of the documentation corpus. | 4 |
-| **Total** | | **191** |
+| **Total** | | **192** |
 
 158 files were tracked at Phase A finalization (the walkthrough pointer stub added at the A5-findings pass is the 156th, and A7's two tester documents — `docs/troubleshooting.md` and `docs/uninstall.md` — are the 157th and 158th); the 159th row was this summary, which the ledger
 classifies in advance of its own commit.
@@ -402,6 +402,11 @@ and it joins `LIVING_GUIDES` and `BINDINGS` in the guide-bindings suite. The
 decision on record for the gate (`docs/adr/ADR-015-build-without-runtime-packages.md`,
 proposed with the pull request that implements it) is `normative-current`.
 Net: `living-authored` 46 → 47, `normative-current` 24 → 25, total 169 → 171.
+
+The decision on a validator kind for the `forbids` line
+(`docs/adr/ADR-016-prohibition-validators.md`, proposed with its own pull
+request) adds one `normative-current` row. Net: `normative-current` 25 → 26,
+total 191 → 192.
 
 `audience` is advisory and single-valued (the primary reader): `agent` (coding
 agents), `user` (people using or evaluating s0ma), `contributor` (whoever works

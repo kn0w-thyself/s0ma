@@ -115,6 +115,12 @@
     },
     {
       "audience": "contributor",
+      "disposition": "normative-current",
+      "note": "Status: Proposed with its own pull request; the owner's merge is the ruling. A validator kind for the forbids line, and a count of backed prohibitions in the contract verifier.",
+      "path": "docs/adr/ADR-016-prohibition-validators.md"
+    },
+    {
+      "audience": "contributor",
       "disposition": "generated",
       "note": "Generated index of every registered component (F4): what each one is, which layer and distribution it belongs to, and where its code is. It succeeds the hand-maintained architecture document the August 2026 audit found had stopped naming half of them. Byte-gated by `s0ma docs check`.",
       "path": "docs/architecture/component-index.md"

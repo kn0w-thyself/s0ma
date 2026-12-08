@@ -160,6 +160,15 @@
     },
     {
       "authority_class": "adr",
+      "content_sha256": "8181dde31a54bad5c7ae040afdb554b46de05090712fef711b2f4f3030ed17bc",
+      "delegates": [],
+      "id": "authority:adr/repo.ADR-016",
+      "section": "ADR-016: A check can back a prohibition, and the contract verifier counts how many do",
+      "source": "docs/adr/ADR-016-prohibition-validators.md",
+      "status": "Proposed; index=none; tree=repo"
+    },
+    {
+      "authority_class": "adr",
       "content_sha256": "716fdea091f813be0144df58e05faa139d4fbb5cdc1ccb0fcb8c183862ae5775",
       "delegates": [],
       "id": "authority:adr/s0ma-dsl.ADR-001",
@@ -4914,6 +4923,15 @@
       "title": "ADR-015: A build without the runtime packages records what it could not verify"
     },
     {
+      "authority": "authority:adr/repo.ADR-016",
+      "canonical_source": "docs/adr/ADR-016-prohibition-validators.md",
+      "covers": [],
+      "governed_by": [],
+      "id": "doc:normative/adr-016-prohibition-validators",
+      "prose_locator": "docs/adr/ADR-016-prohibition-validators.md",
+      "title": "ADR-016: A check can back a prohibition, and the contract verifier counts how many do"
+    },
+    {
       "authority": "",
       "canonical_source": "AGENTS.md",
       "covers": [],
@@ -5808,7 +5826,7 @@
     "build_channel": "preview",
     "release_version": "0.24.0",
     "schema": "s0ma-docs-model@1",
-    "snapshot_hash": "sha256:616ec12802cc7c27"
+    "snapshot_hash": "sha256:f468b7d502c2afc0"
   },
   "surfaces": [
     {
