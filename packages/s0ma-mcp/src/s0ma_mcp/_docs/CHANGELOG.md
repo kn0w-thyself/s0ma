@@ -89,9 +89,10 @@ Historical entries describe artifacts as they were named at the time.
   `GANGLION_NOT_CALLABLE`, an error in `strict` and `release` (mark it
   `SUBSYSTEM` if it judges many calls at once); and a wired body that
   returns something other than a verdict, such as its signal, faults at
-  each call, logged as a warning while the call goes on. The ganglion is
-  loaded by its bare module name, so the build directory must be on
-  `sys.path`, as `s0ma.bootstrap.bootstrap_imports` arranges. The quick
+  each call, logged as a warning while the call goes on. A built project's
+  ganglia load whichever way it is imported: with the build directory on
+  `sys.path`, as `s0ma.bootstrap.bootstrap_imports` arranges, or as a
+  package, `from <build_dir> import <module>`. The quick
   reference's `lending_watch`, which counts failures over many calls, is
   now `SUBSYSTEM`. ADR-018 sections 6 to 8 have the decision, and spec
   sections 4.1.14, 4.3, 6, 9 and Appendix B are updated.
