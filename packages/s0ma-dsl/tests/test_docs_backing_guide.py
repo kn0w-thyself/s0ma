@@ -179,7 +179,9 @@ def test_the_worked_example_runs_as_the_guide_shows(tmp_path: Path) -> None:
     breached = _python(project, "call.py")
     assert breached.returncode != 0
     assert breached.stdout.splitlines() == ["750"]
-    assert _last_line(breached.stderr) == _listing("text", "Prohibition breached for price_of").strip()
+    assert _last_line(breached.stderr) == _listing(
+        "text", "Prohibition breached for price_of"
+    ).strip()
 
 
 STOCK_MODULE = Path("src") / "stock" / "stock_domain.s0ma"
