@@ -469,6 +469,14 @@
       "date": "2026-10-05",
       "edition": 2,
       "written_for": "0.19.0"
+    },
+    {
+      "changes": [
+        "A watcher may carry a `watches` line: the nerves whose prohibition it holds. It is optional, names each nerve, and is accepted only on a `FUNCTION_BOUNDARY` watcher."
+      ],
+      "date": "2026-12-08",
+      "edition": 3,
+      "written_for": "0.24.0"
     }
   ],
   "file": {
@@ -520,7 +528,7 @@
   "identity": {
     "build_channel": "preview",
     "documentation_root": "docs",
-    "edition": 2,
+    "edition": 3,
     "explanations": "docs/s0ma_src/quick-reference.json",
     "machine": "docs/_generated/quick-reference-machine.json",
     "packages": [
@@ -554,8 +562,8 @@
     "readable": "docs/reference/quick-reference-readable.md",
     "release": "0.24.0 (preview)",
     "release_version": "0.24.0",
-    "revised": "2026-10-05",
-    "snapshot_hash": "sha256:d5a0b3c8498d6e42",
+    "revised": "2026-12-08",
+    "snapshot_hash": "sha256:30b9f7d831fd0c2f",
     "specification": {
       "id": "doc:normative/s0ma-dsl-spec-v0-17-0",
       "path": "packages/s0ma-dsl/docs/s0ma-dsl-spec-v0.17.0.md",
@@ -1310,6 +1318,14 @@
           "write": "when-it-applies"
         },
         {
+          "applies": "author only to name the nerves it watches",
+          "holds": "list of names",
+          "line": "watches",
+          "says": "Write it only to name the nerves whose prohibition this watcher holds: each one a nerve it observes, with a `forbids:` sentence and a function for its body. A bare name or `module.name`, never a glob. Only on a `FUNCTION_BOUNDARY` ganglion. Leave it out to watch nothing.",
+          "type": "list",
+          "write": "when-it-applies"
+        },
+        {
           "holds": "list of names",
           "line": "tags",
           "says": "Labels for searching and grouping.",
@@ -1936,7 +1952,7 @@
   ],
   "modes": {
     "refused_in_every_mode": 78,
-    "reports": 110,
+    "reports": 111,
     "unchanging": 14,
     "values": [
       {
@@ -1945,7 +1961,7 @@
         "refuses": 78,
         "skips": 3,
         "treats": "As `dev`, with a little more room.",
-        "warns": 29
+        "warns": 30
       },
       {
         "meant_for": "day to day",
@@ -1953,12 +1969,12 @@
         "refuses": 79,
         "skips": 3,
         "treats": "A mistake the build can carry on past is a warning.",
-        "warns": 28
+        "warns": 29
       },
       {
         "meant_for": "the automated checks before a merge",
         "mode": "strict",
-        "refuses": 101,
+        "refuses": 102,
         "skips": 3,
         "treats": "What the first two warn about is refused.",
         "warns": 6
@@ -1971,7 +1987,7 @@
           "diagnostic:MISSING_PUBLIC_DOC_REF",
           "diagnostic:MISSING_TEST_COVERAGE"
         ],
-        "refuses": 105,
+        "refuses": 106,
         "skips": 0,
         "treats": "As `strict`, and it makes checks the others do not: they are named under the table.",
         "warns": 5

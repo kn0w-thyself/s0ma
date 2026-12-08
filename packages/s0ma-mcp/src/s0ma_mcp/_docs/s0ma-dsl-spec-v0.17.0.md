@@ -1274,6 +1274,33 @@ ganglion <n> :: <LAYER>
 
 In strict mode, empty resolution is an error. In dev mode, a warning.
 
+#### 4.3.2 The `watches` Field
+
+A ganglion names the nerves whose prohibitions (§4.1.14) it watches in a `watches:` line (ADR-017 §1, as ADR-018 §1 changes it):
+
+```
+    observes: [read_settings]
+    watches: [read_settings]
+    scope: FUNCTION_BOUNDARY
+```
+
+**Form.** A bracketed list of part names, inline or as a block list, as `observes:` takes. Each entry is a bare name or the dotted `module.name` form, and is canonicalised to `module::name` the way a `tests:` entry is (§4.8, "Test target naming"): a bare name resolves in the ganglion's own module first, then by unique match across the project. Names only: an entry with `*` is refused, because a glob would claim parts its author never read. Naming a part names its whole `forbids:` sentence; there is no index into it.
+
+**Optional, and never required.** The line is SC / V (§4.14.5): absent means the ganglion watches nothing, and no ganglion must write it. When written it holds at least one name. `watches: []`, a `watches:` line with no value, and an entry that is not a name are `PARSE_ERROR`; `watches: none` is `SEMANTIC_NONE_NOT_ALLOWED` and `watches: pending("...")` is `SEMANTIC_PENDING_NOT_ALLOWED`. Each is an error in every mode.
+
+**What an entry must name.** The line is accepted only on a `FUNCTION_BOUNDARY` ganglion, and each entry must name a nerve that has a prohibition sentence, that the ganglion observes, and whose body is a function. Each case that does not hold is one `WATCH_TARGET_INVALID` finding at the ganglion, and its message says which:
+
+- the entry resolves to no part (or to parts in more than one module);
+- it names a ganglion, or another declaration that is not a nerve;
+- it names a nerve whose `forbids:` is `none` or `pending(...)`, which has nothing to watch;
+- it names a nerve the ganglion's `observes:` does not resolve to (§4.3.1);
+- it names a nerve whose body is a class;
+- the ganglion's `scope:` is not `FUNCTION_BOUNDARY` (one finding for the ganglion).
+
+`WATCH_TARGET_INVALID` takes the ladder of `EMPTY_OBSERVES`: a warning in `migration` and `dev`, an error in `strict` and `release`. `s0ma check` and `s0ma build` both report it.
+
+**Where the line travels.** The canonical IR carries the line as written at `components[].fields.watches`, as a state object like its siblings, only when it is written; `schema_version` stays `"3.0.0"`. The emitted ganglion's `@component(metadata=...)` gains a `watches` key beside `resolved_observes`, listing the `module::name` of each entry that holds, only when the line is written; `watches` is a reserved metadata key (§4.1.11). The build's `self_context.json` carries the line with the ganglion's other authored details, only for a ganglion that writes it.
+
 ### 4.4 `axon` (Inter-Component Connection)
 
 An axon declares an explicit, authored dependency between two components — an architectural decision that cannot be reliably derived from code. Axons may originate from any executable declaration type: nerve, ganglion, or test. All three have code bodies that may call helpers, read configuration, or construct objects, and those dependencies should be explicit.
@@ -2871,7 +2898,7 @@ This table is the one statement of which lines each declaration must write; the 
 | module | `name`, `layer`, `version` | `intent` | `exports`, `requires`, `uses`, `soft_requires`, `runtime_only_requires`, `deferred_requires`, `exports_helpers` | — | `tags` | `location` |
 | nerve | `name`, `layer`, `kind`, `visibility`, `evaluates_at` | `intent`, `guarantees` | `expects`, `forbids`, `provides`, `returns`, `raises`, `interface`, `latency_ms`, `depends_on`, `internal` (IR: `internal_helpers`), `expected_exceptions`, `consumes_via_dict`, `declares_attributes`, `covered_by` | `abstract` V (author only when abstract); `deferred` V (author only for a deferred stub); `is_page_composer` V (author only when true); `body` V,P (required unless abstract/interface) | `version`, `tags`, `metadata`, `serves_as` | `provides_entries`, `raw_body`, `location` |
 | cell | `name`, `layer`, `kind`, `visibility` | `intent`, `schema` | `invariants`, `covered_by` | `body` V,P (representation required by cell kind); `category` V,P (capability/behaviour kinds); `deferred` V (author only for a deferred stub); `dataclass_invariants` V,N,P (MODEL cells); `placeholders` V,N,P (embedded CONSTANT templates) | `version`, `tags`, `metadata` | `raw_body`, `embedded_file_path`, `embedded_file_resolved`, `embedded_content`, `embedded_file_hash`, `location` |
-| ganglion | `name`, `layer`, `visibility`, `scope` | `intent`, `observes`, `on_anomaly` | `forbids`, `priors`, `depends_on`, `covered_by` | `body` V,P (executable evaluator shapes); `deferred` V (author only for a deferred stub) | `tags`, `metadata` | `raw_body`, `location` |
+| ganglion | `name`, `layer`, `visibility`, `scope` | `intent`, `observes`, `on_anomaly` | `forbids`, `priors`, `depends_on`, `covered_by` | `body` V,P (executable evaluator shapes); `deferred` V (author only for a deferred stub); `watches` V (author only to name the nerves it watches) | `tags`, `metadata` | `raw_body`, `location` |
 | test | `name`, `layer` | `intent`, `tests`, `body` | `expects`, `depends_on`, `mocks` | — | `tags` | `raw_body`, `location` |
 | helper | `name`, `layer` | `intent`, `body` | — | — | `tags` | `body_kind`, `inline`, `raw_body`, `location` |
 | integration | `name`, `layer`, `version` | `intent`, `factory`, `smoke_test_primary`, `manifest` | `requires`, `uses`, `raises` | `body` V,N,P (embedded helper code) | `tags` | `raw_body`, `location` |

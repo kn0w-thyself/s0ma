@@ -1,0 +1,140 @@
+{
+  "components": [
+    {
+      "canonical_id": "guards::guard_settings",
+      "declaration_type": "ganglion",
+      "fields": {
+        "covered_by": {
+          "state": "none"
+        },
+        "depends_on": {
+          "state": "none"
+        },
+        "forbids": {
+          "state": "value",
+          "value": "Never changes the signal it receives."
+        },
+        "observes": {
+          "state": "value",
+          "value": [
+            "read_settings",
+            "settings::write_settings",
+            "list_keys",
+            "rename_key",
+            "SettingsStore"
+          ]
+        },
+        "on_anomaly": {
+          "state": "value",
+          "value": "Reports the call and the key it touched."
+        },
+        "priors": {
+          "state": "value",
+          "value": "A read changes no stored value."
+        },
+        "scope": "FUNCTION_BOUNDARY"
+      },
+      "intent": {
+        "state": "value",
+        "value": "Checks that reading the settings leaves them as they were."
+      },
+      "kind": null,
+      "location": {
+        "end_line": 25,
+        "start_line": 13
+      },
+      "visibility": "INTERNAL"
+    },
+    {
+      "canonical_id": "guards::review_settings",
+      "declaration_type": "ganglion",
+      "fields": {
+        "covered_by": {
+          "state": "none"
+        },
+        "depends_on": {
+          "state": "none"
+        },
+        "forbids": {
+          "state": "none"
+        },
+        "observes": {
+          "state": "value",
+          "value": [
+            "settings.*"
+          ]
+        },
+        "on_anomaly": {
+          "state": "value",
+          "value": "Reports the calls that look wrong."
+        },
+        "priors": {
+          "state": "value",
+          "value": "Most calls are reads."
+        },
+        "scope": "SUBSYSTEM"
+      },
+      "intent": {
+        "state": "value",
+        "value": "Looks over many settings calls at once."
+      },
+      "kind": null,
+      "location": {
+        "end_line": 39,
+        "start_line": 27
+      },
+      "visibility": "INTERNAL"
+    }
+  ],
+  "doc_guides": [],
+  "doc_refs": [],
+  "edges": {
+    "authored": [],
+    "derived": [],
+    "verification": []
+  },
+  "examples": [],
+  "exports": {
+    "state": "value",
+    "value": []
+  },
+  "helpers": [],
+  "imports": {
+    "deferred_requires": {
+      "state": "none"
+    },
+    "privileged": [],
+    "requires": {
+      "state": "none"
+    },
+    "runtime_only_requires": {
+      "state": "none"
+    },
+    "soft_requires": {
+      "state": "none"
+    },
+    "uses": {
+      "state": "none"
+    }
+  },
+  "integrations": [],
+  "module": {
+    "content_hash": "sha256:6e3c1d1a61ea78c5e8de62368da2fffc6d696f83a4760d4c5c93ec0078c376b8",
+    "exports_helpers": {
+      "state": "none"
+    },
+    "intent": {
+      "state": "value",
+      "value": "Watches how the settings are read and written."
+    },
+    "layer": "APPLICATION",
+    "name": "guards",
+    "source_file": "src/guards.s0ma",
+    "tags": [],
+    "transpiled_file": "guards.py",
+    "version": "0.1.0"
+  },
+  "schema_version": "3.0.0",
+  "source_hash": "sha256:6e3c1d1a61ea78c5",
+  "transpiler_version": "1.0.0"
+}

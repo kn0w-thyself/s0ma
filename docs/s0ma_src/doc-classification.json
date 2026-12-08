@@ -128,7 +128,7 @@
     {
       "audience": "contributor",
       "disposition": "normative-current",
-      "note": "Status: Proposed with its own pull request; the owner's merge is the ruling. The runtime calls a FUNCTION_BOUNDARY ganglion at each call of a part it observes; a breach fails the call where the ganglion watches the part, and is reported where it only observes.",
+      "note": "Status: Accepted by the owner's merge of #138 on 2026-12-08. The runtime calls a FUNCTION_BOUNDARY ganglion at each call of a part it observes; a breach fails the call where the ganglion watches the part, and is reported where it only observes.",
       "path": "docs/adr/ADR-018-the-runtime-calls-a-ganglion.md"
     },
     {

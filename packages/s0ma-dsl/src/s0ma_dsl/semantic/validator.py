@@ -239,6 +239,7 @@ _RESERVED_KEY_FIELD_HINTS: dict[str, str] = {
     "scope": "scope:",
     "serves_as": "serves_as:",
     "visibility": "visibility:",
+    "watches": "watches:",
 }
 
 #: Human wording for the parser's invalid-value marker reasons (see

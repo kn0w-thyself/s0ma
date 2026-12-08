@@ -2,13 +2,13 @@
 
 This page is generated. Every line below is read from s0ma itself when the documentation is built, so editing it here would be undone by the next build — the place to make a change is the thing being described.
 
-s0ma serves 273 capabilities across 9 channels. Each row names one of them: what it is called, the id the model addresses it by, what it does, what calling it touches, and whether the model can point at the code behind it. 95 of the 273 reach a registered component; the rest carry a written reason instead, and both are listed with their reasons in `docs/_generated/inventory-surfaces.json`.
+s0ma serves 274 capabilities across 9 channels. Each row names one of them: what it is called, the id the model addresses it by, what it does, what calling it touches, and whether the model can point at the code behind it. 95 of the 274 reach a registered component; the rest carry a written reason instead, and both are listed with their reasons in `docs/_generated/inventory-surfaces.json`.
 
 Effects are read from the thing itself wherever the thing declares them: `none`, `read`, `write`, `network`, `subprocess`, `credential`, `approval`. Where a capability declares nothing, the row says so rather than guessing.
 
 ## Command line
 
-43 of the 273. Channel: `cli`.
+43 of the 274. Channel: `cli`.
 
 | Name | Id | What it does | Effects | Binding |
 | --- | --- | --- | --- | --- |
@@ -58,7 +58,7 @@ Effects are read from the thing itself wherever the thing declares them: `none`,
 
 ## Tools an agent can call
 
-27 of the 273. Channel: `mcp_tool`.
+27 of the 274. Channel: `mcp_tool`.
 
 | Name | Id | What it does | Effects | Binding |
 | --- | --- | --- | --- | --- |
@@ -92,7 +92,7 @@ Effects are read from the thing itself wherever the thing declares them: `none`,
 
 ## Resources an agent can read
 
-24 of the 273. Channel: `mcp_resource`.
+24 of the 274. Channel: `mcp_resource`.
 
 | Name | Id | What it does | Effects | Binding |
 | --- | --- | --- | --- | --- |
@@ -123,7 +123,7 @@ Effects are read from the thing itself wherever the thing declares them: `none`,
 
 ## Prompts an agent can start from
 
-5 of the 273. Channel: `mcp_prompt`.
+5 of the 274. Channel: `mcp_prompt`.
 
 | Name | Id | What it does | Effects | Binding |
 | --- | --- | --- | --- | --- |
@@ -135,7 +135,7 @@ Effects are read from the thing itself wherever the thing declares them: `none`,
 
 ## The studi0 viewer
 
-8 of the 273. Channel: `studi0`.
+8 of the 274. Channel: `studi0`.
 
 | Name | Id | What it does | Effects | Binding |
 | --- | --- | --- | --- | --- |
@@ -150,7 +150,7 @@ Effects are read from the thing itself wherever the thing declares them: `none`,
 
 ## The self-description interface
 
-14 of the 273. Channel: `rest`.
+14 of the 274. Channel: `rest`.
 
 | Name | Id | What it does | Effects | Binding |
 | --- | --- | --- | --- | --- |
@@ -171,7 +171,7 @@ Effects are read from the thing itself wherever the thing declares them: `none`,
 
 ## Project settings
 
-19 of the 273. Channel: `config`.
+19 of the 274. Channel: `config`.
 
 | Name | Id | What it does | Effects | Binding |
 | --- | --- | --- | --- | --- |
@@ -197,7 +197,7 @@ Effects are read from the thing itself wherever the thing declares them: `none`,
 
 ## Reports s0ma can make
 
-124 of the 273. Channel: `diagnostic`.
+125 of the 274. Channel: `diagnostic`.
 
 | Name | Id | What it does | Effects | Binding |
 | --- | --- | --- | --- | --- |
@@ -325,10 +325,11 @@ Effects are read from the thing itself wherever the thing declares them: `none`,
 | UNSUPPORTED_IR_SCHEMA_MAJOR | `diagnostic:UNSUPPORTED_IR_SCHEMA_MAJOR` | A canonical IR reader received an unsupported schema major and requires migration and rebuild. | none | exception |
 | VESTIGIAL_IMPORT | `diagnostic:VESTIGIAL_IMPORT` | A declared `uses:` or `requires:` entry has no evidence of use in the consuming module's bodies. | none | exception |
 | VISIBILITY_MISMATCH | `diagnostic:VISIBILITY_MISMATCH` | A component's visibility does not match its module's exports list. | none | exception |
+| WATCH_TARGET_INVALID | `diagnostic:WATCH_TARGET_INVALID` | A ganglion's `watches:` entry does not name a nerve with a prohibition sentence that it observes and whose body is a function, or the ganglion's `scope:` is not FUNCTION_BOUNDARY. | none | exception |
 
 ## The Python interface
 
-9 of the 273. Channel: `python`.
+9 of the 274. Channel: `python`.
 
 | Name | Id | What it does | Effects | Binding |
 | --- | --- | --- | --- | --- |

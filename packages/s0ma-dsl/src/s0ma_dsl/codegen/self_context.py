@@ -85,6 +85,9 @@ _AUTHORED_DETAIL_STATE_FIELDS = (
     "guarantees",
     "latency_ms",
     "provides",
+    # ADR-017 §1: a ganglion's ``watches:`` line, present in the IR only
+    # when the ganglion writes it, so only that ganglion carries it here.
+    "watches",
 )
 
 

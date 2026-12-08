@@ -5,7 +5,7 @@ module: "common_errors"
 format: "markdown"
 intent: "Derived table of every s0ma-lang-dsl error code, severity by mode, and a one-sentence description. Auto-generated from the canonical error-code registry (`SEVERITY_MATRIX` + `OUT_OF_MATRIX_CODES_THAT_MUST_STILL_BE_TRACEABLE` + `ERROR_CODE_DESCRIPTIONS` in `s0ma_dsl.config`)."
 schema_version: "3.0.0"
-content_hash: "1:72ac9a8a11af71b9d04dc62a3815e9a8f0ad218f6c199f2129f793010cc50fa8"
+content_hash: "1:cff280197a8f8dc4396bdccca8e2ae84d3faa1ff6daf155a19c2d5994ce61812"
 ---
 
 # CommonErrorsTable
@@ -138,3 +138,4 @@ Derived table of every s0ma-lang-dsl error code, severity by mode, and a one-sen
 | `UNSUPPORTED_IR_SCHEMA_MAJOR` | — | — | — | — | A canonical IR reader received an unsupported schema major and requires migration and rebuild. |
 | `VESTIGIAL_IMPORT` | warning | warning | error | error | A declared `uses:` or `requires:` entry has no evidence of use in the consuming module's bodies. |
 | `VISIBILITY_MISMATCH` | error | error | error | error | A component's visibility does not match its module's exports list. |
+| `WATCH_TARGET_INVALID` | warning | warning | error | error | A ganglion's `watches:` entry does not name a nerve with a prohibition sentence that it observes and whose body is a function, or the ganglion's `scope:` is not FUNCTION_BOUNDARY. |

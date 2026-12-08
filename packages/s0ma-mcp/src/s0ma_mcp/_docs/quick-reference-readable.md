@@ -9,8 +9,8 @@ One page to find your way around s0ma: what the parts of a `.s0ma` file are, wha
 | **Describes** | s0ma 0.24.0 (preview) |
 | **Packages** | `s0ma-lang`, `s0ma-lang-core`, `s0ma-lang-dsl`, `s0ma-lang-mcp`, `s0ma-lang-studi0`, which all share that version |
 | **Language specification** | [s0ma DSL — Language Specification & Coding Agent Rulebook](../../packages/s0ma-dsl/docs/s0ma-dsl-spec-v0.17.0.md) |
-| **Documentation snapshot** | `sha256:d5a0b3c8498d6e42` |
-| **This page** | edition 2, last revised 2026-10-05 — [what has changed](#what-has-changed) |
+| **Documentation snapshot** | `sha256:30b9f7d831fd0c2f` |
+| **This page** | edition 3, last revised 2026-12-08 — [what has changed](#what-has-changed) |
 
 A version marked `(preview)` is the latest release together with the changes made since, which are not released yet.
 
@@ -471,6 +471,7 @@ A watcher. First line: `ganglion <name> :: <LAYER>`.
 | `depends_on` | Always | `none` · `pending` | block | The parts it leans on by decision, one to a line: `name: {relation: …, carries: "…", coupling: …}`. |
 | `covered_by` | Always | `none` · `pending` | list of text | Verification that lives outside s0ma: name the suite that does it. `none`: no outside evidence is claimed. |
 | `deferred` | When it applies | — | text | Write it only while the code is a placeholder, and say what it is waiting for. |
+| `watches` | When it applies | — | list of names | Write it only to name the nerves whose prohibition this watcher holds: each one a nerve it observes, with a `forbids:` sentence and a function for its body. A bare name or `module.name`, never a glob. Only on a `FUNCTION_BOUNDARY` ganglion. Leave it out to watch nothing. |
 | `tags` | Optional | — | list of names | Labels for searching and grouping. |
 | `metadata` | Optional | — | block | Facts of your own, as `key: value` lines, that travel with the part. A value is quoted text, a number, `true` or `false`, or a list. s0ma stores them and never reads them. |
 | the code | When it applies | — | code, after the `---` line | One `def` that receives what was observed and returns a judgement. Write it when the watcher does its own judging. |
@@ -753,12 +754,12 @@ s0ma studi0                # look at what you made
 
 | Mode | Meant for | How it treats what it finds | Refuses | Warns about | Does not check |
 | --- | --- | --- | --- | --- | --- |
-| `migration` | bringing existing code across | As `dev`, with a little more room. | 78 | 29 | 3 |
-| `dev` | day to day | A mistake the build can carry on past is a warning. | 79 | 28 | 3 |
-| `strict` | the automated checks before a merge | What the first two warn about is refused. | 101 | 6 | 3 |
-| `release` | shipping | As `strict`, and it makes checks the others do not: they are named under the table. | 105 | 5 | 0 |
+| `migration` | bringing existing code across | As `dev`, with a little more room. | 78 | 30 | 3 |
+| `dev` | day to day | A mistake the build can carry on past is a warning. | 79 | 29 | 3 |
+| `strict` | the automated checks before a merge | What the first two warn about is refused. | 102 | 6 | 3 |
+| `release` | shipping | As `strict`, and it makes checks the others do not: they are named under the table. | 106 | 5 | 0 |
 
-The numbers count the 110 reports whose weight depends on the mode. 78 of them are refused in every mode, so the modes differ over the rest. 14 more reports are made the same way whatever the mode.
+The numbers count the 111 reports whose weight depends on the mode. 78 of them are refused in every mode, so the modes differ over the rest. 14 more reports are made the same way whatever the mode.
 
 Made only in `release`: [`MISSING_EMBEDDED_EXAMPLE`](diagnostics.md#missing_embedded_example), [`MISSING_PUBLIC_DOC_REF`](diagnostics.md#missing_public_doc_ref), [`MISSING_TEST_COVERAGE`](diagnostics.md#missing_test_coverage).
 
@@ -836,5 +837,6 @@ Everything on this page is also written as data, for a program or a coding agent
 
 | Edition | Date | Written for | What changed |
 | --- | --- | --- | --- |
+| 3 | 2026-12-08 | s0ma 0.24.0 | A watcher may carry a `watches` line: the nerves whose prohibition it holds. It is optional, names each nerve, and is accepted only on a `FUNCTION_BOUNDARY` watcher. |
 | 2 | 2026-10-05 | s0ma 0.19.0 | A working part and a watcher now carry a `forbids` line: what it must never do. It must always be written, and `none` says there is nothing to rule out. |
 | 1 | 2026-09-29 | s0ma 0.19.0 | First edition. |

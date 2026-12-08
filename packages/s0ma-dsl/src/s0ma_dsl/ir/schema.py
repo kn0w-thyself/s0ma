@@ -129,6 +129,7 @@ RESERVED_COMPONENT_METADATA_KEYS: frozenset[str] = frozenset({
     "integration_manifest", "interface", "invariants", "kind_detail", "observes",
     "observes_patterns", "on_anomaly", "priors", "provides", "provides_contracts", "raises",
     "resolved_observes", "returns", "schema", "scope", "serves_as", "value", "visibility",
+    "watches",
 })
 
 
