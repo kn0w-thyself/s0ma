@@ -990,7 +990,7 @@ ganglion watch_settings_reads :: INFRASTRUCTURE
     forbids: "Never calls the part it observes or changes the signal it receives."
     ---
     def watch_settings_reads(signal):
-        return signal
+        return signal.exception is None
 ```
 
 **Shape and states.** One text value, in every shape `expects` accepts: an inline quoted string, a multi-line quoted string, or a `|` block. The whole-value forms `none` and `pending("reason")` are states; a quoted `"none"` is content, like any other sentence. Every shape, the empty quoted string included, is handled exactly as `expects` handles it.
@@ -1005,7 +1005,7 @@ forbids: pending("<why the answer is not written yet>")
 
 The line is required on both kinds: an omitted line is `SEMANTIC_REQUIRED_STATE_OMITTED` in every mode. `none` earns completeness credit, because the line's state set includes N; `pending("reason")` earns none, warns in `migration` and `dev`, errors in `strict` and `release`, and always blocks a release (§4.14.5). On any other declaration the line is `UNKNOWN_FIELD`, and the report says where it belongs. It is a line of the whole declaration: a `provides:` entry (§4.1.3) does not accept it, and a nerve's one `forbids:` covers every operation the nerve provides.
 
-**What s0ma checks, and what it does not.** s0ma checks that the line is written and which state it is in. It does not read the sentence: no part of the toolchain interprets it, executes it or tests the body against it, and core's coverage and contract verifiers neither count nor run it. Whether the body keeps the prohibition is the author's burden and a reviewer's question; the line makes the claim visible wherever the part is read.
+**What s0ma checks, and what it does not.** s0ma checks that the line is written and which state it is in. It does not read the sentence: no part of the toolchain interprets it or executes it, and core's coverage verifier does not count it. A check behind it runs only where the author writes one: a `prohibition` check on the part (ADR-016), which core's contract verifier counts, or a `FUNCTION_BOUNDARY` ganglion that names the part in `watches:` (§4.3.2), which the runtime calls at each call of the part and which fails the call on a breach (ADR-018). Without one, whether the body keeps the prohibition is the author's burden and a reviewer's question; the line makes the claim visible wherever the part is read.
 
 **Where the line travels.** The IR carries it at `components[].fields.forbids`, as a state object like its siblings (§4.14.5). A written sentence reaches the runtime in `Contract.forbids`, a list of strings: a nerve's emitted `Contract(...)` gains `forbids=[...]` after `postconditions`, a ganglion's `@component(...)` gains `contracts=Contract(forbids=[...])`, and core's self-model text lists the sentence under `Forbids:`; `none` and `pending` emit nothing. The build's self-context companion, `self_context.json`, carries a written sentence or a `pending` state with the component's other authored details, and `none` adds nothing there. A `doc-ref` renders the line when `sections:` names `forbids` (§4.12.1). An adoption draft gives each drafted nerve a placeholder asking the person to say what the part must never do, however it is called, or to write `none` if there is nothing to rule out; project and declaration scaffolds write the line as `none` or as a `TODO` sentence to replace.
 
@@ -1239,7 +1239,7 @@ Inline and block-list forms are both accepted (PRE-7 grammar):
 
 ### 4.3 `ganglion` (Evaluator)
 
-A ganglion receives signals from nerves and performs evaluation.
+A ganglion judges calls of the nerves it observes. Its body takes one `Signal` and returns a verdict, both from `s0ma.ganglia`: an `EvaluationResult`, `True` (held), `False` (not held), or `None` (nothing found, read as held). The body is a plain function or a generator function with one parameter. A `FUNCTION_BOUNDARY` ganglion is called at each call of each part it observes: a plain body once, after the call, with the finished signal; a generator body before the call, up to its one `yield`, and then sent the finished signal, so it can take a baseline first (§6, ADR-018).
 
 ```
 ganglion <n> :: <LAYER>
@@ -1257,7 +1257,7 @@ ganglion <n> :: <LAYER>
         <target>: {relation: <RELATION>, carries: "<data>", coupling: <TIGHT|LOOSE>}
     ---
     def <n>(signal: Signal) -> EvaluationResult:
-        <Python body>
+        <Python body; a generator body yields once, before the call>
 ```
 
 **Which lines to write:** §4.14.5 is the one table of which lines a ganglion must write and which of them may be `none` or `pending("reason")`; it is generated from the toolchain's field classification, so it is not repeated here. Fields a ganglion shares with a nerve keep one contract each: `deferred` (POST-12f) is §4.1.9; `metadata` (DSL-M1) is §4.1.11, merging into the evaluator's `@component` dict after the emitter-written keys; and `covered_by` (DSL-M2) is §4.1.13 — the release gate reads PUBLIC nerves and does not consult ganglia. `forbids` is shared the same way, and its one contract is §4.1.14: a ganglion writes it directly after `on_anomaly`, saying what this evaluator must never do while it assesses, or `none`.
@@ -3150,11 +3150,15 @@ The `exports` list governs the cross-module *production* boundary. The evaluator
 
 ## 6. Evaluator Architecture
 
-| Scope | Biological Analogue | What It Evaluates |
-|-------|--------------------|--------------------|
-| `FUNCTION_BOUNDARY` | Spinal reflex | Single nerve: latency, contracts, errors. |
-| `SUBSYSTEM` | Ganglion cluster | Patterns in a module. Drift, bias, correlated failures. |
-| `SYSTEM` | Cerebellum / prefrontal | Cross-subsystem synthesis. Belief updating, self-model revision. |
+| Scope | Biological Analogue | What It Evaluates | When It Is Called |
+|-------|--------------------|--------------------|--------------------|
+| `FUNCTION_BOUNDARY` | Spinal reflex | Single nerve: latency, contracts, errors. | At each call of each part it observes, with that one call. |
+| `SUBSYSTEM` | Ganglion cluster | Patterns in a module. Drift, bias, correlated failures. | Not yet. |
+| `SYSTEM` | Cerebellum / prefrontal | Cross-subsystem synthesis. Belief updating, self-model revision. | Not yet. |
+
+**How a part is wired to its ganglia (ADR-018).** The build inverts the project's `FUNCTION_BOUNDARY` observations part by part. On each nerve that at least one wired ganglion observes, it writes `@observed_by(...)` from `s0ma.ganglia` directly under `@component(...)`, above any decorator the author wrote. Each ganglion is named as `"<module>:<name>"`, sorted by module and then name, and is imported on the part's first call; `watching=` lists those whose `watches:` names the part (§4.3.2). A part nothing observes is emitted as before. On a watched part, a breach, or a body that faults, emits a `NOCICEPTION` anomaly of severity `ERROR` and raises `ContractViolationError`. On a part the ganglion only observes, it emits one of severity `WARNING`, logs a warning on the `s0ma.ganglia` logger, and the call returns. `S0MA_DISPATCH_GANGLIA=0` stops every call to a ganglion; `S0MA_VERIFY_CONTRACTS=0` keeps them running and stops only the raise.
+
+**What is not wired.** A stub, whose body is absent or `pending(...)` or which carries a `deferred:` line, is not wired, and its body's shape is not checked. Nor is a body the runtime could not call as written: one that is not a plain `def` or a generator function with exactly one positional parameter, an `async def`, or one whose parameter is annotated as a `list`, `tuple`, `Sequence` or `Iterable` type (the outer name of the annotation, read from source). A ganglion is not wired to an observed part whose body is a class, and stays wired to its other parts. `s0ma check` and `s0ma build` report each of these cases for a `FUNCTION_BOUNDARY` ganglion that is not a stub as `GANGLION_NOT_CALLABLE`, on the ladder of `EMPTY_OBSERVES`: a warning in `migration` and `dev`, an error in `strict` and `release`. `SUBSYSTEM` and `SYSTEM` ganglia are never wired.
 
 ### 6.1 Evaluator Priors
 
@@ -3351,7 +3355,7 @@ axon process_signal -> select_evaluator
 
 - Evaluator signal format: Signal object structure? Correlation IDs, payload redaction, retention, sampling, backpressure?
 - Prior specification language: Prose + LLM interpretation, or hybrid with structured subfields?
-- Ganglion activation model: Push, pull, or event-driven with thresholds?
+- Ganglion activation model for `SUBSYSTEM` and `SYSTEM`: how does a batch of calls reach them? (`FUNCTION_BOUNDARY` is settled: called at each call of each part it observes, §6.)
 - Transpiler error message format: Structured for AI. Fields and remediation detail?
 - Migration tooling: Path from s0ma Python to `.s0ma` files?
 - Source map format: `.s0ma` → `.py` line mapping conventions?
@@ -3404,7 +3408,7 @@ Items explicitly deferred from v1.
 
 ### Evaluator System
 
-- Ganglion activation model.
+- Ganglion activation model for `SUBSYSTEM` and `SYSTEM` ganglia. `FUNCTION_BOUNDARY` ganglia are called at each call of each part they observe (§6).
 - Signal schema standardisation.
 - Evaluator chaining.
 - Belief persistence across restarts.
