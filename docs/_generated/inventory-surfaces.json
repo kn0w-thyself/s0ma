@@ -2,12 +2,12 @@
   "counts": {
     "by_binding": {
       "bound": 95,
-      "exception": 180
+      "exception": 179
     },
     "by_channel": {
       "cli": 43,
       "config": 19,
-      "diagnostic": 126,
+      "diagnostic": 125,
       "mcp_prompt": 5,
       "mcp_resource": 24,
       "mcp_tool": 27,
@@ -18,12 +18,12 @@
     "by_side_effect": {
       "approval": 5,
       "network": 6,
-      "none": 153,
+      "none": 152,
       "read": 84,
       "subprocess": 6,
       "write": 28
     },
-    "surfaces": 275,
+    "surfaces": 274,
     "undeclared_side_effects": 29
   },
   "entries": [
@@ -1751,25 +1751,6 @@
       "id": "diagnostic:FIXTURE_FORMAT_INVALID",
       "intent": "A non-`.s0ma` fixture file under a configured `test_roots` directory matches a glob declared in `[tool.s0ma].fixtures_format` but fails its declared format (e.g. an invalid line in a `.jsonl` file or a malformed `.yaml` document).",
       "public_name": "FIXTURE_FORMAT_INVALID",
-      "side_effects": [
-        "none"
-      ]
-    },
-    {
-      "binding": "exception",
-      "channel": "diagnostic",
-      "component_refs": [],
-      "errors": [
-        "dev=warning",
-        "migration=warning",
-        "registry=severity_matrix",
-        "release=error",
-        "strict=error"
-      ],
-      "governed_by": [],
-      "id": "diagnostic:GANGLION_NOT_CALLABLE",
-      "intent": "A `FUNCTION_BOUNDARY` ganglion that is not a stub has a body the runtime cannot call with one signal (not a plain or generator `def` with one parameter, an `async def`, or a parameter annotated as a list, tuple, `Sequence` or `Iterable`), or observes a nerve whose body is a class; the build does not wire it there.",
-      "public_name": "GANGLION_NOT_CALLABLE",
       "side_effects": [
         "none"
       ]
@@ -4592,6 +4573,6 @@
   "source": {
     "model_schema": "s0ma-docs-model@1",
     "release_version": "0.24.0",
-    "snapshot_hash": "sha256:6d28bd26970b78c2"
+    "snapshot_hash": "sha256:f786a8ba9a4af1cd"
   }
 }

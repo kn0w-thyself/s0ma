@@ -6,7 +6,7 @@ This is the page s0ma writes about the thing that writes its pages. Everything b
 
 That last sentence is the point of the page. A documentation build that could not describe its own readings would be asking a reader to take on faith exactly the property the product exists to make checkable, so the account is generated from the build rather than written beside it, and it is byte-compared like every other output here.
 
-This page describes the build stamped `sha256:6d28bd26970b78c2` at version `0.24.0 (preview)`. What each of those 68 files came out as, with the digest of its exact bytes, is in [`docs/_generated/docs-manifest.json`](../_generated/docs-manifest.json).
+This page describes the build stamped `sha256:f786a8ba9a4af1cd` at version `0.24.0 (preview)`. What each of those 68 files came out as, with the digest of its exact bytes, is in [`docs/_generated/docs-manifest.json`](../_generated/docs-manifest.json).
 
 ## Contents
 
@@ -18,7 +18,7 @@ This page describes the build stamped `sha256:6d28bd26970b78c2` at version `0.24
 
 ## The readings
 
-11 readings, 57 sources between them, 711 records composed. A reading is one adapter over one kind of source: it is handed a checkout, it produces records that each carry the source they came from and the digest of what was read, and it never sees another reading's answer. The merge is the only place they meet, and it sorts every group before the model is built — so the order the readings run in cannot change what the build says.
+11 readings, 57 sources between them, 710 records composed. A reading is one adapter over one kind of source: it is handed a checkout, it produces records that each carry the source they came from and the digest of what was read, and it never sees another reading's answer. The merge is the only place they meet, and it sorts every group before the model is built — so the order the readings run in cannot change what the build says.
 
 **Sources** is how many distinct files or in-process readings the adapter drew on, and **Records** is how many records it contributed. **Groups it fills** names which parts of the model those records landed in, with the count in each; an adapter that fills one group is not a lesser reading than one that fills four, it is a narrower question asked completely.
 
@@ -30,7 +30,7 @@ This page describes the build stamped `sha256:6d28bd26970b78c2` at version `0.24
 | `concepts-product` | 1 | 17 | authorities 3, concepts 14 |
 | `config` | 1 | 19 | surfaces 19 |
 | `core` | 3 | 43 | surfaces 43 |
-| `diagnostics` | 1 | 126 | surfaces 126 |
+| `diagnostics` | 1 | 125 | surfaces 125 |
 | `journeys` | 9 | 9 | journeys 9 |
 | `mcp` | 1 | 36 | surfaces 36 |
 | `repo` | 33 | 151 | authorities 151 |
@@ -68,14 +68,14 @@ This page describes the build stamped `sha256:6d28bd26970b78c2` at version `0.24
 
 ## What it covers
 
-364 of the 544 things this build is required to cover are covered, 217 carry a written exception, and 0 are neither. That last number is the one to read: a gate says nothing when it finds nothing, so a silent build and a build whose gates were never armed look identical from outside. This is the standing positive answer.
+364 of the 543 things this build is required to cover are covered, 216 carry a written exception, and 0 are neither. That last number is the one to read: a gate says nothing when it finds nothing, so a silent build and a build whose gates were never armed look identical from outside. This is the standing positive answer.
 
-**By written exception** counts the members somebody has excused in a reviewable ledger, with a reason, one at a time. Every one of them is named — with the file its permission is written in — in [`docs/_generated/coverage-report.json`](../_generated/coverage-report.json); they are counted here and listed there because a page carrying 217 ids is a page nobody reads. **Not covered** is what no ledger excuses and nothing covers, and it is the number the gates are armed to keep at zero.
+**By written exception** counts the members somebody has excused in a reviewable ledger, with a reason, one at a time. Every one of them is named — with the file its permission is written in — in [`docs/_generated/coverage-report.json`](../_generated/coverage-report.json); they are counted here and listed there because a page carrying 216 ids is a page nobody reads. **Not covered** is what no ledger excuses and nothing covers, and it is the number the gates are armed to keep at zero.
 
 | Set | Required | Covered | By written exception | Not covered |
 | --- | --- | --- | --- | --- |
 | concepts | 39 | 39 | 0 | 0 |
-| surfaces | 275 | 95 | 180 | 0 |
+| surfaces | 274 | 95 | 179 | 0 |
 | journeys | 19 | 19 | 33 | 0 |
 | discovery | 14 | 14 | 0 | 0 |
 | catalog | 197 | 197 | 4 | 0 |
@@ -84,7 +84,7 @@ Two of those ledgers are bounded, and the bound is a review moment rather than a
 
 | Ledger | Set | Entries | Ceiling | Headroom |
 | --- | --- | --- | --- | --- |
-| `unbound` | surfaces | 180 | 180 | 0 |
+| `unbound` | surfaces | 179 | 179 | 0 |
 | `reference_only_surfaces` | journeys | 28 | 30 | 2 |
 
 **How each set is measured** is stated per set in the report rather than assumed to be the same, because it is not. Four of the five are measured here; discovery is not, and says so. Its routes are properties of the running product — a help text, a server's instructions, a scaffolded file — which no build-time gate has in front of it, so the report names each route, the contract clause it comes from and the suite that runs it, and claims nothing about having checked it during the build.

@@ -101,7 +101,7 @@
     }
   ],
   "exception_kinds": {
-    "binding": 180,
+    "binding": 179,
     "not a document": 4,
     "reference-only channel": 5,
     "reference-only surface": 28
@@ -129,8 +129,8 @@
     {
       "ceilings": {
         "unbound": {
-          "ceiling": 180,
-          "used": 180
+          "ceiling": 179,
+          "used": 179
         }
       },
       "complete": true,
@@ -139,7 +139,7 @@
         "validate.check_surface_binding",
         "application.check_surface_index"
       ],
-      "exception_count": 180,
+      "exception_count": 179,
       "exceptions": [
         {
           "kind": "binding",
@@ -465,11 +465,6 @@
           "kind": "binding",
           "ledger": "packages/s0ma-dsl/src/s0ma_dsl/config.py",
           "member": "diagnostic:FIXTURE_FORMAT_INVALID"
-        },
-        {
-          "kind": "binding",
-          "ledger": "packages/s0ma-dsl/src/s0ma_dsl/config.py",
-          "member": "diagnostic:GANGLION_NOT_CALLABLE"
         },
         {
           "kind": "binding",
@@ -1048,7 +1043,7 @@
         "DOC_SURFACE_UNBOUND",
         "DOC_SURFACE_UNCOVERED"
       ],
-      "required": 275,
+      "required": 274,
       "set": "surfaces",
       "uncovered": []
     },
@@ -1305,12 +1300,12 @@
     "build_channel": "preview",
     "model_schema": "s0ma-docs-model@1",
     "release_version": "0.24.0",
-    "snapshot_hash": "sha256:6d28bd26970b78c2"
+    "snapshot_hash": "sha256:f786a8ba9a4af1cd"
   },
   "totals": {
     "covered": 364,
-    "exceptions": 217,
-    "required": 544,
+    "exceptions": 216,
+    "required": 543,
     "sets": 5,
     "uncovered": 0
   }
