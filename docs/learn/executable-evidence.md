@@ -59,4 +59,4 @@ The standard does not reach writing that names no part of the system. Conceptual
 
 - Topic id: `concept:executable-evidence`
 - Release: `0.24.0 (preview)`
-- Documentation snapshot: `sha256:44a4bcc508fbc376`
+- Documentation snapshot: `sha256:f786a8ba9a4af1cd`

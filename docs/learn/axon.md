@@ -71,4 +71,4 @@ axon <source> -> <target>
 
 - Topic id: `concept:axon`
 - Release: `0.24.0 (preview)`
-- Documentation snapshot: `sha256:44a4bcc508fbc376`
+- Documentation snapshot: `sha256:f786a8ba9a4af1cd`

@@ -40,11 +40,14 @@ Historical entries describe artifacts as they were named at the time.
   the wrapper `observed_by(*ganglia, watching=(...))`, written directly
   under `@component`. Ganglia are named as `"module:name"` and loaded on
   the part's first call, or passed as callables, and run in order by module
-  and then name. A callable is told apart by identity, and two different
-  ganglia that come to the same `module:name`, such as two lambdas, are
-  refused with a `ValueError`. A plain body is called after the call with
-  the finished signal. A generator body is started before the call and runs to its first
-  `yield`, which returns the finished signal; its return value is the
+  and then name. A named ganglion is loaded beside the part's own package
+  first: for a part in `build.settings`, `"guards:watch"` is looked for as
+  `build.guards` and then as `guards`, and a module already loaded under
+  either name is used. A callable is told apart by identity, and two
+  different ganglia that come to the same `module:name`, such as two
+  lambdas, are refused with a `ValueError`. A plain body is called after
+  the call with the finished signal. A generator body is started before
+  the call and runs to its first `yield`, which returns the finished signal; its return value is the
   verdict, so it can take a baseline of a side effect. A verdict is an
   `EvaluationResult`, `True`, `False` or `None` (held). For a ganglion named
   in `watching=`, a breach or a fault (a body that raises, a value that is
