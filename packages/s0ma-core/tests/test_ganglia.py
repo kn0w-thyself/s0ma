@@ -10,6 +10,7 @@ and a fault do for a watched and an observed part, a part that raises,
 from __future__ import annotations
 
 import asyncio
+import functools
 import importlib
 import itertools
 import logging
@@ -915,6 +916,163 @@ class TestReentryAndOrder:
 
         part()
         assert calls == [1]
+
+    def test_the_same_callable_passed_twice_runs_once_and_is_watched(
+        self,
+    ) -> None:
+        calls: list[int] = []
+
+        def watch(_signal: Signal) -> bool:
+            calls.append(1)
+            return False
+
+        @observed_by(watch, watch, watching=(watch,))
+        def part() -> None:
+            pass
+
+        with pytest.raises(ContractViolationError) as caught:
+            part()
+        assert calls == [1]
+        assert len(str(caught.value).splitlines()) == 1
+
+    def test_a_name_passed_twice_counts_once(self) -> None:
+        wrapped = observed_by("a.module:watch", "a.module:watch")(lambda: None)
+        assert wrapped.__s0ma_observed_by__ == (  # type: ignore[attr-defined]
+            "a.module:watch",
+        )
+
+
+def _factory(verdict: bool, calls: list[str], label: str) -> Callable[[Signal], bool]:
+    def guard(_signal: Signal) -> bool:
+        calls.append(label)
+        return verdict
+
+    return guard
+
+
+class TestDistinctGanglia:
+    """Callables are told apart by identity; one name cannot stand for two."""
+
+    def test_two_callables_from_one_factory_are_refused(self) -> None:
+        calls: list[str] = []
+        g_a = _factory(True, calls, "a")
+        g_b = _factory(False, calls, "b")
+        assert g_a.__qualname__ == g_b.__qualname__
+
+        with pytest.raises(ValueError) as caught:
+
+            @observed_by(g_a, g_b, watching=(g_b,))
+            def part() -> None:
+                pass
+
+        message = str(caught.value)
+        assert f"{__name__}:_factory.<locals>.guard" in message
+        assert "each ganglion needs a name of its own" in message
+        assert "__qualname__" in message
+        assert calls == []
+
+    def test_two_lambdas_are_refused(self) -> None:
+        first = lambda _signal: True  # noqa: E731
+        second = lambda _signal: False  # noqa: E731
+
+        with pytest.raises(ValueError, match="needs a name of its own") as caught:
+
+            @observed_by(first, second, watching=(second,))
+            def part() -> None:
+                pass
+
+        assert "<lambda>" in str(caught.value)
+
+    def test_a_callable_and_a_name_for_the_same_ref_are_refused(self) -> None:
+        with pytest.raises(ValueError, match="needs a name of its own"):
+            observed_by(_held, f"{__name__}:_held")
+
+    def test_a_callable_in_watching_matches_only_itself(self) -> None:
+        calls: list[str] = []
+        held = _named("watchers", "held", _factory(True, calls, "held"))
+        breached = _named("watchers", "breached", _factory(False, calls, "breached"))
+        stranger = _named("watchers", "breached", _factory(False, calls, "stranger"))
+
+        with pytest.raises(ValueError, match="not one of the ganglia"):
+            observed_by(held, breached, watching=(stranger,))
+
+        @observed_by(held, breached, watching=(breached,))
+        def part() -> None:
+            pass
+
+        assert part.__s0ma_watched_by__ == (  # type: ignore[attr-defined]
+            "watchers:breached",
+        )
+        with pytest.raises(ContractViolationError, match="watchers:breached"):
+            part()
+        assert sorted(calls) == ["breached", "held"]
+
+
+class TestShapeKept:
+    """A ganglion's body shape is read once, on its first load."""
+
+    def test_the_shape_is_read_once_across_calls(
+        self,
+        monkeypatch: pytest.MonkeyPatch,
+        make_module: Callable[[str, str], str],
+    ) -> None:
+        module = make_module(
+            "watchers",
+            """
+            def plain(signal):
+                return True
+
+            def gen(signal):
+                yield
+                return True
+            """,
+        )
+        read: list[str] = []
+        original = ganglia_module._body_shape
+
+        def counting(body: Callable[..., Any]) -> str:
+            read.append(body.__name__)
+            return original(body)
+
+        monkeypatch.setattr(ganglia_module, "_body_shape", counting)
+
+        async def async_watch(_signal: Signal) -> bool:
+            return True
+
+        @observed_by(f"{module}:plain", f"{module}:gen", async_watch)
+        def part() -> int:
+            return 7
+
+        for _ in range(3):
+            assert part() == 7
+        assert sorted(read) == ["async_watch", "gen", "plain"]
+
+    @pytest.mark.parametrize(
+        ("body", "shape"),
+        [
+            (_held, "plain"),
+            (lambda _signal: True, "plain"),
+        ],
+        ids=["function", "lambda"],
+    )
+    def test_plain_shapes(self, body: Callable[..., Any], shape: str) -> None:
+        assert ganglia_module._body_shape(body) == shape
+
+    def test_generator_and_async_shapes(self) -> None:
+        def gen(_signal: Signal) -> Generator[None, Signal, bool]:
+            yield
+            return True
+
+        async def coro(_signal: Signal) -> bool:
+            return True
+
+        @functools.wraps(gen)
+        def wrapped(signal: Signal) -> Any:
+            return gen(signal)
+
+        assert ganglia_module._body_shape(gen) == "generator"
+        assert ganglia_module._body_shape(wrapped) == "generator"
+        assert ganglia_module._body_shape(coro) == "async"
 
 
 # ---------------------------------------------------------------------------

@@ -169,7 +169,7 @@ class EvaluationResult:
 class _Watcher:
     """One ganglion on one wired part, loaded on the first call."""
 
-    __slots__ = ("_loaded", "module", "name", "ref", "target", "watched")
+    __slots__ = ("_loaded", "module", "name", "ref", "shape", "target", "watched")
 
     def __init__(self, target: str | Callable[..., Any], *, watched: bool) -> None:
         self.target = target
@@ -197,33 +197,43 @@ class _Watcher:
         self.module = module
         self.name = name
         self.ref = f"{module}:{name}"
+        # "plain", "generator" or "async", read once on the first load.
+        self.shape: str | None = None
 
-    def load(self) -> Callable[..., Any]:
-        """Return the ganglion's body, importing its module the first time.
+    def load(self) -> tuple[Callable[..., Any], str]:
+        """Return the ganglion's body and its shape, loading it the first time.
 
-        A failure is not kept, so a later call tries again. When two
-        threads make the first call at once, both import the module, and
-        the import system makes that safe.
+        The module is imported and the body's shape read on the first
+        call only. A failure is not kept, so a later call tries again.
+        When two threads make the first call at once, both import the
+        module, and the import system makes that safe.
         """
-        if self._loaded is not None:
-            return self._loaded
-        module = importlib.import_module(self.module)
-        found: Any = module
-        for attribute in self.name.split("."):
-            found = getattr(found, attribute)
-        if not callable(found):
-            raise TypeError(f"{self.ref} is not callable")
-        body: Callable[..., Any] = found
+        body = self._loaded
+        if body is None:
+            module = importlib.import_module(self.module)
+            found: Any = module
+            for attribute in self.name.split("."):
+                found = getattr(found, attribute)
+            if not callable(found):
+                raise TypeError(f"{self.ref} is not callable")
+            body = found
+        shape = self.shape
+        if shape is None:
+            shape = _body_shape(body)
+            self.shape = shape
         self._loaded = body
-        return body
+        return body, shape
 
 
 def _same_ganglion(entry: str | Callable[..., Any], watcher: _Watcher) -> bool:
+    """Whether a ``watching=`` entry names this ganglion.
+
+    A string matches by its ``module:name``; a callable matches only
+    itself.
+    """
     if isinstance(entry, str):
         return entry == watcher.ref
-    return entry is watcher.target or (
-        callable(entry) and _Watcher(entry, watched=False).ref == watcher.ref
-    )
+    return entry is watcher.target
 
 
 def _prepare(
@@ -237,7 +247,22 @@ def _prepare(
     by_ref: dict[str, _Watcher] = {}
     for target in ganglia:
         watcher = _Watcher(target, watched=False)
-        by_ref.setdefault(watcher.ref, watcher)
+        known = by_ref.get(watcher.ref)
+        if known is None:
+            by_ref[watcher.ref] = watcher
+            continue
+        # The same callable, or the same name, given twice counts once.
+        same = (
+            known.target == target
+            if isinstance(target, str)
+            else known.target is target
+        )
+        if not same:
+            raise ValueError(
+                f"Two different ganglia are named {watcher.ref!r}; each "
+                "ganglion needs a name of its own, for example a distinct "
+                "__qualname__"
+            )
     watchers = sorted(by_ref.values(), key=lambda w: (w.module, w.name))
     for entry in watching:
         matched = [w for w in watchers if _same_ganglion(entry, w)]
@@ -251,23 +276,25 @@ def _prepare(
     return tuple(watchers)
 
 
-def _is_generator_body(body: Callable[..., Any]) -> bool:
+def _body_shape(body: Callable[..., Any]) -> str:
+    """Whether a body is ``"async"``, a ``"generator"`` or ``"plain"``.
+
+    Read from the body and from what it wraps, so a decorator written
+    with ``functools.wraps`` does not hide the shape.
+    """
     try:
         inner = inspect.unwrap(body)
     except ValueError:
         inner = body
-    return inspect.isgeneratorfunction(body) or inspect.isgeneratorfunction(inner)
-
-
-def _is_async_body(body: Callable[..., Any]) -> bool:
-    try:
-        inner = inspect.unwrap(body)
-    except ValueError:
-        inner = body
-    return any(
+    candidates = (body, inner)
+    if any(
         inspect.iscoroutinefunction(each) or inspect.isasyncgenfunction(each)
-        for each in (body, inner)
-    )
+        for each in candidates
+    ):
+        return "async"
+    if any(inspect.isgeneratorfunction(each) for each in candidates):
+        return "generator"
+    return "plain"
 
 
 def _describe_error(error: BaseException) -> str:
@@ -359,18 +386,18 @@ class _Run:
 
     def _open_one(self, index: int, watcher: _Watcher) -> None:
         try:
-            body = watcher.load()
+            body, shape = watcher.load()
         except Exception as error:  # noqa: BLE001 - a fault, reported below
             self._fault(index, f"the ganglion could not be loaded: {_describe_error(error)}")
             return
-        if _is_async_body(body):
+        if shape == "async":
             self._fault(
                 index,
                 "the ganglion is an async function; a ganglion body is a "
                 "plain function or a generator function",
             )
             return
-        if not _is_generator_body(body):
+        if shape == "plain":
             self.plain[index] = body
             return
         try:
