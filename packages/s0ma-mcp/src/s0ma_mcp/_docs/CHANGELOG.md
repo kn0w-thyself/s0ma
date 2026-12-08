@@ -33,6 +33,42 @@ Historical entries describe artifacts as they were named at the time.
   describes the line, and revision R10 of the 0.14.0 contract records it
   for the owner's ruling. ADR-018's status line records its acceptance.
 
+- **The runtime can call a ganglion at each call of a part it observes.**
+  Core gains `s0ma.ganglia`, with the frozen dataclasses `Signal` (`part`,
+  `args`, `kwargs`, `result`, `exception`, `started_at`, `ended_at`,
+  `duration_ns`) and `EvaluationResult` (`held`, `reason`, `details`), and
+  the wrapper `observed_by(*ganglia, watching=(...))`, written directly
+  under `@component`. Ganglia are named as `"module:name"` and loaded on
+  the part's first call, or passed as callables, and run in order by module
+  and then name. A plain body is called after the call with the finished
+  signal. A generator body is started before the call and runs to its first
+  `yield`, which returns the finished signal; its return value is the
+  verdict, so it can take a baseline of a side effect. A verdict is an
+  `EvaluationResult`, `True`, `False` or `None` (held). For a ganglion named
+  in `watching=`, a breach or a fault (a body that raises, a value that is
+  not a verdict, a second `yield`, a module that cannot be loaded) emits a
+  `NOCICEPTION` anomaly of severity `ERROR` and raises
+  `ContractViolationError` ("Prohibition breached for <part>, watched by
+  <ganglion>: <reason>"), one line per watched breach after every watcher
+  has run. For a ganglion that only observes, it emits a `WARNING` anomaly
+  and a warning on the logger `s0ma.ganglia`, and the call returns. Watchers
+  also run when the part raises, and see the exception; a watched breach is
+  then raised from it. `async def` parts get an async wrapper, and a wired
+  part called inside a watcher runs bare. `S0MA_DISPATCH_GANGLIA=0`, read at
+  import, or `set_ganglion_dispatch(False)` turns dispatch off;
+  `S0MA_VERIFY_CONTRACTS=0` keeps ganglia running and stops only the raise.
+  Nothing the build emits calls `observed_by` yet. ADR-018 has the decision.
+
+- **The contract verifier counts prohibitions a watcher names.** Its
+  `prohibitions` block gains `named_by_watcher`, the declared prohibitions
+  of parts that some registered component names in its `watches` metadata
+  (as a bare name or as `module::name`), and `unbacked_unnamed`, those
+  neither backed by a check nor named. `backed` and `contract_coverage` keep
+  their meaning and values. When a watcher names any part, the
+  `Prohibitions:` line goes on with both numbers, as in `; 2 named by a
+  watcher, 1 neither backed nor named`; otherwise it reads as before.
+  ADR-017 section 6 has the decision.
+
 - **A check can back a `forbids` line, and the contract verifier counts
   how many do.** `s0ma.verifiers.contracts` gains a fourth validator kind,
   `prohibition`: the `@prohibition(validator, description, pass_args=False)`
@@ -101,6 +137,14 @@ Historical entries describe artifacts as they were named at the time.
   `check` warns in this case.
 
 ### Fixed
+
+- **A part under a contract decorator keeps its own source file.**
+  `@component` read `source_file` from the outermost wrapper it was given,
+  so a part under `@postcondition` or another contract decorator recorded
+  `s0ma/verifiers/contracts.py`, and the structural verifier reported a
+  `source_file mismatch` warning for it. It now reads the file of the
+  function the wrappers wrap, through `inspect.unwrap`, and still returns
+  the entity unmodified.
 
 - **A ganglion's `observes:` accepts every pattern form the spec lists.**
   The DSL spec gives three forms: an exact name (`nerve` or
