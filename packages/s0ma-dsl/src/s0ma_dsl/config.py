@@ -665,6 +665,14 @@ SEVERITY_MATRIX: dict[str, dict[StrictnessMode, str | None]] = {
         StrictnessMode.STRICT: "error",
         StrictnessMode.RELEASE: "error",
     },
+    # ADR-018 §6: a FUNCTION_BOUNDARY ganglion the build cannot wire to a
+    # part it observes reads like an observation that points nowhere.
+    "GANGLION_NOT_CALLABLE": {
+        StrictnessMode.MIGRATION: "warning",
+        StrictnessMode.DEV: "warning",
+        StrictnessMode.STRICT: "error",
+        StrictnessMode.RELEASE: "error",
+    },
     "DUPLICATE_AXON": {
         StrictnessMode.MIGRATION: "warning",
         StrictnessMode.DEV: "warning",
@@ -1490,6 +1498,13 @@ ERROR_CODE_DESCRIPTIONS: dict[str, str] = {
         "A ganglion's `watches:` entry does not name a nerve with a prohibition "
         "sentence that it observes and whose body is a function, or the "
         "ganglion's `scope:` is not FUNCTION_BOUNDARY."
+    ),
+    "GANGLION_NOT_CALLABLE": (
+        "A `FUNCTION_BOUNDARY` ganglion that is not a stub has a body the runtime "
+        "cannot call with one signal (not a plain or generator `def` with one "
+        "parameter, an `async def`, or a parameter annotated as a list, tuple, "
+        "`Sequence` or `Iterable`), or observes a nerve whose body is a class; "
+        "the build does not wire it there."
     ),
     "DUPLICATE_AXON": (
         "The same axon relationship is declared twice (inline and standalone, or duplicated "
