@@ -116,13 +116,13 @@
     {
       "audience": "contributor",
       "disposition": "normative-current",
-      "note": "Status: Proposed with its own pull request; the owner's merge is the ruling. A validator kind for the forbids line, and a count of backed prohibitions in the contract verifier.",
+      "note": "Status: Accepted by the owner's merge of #133 on 2026-12-08. A validator kind for the forbids line, and a count of backed prohibitions in the contract verifier.",
       "path": "docs/adr/ADR-016-prohibition-validators.md"
     },
     {
       "audience": "contributor",
       "disposition": "normative-current",
-      "note": "Status: Proposed with its own pull request; the owner's merge is the ruling. A ganglion names the prohibitions it watches, and s0ma check reports which have no watcher.",
+      "note": "Status: Accepted by the owner's merge of #136 on 2026-12-08, and changed in part by ADR-018. A ganglion names the prohibitions it watches, and s0ma check reports which have no watcher.",
       "path": "docs/adr/ADR-017-a-ganglion-watches-a-prohibition.md"
     },
     {

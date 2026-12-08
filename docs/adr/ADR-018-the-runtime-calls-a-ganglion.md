@@ -301,8 +301,9 @@ as R9 was (ADR-016:175-176).
 
 ## What this changes in ADR-017
 
-The owner's merge of this record accepts these changes; ADR-017's text stays
-as it is.
+The owner's merge of this record accepts these changes. ADR-017's rulings
+keep their text; only its status line changes, to record its acceptance and
+point here.
 
 - **§1**: `watches:` is accepted only on a `FUNCTION_BOUNDARY` ganglion, and
   each entry must name a nerve whose body is a function.
