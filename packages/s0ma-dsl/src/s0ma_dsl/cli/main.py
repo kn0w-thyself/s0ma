@@ -1737,8 +1737,11 @@ def _compile_check_modules(
     The ``watches:`` findings (``WATCH_TARGET_INVALID``) are the one
     emitter finding check reports as well: the same resolver runs here for
     each module the build would emit, so ``check`` and ``build`` report a
-    ``watches:`` entry that does not hold alike.
+    ``watches:`` entry that does not hold alike. So are the
+    ``GANGLION_NOT_CALLABLE`` findings (ADR-018 §6), from the same function
+    the emitter calls.
     """
+    from s0ma_dsl.codegen.ganglion_wiring import ganglion_not_callable_findings
     from s0ma_dsl.codegen.observes_resolver import ProjectContext
     from s0ma_dsl.codegen.python_emitter import PythonEmitter
     from s0ma_dsl.codegen.source_map import annotate_source_pointers
@@ -1754,6 +1757,9 @@ def _compile_check_modules(
             continue
         module = modules[name]
         findings.extend(watch_target_findings(
+            module, context, mode=mode, filename=filename,
+        ))
+        findings.extend(ganglion_not_callable_findings(
             module, context, mode=mode, filename=filename,
         ))
         try:
@@ -1857,6 +1863,17 @@ def _transpile_single_file(
     from s0ma_dsl.codegen.unbound_names import load_order_cache_key
 
     cache_dependencies = (*embed_hashes, load_order_cache_key(requires_python))
+    # ADR-018 §6: a module's emitted code depends on which ganglia, in any
+    # module, are wired to its parts, so that wiring is part of its key and
+    # a change to a ganglion elsewhere rebuilds it. A module none of whose
+    # parts is wired keeps the key it had. The module name is the source's
+    # stem on every file that reaches emission (MODULE_NAME_STEM_MISMATCH).
+    if project_context is not None:
+        from s0ma_dsl.codegen.ganglion_wiring import wiring_cache_key
+
+        wiring_key = wiring_cache_key(source_path.stem, project_context)
+        if wiring_key is not None:
+            cache_dependencies = (*cache_dependencies, wiring_key)
     # B2 (0.11.0): --force bypasses the cache so a hand-edited generated
     # .py is actually re-emitted (a cache hit returns the on-disk file
     # untouched, which on --force would leave the discarded-then-kept

@@ -62,6 +62,11 @@ from s0ma_dsl.ast_nodes.nodes import (
     TestDecl,
     UsesEntry,
 )
+from s0ma_dsl.codegen.ganglion_wiring import (
+    PartWiring,
+    ganglion_not_callable_findings,
+    module_part_wiring,
+)
 from s0ma_dsl.codegen.observes_resolver import (
     ObservesResolver,
     PrivilegedImportInfo,
@@ -615,6 +620,11 @@ class PythonEmitter:
     _resolved_watches: dict[str, tuple[str, ...]] = field(
         default_factory=dict, init=False, repr=False
     )
+    # ADR-018 §6: the ganglia wired to each part of this module, keyed by
+    # the part's name; a part nothing is wired to has no entry.
+    _part_wiring: dict[str, PartWiring] = field(
+        default_factory=dict, init=False, repr=False
+    )
     _emit_errors: list[S0maResolutionError] = field(
         default_factory=list, init=False, repr=False
     )
@@ -642,6 +652,7 @@ class PythonEmitter:
         self._privileged_imports = []
         self._resolved_observes = {}
         self._resolved_watches = {}
+        self._part_wiring = {}
         self._emit_errors = []
         self._deferred_requires = module.module.deferred_requires
 
@@ -649,6 +660,11 @@ class PythonEmitter:
         if self.project_context is not None:
             self._resolve_all_ganglia(module)
             self._resolve_all_tests(module)
+            # ADR-018 §6: the project's FUNCTION_BOUNDARY observations,
+            # inverted part by part, for the parts of this module.
+            self._part_wiring = module_part_wiring(
+                self.module_name, self.project_context,
+            )
 
         sections: list[str] = []
 
@@ -867,6 +883,10 @@ class PythonEmitter:
 
         if has_decorated:
             imports.append("from s0ma.decorators import component")
+
+        # ADR-018 §6: the wrapper that calls the ganglia wired to a part.
+        if self._part_wiring:
+            imports.append("from s0ma.ganglia import observed_by")
 
         # Collect s0ma.types members needed
         types_needed: list[str] = []
@@ -1158,10 +1178,33 @@ class PythonEmitter:
         decorator_lines = ["@component("]
         decorator_lines.extend(params)
         decorator_lines.append(")")
+        decorator_lines.extend(self._observed_by_lines(nerve))
 
         lines = decorator_lines + [body]
         lines.extend(_serves_as_stamp_lines(nerve))
         return "\n".join(lines)
+
+    def _observed_by_lines(self, nerve: NerveDecl) -> list[str]:
+        """The ``@observed_by(...)`` lines for a wired part, or none (ADR-018 §6).
+
+        Written directly under ``@component(...)`` and above any decorator
+        the author wrote, so ``@component`` registers the outermost
+        wrapper. Each ganglion is named as ``"<module>:<name>"``, sorted
+        by module and then name; ``watching=`` lists those that also
+        watch the part and is left out when none does.
+        """
+        wiring = self._part_wiring.get(nerve.name)
+        if wiring is None:
+            return []
+        lines = ["@observed_by("]
+        lines.extend(f"    {_py_str_literal(ref)}," for ref in wiring.observers)
+        if wiring.watchers:
+            watched = ", ".join(_py_str_literal(ref) for ref in wiring.watchers)
+            if len(wiring.watchers) == 1:
+                watched += ","
+            lines.append(f"    watching=({watched}),")
+        lines.append(")")
+        return lines
 
     def _emit_class_nerve(
         self, nerve: NerveDecl, module: S0maModule, body: str,
@@ -2249,6 +2292,12 @@ class PythonEmitter:
         """Pre-resolve all ganglion observes patterns for this module."""
         if self.project_context is None:
             return
+
+        # ADR-018 §6: the ganglia of this module the runtime could not
+        # call as written, the same findings ``s0ma check`` reports.
+        self._emit_errors.extend(ganglion_not_callable_findings(
+            module, self.project_context, mode=self.mode, filename=self.filename,
+        ))
 
         resolver = ObservesResolver(mode=self.mode, filename=self.filename)
 

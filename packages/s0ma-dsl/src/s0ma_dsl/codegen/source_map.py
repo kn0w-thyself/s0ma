@@ -760,6 +760,19 @@ class SourceMapGenerator:
             if depth == 0:
                 decorator_end = i
                 break
+        # ADR-018 §6: on a wired part the build writes ``@observed_by(...)``
+        # directly under ``@component(...)``. It is emitted, not authored,
+        # so it belongs to the decorator range and the body starts after it.
+        if (
+            decorator_end + 1 <= end
+            and lines[decorator_end + 1].strip() == "@observed_by("
+        ):
+            depth = 0
+            for i in range(decorator_end + 1, end + 1):
+                depth += lines[i].count("(") - lines[i].count(")")
+                if depth == 0:
+                    decorator_end = i
+                    break
 
         decorator = LineRange(
             start_line=start + 1, end_line=decorator_end + 1

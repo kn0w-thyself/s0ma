@@ -2158,7 +2158,7 @@
         "    visibility: INTERNAL",
         "    intent: \"Notice when lending starts failing more often than it should.\"",
         "    observes: [lending_desk]",
-        "    scope: FUNCTION_BOUNDARY",
+        "    scope: SUBSYSTEM",
         "    priors: \"Lending succeeds unless the book is already out.\"",
         "    on_anomaly: \"Report how many loans failed so a person can look.\"",
         "    forbids: \"Never lend or take back a book itself; it reports how many loans failed so a person can look.\"",

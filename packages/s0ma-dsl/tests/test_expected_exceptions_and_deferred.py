@@ -169,7 +169,7 @@ def _ganglion_module(extra_ganglion_fields: str = "") -> str:
         '    covered_by: none\n'
         + extra_ganglion_fields
         + "    ---\n"
-        "    def demo_ganglion():\n"
+        "    def demo_ganglion(signal):\n"
         "        pass\n"
     )
 

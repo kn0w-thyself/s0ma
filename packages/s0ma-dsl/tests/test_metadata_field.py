@@ -197,7 +197,7 @@ def _ganglion_module(metadata_block: str = "") -> str:
         + metadata_block
         + "    ---\n"
         "    def demo_watcher(signal):\n"
-        "        return signal\n"
+        "        return None\n"
     )
 
 

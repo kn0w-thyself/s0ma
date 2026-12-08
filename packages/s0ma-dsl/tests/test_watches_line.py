@@ -14,6 +14,12 @@ The fixture project under ``fixtures/watches_line/project`` has a
 neither of which writes the line. Each test copies it and writes the line
 it needs. ``fixtures/watches_line/unwatched_build`` holds what the build
 emitted for that project before the line existed.
+
+``guard_settings`` observes ``SettingsStore``, a nerve whose body is a
+class. The build does not wire a ganglion to such a part, and reports it
+as ``GANGLION_NOT_CALLABLE`` (ADR-018 §6), an error in ``strict``. A test
+that needs a clean strict run leaves ``SettingsStore`` out of the line, and
+the others set that one finding aside.
 """
 
 from __future__ import annotations
@@ -52,8 +58,12 @@ def make_project(
     *,
     scope: str | None = None,
     settings_edit: tuple[str, str] | None = None,
+    observe_store: bool = True,
 ) -> Path:
-    """Copy the fixture and write ``watches`` after guard_settings's observes."""
+    """Copy the fixture and write ``watches`` after guard_settings's observes.
+
+    ``observe_store=False`` takes ``SettingsStore`` out of the observes line.
+    """
     root = tmp_path / "watches_line"
     shutil.copytree(FIXTURE, root)
     guards = root / "src" / "guards.s0ma"
@@ -65,6 +75,8 @@ def make_project(
         text = text.replace(
             "    scope: FUNCTION_BOUNDARY\n", f"    scope: {scope}\n", 1,
         )
+    if not observe_store:
+        text = text.replace("rename_key, SettingsStore]", "rename_key]", 1)
     guards.write_text(text, encoding="utf-8")
     if settings_edit is not None:
         settings = root / "src" / "settings.s0ma"
@@ -89,6 +101,14 @@ def findings(report: dict, code: str) -> list[dict]:
         for item in [*report["errors"], *report["warnings"]]
         if item["code"] == code
     ]
+
+
+def _is_store_finding(item: dict) -> bool:
+    """The ``GANGLION_NOT_CALLABLE`` finding the observed ``SettingsStore`` brings."""
+    return (
+        item["code"] == "GANGLION_NOT_CALLABLE"
+        and item["context"].get("part") == "settings::SettingsStore"
+    )
 
 
 def emitted_metadata(root: Path, ganglion: str) -> dict:
@@ -194,7 +214,7 @@ class TestAcceptedForms:
     @pytest.mark.parametrize("form", sorted(ACCEPTED))
     def test_check_and_build_are_clean(self, tmp_path, form, mode, capsys) -> None:
         line, written, targets = ACCEPTED[form]
-        root = make_project(tmp_path, line)
+        root = make_project(tmp_path, line, observe_store=False)
         code, report = run(root, "check", mode, capsys)
         assert findings(report, CODE) == []
         assert report["errors"] == []
@@ -222,6 +242,7 @@ class TestAcceptedForms:
     def test_a_repeated_entry_is_listed_once(self, tmp_path, capsys) -> None:
         root = make_project(
             tmp_path, "    watches: [read_settings, settings.read_settings]\n",
+            observe_store=False,
         )
         code, _report = run(root, "build", "strict", capsys)
         assert code == 0
@@ -233,10 +254,16 @@ class TestAcceptedForms:
 def test_a_ganglion_without_the_line_emits_what_it_emitted_before(
     tmp_path, capsys,
 ) -> None:
-    """Byte for byte what the build wrote for this project before the line existed."""
+    """Byte for byte what the build wrote for this project before the line existed.
+
+    In ``dev``, where the observed ``SettingsStore`` is the one warning: in
+    ``strict`` that finding is an error and the build writes no self-context.
+    """
     root = make_project(tmp_path, None)
-    code, report = run(root, "build", "strict", capsys)
+    code, report = run(root, "build", "dev", capsys)
     assert code == 0, report
+    assert report["errors"] == []
+    assert [_is_store_finding(item) for item in report["warnings"]] == [True]
     for name in ("guards.py", "guards.s0ma.json", "self_context.json"):
         built = (root / BUILD_DIR / name).read_bytes()
         assert built == (GOLDEN / f"{name}.golden").read_bytes(), name
@@ -401,6 +428,7 @@ class TestEachCase:
         others = [
             item for item in report["errors"]
             if item["code"] not in {CODE, "SEMANTIC_PENDING_DEBT"}
+            and not _is_store_finding(item)
         ]
         assert others == []
         assert code == (1 if severity == "error" else 0)
