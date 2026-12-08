@@ -20,7 +20,7 @@ Use a ganglion when something has to assess behaviour rather than produce it: ti
 
 ## When not to use it
 
-Do not use a ganglion to do the work it is watching; a watcher that also acts is two parts wearing one name. Do not use one to confirm a fixed expected result either — that is a verification, which runs on demand and either passes or fails, while a ganglion runs alongside the system and forms an opinion about it.
+Do not use a ganglion to do the work it is watching; a watcher that also acts is two parts wearing one name. Do not use one to confirm a fixed expected result either. That is a verification, which runs on demand and either passes or fails. A `FUNCTION_BOUNDARY` ganglion is called around each call of a part it observes and judges that one call. A `SUBSYSTEM` or `SYSTEM` ganglion is written for a batch of calls, and s0ma does not call it yet.
 
 ## How it is written
 
@@ -79,4 +79,4 @@ ganglion <name> :: <LAYER>
 
 - Topic id: `concept:ganglion`
 - Release: `0.24.0 (preview)`
-- Documentation snapshot: `sha256:85f1d465af944f05`
+- Documentation snapshot: `sha256:ad0b3cff6872de4d`

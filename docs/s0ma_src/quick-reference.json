@@ -1166,8 +1166,13 @@
       "opening": "A watcher. First line: `ganglion <name> :: <LAYER>`.",
       "samples": [
         {
-          "caption": "",
+          "caption": "A watcher of a group. It is written for many calls at once, and s0ma does not call a `SUBSYSTEM` or `SYSTEM` watcher yet:",
           "declaration": "ganglion lending_watch",
+          "file": "src/library/library_domain.s0ma"
+        },
+        {
+          "caption": "A watcher of one part. s0ma calls a `FUNCTION_BOUNDARY` watcher around each call of a part it observes, with that one call, and a breach of a part it names in `watches` fails the call:",
+          "declaration": "ganglion due_date_check",
           "file": "src/library/library_domain.s0ma"
         }
       ],
@@ -2021,7 +2026,7 @@
         "    version: 0.1.0",
         "    intent: \"The library feature: what a book is, and the rules for lending one.\"",
         "    exports: [Book, LOAN_DAYS, BookUnavailable, due_date, lending_desk]",
-        "    requires: [dataclasses:dataclass, datetime:date, datetime:timedelta]",
+        "    requires: [dataclasses:dataclass, datetime:date, datetime:timedelta, s0ma.ganglia:EvaluationResult, s0ma.ganglia:Signal]",
         "    uses: none",
         "    soft_requires: none",
         "    runtime_only_requires: none",
@@ -2086,7 +2091,7 @@
         "    intent: \"Work out the day a book is due back.\"",
         "    expects: \"The day the loan starts.\"",
         "    guarantees: \"Returns the day LOAN_DAYS after the start.\"",
-        "    forbids: none",
+        "    forbids: \"Never returns a day on or before the day the loan starts.\"",
         "    evaluates_at: FUNCTION_BOUNDARY",
         "    provides: none",
         "    returns: none",
@@ -2170,7 +2175,24 @@
         "    ---",
         "    def lending_watch(signals: list[dict[str, object]]) -> dict[str, int]:",
         "        failures = [s for s in signals if s.get(\"error\")]",
-        "        return {\"failure_count\": len(failures), \"total\": len(signals)}"
+        "        return {\"failure_count\": len(failures), \"total\": len(signals)}",
+        "",
+        "ganglion due_date_check :: DOMAIN",
+        "    visibility: INTERNAL",
+        "    intent: \"Check each due date as it is worked out.\"",
+        "    observes: [due_date]",
+        "    watches: [due_date]",
+        "    scope: FUNCTION_BOUNDARY",
+        "    priors: \"A due date falls after the day the loan starts.\"",
+        "    on_anomaly: \"Fail the call that worked out a wrong date.\"",
+        "    forbids: \"Never changes the day it is handed; it only reads the call.\"",
+        "    depends_on: none",
+        "    covered_by: none",
+        "    ---",
+        "    def due_date_check(signal: Signal) -> EvaluationResult | None:",
+        "        if signal.exception is None and signal.result <= signal.args[0]:",
+        "            return EvaluationResult(False, \"the due date is not after the start\")",
+        "        return None"
       ],
       "src/library_docs.s0ma": [
         "module library_docs",

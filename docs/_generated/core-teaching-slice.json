@@ -352,7 +352,7 @@
     "build_channel": "preview",
     "model_schema": "s0ma-docs-model@1",
     "release_version": "0.24.0",
-    "snapshot_hash": "sha256:85f1d465af944f05"
+    "snapshot_hash": "sha256:ad0b3cff6872de4d"
   },
   "topics": [
     {
@@ -1866,7 +1866,7 @@
         {
           "fact": "do_not_use_when",
           "heading": "When not to use it",
-          "text": "Do not use a ganglion to do the work it is watching; a watcher that also acts is two parts wearing one name. Do not use one to confirm a fixed expected result either — that is a verification, which runs on demand and either passes or fails, while a ganglion runs alongside the system and forms an opinion about it."
+          "text": "Do not use a ganglion to do the work it is watching; a watcher that also acts is two parts wearing one name. Do not use one to confirm a fixed expected result either. That is a verification, which runs on demand and either passes or fails. A `FUNCTION_BOUNDARY` ganglion is called around each call of a part it observes and judges that one call. A `SUBSYSTEM` or `SYSTEM` ganglion is written for a batch of calls, and s0ma does not call it yet."
         },
         {
           "fact": "syntax",
