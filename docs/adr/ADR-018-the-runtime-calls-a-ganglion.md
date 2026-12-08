@@ -1,7 +1,6 @@
 # ADR-018: The runtime calls a `FUNCTION_BOUNDARY` ganglion at each call of a part it observes
 
-**Status:** Proposed, put to the owner with this pull request; merging the
-pull request is the ruling that accepts it
+**Status:** Accepted by the owner's merge of #138 on 2026-12-08.
 **Date:** 2026-12-08
 **Builds on:** [ADR-014](ADR-014-the-forbids-line.md) (the `forbids` line),
 [ADR-016](ADR-016-prohibition-validators.md) (the `prohibition` check) and
