@@ -63,6 +63,7 @@ if TYPE_CHECKING:
     )
     from s0ma_dsl.codegen.doc_emitter import DocHashIndex, RenderedOutput
     from s0ma_dsl.codegen.observes_resolver import ProjectContext
+    from s0ma_dsl.codegen.watch_report import ProhibitionWatch
     from s0ma_dsl.resolver.doc_resolver import ProjectIndex
     from s0ma_dsl.semantic.derived_edges import DerivedEdge
 
@@ -3475,6 +3476,22 @@ class S0maCLI:
                 "changes the exit code."
             ),
         )
+        # ADR-017 §5, as ADR-018 §8 changes it: list each part whose
+        # ``forbids:`` holds a sentence as watched, named only or
+        # unwatched by a ganglion. Informational; never changes the exit
+        # code. Without the flag, text output carries one count line.
+        ck.add_argument(
+            "--report-unwatched",
+            action="store_true",
+            help=(
+                "List each nerve and ganglion whose forbids: holds a "
+                "sentence as watched, named only or unwatched by a "
+                "ganglion, with where it is written, after the standard "
+                "check report. Counts ganglion watchers only, not a "
+                "prohibition check registered in code. Informational; "
+                "never changes the exit code."
+            ),
+        )
 
         # --- deferred-surface ---
         # M-17 (POST-12f, 0.16.0): standalone reporter that enumerates
@@ -5903,6 +5920,11 @@ class S0maCLI:
         project_context_paths: set[Path] = set()
         project_context_names: set[str] = set()
         target_names: set[str] = set()
+        # A file that does not parse, or a module dropped for a name
+        # collision, leaves a hole in what the rest of the run reads; the
+        # ganglion-watcher count below is left out rather than printed
+        # wrong.
+        modules_missing = False
 
         all_diagnostics: list[S0maError] = []
         modules: dict[str, S0maModule] = {}
@@ -5934,6 +5956,7 @@ class S0maCLI:
             module, parse_errors = _parse_single_file(source_path, mode)
             all_diagnostics.extend(parse_errors)
             if module is None:
+                modules_missing = True
                 continue
 
             declared_name = module.module.name
@@ -5967,6 +5990,7 @@ class S0maCLI:
                         s0ma_project,
                     ),
                 ))
+                modules_missing = True
                 continue
 
             sem_errors = _validate_single_module(
@@ -5990,6 +6014,7 @@ class S0maCLI:
             module, parse_errors = _parse_single_file(source_path, mode)
             all_diagnostics.extend(parse_errors)
             if module is None:
+                modules_missing = True
                 continue
 
             declared_name = module.module.name
@@ -6021,6 +6046,7 @@ class S0maCLI:
                         s0ma_project,
                     ),
                 ))
+                modules_missing = True
                 continue
 
             sem_errors = _validate_single_module(
@@ -6048,6 +6074,7 @@ class S0maCLI:
                 source_path, mode,
             )
             if module is None:
+                modules_missing = True
                 continue
             declared_name = module.module.name
             effective_name = s0ma_project.effective_module_name(
@@ -6201,6 +6228,38 @@ class S0maCLI:
             else:
                 print(f"\n{len(s0ma_files)} file(s) checked. No errors.")
 
+        # ADR-017 §5 and ADR-018 §8: which prohibitions a ganglion
+        # watches. One count line in text output (not under --quiet), and
+        # the full list under --report-unwatched. Never changes the exit
+        # code. When a file does not parse, or a module is dropped for a
+        # name collision, the count is left out rather than printed wrong.
+        checked_modules = {
+            name: module for name, module in modules.items()
+            if name not in project_context_names
+        }
+        report_unwatched = bool(getattr(args, "report_unwatched", False))
+        watch_report = None
+        if not modules_missing and (
+            report_unwatched
+            or (args.output_format == "text" and not quiet)
+        ):
+            from s0ma_dsl.codegen.observes_resolver import ProjectContext
+            from s0ma_dsl.codegen.watch_report import prohibition_watches
+            watch_report = prohibition_watches(
+                checked_modules,
+                ProjectContext(modules=list(modules.values())),
+                module_filenames,
+            )
+        if (
+            not report_unwatched
+            and args.output_format == "text"
+            and not quiet
+            and watch_report
+        ):
+            from s0ma_dsl.codegen.watch_report import watch_count_line
+            print()
+            print(watch_count_line(watch_report))
+
         # M-17 (POST-12f, 0.16.0): when ``--report-deferred`` is set,
         # enumerate every deferred-marked declaration across the
         # checked modules. This is informational only — the report
@@ -6210,15 +6269,100 @@ class S0maCLI:
         # visible alongside any warnings/errors.
         if getattr(args, "report_deferred", False):
             self._render_deferred_surface(
-                {
-                    name: module for name, module in modules.items()
-                    if name not in project_context_names
-                },
+                checked_modules,
                 module_filenames,
                 output_format=args.output_format,
             )
 
+        if report_unwatched:
+            self._render_unwatched_report(
+                watch_report, output_format=args.output_format,
+            )
+
         return EXIT_VALIDATION_ERROR if errors else EXIT_SUCCESS
+
+    def _render_unwatched_report(
+        self,
+        report: list[ProhibitionWatch] | None,
+        *,
+        output_format: str,
+    ) -> None:
+        """Render ``s0ma check --report-unwatched``.
+
+        Lists every part whose ``forbids:`` holds a sentence with its
+        watch state and source location, after the diagnostic block and
+        after ``--report-deferred``'s report when both are given. *report*
+        is None when a file did not parse or a module was dropped for a
+        name collision, and the report then says it was not made. In JSON it is one more
+        document, keyed by ``"ganglion_watchers"``, as ``--report-deferred``
+        prints one keyed by ``"deferred"``.
+        """
+        from s0ma_dsl.codegen.watch_report import (
+            NAMED_ONLY,
+            UNWATCHED,
+            WATCH_REPORT_CAVEAT,
+            WATCHED,
+            watch_count_line,
+        )
+
+        reason = "a file does not parse or a module name collides"
+        if output_format == "json":
+            import json as _json
+            if report is None:
+                payload: dict[str, object] = {
+                    "reported": False,
+                    "reason": reason,
+                    "note": WATCH_REPORT_CAVEAT,
+                    "counts": None,
+                    "parts": [],
+                }
+            else:
+                counts = {WATCHED: 0, NAMED_ONLY: 0, UNWATCHED: 0}
+                for each in report:
+                    counts[each.state] += 1
+                payload = {
+                    "reported": True,
+                    "reason": None,
+                    "note": WATCH_REPORT_CAVEAT,
+                    "counts": {
+                        "watched": counts[WATCHED],
+                        "named_only": counts[NAMED_ONLY],
+                        "unwatched": counts[UNWATCHED],
+                        "prohibitions": len(report),
+                    },
+                    "parts": [each.to_dict() for each in report],
+                }
+            print(_json.dumps({"ganglion_watchers": payload}, indent=2))
+            return
+
+        print()
+        if report is None:
+            print(
+                f"Ganglion watchers: not reported, because {reason}. "
+                f"Fix the errors above first."
+            )
+            return
+        if not report:
+            print(
+                "Ganglion watchers: no prohibition sentence found; no "
+                "forbids: line holds one."
+            )
+            return
+        print(watch_count_line(report))
+        for entry in report:
+            print(
+                f"  {entry.module}::{entry.name} "
+                f"[{entry.declaration_type}] {entry.state}"
+            )
+            if entry.watched_by:
+                print(f"    watched by: {', '.join(entry.watched_by)}")
+            for naming in entry.named_by:
+                if naming.not_wired is not None:
+                    print(
+                        f"    named by: {naming.ganglion}, not wired: "
+                        f"{naming.not_wired}"
+                    )
+            print(f"    at: {entry.file}:{entry.line}")
 
     # -------------------------------------------------------------------
     # deferred-surface (POST-12f, 0.16.0)
