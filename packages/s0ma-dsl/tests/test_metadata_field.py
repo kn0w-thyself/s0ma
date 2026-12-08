@@ -708,7 +708,8 @@ def test_every_emitter_written_metadata_key_is_reserved() -> None:
 
 
 def test_reserved_constant_matches_adr_enumeration() -> None:
-    """The constant is exactly ADR-011 §(a)'s verified 27-key union."""
+    """The constant is exactly ADR-011 §(a)'s verified 27-key union, plus
+    ``value`` and ADR-017 §6's ``watches``."""
     assert frozenset(RESERVED_COMPONENT_METADATA_KEYS) == frozenset({
         "abstract", "category", "consumes_via_dict", "covered_by",
         "dataclass_invariants", "deferred", "evaluates_at",
@@ -716,6 +717,6 @@ def test_reserved_constant_matches_adr_enumeration() -> None:
         "integration_manifest", "interface", "invariants", "kind_detail",
         "observes", "observes_patterns", "on_anomaly", "priors", "provides",
         "provides_contracts", "raises", "resolved_observes", "returns",
-        "schema", "scope", "serves_as", "value", "visibility",
+        "schema", "scope", "serves_as", "value", "visibility", "watches",
     })
-    assert len(RESERVED_COMPONENT_METADATA_KEYS) == 28
+    assert len(RESERVED_COMPONENT_METADATA_KEYS) == 29

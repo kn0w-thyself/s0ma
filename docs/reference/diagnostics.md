@@ -2,7 +2,7 @@
 
 This page is generated. Every line below is read from s0ma itself when the documentation is built, so editing it here would be undone by the next build — the place to make a change is the thing being described.
 
-Every report s0ma can make about a project, with what it means and how seriously it is taken. This build registers 124 of them: 110 get more serious as a project tightens its strictness, and 14 are the same whatever mode the project is in.
+Every report s0ma can make about a project, with what it means and how seriously it is taken. This build registers 125 of them: 111 get more serious as a project tightens its strictness, and 14 are the same whatever mode the project is in.
 
 Each report has an entry of its own further down, so a build that stopped on one can send you straight to it.
 
@@ -146,6 +146,7 @@ Read from `packages/s0ma-dsl/src/s0ma_dsl/config.py` when the documentation was 
 | [`UNSUPPORTED_IR_SCHEMA_MAJOR`](#unsupported_ir_schema_major) | — | — | — | — |
 | [`VESTIGIAL_IMPORT`](#vestigial_import) | `warning` | `warning` | `error` | `error` |
 | [`VISIBILITY_MISMATCH`](#visibility_mismatch) | `error` | `error` | `error` | `error` |
+| [`WATCH_TARGET_INVALID`](#watch_target_invalid) | `warning` | `warning` | `error` | `error` |
 
 ## Every report
 
@@ -1016,3 +1017,10 @@ A component's visibility does not match its module's exports list.
 
 - **Severity by mode** — migration `error`, dev `error`, strict `error`, release `error`
 - **Addressed as** — `diagnostic:VISIBILITY_MISMATCH`
+
+### WATCH_TARGET_INVALID
+
+A ganglion's `watches:` entry does not name a nerve with a prohibition sentence that it observes and whose body is a function, or the ganglion's `scope:` is not FUNCTION_BOUNDARY.
+
+- **Severity by mode** — migration `warning`, dev `warning`, strict `error`, release `error`
+- **Addressed as** — `diagnostic:WATCH_TARGET_INVALID`

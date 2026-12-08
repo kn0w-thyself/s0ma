@@ -69,6 +69,7 @@ from s0ma_dsl.codegen.observes_resolver import (
     ResolvedObserves,
     determine_privileged_imports,
 )
+from s0ma_dsl.codegen.watches_resolver import resolve_watches
 from s0ma_dsl.config import StrictnessMode
 from s0ma_dsl.ir.constant_values import constant_literal
 from s0ma_dsl.ir.schema import TRANSPILER_VERSION
@@ -608,6 +609,12 @@ class PythonEmitter:
     _resolved_observes: dict[str, list[ResolvedObserves]] = field(
         default_factory=dict, init=False, repr=False
     )
+    # ADR-017 §6: each ganglion's ``watches:`` entries that hold, as
+    # ``module::name``, keyed by ganglion name; only ganglia that write
+    # the line have an entry.
+    _resolved_watches: dict[str, tuple[str, ...]] = field(
+        default_factory=dict, init=False, repr=False
+    )
     _emit_errors: list[S0maResolutionError] = field(
         default_factory=list, init=False, repr=False
     )
@@ -634,6 +641,7 @@ class PythonEmitter:
         self.module_name = module.module.name
         self._privileged_imports = []
         self._resolved_observes = {}
+        self._resolved_watches = {}
         self._emit_errors = []
         self._deferred_requires = module.module.deferred_requires
 
@@ -1744,6 +1752,19 @@ class PythonEmitter:
             )
             metadata_items.append(f'"observes": {observes_repr}')
 
+        # ADR-017 §6: the resolved ``watches:`` targets ride beside the
+        # observes keys, and only for a ganglion that writes the line.
+        if ganglion.watches:
+            watched = self._resolved_watches.get(ganglion.name)
+            if watched is None:
+                watched = resolve_watches(
+                    ganglion, self.module_name, None,
+                ).targets
+            watches_repr = (
+                "[" + ", ".join(_py_str_literal(t) for t in watched) + "]"
+            )
+            metadata_items.append(f'"watches": {watches_repr}')
+
         # Include priors and on_anomaly. M14: preserve multi-line content.
         metadata_items.append(f'"priors": {_py_str_literal(ganglion.priors)}')
         metadata_items.append(
@@ -2238,6 +2259,16 @@ class PythonEmitter:
             )
             self._resolved_observes[ganglion.name] = resolved
             self._emit_errors.extend(errors)
+
+            # ADR-017 §3: the ``watches:`` findings, the same ones
+            # ``s0ma check`` reports (``watch_target_findings``).
+            if ganglion.watches:
+                watched = resolve_watches(
+                    ganglion, self.module_name, self.project_context,
+                    mode=self.mode, filename=self.filename,
+                )
+                self._resolved_watches[ganglion.name] = watched.targets
+                self._emit_errors.extend(watched.errors)
 
             # Determine privileged imports for this ganglion
             all_targets: list[str] = []

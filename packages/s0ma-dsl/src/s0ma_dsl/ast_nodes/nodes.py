@@ -852,6 +852,13 @@ class GanglionDecl:
     # is in ``semantic_states``.
     forbids: str = ""
 
+    # The nerves whose prohibitions this ganglion watches (ADR-017 §1,
+    # ADR-018 §1), as written: a bare name or the dotted ``module.name``
+    # form, never a glob. Empty means the line is absent and the ganglion
+    # watches nothing. Each entry is canonicalised to ``module::name`` and
+    # checked by ``s0ma_dsl.codegen.watches_resolver``.
+    watches: tuple[str, ...] = ()
+
     # Optional fields
     depends_on: tuple[InlineAxon, ...] = ()
     tags: tuple[str, ...] = ()

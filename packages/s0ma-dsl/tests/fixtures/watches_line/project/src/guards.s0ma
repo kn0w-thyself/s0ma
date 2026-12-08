@@ -1,0 +1,39 @@
+module guards
+    layer: APPLICATION
+    version: 0.1.0
+    intent: "Watches how the settings are read and written."
+    exports: []
+    requires: none
+    uses: none
+    soft_requires: none
+    runtime_only_requires: none
+    deferred_requires: none
+    exports_helpers: none
+
+ganglion guard_settings :: APPLICATION
+    visibility: INTERNAL
+    intent: "Checks that reading the settings leaves them as they were."
+    observes: [read_settings, settings::write_settings, list_keys, rename_key, SettingsStore]
+    scope: FUNCTION_BOUNDARY
+    priors: "A read changes no stored value."
+    on_anomaly: "Reports the call and the key it touched."
+    forbids: "Never changes the signal it receives."
+    depends_on: none
+    covered_by: none
+    ---
+    def guard_settings(signal):
+        return None
+
+ganglion review_settings :: APPLICATION
+    visibility: INTERNAL
+    intent: "Looks over many settings calls at once."
+    observes: [settings.*]
+    scope: SUBSYSTEM
+    priors: "Most calls are reads."
+    on_anomaly: "Reports the calls that look wrong."
+    forbids: none
+    depends_on: none
+    covered_by: none
+    ---
+    def review_settings(signals):
+        return None

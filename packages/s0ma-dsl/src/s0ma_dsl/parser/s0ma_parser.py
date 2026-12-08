@@ -3639,6 +3639,66 @@ def _parse_observes_list(raw: str, filename: str, line: int) -> list[str]:
     return entries
 
 
+# One ``watches:`` entry (ADR-017 §1): a bare part name or the dotted
+# ``module.name`` form, canonicalised to ``module::name`` the way a
+# ``tests:`` entry is (spec section 4.8). Names only: no glob.
+_WATCHES_ENTRY_RE = re.compile(
+    r"[A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z_][A-Za-z0-9_]*)?"
+)
+
+_WATCHES_REMEDIATION = (
+    "Name each nerve whose prohibition this ganglion watches, as a bare "
+    "name or as module.name, for example [read_settings, settings.write_settings]. "
+    "A glob is not accepted, and the list holds at least one name. A "
+    "ganglion that watches nothing leaves the line out."
+)
+
+
+def _parse_watches_list(raw: str, filename: str, line: int) -> list[str]:
+    """Parse a ganglion's ``watches:`` value like ``[foo, settings.bar]``.
+
+    The line is optional, so this runs only when it is written, and then
+    it must hold at least one name. ``none`` and ``pending(...)`` never
+    reach here: the field classification refuses them first.
+    """
+    raw = raw.strip()
+
+    def _error(detail: str) -> S0maParseError:
+        return S0maParseError(
+            code="PARSE_ERROR",
+            message=f"Invalid watches list: {raw!r} ({detail})",
+            file=filename,
+            line=line,
+            column=1,
+            severity="error",
+            remediation=_WATCHES_REMEDIATION,
+            context={"raw_value": raw, "parse_error": detail},
+        )
+
+    if not raw:
+        raise _error("the line is written but names nothing")
+    if not (raw.startswith("[") and raw.endswith("]")):
+        raise _error("the list must be enclosed in [ and ]")
+    inner = raw[1:-1].strip()
+    if not inner:
+        raise _error("the list is empty; it holds at least one name")
+    entries: list[str] = []
+    for part in inner.split(","):
+        entry = part.strip()
+        if not entry:
+            raise _error("empty entry")
+        if "*" in entry:
+            raise _error(
+                f"entry {entry!r} is a glob; watches: names each part"
+            )
+        if _WATCHES_ENTRY_RE.fullmatch(entry) is None:
+            raise _error(
+                f"entry {entry!r} is not a part name or module.name"
+            )
+        entries.append(entry)
+    return entries
+
+
 def _parse_import_list(raw: str, filename: str, line: int) -> list[dict[str, Any]]:
     """Parse an import list field value like [mod.Name, other as alias]."""
     raw = raw.strip()
@@ -5333,6 +5393,17 @@ def _build_ganglion(decl: _RawDeclaration, filename: str) -> GanglionDecl:
         if fields.get("forbids", "").strip()
         else ""
     )
+    # ``watches:`` (ADR-017 §1) is optional: absent means the ganglion
+    # watches nothing, and a written line names at least one part.
+    watches = (
+        tuple(_parse_watches_list(
+            fields["watches"],
+            filename,
+            decl.field_lines.get("watches", decl.start_line),
+        ))
+        if "watches" in fields
+        else ()
+    )
 
     depends_on = _build_depends_on(decl.depends_on_lines, filename, decl.start_line)
     tags = tuple(_parse_name_list(
@@ -5357,6 +5428,7 @@ def _build_ganglion(decl: _RawDeclaration, filename: str) -> GanglionDecl:
         priors=priors,
         on_anomaly=on_anomaly,
         forbids=forbids,
+        watches=watches,
         depends_on=depends_on,
         tags=tags,
         body=decl.body,

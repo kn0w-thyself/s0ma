@@ -64,4 +64,4 @@ Do not call a document a mirror when it is edited in its own right, or when it m
 
 - Topic id: `concept:mirror`
 - Release: `0.24.0 (preview)`
-- Documentation snapshot: `sha256:d5a0b3c8498d6e42`
+- Documentation snapshot: `sha256:30b9f7d831fd0c2f`

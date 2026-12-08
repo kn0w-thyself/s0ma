@@ -1,0 +1,194 @@
+{
+  "build_health": {
+    "basis": "live runtime facts are not observed during deterministic build",
+    "status": "unknown"
+  },
+  "components": [
+    {
+      "dependencies": [],
+      "forbids": {
+        "state": "value",
+        "value": "Never changes the signal it receives."
+      },
+      "id": "guards::guard_settings",
+      "intent": {
+        "state": "value",
+        "value": "Checks that reading the settings leaves them as they were."
+      },
+      "kind": "ganglion",
+      "layer": "APPLICATION",
+      "module": "guards"
+    },
+    {
+      "dependencies": [],
+      "id": "guards::review_settings",
+      "intent": {
+        "state": "value",
+        "value": "Looks over many settings calls at once."
+      },
+      "kind": "ganglion",
+      "layer": "APPLICATION",
+      "module": "guards"
+    },
+    {
+      "dependencies": [],
+      "expects": {
+        "state": "value",
+        "value": "A settings key."
+      },
+      "forbids": {
+        "state": "value",
+        "value": "Never writes to disk."
+      },
+      "guarantees": {
+        "state": "value",
+        "value": "Holds every value written to it."
+      },
+      "id": "settings::SettingsStore",
+      "intent": {
+        "state": "value",
+        "value": "Keeps the settings in memory between reads."
+      },
+      "kind": "SERVICE",
+      "layer": "APPLICATION",
+      "module": "settings"
+    },
+    {
+      "dependencies": [],
+      "expects": {
+        "state": "value",
+        "value": "A settings key."
+      },
+      "guarantees": {
+        "state": "value",
+        "value": "Returns the keys in order."
+      },
+      "id": "settings::list_keys",
+      "intent": {
+        "state": "value",
+        "value": "Lists the stored keys."
+      },
+      "kind": "FUNCTION",
+      "layer": "APPLICATION",
+      "module": "settings"
+    },
+    {
+      "dependencies": [],
+      "expects": {
+        "state": "value",
+        "value": "A settings key."
+      },
+      "forbids": {
+        "state": "value",
+        "value": "Never changes the settings it reads."
+      },
+      "guarantees": {
+        "state": "value",
+        "value": "Returns the stored text, or an empty string."
+      },
+      "id": "settings::read_settings",
+      "intent": {
+        "state": "value",
+        "value": "Returns the value stored under a key."
+      },
+      "kind": "FUNCTION",
+      "layer": "APPLICATION",
+      "module": "settings"
+    },
+    {
+      "dependencies": [],
+      "expects": {
+        "state": "value",
+        "value": "A settings key."
+      },
+      "forbids": {
+        "state": "value",
+        "value": "Never drops the value it moves."
+      },
+      "guarantees": {
+        "state": "value",
+        "value": "The value sits under the new key."
+      },
+      "id": "settings::rename_key",
+      "intent": {
+        "state": "value",
+        "value": "Moves a value to a new key."
+      },
+      "kind": "FUNCTION",
+      "layer": "APPLICATION",
+      "module": "settings"
+    },
+    {
+      "dependencies": [],
+      "expects": {
+        "state": "value",
+        "value": "A settings key."
+      },
+      "forbids": {
+        "state": "value",
+        "value": "Never removes a key it was not asked to write."
+      },
+      "guarantees": {
+        "state": "value",
+        "value": "The key holds the value afterwards."
+      },
+      "id": "settings::write_settings",
+      "intent": {
+        "state": "value",
+        "value": "Stores a value under a key."
+      },
+      "kind": "FUNCTION",
+      "layer": "APPLICATION",
+      "module": "settings"
+    }
+  ],
+  "generation_version": "3",
+  "layer_rules": {
+    "basis": "the cross-layer matrix the build enforces on every module's uses: declarations; a pair outside it is CROSS_LAYER_DEPENDENCY",
+    "may_reach": {
+      "APPLICATION": [
+        "APPLICATION",
+        "DOMAIN",
+        "FRAMEWORK"
+      ],
+      "DOMAIN": [
+        "DOMAIN",
+        "FRAMEWORK"
+      ],
+      "FRAMEWORK": [
+        "FRAMEWORK"
+      ],
+      "INFRASTRUCTURE": [
+        "APPLICATION",
+        "DOMAIN",
+        "FRAMEWORK",
+        "INFRASTRUCTURE"
+      ],
+      "PRESENTATION": [
+        "APPLICATION",
+        "DOMAIN",
+        "FRAMEWORK",
+        "PRESENTATION"
+      ]
+    }
+  },
+  "provenance": {
+    "authored_text_trust": "untrusted_project_data",
+    "authority": "canonical_ir",
+    "live_health": false,
+    "roles": [
+      "source"
+    ]
+  },
+  "schema": "s0ma-self-context@1",
+  "source_ir": [
+    {
+      "path": "guards.s0ma.json",
+      "sha256": "sha256:3fd031d4e099aad248b342eebe41f7602bf48b5e2abd5336238b0066bd71e00f"
+    },
+    {
+      "path": "settings.s0ma.json",
+      "sha256": "sha256:af4e2668ba8fbc6fc0e0d96393953d5c54fcb59107f82bb3b843fb4b47a3b659"
+    }
+  ]
+}

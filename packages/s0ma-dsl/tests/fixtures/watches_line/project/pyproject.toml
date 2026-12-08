@@ -1,0 +1,10 @@
+[project]
+name = "watches_line"
+version = "0.0.1"
+dependencies = ["s0ma-lang-core", "s0ma-lang-dsl"]
+
+[tool.s0ma]
+source_roots = ["src"]
+test_roots = []
+build_dir = "watches_line_build"
+bootstrap_files = []
