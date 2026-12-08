@@ -81,7 +81,7 @@ jobs:
       - uses: actions/checkout@v7
 
       - name: Install uv
-        uses: astral-sh/setup-uv@v10.4.0
+        uses: astral-sh/setup-uv@v10.4.2
         with:
           version: "0.9.21"
           python-version: "3.13"
@@ -142,7 +142,7 @@ jobs:
       # uv present: installed exactly as ci.yml installs it.
       - name: Install uv (uv present)
         if: matrix.uv == 'present'
-        uses: astral-sh/setup-uv@v10.4.0
+        uses: astral-sh/setup-uv@v10.4.2
         with:
           version: "0.9.21"
           python-version: "3.13"
@@ -178,7 +178,7 @@ jobs:
       - uses: actions/checkout@v7
 
       - name: Install the newest uv
-        uses: astral-sh/setup-uv@v10.4.0
+        uses: astral-sh/setup-uv@v10.4.2
         with:
           version: "latest"
           python-version: "3.13"
@@ -203,7 +203,7 @@ jobs:
       - uses: actions/checkout@v7
 
       - name: Install uv
-        uses: astral-sh/setup-uv@v10.4.0
+        uses: astral-sh/setup-uv@v10.4.2
         with:
           version: "0.9.21"
           python-version: "3.13"
