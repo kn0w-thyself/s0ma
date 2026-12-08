@@ -299,7 +299,41 @@
     "manifest_found": true,
     "stale_modules": [],
     "status": "fresh",
-    "transpiler_version": "0.23.1"
+    "transpiler_version": "0.24.0"
+  },
+  "ganglion_watchers": {
+    "counts": {
+      "named_only": 0,
+      "prohibitions": 2,
+      "unwatched": 2,
+      "watched": 0
+    },
+    "ganglia": [],
+    "note": "A prohibition check registered in code is not counted here.",
+    "parts": [
+      {
+        "declaration_type": "nerve",
+        "file": "src/inbox/inbox.s0ma",
+        "line": 26,
+        "module": "inbox",
+        "name": "read_message",
+        "named_only_by": [],
+        "state": "unwatched",
+        "watched_by": []
+      },
+      {
+        "declaration_type": "nerve",
+        "file": "src/rules/rules.s0ma",
+        "line": 26,
+        "module": "rules",
+        "name": "keep_the_rules",
+        "named_only_by": [],
+        "state": "unwatched",
+        "watched_by": []
+      }
+    ],
+    "reason": null,
+    "reported": true
   },
   "integrations": [],
   "modules": [

@@ -32,8 +32,7 @@ from s0ma.types import ComponentKind
 from s0ma.types import Layer as S0maLayer
 
 from s0ma_dsl.codegen.ganglion_wiring import (
-    ganglion_body_fault,
-    ganglion_is_stub,
+    ganglion_not_wired_reason,
     module_part_wiring,
 )
 from s0ma_dsl.codegen.watches_resolver import resolve_watches
@@ -50,8 +49,10 @@ __all__ = [
     "WATCHED",
     "WATCH_REPORT_CAVEAT",
     "WATCH_REPORT_NOT_MADE",
+    "GanglionWatches",
     "NamingGanglion",
     "ProhibitionWatch",
+    "ganglion_watches",
     "prohibition_watches",
     "watch_count_line",
     "watch_report_payload",
@@ -163,16 +164,11 @@ def _not_wired_reason(ganglion: GanglionDecl) -> str:
     :func:`resolve_watches` lets an entry stand only on a
     ``FUNCTION_BOUNDARY`` ganglion and for a part whose body is a function,
     so the reasons left are the two :func:`ganglion_wired_to` reads from the
-    ganglion itself.
+    ganglion itself, which :func:`ganglion_not_wired_reason` gives.
     """
-    if ganglion_is_stub(ganglion):
-        return (
-            "it is a stub: its body is absent or pending(...), or it carries "
-            "a deferred: line"
-        )
-    fault = ganglion_body_fault(ganglion)
-    if fault is not None:
-        return fault[1]
+    reason = ganglion_not_wired_reason(ganglion)
+    if reason is not None:
+        return reason
     return "the build does not wire it to this part"
 
 
@@ -271,6 +267,90 @@ def prohibition_watches(
                 line=_line_of(ganglion),
             ))
     return report
+
+
+@component(
+    name="S0maDSL_GanglionWatches",
+    kind=ComponentKind.MODEL,
+    layer=S0maLayer.FRAMEWORK,
+    intent=(
+        "One ganglion that writes a watches line, as module:name, with its "
+        "scope, why the build wires it to no part when it does not, and each "
+        "entry as written with the part it stands for."
+    ),
+    idempotent=True,
+    is_framework=True,
+)
+@dataclass(frozen=True)
+class GanglionWatches:
+    """A ganglion's ``watches:`` line, resolved."""
+
+    ganglion: str
+    """The ganglion as ``"<module>:<name>"``."""
+
+    scope: str
+    """Its ``scope:``, such as ``FUNCTION_BOUNDARY`` or ``SUBSYSTEM``."""
+
+    not_wired: str | None
+    """Why the build wires it to no part, or None when it can be wired."""
+
+    entries: tuple[tuple[str, str | None], ...]
+    """Each entry as written, with its ``module::name`` or None when it does not stand."""
+
+    def to_dict(self) -> dict[str, object]:
+        """The JSON form: ``wired`` is true exactly when ``not_wired`` is null."""
+        return {
+            "ganglion": self.ganglion,
+            "scope": self.scope,
+            "wired": self.not_wired is None,
+            "not_wired": self.not_wired,
+            "watches": [
+                {"entry": entry, "target": target}
+                for entry, target in self.entries
+            ],
+        }
+
+
+@component(
+    name="S0maDSL_ganglion_watches",
+    kind=ComponentKind.FUNCTION,
+    layer=S0maLayer.FRAMEWORK,
+    intent=(
+        "Gives every ganglion of the named modules that writes a watches line "
+        "its scope, whether the build can wire it and why not, and each entry "
+        "with the part it stands for, by the rules the build uses."
+    ),
+    idempotent=True,
+    is_framework=True,
+)
+def ganglion_watches(
+    module_names: Iterable[str],
+    context: ProjectContext,
+) -> list[GanglionWatches]:
+    """The resolved ``watches:`` line of each ganglion in *module_names*.
+
+    Sorted by module; within a module, in the order written. An entry
+    stands when :func:`resolve_watches` lets it, so on a ganglion whose
+    scope is not ``FUNCTION_BOUNDARY`` no entry stands. Whether the ganglion
+    is wired is :func:`ganglion_not_wired_reason`'s answer.
+    """
+    modules = {each.module.name: each for each in context.modules}
+    found: list[GanglionWatches] = []
+    for module_name in sorted(set(module_names)):
+        module = modules.get(module_name)
+        if module is None:
+            continue
+        for ganglion in module.ganglia:
+            if not ganglion.watches:
+                continue
+            resolved = resolve_watches(ganglion, module_name, context)
+            found.append(GanglionWatches(
+                ganglion=f"{module_name}:{ganglion.name}",
+                scope=ganglion.scope.value,
+                not_wired=ganglion_not_wired_reason(ganglion),
+                entries=resolved.entries,
+            ))
+    return found
 
 
 def _plural(count: int, noun: str) -> str:

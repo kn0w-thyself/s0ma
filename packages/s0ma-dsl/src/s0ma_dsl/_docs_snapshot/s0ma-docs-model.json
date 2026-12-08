@@ -340,7 +340,7 @@
     },
     {
       "authority_class": "declared",
-      "content_sha256": "5d150589952b8b664e54eb574431fb3c0ce03b65138fc28d070ee698fc2cb5a6",
+      "content_sha256": "1629295e0555917bdf4e0f6e107b9e6acf24ac4ebd636ffc77225b31710a0399",
       "delegates": [],
       "id": "authority:declared/release",
       "section": "[0.24.0] — 2026-12-03",
@@ -5875,7 +5875,7 @@
     "build_channel": "preview",
     "release_version": "0.24.0",
     "schema": "s0ma-docs-model@1",
-    "snapshot_hash": "sha256:6ef3a493db664005"
+    "snapshot_hash": "sha256:85f1d465af944f05"
   },
   "surfaces": [
     {

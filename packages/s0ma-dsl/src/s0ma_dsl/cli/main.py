@@ -1485,34 +1485,12 @@ def _parse_single_file(
 ) -> tuple[S0maModule | None, list[S0maError]]:
     """Parse a single .s0ma file, returning (module, diagnostics).
 
-    Uses ``parse_s0ma_with_warnings`` so that body-validation warnings
-    (e.g. PROHIBITED_CONSTRUCT, BARE_IMPORT in MIGRATION/DEV mode)
-    are surfaced to the caller instead of being silently discarded.
+    The one parse step the check, the build and the graph's watcher block
+    share: :func:`s0ma_dsl.project_sources.parse_source_file`.
     """
-    from s0ma_dsl.parser.s0ma_parser import parse_s0ma_with_warnings
+    from s0ma_dsl.project_sources import parse_source_file
 
-    source_text = source_path.read_text(encoding="utf-8")
-    try:
-        module, warnings = parse_s0ma_with_warnings(source_text, str(source_path), mode)
-        return module, list(warnings)
-    except S0maError as e:
-        return None, [e]
-    except Exception as e:
-        from s0ma_dsl.errors import S0maParseError
-        return None, [S0maParseError(
-            code="PARSE_ERROR",
-            message=f"Unexpected error while parsing: {e}",
-            file=str(source_path),
-            line=1,
-            column=0,
-            severity="error",
-            remediation=(
-                f"An unexpected error occurred while parsing '{source_path.name}'. "
-                "Verify the file is valid UTF-8 text with correct .s0ma syntax. "
-                "If the file looks correct, this may be a transpiler bug (exit code 3)."
-            ),
-            context={"exception_type": type(e).__name__, "exception_message": str(e)},
-        )]
+    return parse_source_file(source_path, mode)
 
 
 def _validate_single_module(
@@ -3943,8 +3921,10 @@ class S0maCLI:
             choices=list(DETAIL_LEVELS),
             help=(
                 "Level of detail for --format json (default: summary). "
-                "'full' adds per-component records, module records, and "
-                "build freshness. Ignored by the text and dot formats, "
+                "'full' adds per-component records, module records, "
+                "build freshness, and for a project root the ganglion "
+                "watchers, made when the build is fresh. Ignored by the "
+                "text and dot formats, "
                 "which render nodes and edges only."
             ),
         )

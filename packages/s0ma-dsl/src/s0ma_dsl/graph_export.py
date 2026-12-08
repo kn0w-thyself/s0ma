@@ -15,11 +15,21 @@ content and ordering, and ``schema``, ``edges.verification`` and
 ``freshness``. A ``modules`` record carries ``name``, ``layer``,
 ``intent`` and ``components``, plus — when the IR records them —
 ``version``, ``tags``, ``source_file``, ``imports`` and ``exports``.
+When the target resolves to a project, ``detail="full"`` also adds
+``ganglion_watchers``: which prohibitions a ganglion watches, and each
+ganglion's ``watches:`` line resolved (:func:`_collect_ganglion_watchers`).
+It is an optional field, so the document stays ``s0ma-graph@2``.
 
 Truth discipline:
 
 - Component, module, edge and integration content is copied **verbatim**
-  from the IR. Nothing is invented and no unknown field is dropped, so
+  from the IR. The one block that is not is ``ganglion_watchers``: the IR
+  does not carry what decides whether a ganglion is wired (the shape of its
+  body), so that block is computed from the project's ``.s0ma`` sources by
+  the rules ``s0ma check --report-unwatched`` uses, and only when
+  ``freshness`` says the build is fresh and no source has been added since,
+  so the sources it reads are the ones the build read. Otherwise it says it was not made and lists
+  nothing. Nothing is invented and no unknown field is dropped, so
   the canonical ``s0ma-ir@3`` state wrappers
   (``{"state": "value"|"none"|"pending", ...}``) on ``intent`` and on
   ``fields`` leaves survive into the payload. Consumers project them for
@@ -35,6 +45,8 @@ Truth discipline:
 from __future__ import annotations
 
 import contextlib
+import copy
+import hashlib
 import json
 import tomllib
 from dataclasses import dataclass
@@ -49,6 +61,7 @@ from s0ma_dsl.ir.schema import validate_ir_schema_version
 
 if TYPE_CHECKING:
     from s0ma_dsl.codegen.build_manifest import BuildManifest
+    from s0ma_dsl.project import S0maProject
 
 __all__ = [
     "DETAIL_FULL",
@@ -74,6 +87,13 @@ DETAIL_LEVELS = (DETAIL_SUMMARY, DETAIL_FULL)
 #: The manifest ``freshness`` is derived from. Recorded in the payload so
 #: a consumer can name its evidence without hard-coding the filename.
 FRESHNESS_BASIS = "build.s0ma.json"
+
+#: Why ``ganglion_watchers`` was not made when the build is not fresh: the
+#: block is computed from sources, and they may no longer be what the
+#: build read.
+WATCHERS_NOT_FRESH = (
+    "the build is not fresh, so its sources may differ from what it read"
+)
 
 
 # ---------------------------------------------------------------------------
@@ -162,6 +182,7 @@ class _ScanContext:
     ir_root: Path
     manifest_dir: Path
     project_root: Path | None
+    project: S0maProject | None = None
 
 
 def _has_tool_s0ma_table(pyproject: Path) -> bool:
@@ -208,6 +229,7 @@ def _resolve_scan_context(target: Path) -> _ScanContext:
                 ir_root=project.build_dir,
                 manifest_dir=project.build_dir,
                 project_root=project.root,
+                project=project,
             )
 
     if target.is_file():
@@ -392,6 +414,147 @@ def _collect_freshness(
 
 
 # ---------------------------------------------------------------------------
+# Ganglion watchers
+# ---------------------------------------------------------------------------
+
+
+def _watchers_not_made(reason: str) -> dict[str, Any]:
+    from s0ma_dsl.codegen.watch_report import watch_report_payload
+
+    block = watch_report_payload(None)
+    block["reason"] = reason
+    block["ganglia"] = []
+    return block
+
+
+#: The last block made for each project root, with the key it was made
+#: under. studi0 reads the graph on every tick of its watch, and parsing
+#: the sources is nearly all of the block's cost, so a project whose
+#: sources have not changed is not parsed again.
+_WATCHERS_MADE: dict[str, tuple[tuple[Any, ...], dict[str, Any]]] = {}
+
+#: How many project roots :data:`_WATCHERS_MADE` keeps before it starts over.
+_WATCHERS_KEPT = 16
+
+
+def _sources_key(project: S0maProject, mode: Any) -> tuple[Any, ...] | None:
+    """What the block depends on: the mode, the project table and each source.
+
+    Every ``.s0ma`` file the block would read is named with a hash of its
+    bytes, so an edit, an added file or a removed one changes the key.
+    None when a file cannot be read; the block is then made afresh.
+    """
+    from s0ma_dsl.project_sources import project_source_files
+
+    parts: list[Any] = [str(mode)]
+    for path in (project.root / "pyproject.toml", *project_source_files(project)):
+        try:
+            digest = hashlib.sha256(path.read_bytes()).hexdigest()
+        except OSError:
+            return None
+        parts.append((str(path), digest))
+    return tuple(parts)
+
+
+def _reads_what_the_build_read(project: S0maProject, manifest_dir: Path) -> bool:
+    """Whether the sources the block would read are exactly the build's.
+
+    ``freshness`` compares only the sources the manifest records, so a
+    ``.s0ma`` file added under a root after the build leaves it ``fresh``.
+    The block reads every file under the roots, so it is made only when
+    that set and the manifest's recorded sources, resolved as
+    :func:`_collect_freshness` resolves them, are the same files.
+    """
+    from s0ma_dsl.codegen.build_manifest import (
+        BuildManifest,
+        ManifestSchemaError,
+        load_manifest,
+    )
+    from s0ma_dsl.project_sources import project_source_files
+
+    try:
+        manifest = load_manifest(manifest_dir)
+        recorded = {
+            BuildManifest.resolve_source(entry, project.root).resolve()
+            for entry in manifest.modules
+        }
+        found = {path.resolve() for path in project_source_files(project)}
+    except (ManifestSchemaError, OSError):
+        return False
+    return recorded == found
+
+
+def _collect_ganglion_watchers(
+    project: S0maProject,
+    freshness: dict[str, Any] | None,
+    manifest_dir: Path,
+) -> dict[str, Any]:
+    """The ``ganglion_watchers`` block for a project's full graph.
+
+    The same block ``s0ma check --report-unwatched --format json`` prints
+    (:func:`~s0ma_dsl.codegen.watch_report.watch_report_payload`), with
+    paths made project-relative, plus ``ganglia``: one entry per ganglion
+    that writes a ``watches:`` line
+    (:func:`~s0ma_dsl.codegen.watch_report.ganglion_watches`).
+
+    It is made only when *freshness* is ``fresh`` and the files under the
+    project's roots are exactly the sources the build recorded: every one
+    still hashes to what the build read and none has been added, so the
+    block describes the build the graph shows. When the build is not fresh,
+    or a file does not parse,
+    or a module name collides, ``reported`` is false, ``reason`` says why,
+    and ``parts`` and ``ganglia`` are empty.
+    """
+    from s0ma_dsl.config import StrictnessMode
+
+    if freshness is None or freshness.get("status") != "fresh":
+        return _watchers_not_made(WATCHERS_NOT_FRESH)
+    if not _reads_what_the_build_read(project, manifest_dir):
+        return _watchers_not_made(WATCHERS_NOT_FRESH)
+    # The build's own mode: ``[tool.s0ma].mode``, else ``s0ma build``'s dev.
+    mode = StrictnessMode(project.mode) if project.mode else StrictnessMode.DEV
+    root_key = str(project.root)
+    key = _sources_key(project, mode)
+    made = _WATCHERS_MADE.get(root_key)
+    if key is not None and made is not None and made[0] == key:
+        return copy.deepcopy(made[1])
+    block = _make_ganglion_watchers(project, mode)
+    if key is not None:
+        if len(_WATCHERS_MADE) >= _WATCHERS_KEPT:
+            _WATCHERS_MADE.clear()
+        _WATCHERS_MADE[root_key] = (key, copy.deepcopy(block))
+    return block
+
+
+def _make_ganglion_watchers(project: S0maProject, mode: Any) -> dict[str, Any]:
+    """Parse the project's sources and make the block from them."""
+    from s0ma_dsl.codegen.observes_resolver import ProjectContext
+    from s0ma_dsl.codegen.watch_report import (
+        WATCH_REPORT_NOT_MADE,
+        ganglion_watches,
+        prohibition_watches,
+        watch_report_payload,
+    )
+    from s0ma_dsl.project_sources import read_project_modules
+
+    found = read_project_modules(project, mode)
+    if not found.complete:
+        return _watchers_not_made(WATCH_REPORT_NOT_MADE)
+    context = ProjectContext(modules=list(found.modules.values()))
+    filenames = {
+        name: _project_relative(str(path), project.root)
+        for name, path in found.files.items()
+    }
+    block = watch_report_payload(
+        prohibition_watches(found.modules, context, filenames)
+    )
+    block["ganglia"] = [
+        each.to_dict() for each in ganglion_watches(found.modules, context)
+    ]
+    return block
+
+
+# ---------------------------------------------------------------------------
 # Aggregation
 # ---------------------------------------------------------------------------
 
@@ -431,7 +594,8 @@ def collect_graph(
     resolved and scanned.
 
     *detail* is ``"summary"`` (default) or ``"full"``; ``"full"`` adds
-    ``components``, ``modules`` and ``freshness``.
+    ``components``, ``modules`` and ``freshness``, and for a project root
+    ``ganglion_watchers``, made only when the build is fresh.
 
     Raises
     ------
@@ -566,5 +730,9 @@ def collect_graph(
         )
         if freshness is not None:
             graph["freshness"] = freshness
+        if context.project is not None:
+            graph["ganglion_watchers"] = _collect_ganglion_watchers(
+                context.project, freshness, context.manifest_dir
+            )
 
     return graph
