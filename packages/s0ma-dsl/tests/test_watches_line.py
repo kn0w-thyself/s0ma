@@ -2,8 +2,9 @@
 
 The line names the nerves whose prohibitions a ganglion watches. It is
 optional, holds at least one name when written, and each entry is a bare
-name or ``module.name``, canonicalised to ``module::name`` the way a
-``tests:`` entry is. An entry holds only when it names a nerve that has a
+name, ``module.name``, or ``module::name`` (ADR-017's amendment of
+2026-12-08), canonicalised to ``module::name`` the way a ``tests:`` entry
+is. An entry holds only when it names a nerve that has a
 prohibition sentence, that the ganglion observes, and whose body is a
 function, on a ``FUNCTION_BOUNDARY`` ganglion; every other case is one
 ``WATCH_TARGET_INVALID`` finding, which ``s0ma check`` and ``s0ma build``
@@ -195,6 +196,17 @@ ACCEPTED = {
         ["write_settings", "settings.read_settings"],
         ["settings::read_settings", "settings::write_settings"],
     ),
+    # The ``observes:`` spelling, which gives the same targets as "dotted".
+    "double colon": (
+        "    watches: [settings::read_settings, settings::write_settings]\n",
+        ["settings::read_settings", "settings::write_settings"],
+        ["settings::read_settings", "settings::write_settings"],
+    ),
+    "double colon in a block": (
+        "    watches:\n        - settings::write_settings\n        - read_settings\n",
+        ["settings::write_settings", "read_settings"],
+        ["settings::read_settings", "settings::write_settings"],
+    ),
 }
 
 
@@ -241,7 +253,9 @@ class TestAcceptedForms:
 
     def test_a_repeated_entry_is_listed_once(self, tmp_path, capsys) -> None:
         root = make_project(
-            tmp_path, "    watches: [read_settings, settings.read_settings]\n",
+            tmp_path,
+            "    watches: [read_settings, settings.read_settings, "
+            "settings::read_settings]\n",
             observe_store=False,
         )
         code, _report = run(root, "build", "strict", capsys)
@@ -249,6 +263,50 @@ class TestAcceptedForms:
         assert emitted_metadata(root, "guard_settings")["watches"] == [
             "settings::read_settings"
         ]
+
+    @pytest.mark.parametrize("mode", ["dev", "strict"])
+    def test_the_double_colon_form_gives_the_dotted_forms_metadata(
+        self, tmp_path, mode, capsys,
+    ) -> None:
+        built = {}
+        for form in ("dotted", "double colon"):
+            root = make_project(
+                tmp_path / form, ACCEPTED[form][0], observe_store=False,
+            )
+            code, report = run(root, "build", mode, capsys)
+            assert code == 0, report
+            built[form] = emitted_metadata(root, "guard_settings")
+        assert built["double colon"] == built["dotted"]
+        assert built["double colon"]["watches"] == [
+            "settings::read_settings", "settings::write_settings",
+        ]
+
+    @pytest.mark.parametrize("mode", ["dev", "strict"])
+    def test_observes_and_watches_write_the_same_double_colon_entry(
+        self, tmp_path, mode, capsys,
+    ) -> None:
+        """One ganglion names one nerve the same way on both lines."""
+        observes = "    observes: [settings::write_settings]\n"
+        root = make_project(tmp_path, None)
+        guards = root / "src" / "guards.s0ma"
+        guards.write_text(
+            guards.read_text(encoding="utf-8").replace(
+                _GUARD_OBSERVES,
+                observes + "    watches: [settings::write_settings]\n",
+                1,
+            ),
+            encoding="utf-8",
+        )
+        for command in ("check", "build"):
+            code, report = run(root, command, mode, capsys)
+            assert findings(report, CODE) == []
+            assert report["errors"] == []
+            assert code == 0
+        metadata = emitted_metadata(root, "guard_settings")
+        assert metadata["watches"] == ["settings::write_settings"]
+        assert ir_fields(root, "guard_settings")["watches"] == {
+            "state": "value", "value": ["settings::write_settings"],
+        }
 
 
 def test_a_ganglion_without_the_line_emits_what_it_emitted_before(
@@ -279,6 +337,10 @@ REFUSED = {
     "no value": ("    watches:\n", "PARSE_ERROR"),
     "module glob": ("    watches: [settings.*]\n", "PARSE_ERROR"),
     "layer glob": ("    watches: [APPLICATION::*]\n", "PARSE_ERROR"),
+    "layer glob in a block": ("    watches:\n        - DOMAIN::*\n", "PARSE_ERROR"),
+    "module glob, double colon": ("    watches: [settings::*]\n", "PARSE_ERROR"),
+    "three parts": ("    watches: [a::b::c]\n", "PARSE_ERROR"),
+    "mixed separators": ("    watches: [a.b::c]\n", "PARSE_ERROR"),
     "glob in a block": ("    watches:\n        - read_*\n", "PARSE_ERROR"),
     "unbracketed": ("    watches: read_settings\n", "PARSE_ERROR"),
     "none": ("    watches: none\n", "SEMANTIC_NONE_NOT_ALLOWED"),
@@ -330,6 +392,17 @@ CASES = {
     ),
     "no part in that module": (
         {"watches": "    watches: [guards.read_settings]\n"},
+        "no_part",
+        "resolves to no part in the project",
+    ),
+    "no part, double colon": (
+        {"watches": "    watches: [settings::nowhere]\n"},
+        "no_part",
+        "watches: entry 'settings::nowhere' on ganglion 'guard_settings' "
+        "resolves to no part in the project",
+    ),
+    "no such module, double colon": (
+        {"watches": "    watches: [elsewhere::read_settings]\n"},
         "no_part",
         "resolves to no part in the project",
     ),
@@ -479,6 +552,17 @@ def test_without_a_project_context_the_entries_are_canonicalised_by_spelling() -
     )
     resolved = resolve_watches(module.ganglia[0], "guards", None)
     assert resolved.targets == ("guards::read_settings", "settings::write_settings")
+    colon = parse_s0ma(
+        source.replace(
+            _GUARD_OBSERVES,
+            _GUARD_OBSERVES + "    watches: [settings::write_settings]\n",
+            1,
+        ),
+        "guards.s0ma",
+    )
+    assert resolve_watches(colon.ganglia[0], "guards", None).targets == (
+        "settings::write_settings",
+    )
     assert resolved.errors == ()
     with_context = resolve_watches(
         module.ganglia[0],

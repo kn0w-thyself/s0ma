@@ -3639,23 +3639,25 @@ def _parse_observes_list(raw: str, filename: str, line: int) -> list[str]:
     return entries
 
 
-# One ``watches:`` entry (ADR-017 §1): a bare part name or the dotted
-# ``module.name`` form, canonicalised to ``module::name`` the way a
-# ``tests:`` entry is (spec section 4.8). Names only: no glob.
+# One ``watches:`` entry (ADR-017 §1 and its amendment): a bare part
+# name, the dotted ``module.name`` form, or ``module::name`` as
+# ``observes:`` writes it (spec section 4.3.1). All three are
+# canonicalised to ``module::name``. Names only: no glob.
 _WATCHES_ENTRY_RE = re.compile(
-    r"[A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z_][A-Za-z0-9_]*)?"
+    r"[A-Za-z_][A-Za-z0-9_]*(?:(?:\.|::)[A-Za-z_][A-Za-z0-9_]*)?"
 )
 
 _WATCHES_REMEDIATION = (
     "Name each nerve whose prohibition this ganglion watches, as a bare "
-    "name or as module.name, for example [read_settings, settings.write_settings]. "
+    "name, as module.name, or as module::name, for example "
+    "[read_settings, settings.write_settings, settings::list_keys]. "
     "A glob is not accepted, and the list holds at least one name. A "
     "ganglion that watches nothing leaves the line out."
 )
 
 
 def _parse_watches_list(raw: str, filename: str, line: int) -> list[str]:
-    """Parse a ganglion's ``watches:`` value like ``[foo, settings.bar]``.
+    """Parse a ganglion's ``watches:`` value like ``[foo, settings.bar, settings::baz]``.
 
     The line is optional, so this runs only when it is written, and then
     it must hold at least one name. ``none`` and ``pending(...)`` never
@@ -3693,7 +3695,8 @@ def _parse_watches_list(raw: str, filename: str, line: int) -> list[str]:
             )
         if _WATCHES_ENTRY_RE.fullmatch(entry) is None:
             raise _error(
-                f"entry {entry!r} is not a part name or module.name"
+                f"entry {entry!r} is not a part name, module.name, or "
+                f"module::name"
             )
         entries.append(entry)
     return entries
