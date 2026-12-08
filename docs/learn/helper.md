@@ -71,4 +71,4 @@ helper _<name> :: <LAYER>
 
 - Topic id: `concept:helper`
 - Release: `0.24.0 (preview)`
-- Documentation snapshot: `sha256:afcea7f85e96fe2e`
+- Documentation snapshot: `sha256:6ef3a493db664005`
