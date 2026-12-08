@@ -1228,3 +1228,193 @@ class TestSwitches:
         )
         assert completed.returncode == 0, completed.stderr
         assert completed.stdout.splitlines() == [str(enabled), output]
+
+
+# ---------------------------------------------------------------------------
+# Where a named ganglion is looked for
+# ---------------------------------------------------------------------------
+
+
+@pytest.fixture()
+def tree(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> Iterator[Callable[[str, dict[str, str]], Path]]:
+    """Write files under a fresh folder on ``sys.path``.
+
+    Every module loaded from those folders is dropped from
+    ``sys.modules`` afterwards, and ``sys.path`` is restored.
+    """
+    roots: list[Path] = []
+
+    def make(folder: str, files: dict[str, str]) -> Path:
+        root = tmp_path / folder
+        for relative, source in files.items():
+            path = root / relative
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(textwrap.dedent(source), encoding="utf-8")
+        monkeypatch.syspath_prepend(str(root))
+        importlib.invalidate_caches()
+        roots.append(root)
+        return root
+
+    yield make
+    for name, module in list(sys.modules.items()):
+        origin = getattr(module, "__file__", None) or ""
+        if any(origin.startswith(str(root)) for root in roots):
+            del sys.modules[name]
+
+
+def _unique(stem: str) -> str:
+    return f"{stem}_{os.getpid()}_{next(_COUNTER)}"
+
+
+_GUARDS = """
+seen = []
+
+def watch(signal):
+    seen.append(__name__)
+    return True
+"""
+
+
+def _settings(ref: str) -> str:
+    return f"""
+from s0ma.ganglia import observed_by
+
+@observed_by({ref!r}, watching=({ref!r},))
+def read_settings():
+    return 7
+"""
+
+
+class TestLoadingBesideThePart:
+    def test_a_part_in_a_package_loads_its_sibling(
+        self, tree: Callable[[str, dict[str, str]], Path]
+    ) -> None:
+        pkg, guards = _unique("pkg"), _unique("guards")
+        tree(
+            "root",
+            {
+                f"{pkg}/__init__.py": "",
+                f"{pkg}/settings.py": _settings(f"{guards}:watch"),
+                f"{pkg}/{guards}.py": _GUARDS,
+            },
+        )
+        settings = importlib.import_module(f"{pkg}.settings")
+        assert settings.read_settings.__module__ == f"{pkg}.settings"
+        assert settings.read_settings() == 7
+        assert sys.modules[f"{pkg}.{guards}"].seen == [f"{pkg}.{guards}"]
+        assert guards not in sys.modules
+        assert settings.read_settings.__s0ma_observed_by__ == (f"{guards}:watch",)
+
+    def test_a_part_imported_bare_loads_the_bare_module(
+        self, tree: Callable[[str, dict[str, str]], Path]
+    ) -> None:
+        settings_name, guards = _unique("settings"), _unique("guards")
+        tree(
+            "root",
+            {
+                f"{settings_name}.py": _settings(f"{guards}:watch"),
+                f"{guards}.py": _GUARDS,
+            },
+        )
+        settings = importlib.import_module(settings_name)
+        assert settings.read_settings() == 7
+        assert sys.modules[guards].seen == [guards]
+
+    def test_a_module_loaded_bare_is_used_and_not_loaded_twice(
+        self, tree: Callable[[str, dict[str, str]], Path]
+    ) -> None:
+        pkg, guards = _unique("pkg"), _unique("guards")
+        tree(
+            "root",
+            {
+                f"{pkg}/__init__.py": "",
+                f"{pkg}/settings.py": _settings(f"{guards}:watch"),
+                f"{pkg}/{guards}.py": _GUARDS,
+            },
+        )
+        tree("bare", {f"{guards}.py": _GUARDS})
+        bare = importlib.import_module(guards)
+        settings = importlib.import_module(f"{pkg}.settings")
+        assert settings.read_settings() == 7
+        assert bare.seen == [guards]
+        assert f"{pkg}.{guards}" not in sys.modules
+
+    def test_a_missing_import_inside_the_module_is_a_load_fault(
+        self, tree: Callable[[str, dict[str, str]], Path]
+    ) -> None:
+        pkg, guards = _unique("pkg"), _unique("guards")
+        missing = _unique("s0ma_missing_dependency")
+        tree(
+            "root",
+            {
+                f"{pkg}/__init__.py": "",
+                f"{pkg}/settings.py": _settings(f"{guards}:watch"),
+                f"{pkg}/{guards}.py": f"import {missing}\n" + _GUARDS,
+            },
+        )
+        # A bare module of the same name would hold; it must not be tried.
+        tree("bare", {f"{guards}.py": _GUARDS})
+        settings = importlib.import_module(f"{pkg}.settings")
+        with pytest.raises(ContractViolationError) as caught:
+            settings.read_settings()
+        assert str(caught.value) == (
+            f"Prohibition breached for read_settings, watched by {guards}:watch: "
+            "the ganglion could not be loaded: ModuleNotFoundError: "
+            f"No module named '{missing}'"
+        )
+        assert guards not in sys.modules
+
+    def test_a_dotted_name_under_the_package(
+        self, tree: Callable[[str, dict[str, str]], Path]
+    ) -> None:
+        pkg, sub = _unique("pkg"), _unique("sub")
+        tree(
+            "root",
+            {
+                f"{pkg}/__init__.py": "",
+                f"{pkg}/settings.py": _settings(f"{sub}.guards:watch"),
+                f"{pkg}/{sub}/__init__.py": "",
+                f"{pkg}/{sub}/guards.py": _GUARDS,
+            },
+        )
+        settings = importlib.import_module(f"{pkg}.settings")
+        assert settings.read_settings() == 7
+        assert sys.modules[f"{pkg}.{sub}.guards"].seen == [f"{pkg}.{sub}.guards"]
+        assert sub not in sys.modules
+
+    def test_a_missing_subpackage_under_the_package_falls_back_to_bare(
+        self, tree: Callable[[str, dict[str, str]], Path]
+    ) -> None:
+        pkg, sub = _unique("pkg"), _unique("sub")
+        tree(
+            "root",
+            {
+                f"{pkg}/__init__.py": "",
+                f"{pkg}/settings.py": _settings(f"{sub}.guards:watch"),
+            },
+        )
+        tree("bare", {f"{sub}/__init__.py": "", f"{sub}/guards.py": _GUARDS})
+        settings = importlib.import_module(f"{pkg}.settings")
+        assert settings.read_settings() == 7
+        assert sys.modules[f"{sub}.guards"].seen == [f"{sub}.guards"]
+
+    def test_a_failed_load_beside_the_part_is_tried_again(
+        self, tree: Callable[[str, dict[str, str]], Path]
+    ) -> None:
+        pkg, guards = _unique("pkg"), _unique("guards")
+        root = tree(
+            "root",
+            {
+                f"{pkg}/__init__.py": "",
+                f"{pkg}/settings.py": _settings(f"{guards}:watch"),
+            },
+        )
+        settings = importlib.import_module(f"{pkg}.settings")
+        with pytest.raises(ContractViolationError, match="could not be loaded"):
+            settings.read_settings()
+        (root / pkg / f"{guards}.py").write_text(textwrap.dedent(_GUARDS), encoding="utf-8")
+        importlib.invalidate_caches()
+        assert settings.read_settings() == 7
+        assert sys.modules[f"{pkg}.{guards}"].seen == [f"{pkg}.{guards}"]

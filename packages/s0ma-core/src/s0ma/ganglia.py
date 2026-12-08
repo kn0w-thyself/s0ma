@@ -52,6 +52,7 @@ import importlib
 import inspect
 import logging
 import os
+import sys
 import time
 from dataclasses import dataclass, field, replace
 from typing import TYPE_CHECKING, Any, TypeVar
@@ -169,11 +170,22 @@ class EvaluationResult:
 class _Watcher:
     """One ganglion on one wired part, loaded on the first call."""
 
-    __slots__ = ("_loaded", "module", "name", "ref", "shape", "target", "watched")
+    __slots__ = (
+        "_loaded", "module", "name", "part_module", "ref", "shape", "target", "watched",
+    )
 
-    def __init__(self, target: str | Callable[..., Any], *, watched: bool) -> None:
+    def __init__(
+        self,
+        target: str | Callable[..., Any],
+        *,
+        watched: bool,
+        part_module: str = "",
+    ) -> None:
         self.target = target
         self.watched = watched
+        # The module of the part this ganglion watches; a name is looked
+        # for beside it first.
+        self.part_module = part_module
         if isinstance(target, str):
             module, sep, name = target.partition(":")
             if not sep or not module or not name:
@@ -210,7 +222,7 @@ class _Watcher:
         """
         body = self._loaded
         if body is None:
-            module = importlib.import_module(self.module)
+            module = _import_beside(self.module, self.part_module)
             found: Any = module
             for attribute in self.name.split("."):
                 found = getattr(found, attribute)
@@ -223,6 +235,44 @@ class _Watcher:
             self.shape = shape
         self._loaded = body
         return body, shape
+
+    def bind(self, part_module: str) -> _Watcher:
+        """A fresh copy of this ganglion for one part, in that part's module."""
+        return _Watcher(self.target, watched=self.watched, part_module=part_module)
+
+
+def _import_beside(module: str, part_module: str) -> Any:
+    """Import a ganglion's module, looking beside the part's own package first.
+
+    A build imported as a package (``from build import settings``) gives
+    its parts a module such as ``build.settings``, while a ganglion is
+    named by its bare module, ``guards``. So for a part in ``pkg.settings``
+    the candidates are ``pkg.guards`` and then ``guards``; for a part in
+    ``settings``, only ``guards``. A candidate already loaded is used, in
+    that order, so a module is never loaded a second time under its other
+    name. Otherwise the candidates are imported in order, going on to the
+    next only when the candidate itself, or a package of it below the
+    part's own package, does not exist.
+    """
+    package = part_module.rpartition(".")[0]
+    candidates = [f"{package}.{module}", module] if package else [module]
+    for candidate in candidates:
+        loaded = sys.modules.get(candidate)
+        if loaded is not None:
+            return loaded
+    *beside, bare = candidates
+    for candidate in beside:
+        try:
+            return importlib.import_module(candidate)
+        except ModuleNotFoundError as error:
+            missing = error.name or ""
+            absent = missing == candidate or (
+                missing.startswith(f"{package}.")
+                and candidate.startswith(f"{missing}.")
+            )
+            if not absent:
+                raise
+    return importlib.import_module(bare)
 
 
 def _same_ganglion(entry: str | Callable[..., Any], watcher: _Watcher) -> bool:
@@ -559,10 +609,11 @@ def observed_by(
 
     Written directly under ``@component``. Each ganglion is named as
     ``"module:name"``, and its module is imported on the part's first
-    call, not when the part is defined; hand-written code may pass the
-    ganglion itself. Ganglia run in order by module and then name.
-    ``watching=`` names those that also watch the part's prohibition:
-    their breaches and faults fail the call.
+    call, not when the part is defined, looked for beside the part's own
+    package first; hand-written code may pass the ganglion itself.
+    Ganglia run in order by module and then name. ``watching=`` names
+    those that also watch the part's prohibition: their breaches and
+    faults fail the call.
 
     An ``async def`` part, found through ``inspect.unwrap`` so a contract
     decorator in between does not hide it, gets an async wrapper that
@@ -587,6 +638,8 @@ def observed_by(
             target = inspect.unwrap(func)
         except ValueError:
             target = func
+        part_module = str(getattr(target, "__module__", "") or "")
+        bound = tuple(w.bind(part_module) for w in watchers)
 
         if inspect.iscoroutinefunction(target):
 
@@ -594,7 +647,7 @@ def observed_by(
             async def async_wrapper(*args: Any, **kwargs: Any) -> Any:
                 if not _DISPATCH_GANGLIA or _IN_WATCHERS.get():
                     return await func(*args, **kwargs)
-                run = _Run(watchers, _part_name(async_wrapper, func), args, kwargs)
+                run = _Run(bound, _part_name(async_wrapper, func), args, kwargs)
                 run.open()
                 try:
                     result = await func(*args, **kwargs)
@@ -614,7 +667,7 @@ def observed_by(
             def sync_wrapper(*args: Any, **kwargs: Any) -> Any:
                 if not _DISPATCH_GANGLIA or _IN_WATCHERS.get():
                     return func(*args, **kwargs)
-                run = _Run(watchers, _part_name(sync_wrapper, func), args, kwargs)
+                run = _Run(bound, _part_name(sync_wrapper, func), args, kwargs)
                 run.open()
                 try:
                     result = func(*args, **kwargs)
