@@ -27,8 +27,8 @@ Truth discipline:
   does not carry what decides whether a ganglion is wired (the shape of its
   body), so that block is computed from the project's ``.s0ma`` sources by
   the rules ``s0ma check --report-unwatched`` uses, and only when
-  ``freshness`` says the build is fresh, so the sources it reads hash-equal
-  the ones the build read. Otherwise it says it was not made and lists
+  ``freshness`` says the build is fresh and no source has been added since,
+  so the sources it reads are the ones the build read. Otherwise it says it was not made and lists
   nothing. Nothing is invented and no unknown field is dropped, so
   the canonical ``s0ma-ir@3`` state wrappers
   (``{"state": "value"|"none"|"pending", ...}``) on ``intent`` and on
@@ -456,8 +456,38 @@ def _sources_key(project: S0maProject, mode: Any) -> tuple[Any, ...] | None:
     return tuple(parts)
 
 
+def _reads_what_the_build_read(project: S0maProject, manifest_dir: Path) -> bool:
+    """Whether the sources the block would read are exactly the build's.
+
+    ``freshness`` compares only the sources the manifest records, so a
+    ``.s0ma`` file added under a root after the build leaves it ``fresh``.
+    The block reads every file under the roots, so it is made only when
+    that set and the manifest's recorded sources, resolved as
+    :func:`_collect_freshness` resolves them, are the same files.
+    """
+    from s0ma_dsl.codegen.build_manifest import (
+        BuildManifest,
+        ManifestSchemaError,
+        load_manifest,
+    )
+    from s0ma_dsl.project_sources import project_source_files
+
+    try:
+        manifest = load_manifest(manifest_dir)
+        recorded = {
+            BuildManifest.resolve_source(entry, project.root).resolve()
+            for entry in manifest.modules
+        }
+        found = {path.resolve() for path in project_source_files(project)}
+    except (ManifestSchemaError, OSError):
+        return False
+    return recorded == found
+
+
 def _collect_ganglion_watchers(
-    project: S0maProject, freshness: dict[str, Any] | None,
+    project: S0maProject,
+    freshness: dict[str, Any] | None,
+    manifest_dir: Path,
 ) -> dict[str, Any]:
     """The ``ganglion_watchers`` block for a project's full graph.
 
@@ -467,15 +497,19 @@ def _collect_ganglion_watchers(
     that writes a ``watches:`` line
     (:func:`~s0ma_dsl.codegen.watch_report.ganglion_watches`).
 
-    It is made only when *freshness* is ``fresh``: every source the build
-    recorded still hashes to what it read, so the block describes the build
-    the graph shows. When the build is not fresh, or a file does not parse,
+    It is made only when *freshness* is ``fresh`` and the files under the
+    project's roots are exactly the sources the build recorded: every one
+    still hashes to what the build read and none has been added, so the
+    block describes the build the graph shows. When the build is not fresh,
+    or a file does not parse,
     or a module name collides, ``reported`` is false, ``reason`` says why,
     and ``parts`` and ``ganglia`` are empty.
     """
     from s0ma_dsl.config import StrictnessMode
 
     if freshness is None or freshness.get("status") != "fresh":
+        return _watchers_not_made(WATCHERS_NOT_FRESH)
+    if not _reads_what_the_build_read(project, manifest_dir):
         return _watchers_not_made(WATCHERS_NOT_FRESH)
     # The build's own mode: ``[tool.s0ma].mode``, else ``s0ma build``'s dev.
     mode = StrictnessMode(project.mode) if project.mode else StrictnessMode.DEV
@@ -698,7 +732,7 @@ def collect_graph(
             graph["freshness"] = freshness
         if context.project is not None:
             graph["ganglion_watchers"] = _collect_ganglion_watchers(
-                context.project, freshness
+                context.project, freshness, context.manifest_dir
             )
 
     return graph

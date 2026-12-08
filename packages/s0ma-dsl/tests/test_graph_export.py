@@ -750,13 +750,44 @@ def test_watchers_are_not_made_for_a_stale_build(
     }
 
 
-def test_watchers_are_not_made_when_a_file_does_not_parse(
+def test_watchers_are_not_made_for_a_file_added_after_the_build(
     watchers_project: Path,
 ) -> None:
-    # A new file the build never read leaves the build fresh, and the
-    # block still cannot be made from a project with a hole in it.
-    (watchers_project / "src" / "half.s0ma").write_text(
-        "nerve half_written :: APPLICATION\n", encoding="utf-8",
+    """A module the build never read leaves freshness at fresh, and the
+    block is still not made, nor handed out from the last read."""
+    first = collect_graph(watchers_project, detail="full")["ganglion_watchers"]
+    parts = {part["name"]: part for part in first["parts"]}
+    assert parts["drop_note"]["state"] == "unwatched"
+
+    (watchers_project / "src" / "late.s0ma").write_text(
+        unwatched.module(
+            "late",
+            unwatched.ganglion(
+                "guard_drops", "notes::drop_note", watches="notes.drop_note",
+            ),
+        ),
+        encoding="utf-8",
+    )
+    graph = collect_graph(watchers_project, detail="full")
+    assert graph["freshness"]["status"] == "fresh"
+    assert graph["ganglion_watchers"] == {
+        "reported": False,
+        "reason": WATCHERS_NOT_FRESH,
+        "note": "A prohibition check registered in code is not counted here.",
+        "counts": None,
+        "parts": [],
+        "ganglia": [],
+    }
+
+
+def test_watchers_are_not_made_when_a_file_does_not_parse(
+    watchers_project: Path, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A built source that no longer parses as the block reads it."""
+    import s0ma_dsl.project_sources as project_sources
+
+    monkeypatch.setattr(
+        project_sources, "parse_source_file", lambda path, mode: (None, []),
     )
     graph = collect_graph(watchers_project, detail="full")
     assert graph["freshness"]["status"] == "fresh"
