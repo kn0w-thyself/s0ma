@@ -3579,6 +3579,66 @@ def _parse_name_list(raw: str, filename: str, line: int) -> list[str]:
         ) from e
 
 
+# One ``observes:`` entry (DSL spec section 4.3.1): ``nerve``,
+# ``module::nerve``, ``module.*``, or ``LAYER::*``. The dotted form
+# ``a.b`` is also accepted, because the shared name-list rule this field
+# used to go through accepts it; it resolves to no nerve.
+_OBSERVES_ENTRY_RE = re.compile(
+    r"[A-Za-z_][A-Za-z0-9_]*"
+    r"(?:"
+    r"::(?:[A-Za-z_][A-Za-z0-9_]*|\*)"
+    r"|\.\*"
+    r"|(?:\.[A-Za-z_][A-Za-z0-9_]*)+"
+    r")?"
+)
+
+_OBSERVES_REMEDIATION = (
+    "Each observes entry takes one of these forms: nerve_name, "
+    "module::nerve, module.* (every nerve in a module), or LAYER::* "
+    "(every nerve in a layer). Example: "
+    "[nerve_name, module::nerve, module.*, LAYER::*]"
+)
+
+
+def _parse_observes_list(raw: str, filename: str, line: int) -> list[str]:
+    """Parse a ganglion's ``observes:`` value like ``[foo, a::bar, b.*, DOMAIN::*]``.
+
+    This field has its own parse because its patterns use ``::`` and
+    ``*``, which the shared name-list rule does not accept, and that rule
+    must stay as it is for the other fields that use it.
+    """
+    raw = raw.strip()
+    if not raw:
+        return []
+
+    def _error(detail: str) -> S0maParseError:
+        return S0maParseError(
+            code="PARSE_ERROR",
+            message=f"Invalid observes list: {raw!r} ({detail})",
+            file=filename,
+            line=line,
+            column=1,
+            severity="error",
+            remediation=_OBSERVES_REMEDIATION,
+            context={"raw_value": raw, "parse_error": detail},
+        )
+
+    if not (raw.startswith("[") and raw.endswith("]")):
+        raise _error("the list must be enclosed in [ and ]")
+    inner = raw[1:-1].strip()
+    if not inner:
+        return []
+    entries: list[str] = []
+    for part in inner.split(","):
+        entry = part.strip()
+        if not entry:
+            raise _error("empty entry")
+        if _OBSERVES_ENTRY_RE.fullmatch(entry) is None:
+            raise _error(f"entry {entry!r} is not a valid pattern")
+        entries.append(entry)
+    return entries
+
+
 def _parse_import_list(raw: str, filename: str, line: int) -> list[dict[str, Any]]:
     """Parse an import list field value like [mod.Name, other as alias]."""
     raw = raw.strip()
@@ -5263,7 +5323,7 @@ def _build_ganglion(decl: _RawDeclaration, filename: str) -> GanglionDecl:
     layer = _resolve_layer(layer_str, filename, decl.start_line)
     visibility = _resolve_visibility(fields["visibility"], filename, decl.start_line)
     intent = _parse_string_field(fields["intent"])
-    observes = tuple(_parse_name_list(fields["observes"], filename, decl.start_line))
+    observes = tuple(_parse_observes_list(fields["observes"], filename, decl.start_line))
     scope = _resolve_evaluates_at(fields["scope"], filename, decl.start_line)
     priors = _parse_string_field(fields["priors"])
     on_anomaly = _parse_string_field(fields["on_anomaly"])
