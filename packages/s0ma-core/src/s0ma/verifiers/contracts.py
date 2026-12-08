@@ -10,6 +10,7 @@ Components:
     ContractRegistry: Stores executable contract validators by component name
     ContractVerifier: Implements the Verifier protocol for contract checks
     precondition/postcondition/invariant: Decorators for executable contracts
+    prohibition: Decorator that checks a ``forbids`` line after invocation
 """
 
 from __future__ import annotations
@@ -40,6 +41,7 @@ __all__ = [
     "precondition",
     "postcondition",
     "invariant",
+    "prohibition",
     "is_contract_verification_enabled",
     "set_contract_verification",
 ]
@@ -80,7 +82,7 @@ class ContractValidatorEntry:
 
     description: str
     validator: Callable[..., bool]
-    kind: str  # "precondition", "postcondition", or "invariant"
+    kind: str  # "precondition", "postcondition", "invariant", or "prohibition"
 
 
 @dataclass
@@ -91,10 +93,16 @@ class ContractValidators:
     preconditions: list[ContractValidatorEntry] = field(default_factory=list)
     postconditions: list[ContractValidatorEntry] = field(default_factory=list)
     invariants: list[ContractValidatorEntry] = field(default_factory=list)
+    prohibitions: list[ContractValidatorEntry] = field(default_factory=list)
 
     @property
     def total_count(self) -> int:
-        """Total number of registered validators."""
+        """Number of precondition, postcondition and invariant validators.
+
+        Prohibition validators are left out on purpose: this count feeds
+        ``contract_coverage``, whose string count does not include the
+        ``forbids`` line (ADR-016 section 4).
+        """
         return (
             len(self.preconditions)
             + len(self.postconditions)
@@ -156,6 +164,23 @@ class ContractRegistry:
             vals = self._get_or_create(component_name)
             vals.invariants.append(
                 ContractValidatorEntry(description, validator, "invariant")
+            )
+
+    def register_prohibition(
+        self,
+        component_name: str,
+        description: str,
+        validator: Callable[..., bool],
+    ) -> None:
+        """Register a validator that backs one of a component's prohibitions.
+
+        The contract verifier counts it in its ``prohibitions`` block and
+        leaves it out of ``contract_coverage``.
+        """
+        with self._lock:
+            vals = self._get_or_create(component_name)
+            vals.prohibitions.append(
+                ContractValidatorEntry(description, validator, "prohibition")
             )
 
     def get_validators(
@@ -317,6 +342,64 @@ def postcondition(
     return decorator
 
 
+def prohibition(
+    validator: Callable[..., bool],
+    description: str = "",
+    *,
+    pass_args: bool = False,
+) -> Callable[[_F], _F]:
+    """Method decorator: check after invocation that a prohibition held.
+
+    Follows the ``postcondition`` convention. The validator is called
+    with the return value, or as ``validator(result, *args, **kwargs)``
+    with ``pass_args=True``, and returns True when the prohibition held.
+    A False result emits a NOCICEPTION anomaly and raises
+    ContractViolationError (when verification is enabled).
+
+    The check sees only the result and the arguments. When the function
+    raises, the validator does not run.
+
+    Args:
+        validator: Callable returning True if the prohibition held.
+        description: Links to the corresponding ``forbids`` sentence.
+        pass_args: Also hand the validator the call's arguments.
+    """
+
+    def decorator(func: _F) -> _F:
+        if not hasattr(func, "__contract_prohibitions__"):
+            func.__contract_prohibitions__ = []  # type: ignore[attr-defined]
+        func.__contract_prohibitions__.append(  # type: ignore[attr-defined]
+            ContractValidatorEntry(description, validator, "prohibition")
+        )
+
+        @functools.wraps(func)
+        def wrapper(*args: Any, **kwargs: Any) -> Any:
+            result = func(*args, **kwargs)
+            if _VERIFY_CONTRACTS:
+                holds = (
+                    validator(result, *args, **kwargs)
+                    if pass_args
+                    else validator(result)
+                )
+                if not holds:
+                    message = (
+                        f"Prohibition breached for {func.__qualname__}: "
+                        f"{description or 'unnamed prohibition'}"
+                    )
+                    _emit_contract_violation(
+                        "prohibition", func.__qualname__, message, description
+                    )
+                    raise ContractViolationError(message)
+            return result
+
+        wrapper.__contract_prohibitions__ = (  # type: ignore[attr-defined]
+            func.__contract_prohibitions__  # type: ignore[attr-defined]
+        )
+        return wrapper  # type: ignore[return-value]
+
+    return decorator
+
+
 def invariant(
     validator: Callable[..., bool],
     description: str = "",
@@ -371,6 +454,48 @@ def _emit_contract_violation(
 
 
 # ======================================================================
+# Prohibition tally
+# ======================================================================
+
+
+class _ProhibitionTally:
+    """Counts declared prohibitions and the checks registered behind them.
+
+    Per component, ``backed`` is the smaller of the registered prohibition
+    validators and the declared prohibitions, the rule
+    ``contract_coverage`` uses for the other three kinds (ADR-016
+    section 3).
+    """
+
+    def __init__(self) -> None:
+        self.declared = 0
+        self.backed = 0
+        self.unbacked_components: list[str] = []
+
+    def add(
+        self,
+        component_name: str,
+        forbids: list[str],
+        validators: ContractValidators | None,
+    ) -> None:
+        declared = len(forbids)
+        registered = len(validators.prohibitions) if validators else 0
+        backed = min(registered, declared)
+        self.declared += declared
+        self.backed += backed
+        if backed < declared:
+            self.unbacked_components.append(component_name)
+
+    def as_dict(self) -> dict[str, Any]:
+        return {
+            "declared": self.declared,
+            "backed": self.backed,
+            "unbacked": self.declared - self.backed,
+            "unbacked_components": sorted(self.unbacked_components),
+        }
+
+
+# ======================================================================
 # Contract Verifier
 # ======================================================================
 
@@ -411,6 +536,7 @@ class ContractVerifier:
         checks_performed = 0
         total_string = 0
         total_executable = 0
+        prohibitions = _ProhibitionTally()
 
         contract_reg = get_contract_registry()
 
@@ -442,6 +568,7 @@ class ContractVerifier:
             validators = contract_reg.get_validators(comp_name)
             exec_count = validators.total_count if validators else 0
             total_executable += min(exec_count, string_count)
+            prohibitions.add(comp_name, spec.contracts.forbids, validators)
 
             if spec.contracts.max_latency_ms is not None:
                 checks_performed += 1
@@ -467,6 +594,7 @@ class ContractVerifier:
                         total_string - total_executable
                     ),
                 },
+                "prohibitions": prohibitions.as_dict(),
                 "discovered_surface": {
                     "provided": discovered_surface is not None,
                     "count": (
@@ -527,6 +655,8 @@ class ContractVerifier:
         exec_count = validators.total_count if validators else 0
         capped = min(exec_count, string_count)
         coverage = capped / string_count if string_count > 0 else 0.0
+        prohibitions = _ProhibitionTally()
+        prohibitions.add(component_name, spec.contracts.forbids, validators)
         elapsed_ms = (time.perf_counter_ns() - start_ns) / 1_000_000
 
         return VerificationResult(
@@ -543,6 +673,7 @@ class ContractVerifier:
                     "coverage_percentage": coverage,
                     "documentation_only": string_count - capped,
                 },
+                "prohibitions": prohibitions.as_dict(),
             },
         )
 
