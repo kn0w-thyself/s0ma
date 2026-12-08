@@ -1,4 +1,4 @@
-# ADR-018: The runtime calls a ganglion at each call of a part it observes
+# ADR-018: The runtime calls a `FUNCTION_BOUNDARY` ganglion at each call of a part it observes
 
 **Status:** Proposed, put to the owner with this pull request; merging the
 pull request is the ruling that accepts it
@@ -10,10 +10,11 @@ and the report of what no ganglion watches)
 **Changes:** ADR-017 §1, §3 and §4, and the first item of its "What this ADR
 does not decide", as listed under "What this changes in ADR-017". No earlier
 record's text is edited.
-**Contract affected:** none on this record's own account. §3 of
-[`docs/contracts/0.14.0-schema-and-surface-budget.md`](../contracts/0.14.0-schema-and-surface-budget.md)
-changes only through the revision after R9 that ADR-017 already needs, which
-gains one sentence (§10)
+**Contract affected:** no versioned document moves on this record's account.
+The revision after R9 that ADR-017 already needs, to §3 of
+[`docs/contracts/0.14.0-schema-and-surface-budget.md`](../contracts/0.14.0-schema-and-surface-budget.md),
+also records that `watches:` needs a `FUNCTION_BOUNDARY` ganglion and
+authorizes what R9 §17.3 left out (§10)
 
 ---
 
@@ -121,6 +122,10 @@ returns a value §3 does not accept, yields twice, or cannot be loaded.
   anomaly of severity `WARNING` and a warning on the logger `s0ma.ganglia`,
   and the call returns normally.
 
+`NOCICEPTION`'s meaning widens from "Live call violating an executable
+contract" (`packages/s0ma-core/src/s0ma/types.py:66`) to include a live call
+that a ganglion judged wrong.
+
 Anomalies go through `s0ma.anomaly_stream.emit_runtime_anomaly`
 (`packages/s0ma-core/src/s0ma/anomaly_stream.py:87-106`), like the contract
 decorators' (`contracts.py:429-455`). Each names the part by its registered
@@ -183,22 +188,41 @@ def read_settings(path: str) -> str:
   the part's own import could make a cycle, since a ganglion's module may
   import the part (`python_emitter.py:820-831`).
 - **What it leaves alone.** A part nothing observes is emitted as today and
-  pays nothing. `@component` does not change, so FR-CORE-1 holds, and the
-  wrapper is the separate, explicit act INV-CORE-3 allows. It comes from core,
-  so emitted code gains no import from the authoring packages (INV-9,
-  PRD:219-225). `watches` stays ADR-017 §6's metadata key. No `OBSERVES` or
-  `WATCHES` edge is registered, and `get_observers` stays as it is
-  (`packages/s0ma-core/src/s0ma/registry.py:1495-1508`).
+  pays nothing. `@component` still returns the entity unmodified, so FR-CORE-1
+  holds, and the wrapper is the separate, explicit act INV-CORE-3 allows. It
+  comes from core, so emitted code gains no import from the authoring packages
+  (INV-9, PRD:219-225). `watches` stays ADR-017 §6's metadata key. No
+  `OBSERVES` or `WATCHES` edge is registered, and `get_observers` stays as it
+  is (`packages/s0ma-core/src/s0ma/registry.py:1495-1508`).
+- **Where `@component` reads the source file.** From the function its
+  wrappers wrap, `inspect.getfile(inspect.unwrap(entity))`, in place of
+  `inspect.getfile(entity)` (`decorators.py:146-148`). The contract wrappers
+  already use `functools.wraps` (`contracts.py:265, 317, 375`) and
+  `observed_by` will too, so a wired part, and a part under an authored
+  contract decorator today, keeps its own file. FR-CORE-1 still holds, since
+  the entity is returned unmodified. The reason, by reading; not run:
+  `inspect.getfile` names the file of the outermost wrapper it is given, core's
+  module for a wired part, and the structural verifier compares each
+  component's `source_file` with its module
+  (`packages/s0ma-core/src/s0ma/verifiers/_checks_m1.py:384-403`, run at
+  `verifiers/structural.py:120-126`), so without this ruling it would report a
+  mismatch as a `WARNING`.
 
-Not wired: a stub, meaning a ganglion without a real body in ADR-017 §4's
-sense (ADR-017:123-124), whose shape is not checked; a body the runtime could
-not call as written, being neither a plain `def` nor a generator function with
-exactly one parameter, or being `async def`, which the parser accepts as a
-function today
-(`packages/s0ma-dsl/src/s0ma_dsl/parser/body_extractor.py:180-181`); and an
-observed part whose body is a class, emitted as a factory that returns bound
-methods (`python_emitter.py:1158-1216`), where a wrapper would see
-construction and not use. Such a ganglion stays wired to its other parts.
+Not wired:
+
+- **A stub**, a ganglion without a real body in ADR-017 §4's sense
+  (ADR-017:123-124). Its shape is not checked.
+- **A body the runtime could not call as written**: one that is neither a
+  plain `def` nor a generator function with exactly one parameter; an
+  `async def`, which the parser accepts as a function today
+  (`packages/s0ma-dsl/src/s0ma_dsl/parser/body_extractor.py:180-181`); or one
+  whose parameter is annotated as a `list`, `tuple`, `Sequence` or `Iterable`
+  type (the outer name of the annotation, read from source), since it would be
+  handed one signal.
+- **An observed part whose body is a class**, emitted as a factory that
+  returns bound methods (`python_emitter.py:1158-1216`), where a wrapper would
+  see construction and not use. In this case only, the ganglion stays wired to
+  its other parts.
 
 `s0ma check` and `s0ma build` report the last two under one new code,
 proposed as `GANGLION_NOT_CALLABLE`, on the ladder of `EMPTY_OBSERVES`: a
@@ -210,8 +234,13 @@ reported by ADR-017's `WATCH_TARGET_INVALID`, with a message for each case.
 ### 7. Running it
 
 - **`async def` parts** get an async wrapper that awaits the part before it
-  finishes the watchers. Watcher bodies are plain functions and run on the
-  caller's thread or event loop, so a slow watcher slows the call.
+  finishes the watchers. `observed_by` decides whether a part is async from
+  the function it finally wraps (`inspect.unwrap`), so an authored contract
+  decorator between them does not hide an `async def` part. Watcher bodies are
+  plain functions and run on the caller's thread or event loop, so a slow
+  watcher slows the call.
+- **When two threads make the first call at once**, both load the ganglia,
+  and the import system makes that safe.
 - **Calls a watcher makes are not watched again.** A context variable
   (`contextvars`) marks the watchers' run; a wired part called in it runs bare.
 - **Several watchers on one part** run in the order the wrapper names them, by
@@ -238,16 +267,21 @@ whose registration metadata carries both (`python_emitter.py:1747-1751`).
 
 ### 10. The frozen contract
 
-No revision on this record's own account. None of the documents §1 of the
-contract versions (`docs/contracts/0.14.0-schema-and-surface-budget.md:15-24`)
-changes: emitted Python is not one of them, and the IR, the self-context and
-the build manifest gain nothing, since the wiring comes from the `scope` and
-resolved `observes:` the IR already holds. The §3 `body` row (contract:176)
-keeps its class and states. R9 does not authorize "A check that runs when the
-function raises, or a watcher for prohibitions about side effects"
-(contract:842-843); this record decides both and moves no versioned document.
-The revision after R9 that ADR-017 needs (ADR-017:12-14) also records that
-`watches:` needs a `FUNCTION_BOUNDARY` ganglion.
+No versioned document moves on this record's account. Emitted Python is not
+one of those §1 of the contract lists
+(`docs/contracts/0.14.0-schema-and-surface-budget.md:15-24`), and the IR, the
+self-context and the build manifest gain nothing, since the wiring comes from
+the `scope` and resolved `observes:` the IR already holds. The §3 `body` row
+(contract:176) keeps its class and states.
+
+R9 §17.3 lists "A check that runs when the function raises, or a watcher for
+prohibitions about side effects" among what R9 does not authorize
+(contract:839-843). The revision after R9 that ADR-017's `watches:` line
+already needs (ADR-017:12-14) therefore does two more things: it records that
+`watches:` needs a `FUNCTION_BOUNDARY` ganglion, and it authorizes what R9
+§17.3 left out, a watcher called at each call, including when the function
+raises. That revision is the owner's to rule in the implementing pull request,
+as R9 was (ADR-016:175-176).
 
 ### 11. The specifications
 
@@ -303,8 +337,9 @@ called" (spec:965), so its watcher must see every call.
 **One call keeps nothing.** A batch needs answers to §9's questions on
 correlation, redaction, retention, sampling and backpressure (spec:3325); one
 call needs none. Principle 1 asks that evaluator signals be "queryable at
-runtime" (spec:244). Under this record the finding can be queried, on the
-anomaly stream and in the log; keeping signals waits for the batch record.
+runtime" (spec:244). Under this record a finding reaches the anomaly stream's
+subscribers and the log, and keeping signals so they can be queried waits for
+the batch record.
 
 **A generator for the baseline.** A side effect shows only as a difference
 between before and after, and a generator holds the baseline in its own frame
@@ -333,7 +368,9 @@ prohibition looking held.
   another module (`packages/s0ma-dsl/src/s0ma_dsl/cache.py:573-605`,
   `cli/main.py:1844-1850`); it gains the wiring of the module's parts.
 - **Core** gains `s0ma.ganglia` (`Signal`, `EvaluationResult`, `observed_by`,
-  the switch and its two functions) and its tests.
+  the switch and its two functions) and its tests. `@component` reads
+  `source_file` through `inspect.unwrap` (§6), and the comment on
+  `NOCICEPTION` (`types.py:66`) widens (§4).
 - **The three committed builds** are rebuilt with `--no-cache` and expected to
   match byte for byte: their ten `.s0ma` sources declare no ganglion. Not run.
 - **The documentation loop** runs for the spec, the diagnostics reference, the
@@ -343,22 +380,17 @@ prohibition looking held.
   dispatch; none does (`packages/s0ma-mcp/tests/snapshots/mcp_surface.json`).
 - **No migration.** `s0ma migrate grammar` writes nothing, and no source must
   change to build in `migration` or `dev`. Two kinds of source do behave
-  differently. A `FUNCTION_BOUNDARY` ganglion that is not a stub, whose body
-  takes no parameter or several or is `async def`, meets
-  `GANGLION_NOT_CALLABLE`, an error in `strict` and `release`. A wired ganglion
-  whose body takes a list or returns its signal faults at each call of its
-  part, logged as a warning while the call goes on. Here that is
-  `lending_watch`, the §4.1.14 example and two test fixtures
-  (`packages/s0ma-dsl/tests/test_expected_exceptions_and_deferred.py:160-173`,
-  no parameter; `packages/s0ma-dsl/tests/test_metadata_field.py:187-200`,
-  returns its signal), each changed with the implementation.
-- **The structural verifier, by reading; not run.** `@component` takes
-  `source_file` from `inspect.getfile` (`decorators.py:146-148`), which names
-  the outermost wrapper's file, core's module for a wired part. The verifier
-  compares it with the part's module
-  (`packages/s0ma-core/src/s0ma/verifiers/_checks_m1.py:384-403`, run at
-  `verifiers/structural.py:120-126`) and would report a `WARNING` mismatch, as
-  it would today for a part under an authored contract decorator.
+  differently. A `FUNCTION_BOUNDARY` ganglion that is not a stub and that the
+  runtime could not call as written (§6) meets `GANGLION_NOT_CALLABLE` at
+  check time, an error in `strict` and `release`: here the quick reference's
+  `lending_watch`, whose parameter is a `list`, and a test fixture whose body
+  takes no parameter
+  (`packages/s0ma-dsl/tests/test_expected_exceptions_and_deferred.py:160-173`).
+  A wired ganglion whose body returns its signal still faults at each call of
+  its part, logged as a warning while the call goes on: here the §4.1.14
+  example and a test fixture
+  (`packages/s0ma-dsl/tests/test_metadata_field.py:187-200`). Each changes
+  with the implementation.
 
 ## What this ADR does not decide
 
@@ -368,12 +400,9 @@ prohibition looking held.
 - Watching a part whose body is a class, and `async def` watcher bodies.
 - Registering observer edges in core's registry.
 - An error for an unwatched prohibition, which stays as ADR-017 left it.
-- How the contract decorators handle `async def`. They are plain `def`
-  wrappers (`contracts.py:243-400`), so by reading, `observed_by` above one on
-  an `async def` part sees a plain function that returns a coroutine.
+- How the contract decorators themselves handle `async def`.
 - What a watcher sees of a part that returns a generator or callables: the
   call that returns them, not their later use.
-- Whether `@component` should read `source_file` through `__wrapped__`.
 - Whether `s0ma score` should refuse a pinned gate while dispatch is off, as
   it does while `S0MA_VERIFY_CONTRACTS=0`
   (`packages/s0ma-dsl/src/s0ma_dsl/cli/score.py:1271-1278`).
