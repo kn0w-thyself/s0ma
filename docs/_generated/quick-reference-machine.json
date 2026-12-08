@@ -563,7 +563,7 @@
     "release": "0.24.0 (preview)",
     "release_version": "0.24.0",
     "revised": "2026-12-08",
-    "snapshot_hash": "sha256:44a4bcc508fbc376",
+    "snapshot_hash": "sha256:df4ba1b569da4c7f",
     "specification": {
       "id": "doc:normative/s0ma-dsl-spec-v0-17-0",
       "path": "packages/s0ma-dsl/docs/s0ma-dsl-spec-v0.17.0.md",
@@ -1349,7 +1349,7 @@
         {
           "declaration": "ganglion lending_watch",
           "file": "src/library/library_domain.s0ma",
-          "text": "ganglion lending_watch :: DOMAIN\n    visibility: INTERNAL\n    intent: \"Notice when lending starts failing more often than it should.\"\n    observes: [lending_desk]\n    scope: FUNCTION_BOUNDARY\n    priors: \"Lending succeeds unless the book is already out.\"\n    on_anomaly: \"Report how many loans failed so a person can look.\"\n    forbids: \"Never lend or take back a book itself; it reports how many loans failed so a person can look.\"\n    depends_on: none\n    covered_by: none\n    tags: [health]\n    metadata:\n        owner: \"front desk\"\n    ---\n    def lending_watch(signals: list[dict[str, object]]) -> dict[str, int]:\n        failures = [s for s in signals if s.get(\"error\")]\n        return {\"failure_count\": len(failures), \"total\": len(signals)}"
+          "text": "ganglion lending_watch :: DOMAIN\n    visibility: INTERNAL\n    intent: \"Notice when lending starts failing more often than it should.\"\n    observes: [lending_desk]\n    scope: SUBSYSTEM\n    priors: \"Lending succeeds unless the book is already out.\"\n    on_anomaly: \"Report how many loans failed so a person can look.\"\n    forbids: \"Never lend or take back a book itself; it reports how many loans failed so a person can look.\"\n    depends_on: none\n    covered_by: none\n    tags: [health]\n    metadata:\n        owner: \"front desk\"\n    ---\n    def lending_watch(signals: list[dict[str, object]]) -> dict[str, int]:\n        failures = [s for s in signals if s.get(\"error\")]\n        return {\"failure_count\": len(failures), \"total\": len(signals)}"
         }
       ],
       "when": "something that watches other parts"
@@ -1952,7 +1952,7 @@
   ],
   "modes": {
     "refused_in_every_mode": 78,
-    "reports": 111,
+    "reports": 112,
     "unchanging": 14,
     "values": [
       {
@@ -1961,7 +1961,7 @@
         "refuses": 78,
         "skips": 3,
         "treats": "As `dev`, with a little more room.",
-        "warns": 30
+        "warns": 31
       },
       {
         "meant_for": "day to day",
@@ -1969,12 +1969,12 @@
         "refuses": 79,
         "skips": 3,
         "treats": "A mistake the build can carry on past is a warning.",
-        "warns": 29
+        "warns": 30
       },
       {
         "meant_for": "the automated checks before a merge",
         "mode": "strict",
-        "refuses": 102,
+        "refuses": 103,
         "skips": 3,
         "treats": "What the first two warn about is refused.",
         "warns": 6
@@ -1987,7 +1987,7 @@
           "diagnostic:MISSING_PUBLIC_DOC_REF",
           "diagnostic:MISSING_TEST_COVERAGE"
         ],
-        "refuses": 106,
+        "refuses": 107,
         "skips": 0,
         "treats": "As `strict`, and it makes checks the others do not: they are named under the table.",
         "warns": 5

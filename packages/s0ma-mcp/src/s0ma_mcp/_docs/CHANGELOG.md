@@ -61,6 +61,38 @@ Historical entries describe artifacts as they were named at the time.
   `S0MA_VERIFY_CONTRACTS=0` keeps ganglia running and stops only the raise.
   Nothing the build emits calls `observed_by` yet. ADR-018 has the decision.
 
+- **A `FUNCTION_BOUNDARY` ganglion is now called at each call of each part
+  it observes.** `s0ma build` writes `@observed_by(...)` directly under
+  `@component(...)` on every nerve such a ganglion observes, above any
+  decorator you wrote, naming each ganglion as `"<module>:<name>"` and
+  listing in `watching=` those whose `watches:` line names the part. A
+  watched breach fails the call with `ContractViolationError`; an observed
+  one logs a warning on `s0ma.ganglia` and the call returns. A part nothing
+  observes builds byte for byte as before, and `SUBSYSTEM` and `SYSTEM`
+  ganglia are still not called. A ganglion is not wired when it is a stub
+  (its body is absent or `pending(...)`, or it has a `deferred:` line), and
+  not to a part whose body is a class. A new code, `GANGLION_NOT_CALLABLE`,
+  reports a `FUNCTION_BOUNDARY` ganglion that is not a stub and whose body
+  the runtime cannot call with one signal: not a plain or generator `def`
+  with exactly one positional parameter, an `async def`, or a parameter
+  annotated as a `list`, `tuple`, `Sequence` or `Iterable`; and each
+  observed part whose body is a class, naming the part. It is a warning in
+  `migration` and `dev` and an error in `strict` and `release`, like
+  `EMPTY_OBSERVES`, and both `s0ma check` and `s0ma build` report it. A
+  module's build cache key now includes which ganglia observe and watch its
+  parts, so editing a ganglion in another module rebuilds it. No source
+  needs a migration, but two kinds behave differently: a ganglion body like
+  `def watch(signals: list)` or `def watch()` now meets
+  `GANGLION_NOT_CALLABLE`, an error in `strict` and `release` (mark it
+  `SUBSYSTEM` if it judges many calls at once); and a wired body that
+  returns something other than a verdict, such as its signal, faults at
+  each call, logged as a warning while the call goes on. The ganglion is
+  loaded by its bare module name, so the build directory must be on
+  `sys.path`, as `s0ma.bootstrap.bootstrap_imports` arranges. The quick
+  reference's `lending_watch`, which counts failures over many calls, is
+  now `SUBSYSTEM`. ADR-018 sections 6 to 8 have the decision, and spec
+  sections 4.1.14, 4.3, 6, 9 and Appendix B are updated.
+
 - **The contract verifier counts prohibitions a watcher names.** Its
   `prohibitions` block gains `named_by_watcher`, the declared prohibitions
   of parts that some registered component names in its `watches` metadata

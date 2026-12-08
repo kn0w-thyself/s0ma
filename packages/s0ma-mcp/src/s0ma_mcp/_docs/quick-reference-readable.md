@@ -9,7 +9,7 @@ One page to find your way around s0ma: what the parts of a `.s0ma` file are, wha
 | **Describes** | s0ma 0.24.0 (preview) |
 | **Packages** | `s0ma-lang`, `s0ma-lang-core`, `s0ma-lang-dsl`, `s0ma-lang-mcp`, `s0ma-lang-studi0`, which all share that version |
 | **Language specification** | [s0ma DSL — Language Specification & Coding Agent Rulebook](../../packages/s0ma-dsl/docs/s0ma-dsl-spec-v0.17.0.md) |
-| **Documentation snapshot** | `sha256:44a4bcc508fbc376` |
+| **Documentation snapshot** | `sha256:df4ba1b569da4c7f` |
 | **This page** | edition 3, last revised 2026-12-08 — [what has changed](#what-has-changed) |
 
 A version marked `(preview)` is the latest release together with the changes made since, which are not released yet.
@@ -481,7 +481,7 @@ ganglion lending_watch :: DOMAIN
     visibility: INTERNAL
     intent: "Notice when lending starts failing more often than it should."
     observes: [lending_desk]
-    scope: FUNCTION_BOUNDARY
+    scope: SUBSYSTEM
     priors: "Lending succeeds unless the book is already out."
     on_anomaly: "Report how many loans failed so a person can look."
     forbids: "Never lend or take back a book itself; it reports how many loans failed so a person can look."
@@ -754,12 +754,12 @@ s0ma studi0                # look at what you made
 
 | Mode | Meant for | How it treats what it finds | Refuses | Warns about | Does not check |
 | --- | --- | --- | --- | --- | --- |
-| `migration` | bringing existing code across | As `dev`, with a little more room. | 78 | 30 | 3 |
-| `dev` | day to day | A mistake the build can carry on past is a warning. | 79 | 29 | 3 |
-| `strict` | the automated checks before a merge | What the first two warn about is refused. | 102 | 6 | 3 |
-| `release` | shipping | As `strict`, and it makes checks the others do not: they are named under the table. | 106 | 5 | 0 |
+| `migration` | bringing existing code across | As `dev`, with a little more room. | 78 | 31 | 3 |
+| `dev` | day to day | A mistake the build can carry on past is a warning. | 79 | 30 | 3 |
+| `strict` | the automated checks before a merge | What the first two warn about is refused. | 103 | 6 | 3 |
+| `release` | shipping | As `strict`, and it makes checks the others do not: they are named under the table. | 107 | 5 | 0 |
 
-The numbers count the 111 reports whose weight depends on the mode. 78 of them are refused in every mode, so the modes differ over the rest. 14 more reports are made the same way whatever the mode.
+The numbers count the 112 reports whose weight depends on the mode. 78 of them are refused in every mode, so the modes differ over the rest. 14 more reports are made the same way whatever the mode.
 
 Made only in `release`: [`MISSING_EMBEDDED_EXAMPLE`](diagnostics.md#missing_embedded_example), [`MISSING_PUBLIC_DOC_REF`](diagnostics.md#missing_public_doc_ref), [`MISSING_TEST_COVERAGE`](diagnostics.md#missing_test_coverage).
 

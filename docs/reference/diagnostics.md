@@ -2,7 +2,7 @@
 
 This page is generated. Every line below is read from s0ma itself when the documentation is built, so editing it here would be undone by the next build — the place to make a change is the thing being described.
 
-Every report s0ma can make about a project, with what it means and how seriously it is taken. This build registers 125 of them: 111 get more serious as a project tightens its strictness, and 14 are the same whatever mode the project is in.
+Every report s0ma can make about a project, with what it means and how seriously it is taken. This build registers 126 of them: 112 get more serious as a project tightens its strictness, and 14 are the same whatever mode the project is in.
 
 Each report has an entry of its own further down, so a build that stopped on one can send you straight to it.
 
@@ -62,6 +62,7 @@ Read from `packages/s0ma-dsl/src/s0ma_dsl/config.py` when the documentation was 
 | [`EXPORTED_NAME_NOT_FOUND`](#exported_name_not_found) | `error` | `error` | `error` | `error` |
 | [`FIELD_NOT_FOUND`](#field_not_found) | `error` | `error` | `error` | `error` |
 | [`FIXTURE_FORMAT_INVALID`](#fixture_format_invalid) | `warning` | `warning` | `error` | `error` |
+| [`GANGLION_NOT_CALLABLE`](#ganglion_not_callable) | `warning` | `warning` | `error` | `error` |
 | [`GENERATED_FILE_COMPILE_ERROR`](#generated_file_compile_error) | `error` | `error` | `error` | `error` |
 | [`GENERATED_FILE_DRIFT`](#generated_file_drift) | — | — | — | — |
 | [`GRAMMAR_MIGRATION_APPLY_FAILED`](#grammar_migration_apply_failed) | — | — | — | — |
@@ -429,6 +430,13 @@ A non-`.s0ma` fixture file under a configured `test_roots` directory matches a g
 
 - **Severity by mode** — migration `warning`, dev `warning`, strict `error`, release `error`
 - **Addressed as** — `diagnostic:FIXTURE_FORMAT_INVALID`
+
+### GANGLION_NOT_CALLABLE
+
+A `FUNCTION_BOUNDARY` ganglion that is not a stub has a body the runtime cannot call with one signal (not a plain or generator `def` with one parameter, an `async def`, or a parameter annotated as a list, tuple, `Sequence` or `Iterable`), or observes a nerve whose body is a class; the build does not wire it there.
+
+- **Severity by mode** — migration `warning`, dev `warning`, strict `error`, release `error`
+- **Addressed as** — `diagnostic:GANGLION_NOT_CALLABLE`
 
 ### GENERATED_FILE_COMPILE_ERROR
 

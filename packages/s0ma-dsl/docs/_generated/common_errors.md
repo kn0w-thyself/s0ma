@@ -5,7 +5,7 @@ module: "common_errors"
 format: "markdown"
 intent: "Derived table of every s0ma-lang-dsl error code, severity by mode, and a one-sentence description. Auto-generated from the canonical error-code registry (`SEVERITY_MATRIX` + `OUT_OF_MATRIX_CODES_THAT_MUST_STILL_BE_TRACEABLE` + `ERROR_CODE_DESCRIPTIONS` in `s0ma_dsl.config`)."
 schema_version: "3.0.0"
-content_hash: "1:cff280197a8f8dc4396bdccca8e2ae84d3faa1ff6daf155a19c2d5994ce61812"
+content_hash: "1:6baa611cdbf1ced6149cb24fd550d92189eb15c15149f3b3c29aaeb22ec3256b"
 ---
 
 # CommonErrorsTable
@@ -54,6 +54,7 @@ Derived table of every s0ma-lang-dsl error code, severity by mode, and a one-sen
 | `EXPORTED_NAME_NOT_FOUND` | error | error | error | error | A module's `exports:` entry names no declaration in this module. The built module's `__all__` would list a name it does not define, so `from <module> import *` raises `AttributeError`. Declare the name, or remove it from `exports:`. |
 | `FIELD_NOT_FOUND` | error | error | error | error | A `{{kind::name.field}}` token references a field that does not exist on the entity. |
 | `FIXTURE_FORMAT_INVALID` | warning | warning | error | error | A non-`.s0ma` fixture file under a configured `test_roots` directory matches a glob declared in `[tool.s0ma].fixtures_format` but fails its declared format (e.g. an invalid line in a `.jsonl` file or a malformed `.yaml` document). |
+| `GANGLION_NOT_CALLABLE` | warning | warning | error | error | A `FUNCTION_BOUNDARY` ganglion that is not a stub has a body the runtime cannot call with one signal (not a plain or generator `def` with one parameter, an `async def`, or a parameter annotated as a list, tuple, `Sequence` or `Iterable`), or observes a nerve whose body is a class; the build does not wire it there. |
 | `GENERATED_FILE_COMPILE_ERROR` | error | error | error | error | A body parses but Python cannot compile the module it is emitted into (a `nonlocal` or `global` declared after the name is used, a `return` with a value in an async generator), so the module would fail on import. Fix the body at the reported line; the message carries Python's own reason. |
 | `GENERATED_FILE_DRIFT` | — | — | — | — | A generated .py was hand-edited after transpilation (its embedded `# s0ma-output-hash` no longer matches its content). A build will not overwrite it until the .s0ma source says the same thing: move the changes into the source, or pass --force to discard them. `s0ma check` surfaces this as a warning; `s0ma build` refuses, whether or not the source changed since the last build. |
 | `GRAMMAR_MIGRATION_APPLY_FAILED` | — | — | — | — | An atomic grammar-migration replacement failed and prior replacements were restored. |
