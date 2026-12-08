@@ -867,7 +867,14 @@ def test_a_ganglion_shows_its_watches_line_after_forbids() -> None:
     unresolved = unresolved[: unresolved.index("return item;")]
     assert "peerControl" not in unresolved
     assert 'el("code", "term", String(entry.entry))' in unresolved
-    assert '"narration-unknown-note"' in unresolved
+    assert (
+        'el("span", "narration-unknown-note", " does not hold; s0ma check says why")'
+        in unresolved
+    )
+    # A target that resolves but is missing from the graph keeps
+    # peerControl's own note.
+    peer = _between(app_js, "function peerControl(", "\n}\n")
+    assert '" not in this graph"' in peer
 
 
 @pytest.mark.parametrize("words", ["not held", "unbacked", "unprotected"])

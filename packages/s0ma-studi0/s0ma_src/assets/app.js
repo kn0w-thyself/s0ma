@@ -3354,7 +3354,7 @@ function watchEntryRow(entry) {
     var unresolved = el("span", "rel-peer");
     unresolved.appendChild(el("code", "term", String(entry.entry)));
     unresolved.appendChild(
-      el("span", "narration-unknown-note", " names no part this ganglion watches")
+      el("span", "narration-unknown-note", " does not hold; s0ma check says why")
     );
     head.appendChild(unresolved);
     return item;

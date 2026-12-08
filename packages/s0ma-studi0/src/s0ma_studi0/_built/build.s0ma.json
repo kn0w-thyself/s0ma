@@ -6,7 +6,7 @@
       "path": "assets/app.css"
     },
     "studi0_assets::APP_JS": {
-      "hash": "sha256:20ee110c1af27474bd217665a286887b5028414cd94fa831d76380ad34d4bc95",
+      "hash": "sha256:7cd249cf0a159b2d98ae5f4213e8cfc7e82b64c25e5a99ebe85a10d5e55f74d1",
       "path": "assets/app.js"
     },
     "studi0_assets::INDEX_HTML": {
@@ -20,7 +20,7 @@
       "logical_path": "studi0_assets.s0ma",
       "name": "studi0_assets",
       "output": "studi0_assets.py",
-      "output_hash": "sha256:5c7834c71e3ad57f79c142c2d4ea7586024104f60a193e00a2769efb9e1a650b",
+      "output_hash": "sha256:39a4b3567dec3ec6f7101f76490c66704eed03e6e238b56bea1d2c041f1fc3d5",
       "role": "source",
       "source": "s0ma_src/studi0_assets.s0ma",
       "source_hash": "sha256:9780b86b52579ee23daaa0807b5a43ec1e0cebafccde276292465b6d10d6a5d9",
