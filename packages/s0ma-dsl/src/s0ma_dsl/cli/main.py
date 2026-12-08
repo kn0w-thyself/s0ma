@@ -3921,8 +3921,10 @@ class S0maCLI:
             choices=list(DETAIL_LEVELS),
             help=(
                 "Level of detail for --format json (default: summary). "
-                "'full' adds per-component records, module records, and "
-                "build freshness. Ignored by the text and dot formats, "
+                "'full' adds per-component records, module records, "
+                "build freshness, and for a project root the ganglion "
+                "watchers, made when the build is fresh. Ignored by the "
+                "text and dot formats, "
                 "which render nodes and edges only."
             ),
         )
