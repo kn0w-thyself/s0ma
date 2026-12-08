@@ -1145,7 +1145,7 @@
           "also": "",
           "line": "watches",
           "of": "names",
-          "says": "Write it only to name the nerves whose prohibition this watcher holds: each one a nerve it observes, with a `forbids:` sentence and a function for its body. A bare name or `module.name`, never a glob. Only on a `FUNCTION_BOUNDARY` ganglion. Leave it out to watch nothing.",
+          "says": "Write it only to name the nerves whose prohibition this watcher holds: each one a nerve it observes, with a `forbids:` sentence and a function for its body. A bare name, `module.name`, or `module::name`, never a glob. Only on a `FUNCTION_BOUNDARY` ganglion. Leave it out to watch nothing.",
           "type": "list"
         },
         {

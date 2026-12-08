@@ -2,6 +2,7 @@
 
 **Status:** Accepted by the owner's merge of #136 on 2026-12-08.
 [ADR-018](ADR-018-the-runtime-calls-a-ganglion.md) changes §1, §3 and §4, and the first item of "What this ADR does not decide".
+The amendment of 2026-12-08, at the end of this record, widens §1's naming form to take `module::name`.
 **Date:** 2026-12-07
 **Builds on:** [ADR-014](ADR-014-the-forbids-line.md) (the `forbids` line),
 whose text this record leaves alone, and
@@ -334,3 +335,23 @@ after the fact.
 - **Only an opt-in flag, with no count line.** Rejected. The point is that the
   gap is visible without anyone asking. The list stays behind a flag so the
   default output stays short.
+
+## Amendment (2026-12-08, the owner's ruling on the watches: naming form)
+
+§1 rules that a `watches:` entry is a bare name or the dotted `module.name`
+form. An entry may now also be written `module::name`. All three spellings
+name the same part and are canonicalised to the same `module::name`, so the
+emitted `watches` metadata does not depend on which one the author wrote. The
+canonical IR and the self-context keep each entry as written, as before.
+
+The reason is that `observes:` takes `module::name` (spec §4.3.1), and §1
+requires each `watches:` entry to be among the nerves the ganglion observes.
+With only the dotted form, one ganglion would name the same nerve two ways:
+`settings::write_settings` on its `observes:` line and
+`settings.write_settings` on its `watches:` line.
+
+Everything else in §1 stands: names only, so no glob and no `LAYER::*`; at
+least one name when the line is written; `none` and `pending` refused; and
+every entry that does not hold is still `WATCH_TARGET_INVALID`, in the same
+cases. §1's text above is left as it was ruled. The owner's merge of the pull
+request that carries this amendment ratifies it.

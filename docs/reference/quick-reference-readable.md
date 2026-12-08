@@ -9,7 +9,7 @@ One page to find your way around s0ma: what the parts of a `.s0ma` file are, wha
 | **Describes** | s0ma 0.24.0 (preview) |
 | **Packages** | `s0ma-lang`, `s0ma-lang-core`, `s0ma-lang-dsl`, `s0ma-lang-mcp`, `s0ma-lang-studi0`, which all share that version |
 | **Language specification** | [s0ma DSL — Language Specification & Coding Agent Rulebook](../../packages/s0ma-dsl/docs/s0ma-dsl-spec-v0.17.0.md) |
-| **Documentation snapshot** | `sha256:ca175ef295d6f17c` |
+| **Documentation snapshot** | `sha256:6ef3a493db664005` |
 | **This page** | edition 3, last revised 2026-12-08 — [what has changed](#what-has-changed) |
 
 A version marked `(preview)` is the latest release together with the changes made since, which are not released yet.
@@ -471,7 +471,7 @@ A watcher. First line: `ganglion <name> :: <LAYER>`.
 | `depends_on` | Always | `none` · `pending` | block | The parts it leans on by decision, one to a line: `name: {relation: …, carries: "…", coupling: …}`. |
 | `covered_by` | Always | `none` · `pending` | list of text | Verification that lives outside s0ma: name the suite that does it. `none`: no outside evidence is claimed. |
 | `deferred` | When it applies | — | text | Write it only while the code is a placeholder, and say what it is waiting for. |
-| `watches` | When it applies | — | list of names | Write it only to name the nerves whose prohibition this watcher holds: each one a nerve it observes, with a `forbids:` sentence and a function for its body. A bare name or `module.name`, never a glob. Only on a `FUNCTION_BOUNDARY` ganglion. Leave it out to watch nothing. |
+| `watches` | When it applies | — | list of names | Write it only to name the nerves whose prohibition this watcher holds: each one a nerve it observes, with a `forbids:` sentence and a function for its body. A bare name, `module.name`, or `module::name`, never a glob. Only on a `FUNCTION_BOUNDARY` ganglion. Leave it out to watch nothing. |
 | `tags` | Optional | — | list of names | Labels for searching and grouping. |
 | `metadata` | Optional | — | block | Facts of your own, as `key: value` lines, that travel with the part. A value is quoted text, a number, `true` or `false`, or a list. s0ma stores them and never reads them. |
 | the code | When it applies | — | code, after the `---` line | One `def` that receives what was observed and returns a judgement. Write it when the watcher does its own judging. |

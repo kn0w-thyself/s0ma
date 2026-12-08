@@ -1,9 +1,12 @@
 """Resolution of a ganglion's ``watches:`` line.
 
 A ganglion names the nerves whose prohibitions it watches in ``watches:``
-(ADR-017 §1). Each entry is a bare name or the dotted ``module.name`` form,
-canonicalised to ``module::name`` the way a ``tests:`` entry is (spec
-§4.8), through :func:`s0ma_dsl.resolver.namespaces.resolve_test_target_canonical`.
+(ADR-017 §1 and its amendment). Each entry is a bare name, the dotted
+``module.name`` form, or ``module::name`` as ``observes:`` writes it (spec
+§4.3.1). A ``module::name`` entry is first read as ``module.name``, so all
+three are canonicalised to ``module::name`` the way a ``tests:`` entry is
+(spec §4.8), through
+:func:`s0ma_dsl.resolver.namespaces.resolve_test_target_canonical`.
 
 An entry holds only when it names a nerve that has a prohibition sentence,
 that the ganglion observes, and whose body is a function, and only on a
@@ -65,6 +68,19 @@ class ResolvedWatches:
 
     errors: tuple[S0maResolutionError, ...]
     """One ``WATCH_TARGET_INVALID`` finding per case that does not hold."""
+
+
+def _as_dotted(entry: str) -> str:
+    """Read a ``module::name`` entry as ``module.name``; leave others as written.
+
+    The shared ``tests:`` helpers split on the last dot and know nothing of
+    ``::``, so a ``module::name`` entry is handed to them in its dotted
+    spelling. Both spellings name the same part.
+    """
+    if "::" in entry:
+        module_name, name = entry.split("::", 1)
+        return f"{module_name}.{name}"
+    return entry
 
 
 def _find_declaration(
@@ -141,7 +157,9 @@ def resolve_watches(
     if context is None:
         return ResolvedWatches(
             targets=tuple(sorted({
-                canonicalize_qualified_target(entry, current_module_name)
+                canonicalize_qualified_target(
+                    _as_dotted(entry), current_module_name,
+                )
                 for entry in ganglion.watches
             })),
             errors=(),
@@ -193,7 +211,7 @@ def resolve_watches(
     for entry in ganglion.watches:
         where = f"watches: entry '{entry}' on ganglion '{ganglion.name}'"
         canonical = resolve_test_target_canonical(
-            entry, current_module_name, modules,
+            _as_dotted(entry), current_module_name, modules,
         )
         if isinstance(canonical, AmbiguousTestTarget):
             candidates = ", ".join(canonical.candidates)
@@ -203,7 +221,10 @@ def resolve_watches(
                     f"The {where} resolves to no single part: it matches "
                     f"{candidates}."
                 ),
-                "Write the entry as module.name to say which part it names.",
+                (
+                    "Write the entry as module.name or module::name to say "
+                    "which part it names."
+                ),
                 entry=entry,
             )
             continue
@@ -212,8 +233,8 @@ def resolve_watches(
                 "no_part",
                 f"The {where} resolves to no part in the project.",
                 (
-                    "Name a nerve that exists, as a bare name or as "
-                    "module.name, or remove the entry."
+                    "Name a nerve that exists, as a bare name, as "
+                    "module.name, or as module::name, or remove the entry."
                 ),
                 entry=entry,
             )

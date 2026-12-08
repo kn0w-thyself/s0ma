@@ -4,7 +4,7 @@
     "journey": "journey:mcp-authoring-loop",
     "published_by": "doc:guide/mcp-authoring",
     "release": "0.24.0 (preview)",
-    "snapshot": "sha256:ca175ef295d6f17c"
+    "snapshot": "sha256:6ef3a493db664005"
   },
   "package": {
     "audience": [

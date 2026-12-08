@@ -1309,7 +1309,7 @@ In strict mode, empty resolution is an error. In dev mode, a warning.
 
 #### 4.3.2 The `watches` Field
 
-A ganglion names the nerves whose prohibitions (§4.1.14) it watches in a `watches:` line (ADR-017 §1, as ADR-018 §1 changes it):
+A ganglion names the nerves whose prohibitions (§4.1.14) it watches in a `watches:` line (ADR-017 §1 and its amendment of 2026-12-08, as ADR-018 §1 changes it):
 
 ```
     observes: [read_settings]
@@ -1317,7 +1317,7 @@ A ganglion names the nerves whose prohibitions (§4.1.14) it watches in a `watch
     scope: FUNCTION_BOUNDARY
 ```
 
-**Form.** A bracketed list of part names, inline or as a block list, as `observes:` takes. Each entry is a bare name or the dotted `module.name` form, and is canonicalised to `module::name` the way a `tests:` entry is (§4.8, "Test target naming"): a bare name resolves in the ganglion's own module first, then by unique match across the project. Names only: an entry with `*` is refused, because a glob would claim parts its author never read. Naming a part names its whole `forbids:` sentence; there is no index into it.
+**Form.** A bracketed list of part names, inline or as a block list, as `observes:` takes. Each entry is a bare name, the dotted `module.name` form, or `module::name`, the spelling `observes:` takes (§4.3.1), so one ganglion can name a nerve the same way on both lines. All three name the same part and are canonicalised to `module::name` the way a `tests:` entry is (§4.8, "Test target naming"): `module.name` and `module::name` name the part in that module, and a bare name resolves in the ganglion's own module first, then by unique match across the project. Names only: an entry with `*`, such as `module.*` or `LAYER::*`, is refused, because a glob would claim parts its author never read. Naming a part names its whole `forbids:` sentence; there is no index into it.
 
 **Optional, and never required.** The line is SC / V (§4.14.5): absent means the ganglion watches nothing, and no ganglion must write it. When written it holds at least one name. `watches: []`, a `watches:` line with no value, and an entry that is not a name are `PARSE_ERROR`; `watches: none` is `SEMANTIC_NONE_NOT_ALLOWED` and `watches: pending("...")` is `SEMANTIC_PENDING_NOT_ALLOWED`. Each is an error in every mode.
 

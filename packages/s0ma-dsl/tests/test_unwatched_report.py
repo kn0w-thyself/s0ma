@@ -351,6 +351,56 @@ class TestReportUnwatched:
         assert by_name["audit_drops"]["state"] == "unwatched"
         assert by_name["audit_drops"]["file"] == str(project / "src" / "watch.s0ma")
 
+    @pytest.mark.parametrize("output", ["text", "json"])
+    def test_a_double_colon_entry_watches_like_the_dotted_one(
+        self,
+        tmp_path: Path,
+        capsys: pytest.CaptureFixture[str],
+        output: str,
+    ) -> None:
+        """``watches: [notes::read_note]``, as ``observes:`` writes it.
+
+        The amendment to ADR-017 §1 lets an entry take ``module::name``; a
+        wired ``FUNCTION_BOUNDARY`` ganglion so naming a part watches it.
+        """
+        notes = module(
+            "notes",
+            nerve("read_note"),
+            nerve("list_notes", forbids="none"),
+            exports="read_note, list_notes",
+        )
+        watch = module(
+            "watch",
+            ganglion("guard_reads", "notes::read_note", watches="notes::read_note"),
+        )
+        root = make_project(tmp_path, {"notes": notes, "watch": watch})
+        code, out = check(
+            root, capsys, "--report-unwatched", "--format", output,
+            mode="strict",
+        )
+        assert code == EXIT_SUCCESS
+        if output == "text":
+            lines = out.splitlines()
+            count_line = (
+                "Ganglion watchers: 1 watched, 0 named only, 0 unwatched, of "
+                "1 prohibition. A prohibition check registered in code is "
+                "not counted here."
+            )
+            listing = lines[lines.index(count_line) + 1:]
+            assert listing[0] == "  notes::read_note [nerve] watched"
+            assert listing[1] == "    watched by: watch:guard_reads"
+            return
+        (document,) = json_documents(out)
+        assert document["summary"]["errors"] == 0
+        watchers = document["ganglion_watchers"]
+        assert watchers["counts"] == {
+            "watched": 1, "named_only": 0, "unwatched": 0, "prohibitions": 1,
+        }
+        (part,) = watchers["parts"]
+        assert part["name"] == "read_note"
+        assert part["state"] == "watched"
+        assert part["watched_by"] == ["watch:guard_reads"]
+
     def test_a_body_the_runtime_cannot_call_gives_its_reason(
         self, tmp_path: Path, capsys: pytest.CaptureFixture[str],
     ) -> None:

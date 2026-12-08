@@ -563,7 +563,7 @@
     "release": "0.24.0 (preview)",
     "release_version": "0.24.0",
     "revised": "2026-12-08",
-    "snapshot_hash": "sha256:ca175ef295d6f17c",
+    "snapshot_hash": "sha256:6ef3a493db664005",
     "specification": {
       "id": "doc:normative/s0ma-dsl-spec-v0-17-0",
       "path": "packages/s0ma-dsl/docs/s0ma-dsl-spec-v0.17.0.md",
@@ -1321,7 +1321,7 @@
           "applies": "author only to name the nerves it watches",
           "holds": "list of names",
           "line": "watches",
-          "says": "Write it only to name the nerves whose prohibition this watcher holds: each one a nerve it observes, with a `forbids:` sentence and a function for its body. A bare name or `module.name`, never a glob. Only on a `FUNCTION_BOUNDARY` ganglion. Leave it out to watch nothing.",
+          "says": "Write it only to name the nerves whose prohibition this watcher holds: each one a nerve it observes, with a `forbids:` sentence and a function for its body. A bare name, `module.name`, or `module::name`, never a glob. Only on a `FUNCTION_BOUNDARY` ganglion. Leave it out to watch nothing.",
           "type": "list",
           "write": "when-it-applies"
         },
