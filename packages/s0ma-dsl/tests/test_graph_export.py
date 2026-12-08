@@ -31,10 +31,12 @@ import pytest
 from s0ma_dsl.cli.main import EXIT_SUCCESS, S0maCLI
 from s0ma_dsl.graph_export import (
     GRAPH_SCHEMA,
+    WATCHERS_NOT_FRESH,
     NoIRArtifactsError,
     collect_graph,
     discover_ir_files,
 )
+from tests import test_unwatched_report as unwatched
 
 # ---------------------------------------------------------------------------
 # Fixture paths and staging helpers
@@ -562,3 +564,240 @@ def test_reserved_ledgers_are_excluded_from_discovery(
         assert payload["schema"] == GRAPH_SCHEMA
     finally:
         ledger.unlink()
+
+
+# ---------------------------------------------------------------------------
+# Ganglion watchers (full detail, project roots only)
+# ---------------------------------------------------------------------------
+
+#: The parts and ganglia of ``s0ma check --report-unwatched``'s own tests,
+#: plus a wired ganglion whose entry is written ``module::name``.
+WATCHERS_FILES = {
+    "notes": unwatched.NOTES,
+    "watch": unwatched.WATCH + unwatched.ganglion(
+        "guard_moves", "notes::move_note", watches="notes::move_note",
+    ),
+}
+
+
+def _build_project(root: Path) -> Path:
+    rc = S0maCLI().run([
+        "--project-root", str(root), "build", str(root),
+        "--mode", "dev", "--no-cache",
+    ])
+    assert rc == EXIT_SUCCESS, "watchers project build failed"
+    return root
+
+
+@pytest.fixture()
+def watchers_project(tmp_path: Path) -> Path:
+    """The watcher cases as a built ``[tool.s0ma]`` project a test may edit."""
+    return _build_project(unwatched.make_project(tmp_path, WATCHERS_FILES))
+
+
+def _ganglia(block: dict[str, Any]) -> dict[str, dict[str, Any]]:
+    return {entry["ganglion"]: entry for entry in block["ganglia"]}
+
+
+def test_watchers_match_the_check_report_when_fresh(
+    watchers_project: Path, capsys: pytest.CaptureFixture[str],
+) -> None:
+    """The block is the check's JSON report, with project-relative paths."""
+    graph = collect_graph(watchers_project, detail="full")
+    assert graph["schema"] == "s0ma-graph@2"
+    assert graph["freshness"]["status"] == "fresh"
+    block = graph["ganglion_watchers"]
+
+    S0maCLI().run([
+        "--project-root", str(watchers_project), "check", "--mode", "dev",
+        "--report-unwatched", "--format", "json",
+    ])
+    checked = unwatched.json_documents(capsys.readouterr().out)[-1][
+        "ganglion_watchers"
+    ]
+    for part in checked["parts"]:
+        part["file"] = Path(part["file"]).relative_to(
+            watchers_project
+        ).as_posix()
+    assert {key: block[key] for key in checked} == checked
+    assert block["reported"] is True
+    assert block["counts"] == {
+        "watched": 2, "named_only": 1, "unwatched": 2, "prohibitions": 5,
+    }
+
+
+def test_watchers_give_each_state_a_part_can_have(
+    watchers_project: Path,
+) -> None:
+    block = collect_graph(watchers_project, detail="full")["ganglion_watchers"]
+    parts = {part["name"]: part for part in block["parts"]}
+    assert parts["read_note"]["state"] == "watched"
+    assert parts["read_note"]["watched_by"] == ["watch:guard_reads"]
+    assert parts["write_note"]["state"] == "named_only"
+    assert parts["write_note"]["named_only_by"] == [{
+        "ganglion": "watch:guard_writes",
+        "not_wired": (
+            "it is a stub: its body is absent or pending(...), or it carries "
+            "a deferred: line"
+        ),
+    }]
+    # Named only by a SUBSYSTEM ganglion, whose entry does not stand.
+    assert parts["drop_note"]["state"] == "unwatched"
+    assert parts["drop_note"]["named_only_by"] == []
+    # A ganglion's own prohibition is always unwatched.
+    assert parts["audit_drops"]["declaration_type"] == "ganglion"
+    assert parts["audit_drops"]["state"] == "unwatched"
+    assert {part["file"] for part in block["parts"]} == {
+        "src/notes.s0ma", "src/watch.s0ma",
+    }
+
+
+def test_watchers_resolve_each_ganglions_watches_line(
+    watchers_project: Path,
+) -> None:
+    block = collect_graph(watchers_project, detail="full")["ganglion_watchers"]
+    ganglia = _ganglia(block)
+    assert list(ganglia) == [
+        "watch:guard_reads", "watch:guard_writes", "watch:audit_drops",
+        "watch:guard_moves",
+    ]
+    assert ganglia["watch:guard_reads"] == {
+        "ganglion": "watch:guard_reads",
+        "scope": "FUNCTION_BOUNDARY",
+        "wired": True,
+        "not_wired": None,
+        "watches": [{"entry": "notes.read_note", "target": "notes::read_note"}],
+    }
+    assert ganglia["watch:guard_writes"]["wired"] is False
+    assert ganglia["watch:guard_writes"]["not_wired"].startswith("it is a stub")
+    assert ganglia["watch:guard_writes"]["watches"] == [
+        {"entry": "notes.write_note", "target": "notes::write_note"},
+    ]
+    # Not FUNCTION_BOUNDARY: nothing it names stands.
+    assert ganglia["watch:audit_drops"] == {
+        "ganglion": "watch:audit_drops",
+        "scope": "SUBSYSTEM",
+        "wired": False,
+        "not_wired": "only a FUNCTION_BOUNDARY ganglion is called",
+        "watches": [{"entry": "notes.drop_note", "target": None}],
+    }
+    assert ganglia["watch:guard_moves"]["watches"] == [
+        {"entry": "notes::move_note", "target": "notes::move_note"},
+    ]
+
+
+def test_watchers_on_the_watches_line_fixture(tmp_path: Path) -> None:
+    """The shared fixture, given watches lines: a bare entry, a ``module.name``
+    entry, one the ganglion does not observe, and a SUBSYSTEM line."""
+    root = tmp_path / "watches_line"
+    shutil.copytree(
+        Path(__file__).parent / "fixtures" / "watches_line" / "project", root,
+    )
+    guards = root / "src" / "guards.s0ma"
+    text = guards.read_text(encoding="utf-8")
+    text = text.replace(
+        "    observes: [read_settings, settings::write_settings, list_keys, "
+        "rename_key, SettingsStore]\n",
+        "    observes: [read_settings, settings::write_settings, list_keys, "
+        "rename_key, SettingsStore]\n"
+        "    watches: [read_settings, settings.rename_key, missing_part]\n",
+        1,
+    )
+    text = text.replace(
+        "    observes: [settings.*]\n",
+        "    observes: [settings.*]\n    watches: [settings.write_settings]\n",
+        1,
+    )
+    guards.write_text(text, encoding="utf-8", newline="\n")
+    block = collect_graph(_build_project(root), detail="full")[
+        "ganglion_watchers"
+    ]
+    ganglia = _ganglia(block)
+    assert ganglia["guards:guard_settings"]["wired"] is True
+    assert ganglia["guards:guard_settings"]["watches"] == [
+        {"entry": "read_settings", "target": "settings::read_settings"},
+        {"entry": "settings.rename_key", "target": "settings::rename_key"},
+        {"entry": "missing_part", "target": None},
+    ]
+    assert ganglia["guards:review_settings"]["scope"] == "SUBSYSTEM"
+    assert ganglia["guards:review_settings"]["watches"] == [
+        {"entry": "settings.write_settings", "target": None},
+    ]
+    states = {part["name"]: part["state"] for part in block["parts"]}
+    assert states["read_settings"] == "watched"
+    assert states["rename_key"] == "watched"
+    assert states["write_settings"] == "unwatched"
+
+
+def test_watchers_are_not_made_for_a_stale_build(
+    watchers_project: Path,
+) -> None:
+    """Sources that moved since the build are not read for the block."""
+    source = watchers_project / "src" / "notes.s0ma"
+    source.write_text(
+        source.read_text(encoding="utf-8") + "\n", encoding="utf-8",
+        newline="\n",
+    )
+    graph = collect_graph(watchers_project, detail="full")
+    assert graph["freshness"]["status"] == "stale"
+    assert graph["ganglion_watchers"] == {
+        "reported": False,
+        "reason": WATCHERS_NOT_FRESH,
+        "note": "A prohibition check registered in code is not counted here.",
+        "counts": None,
+        "parts": [],
+        "ganglia": [],
+    }
+
+
+def test_watchers_are_not_made_when_a_file_does_not_parse(
+    watchers_project: Path,
+) -> None:
+    # A new file the build never read leaves the build fresh, and the
+    # block still cannot be made from a project with a hole in it.
+    (watchers_project / "src" / "half.s0ma").write_text(
+        "nerve half_written :: APPLICATION\n", encoding="utf-8",
+    )
+    graph = collect_graph(watchers_project, detail="full")
+    assert graph["freshness"]["status"] == "fresh"
+    block = graph["ganglion_watchers"]
+    assert block["reported"] is False
+    assert block["reason"] == "a file does not parse or a module name collides"
+    assert block["parts"] == []
+    assert block["ganglia"] == []
+
+
+def test_watchers_are_full_detail_only(watchers_project: Path) -> None:
+    """The summary payload does not change."""
+    summary = collect_graph(watchers_project)
+    assert "ganglion_watchers" not in summary
+    assert sorted(summary) == ["edges", "integrations", "nodes", "schema"]
+
+
+def test_watchers_need_a_project_root(watchers_project: Path) -> None:
+    """A build directory reached without its project carries no block."""
+    graph = collect_graph(watchers_project / "proj_build", detail="full")
+    assert "components" in graph
+    assert "ganglion_watchers" not in graph
+
+
+def test_watchers_follow_the_sources_from_one_read_to_the_next(
+    watchers_project: Path,
+) -> None:
+    """A block kept from the last read is used only while no source changed."""
+    first = collect_graph(watchers_project, detail="full")["ganglion_watchers"]
+    assert first["reported"] is True
+    first["parts"].clear()  # a reader's change never reaches the next read
+    assert collect_graph(watchers_project, detail="full")[
+        "ganglion_watchers"
+    ]["parts"]
+
+    extra = watchers_project / "src" / "half.s0ma"
+    extra.write_text("nerve half_written :: APPLICATION\n", encoding="utf-8")
+    assert collect_graph(watchers_project, detail="full")[
+        "ganglion_watchers"
+    ]["reported"] is False
+    extra.unlink()
+    again = collect_graph(watchers_project, detail="full")["ganglion_watchers"]
+    assert again["reported"] is True
+    assert again["counts"]["prohibitions"] == 5

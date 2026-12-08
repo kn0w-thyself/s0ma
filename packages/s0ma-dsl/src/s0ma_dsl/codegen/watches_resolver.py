@@ -69,6 +69,11 @@ class ResolvedWatches:
     errors: tuple[S0maResolutionError, ...]
     """One ``WATCH_TARGET_INVALID`` finding per case that does not hold."""
 
+    entries: tuple[tuple[str, str | None], ...] = ()
+    """Each entry as written, in the order written, with the ``module::name``
+    target it stands for, or None when it does not stand. Empty without a
+    project context, where nothing can be checked."""
+
 
 def _as_dotted(entry: str) -> str:
     """Read a ``module::name`` entry as ``module.name``; leave others as written.
@@ -208,6 +213,7 @@ def resolve_watches(
         observed.update(resolved.resolved_targets)
 
     targets: set[str] = set()
+    stands: dict[str, str] = {}
     for entry in ganglion.watches:
         where = f"watches: entry '{entry}' on ganglion '{ganglion.name}'"
         canonical = resolve_test_target_canonical(
@@ -305,10 +311,15 @@ def resolve_watches(
             )
             continue
         targets.add(canonical)
+        stands[entry] = canonical
 
     return ResolvedWatches(
         targets=tuple(sorted(targets)) if scope_holds else (),
         errors=tuple(errors),
+        entries=tuple(
+            (entry, stands.get(entry) if scope_holds else None)
+            for entry in ganglion.watches
+        ),
     )
 
 

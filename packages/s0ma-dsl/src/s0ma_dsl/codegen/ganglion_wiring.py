@@ -49,6 +49,7 @@ __all__ = [
     "ganglion_body_fault",
     "ganglion_is_stub",
     "ganglion_not_callable_findings",
+    "ganglion_not_wired_reason",
     "ganglion_wired_to",
     "module_part_wiring",
     "wiring_cache_key",
@@ -233,6 +234,39 @@ def _ganglion_can_be_wired(ganglion: GanglionDecl) -> bool:
         and not ganglion_is_stub(ganglion)
         and ganglion_body_fault(ganglion) is None
     )
+
+
+@component(
+    name="S0maDSL_ganglion_not_wired_reason",
+    kind=ComponentKind.FUNCTION,
+    layer=S0maLayer.FRAMEWORK,
+    intent=(
+        "Says why the build wires a ganglion to none of the parts it "
+        "observes, in the wiring's own words, or None when the ganglion "
+        "itself can be wired."
+    ),
+    idempotent=True,
+    is_framework=True,
+)
+def ganglion_not_wired_reason(ganglion: GanglionDecl) -> str | None:
+    """Why *ganglion* is wired to no part, or None when it can be wired.
+
+    The ganglion-level half of :func:`ganglion_wired_to`, which answers the
+    same three questions in the same order: its scope, whether it is a
+    stub, and whether the runtime can call its body. None means the build
+    wires it to each part it observes whose body is a function.
+    """
+    if ganglion.scope != EvaluatesAt.FUNCTION_BOUNDARY:
+        return "only a FUNCTION_BOUNDARY ganglion is called"
+    if ganglion_is_stub(ganglion):
+        return (
+            "it is a stub: its body is absent or pending(...), or it carries "
+            "a deferred: line"
+        )
+    fault = ganglion_body_fault(ganglion)
+    if fault is not None:
+        return fault[1]
+    return None
 
 
 @component(
