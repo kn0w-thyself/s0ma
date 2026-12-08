@@ -1060,6 +1060,25 @@
     {
       "audiences": [
         "agent",
+        "user"
+      ],
+      "authority": "",
+      "canonical_source": "docs/guides/backing-a-contract-line.md",
+      "covers": [
+        "cli:s0ma/check",
+        "concept:contract",
+        "concept:nerve"
+      ],
+      "governed_by": [],
+      "id": "doc:guide/backing-a-contract-line",
+      "kind": "guide",
+      "prose_locator": "docs/guides/backing-a-contract-line.md",
+      "status": "living",
+      "title": "Backing a contract line with a check"
+    },
+    {
+      "audiences": [
+        "agent",
         "contributor"
       ],
       "authority": "",
@@ -2786,6 +2805,20 @@
       "prose_locator": "docs/adr/ADR-015-build-without-runtime-packages.md",
       "status": "normative",
       "title": "ADR-015: A build without the runtime packages records what it could not verify"
+    },
+    {
+      "audiences": [
+        "contributor"
+      ],
+      "authority": "authority:adr/repo.ADR-016",
+      "canonical_source": "docs/adr/ADR-016-prohibition-validators.md",
+      "covers": [],
+      "governed_by": [],
+      "id": "doc:normative/adr-016-prohibition-validators",
+      "kind": "normative",
+      "prose_locator": "docs/adr/ADR-016-prohibition-validators.md",
+      "status": "normative",
+      "title": "ADR-016: A check can back a prohibition, and the contract verifier counts how many do"
     },
     {
       "audiences": [

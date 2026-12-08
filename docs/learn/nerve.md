@@ -74,6 +74,7 @@ nerve <name> :: <LAYER>
 - [What s0ma answers an agent with](../reference/mcp.md)
 - [What the viewer shows you](../reference/studi0.md)
 - [Authoring through the agent's own tool channel](../guides/mcp-authoring.md)
+- [Backing a contract line with a check](../guides/backing-a-contract-line.md)
 - [Building an app with s0ma over MCP — walkthrough](../walkthrough.md)
 - [Retrofitting an existing codebase](../guides/retrofit-existing-codebase.md)
 - [Your first module: the anatomy of a .s0ma file](../guides/first-module.md)
@@ -84,4 +85,4 @@ nerve <name> :: <LAYER>
 
 - Topic id: `concept:nerve`
 - Release: `0.24.0 (preview)`
-- Documentation snapshot: `sha256:616ec12802cc7c27`
+- Documentation snapshot: `sha256:aa5a7e1cecf89112`

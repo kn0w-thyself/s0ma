@@ -132,6 +132,7 @@ _KNOWN_UNREGISTERED_UTILITIES: frozenset[str] = frozenset({
     "s0ma.verifiers.contracts.precondition",
     "s0ma.verifiers.contracts.postcondition",
     "s0ma.verifiers.contracts.invariant",
+    "s0ma.verifiers.contracts.prohibition",
     # verifiers/interoception.py — interoception monitor utilities
     "s0ma.verifiers.interoception.get_metrics_collector",
     "s0ma.verifiers.interoception.reset_metrics_collector",

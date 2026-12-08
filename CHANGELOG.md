@@ -13,6 +13,27 @@ Historical entries describe artifacts as they were named at the time.
 
 ### Added
 
+- **A check can back a `forbids` line, and the contract verifier counts
+  how many do.** `s0ma.verifiers.contracts` gains a fourth validator kind,
+  `prohibition`: the `@prohibition(validator, description, pass_args=False)`
+  decorator runs its check after the call, on the result and, with
+  `pass_args=True`, the arguments, and raises `ContractViolationError`
+  ("Prohibition breached for ...") with a NOCICEPTION anomaly when the check
+  returns false. It does not run when the function raises, and
+  `S0MA_VERIFY_CONTRACTS=0` turns it off like the other three kinds.
+  `ContractRegistry.register_prohibition` records a check for the verifier,
+  whose result gains a `prohibitions` block in `details`, beside
+  `contract_coverage`: `declared`, `backed`, `unbacked` and the sorted
+  `unbacked_components`. When a project declares any prohibition, it shows
+  as one line, once in each rendering: the verifier's `describe()` and
+  `explain_for_llm()`, and in a report under the contract verifier's entry
+  when it passed. An example is `Prohibitions: 4 declared, 1 backed by a
+  check, 3 not checked (price_of, submit_order)`. `contract_coverage` and
+  the automation metric do not change. ADR-016 has the decision, and
+  revision R9 of the 0.14.0 contract records it for the owner's ruling.
+  The guide `docs/guides/backing-a-contract-line.md` backs the service
+  scaffold's `forbids` line step by step, and a test runs its example.
+
 - **studi0 can show a view another installed package adds.** A package
   names its view with an entry point in the `s0ma_studi0.views` group, and
   the entry point's value names a package directory holding a `view.json`:

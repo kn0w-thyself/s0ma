@@ -6,7 +6,7 @@ This is the map of record: every document this repository keeps, what it is, who
 
 A row here is wrong, or a document is missing? The place to fix it is the catalog this page is rendered from — [`docs/s0ma_src/catalog.json`](s0ma_src/catalog.json) — and the next build writes the page again.
 
-There are 193 documents. 150 of them describe s0ma as it is now and are grouped below by what you would be trying to do; the rest are copies that ship inside the wheels, records of the past, and working notes, each behind its own heading further down. 4 more tracked files are listed at the end as what they are: test data rather than documentation.
+There are 195 documents. 152 of them describe s0ma as it is now and are grouped below by what you would be trying to do; the rest are copies that ship inside the wheels, records of the past, and working notes, each behind its own heading further down. 4 more tracked files are listed at the end as what they are: test data rather than documentation.
 
 ## Contents
 
@@ -129,6 +129,7 @@ The parts you work through day to day: your editor, the server a coding agent ta
 | --- | --- | --- | --- | --- |
 | [Application observations that reach the consumer](guides/application-observations.md) | `docs/guides/application-observations.md` | agents, contributors, users | maintained | links checked |
 | [Authoring through the agent's own tool channel](guides/mcp-authoring.md) | `docs/guides/mcp-authoring.md` | agents, users | maintained | links checked, version checked |
+| [Backing a contract line with a check](guides/backing-a-contract-line.md) | `docs/guides/backing-a-contract-line.md` | agents, users | maintained | links checked |
 | [Editor support for `.s0ma` files](../editors/README.md) | `editors/README.md` | contributors | maintained | version checked |
 | [Packaging a s0ma project as a wheel](guides/packaging.md) | `docs/guides/packaging.md` | agents, users | maintained | links checked |
 | [Retrofitting an existing codebase](guides/retrofit-existing-codebase.md) | `docs/guides/retrofit-existing-codebase.md` | agents, users | maintained | links checked, version checked |
@@ -200,6 +201,7 @@ Running s0ma when something has gone wrong, releasing it, and working on s0ma it
 | [ADR-013: Derived-source provider registry — generalizing `doc-ref covers: { source: <name> }`](adr/ADR-013-derived-source-registry.md) | `docs/adr/ADR-013-derived-source-registry.md` | contributors | binding | links checked |
 | [ADR-014: The `forbids` line — what a nerve or a ganglion must never do](adr/ADR-014-the-forbids-line.md) | `docs/adr/ADR-014-the-forbids-line.md` | contributors | binding | links checked |
 | [ADR-015: A build without the runtime packages records what it could not verify](adr/ADR-015-build-without-runtime-packages.md) | `docs/adr/ADR-015-build-without-runtime-packages.md` | contributors | binding | links checked |
+| [ADR-016: A check can back a prohibition, and the contract verifier counts how many do](adr/ADR-016-prohibition-validators.md) | `docs/adr/ADR-016-prohibition-validators.md` | contributors | binding | links checked |
 | [Architecture Decision Records](../packages/s0ma-dsl/docs/adr/README.md) | `packages/s0ma-dsl/docs/adr/README.md` | contributors | maintained | links checked |
 | [Code of conduct](../CODE_OF_CONDUCT.md) | `CODE_OF_CONDUCT.md` | contributors | maintained | version checked |
 | [Contributing to s0ma](../CONTRIBUTING.md) | `CONTRIBUTING.md` | contributors | maintained | links checked, version checked |

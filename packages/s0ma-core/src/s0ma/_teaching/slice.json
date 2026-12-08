@@ -352,7 +352,7 @@
     "build_channel": "preview",
     "model_schema": "s0ma-docs-model@1",
     "release_version": "0.24.0",
-    "snapshot_hash": "sha256:616ec12802cc7c27"
+    "snapshot_hash": "sha256:aa5a7e1cecf89112"
   },
   "topics": [
     {
@@ -931,6 +931,11 @@
           "canonical_source": "docs/learn/glossary.md",
           "id": "doc:generated/learn-glossary",
           "title": "Glossary"
+        },
+        {
+          "canonical_source": "docs/guides/backing-a-contract-line.md",
+          "id": "doc:guide/backing-a-contract-line",
+          "title": "Backing a contract line with a check"
         },
         {
           "canonical_source": "docs/s0ma_src/concepts/language.json",
@@ -2790,6 +2795,11 @@
           "canonical_source": "docs/learn/nerve.md",
           "id": "doc:generated/learn-nerve",
           "title": "nerve, explained"
+        },
+        {
+          "canonical_source": "docs/guides/backing-a-contract-line.md",
+          "id": "doc:guide/backing-a-contract-line",
+          "title": "Backing a contract line with a check"
         },
         {
           "canonical_source": "docs/s0ma_src/concepts/language.json",
