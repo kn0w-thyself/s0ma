@@ -314,6 +314,8 @@ class TestProhibitionsBlock:
             "backed": 0,
             "unbacked": 0,
             "unbacked_components": [],
+            "named_by_watcher": 0,
+            "unbacked_unnamed": 0,
         }
 
     def test_counts_declared_and_backed(self) -> None:
@@ -335,6 +337,8 @@ class TestProhibitionsBlock:
             "backed": 2,
             "unbacked": 1,
             "unbacked_components": ["Orders"],
+            "named_by_watcher": 0,
+            "unbacked_unnamed": 1,
         }
 
     def test_backed_is_capped_at_declared(self) -> None:
@@ -362,6 +366,8 @@ class TestProhibitionsBlock:
             "backed": 0,
             "unbacked": 0,
             "unbacked_components": [],
+            "named_by_watcher": 0,
+            "unbacked_unnamed": 0,
         }
 
     def test_unbacked_components_are_sorted(self) -> None:
@@ -405,6 +411,8 @@ class TestProhibitionsBlock:
             "backed": 2,
             "unbacked": 0,
             "unbacked_components": [],
+            "named_by_watcher": 0,
+            "unbacked_unnamed": 0,
         }
         assert result.checks_performed == 1
         assert result.anomalies == []
@@ -422,7 +430,138 @@ class TestProhibitionsBlock:
             "backed": 1,
             "unbacked": 1,
             "unbacked_components": ["Orders"],
+            "named_by_watcher": 0,
+            "unbacked_unnamed": 1,
         }
+
+
+def _watcher(name: str, watches: list[str] | str) -> ComponentSpec:
+    return ComponentSpec(
+        name=name,
+        kind=ComponentKind.SERVICE,
+        layer=Layer.DOMAIN,
+        intent="Test ganglion that watches a prohibition",
+        metadata={"scope": "FUNCTION_BOUNDARY", "watches": watches},
+        module_path=f"tests.prohibitions.{name.lower()}",
+        qualified_name=f"tests.prohibitions.{name.lower()}.{name}",
+    )
+
+
+class TestNamedByWatcher:
+    """``named_by_watcher`` and ``unbacked_unnamed`` (ADR-017 section 6)."""
+
+    def test_a_bare_name_in_watches_names_the_part(self) -> None:
+        registry = _registry(
+            _spec("Orders", forbids=["Never charges twice.", "Never writes files."]),
+            _spec("Billing", forbids=["Never refunds twice."]),
+            _watcher("guard_orders", ["Orders"]),
+        )
+        block = ContractVerifier().verify(registry).details["prohibitions"]
+        assert block == {
+            "declared": 3,
+            "backed": 0,
+            "unbacked": 3,
+            "unbacked_components": ["Billing", "Orders"],
+            "named_by_watcher": 2,
+            "unbacked_unnamed": 1,
+        }
+
+    def test_a_canonical_id_in_watches_names_the_part(self) -> None:
+        registry = _registry(
+            _spec("Orders", forbids=["Never charges twice."]),
+            _watcher("guard_orders", ["orders::Orders"]),
+        )
+        block = ContractVerifier().verify(registry).details["prohibitions"]
+        assert block["named_by_watcher"] == 1
+        assert block["unbacked_unnamed"] == 0
+
+    def test_a_canonical_id_for_another_module_names_nothing(self) -> None:
+        registry = _registry(
+            _spec("Orders", forbids=["Never charges twice."]),
+            _watcher("guard_orders", ["billing::Orders"]),
+        )
+        block = ContractVerifier().verify(registry).details["prohibitions"]
+        assert block["named_by_watcher"] == 0
+        assert block["unbacked_unnamed"] == 1
+
+    @pytest.mark.parametrize(
+        "watches",
+        [["Nobody"], [""], "Orders", [3], {"Orders": True}],
+        ids=["unknown", "empty", "a-string", "not-a-string", "a-mapping"],
+    )
+    def test_entries_that_name_no_part(self, watches: Any) -> None:
+        registry = _registry(
+            _spec("Orders", forbids=["Never charges twice."]),
+            _watcher("guard_orders", watches),
+        )
+        block = ContractVerifier().verify(registry).details["prohibitions"]
+        expected = 1 if watches == "Orders" else 0
+        assert block["named_by_watcher"] == expected
+        assert block["unbacked_unnamed"] == 1 - expected
+
+    def test_backed_and_named_counts_in_both_and_unnamed_in_neither(self) -> None:
+        registry = _registry(
+            _spec("Orders", forbids=["Never charges twice.", "Never writes files."]),
+            _spec("Billing", forbids=["Never refunds twice.", "Never rounds."]),
+            _watcher("guard_orders", ["Orders"]),
+        )
+        get_contract_registry().register_prohibition(
+            "Orders", "Never charges twice.", _always
+        )
+        get_contract_registry().register_prohibition(
+            "Billing", "Never refunds twice.", _always
+        )
+        block = ContractVerifier().verify(registry).details["prohibitions"]
+        assert block == {
+            "declared": 4,
+            "backed": 2,
+            "unbacked": 2,
+            "unbacked_components": ["Billing", "Orders"],
+            "named_by_watcher": 2,
+            "unbacked_unnamed": 1,
+        }
+
+    def test_naming_a_part_with_nothing_declared_counts_nothing(self) -> None:
+        registry = _registry(_spec("Orders"), _watcher("guard_orders", ["Orders"]))
+        block = ContractVerifier().verify(registry).details["prohibitions"]
+        assert block["named_by_watcher"] == 0
+        assert block["unbacked_unnamed"] == 0
+
+    def test_two_watchers_on_one_part_count_it_once(self) -> None:
+        registry = _registry(
+            _spec("Orders", forbids=["Never charges twice."]),
+            _watcher("guard_orders", ["Orders"]),
+            _watcher("audit_orders", ["tests.prohibitions.orders::Orders"]),
+        )
+        block = ContractVerifier().verify(registry).details["prohibitions"]
+        assert block["named_by_watcher"] == 1
+
+    def test_a_watcher_moves_neither_backed_nor_coverage(self) -> None:
+        part = _spec(
+            "Orders",
+            forbids=["Never charges twice."],
+            postconditions=["Returns an order id."],
+        )
+        bare = ContractVerifier().verify(_registry(part)).details
+        watched = ContractVerifier().verify(
+            _registry(part, _watcher("guard_orders", ["Orders"]))
+        ).details
+        assert watched["contract_coverage"] == bare["contract_coverage"]
+        for key in ("declared", "backed", "unbacked", "unbacked_components"):
+            assert watched["prohibitions"][key] == bare["prohibitions"][key]
+
+    def test_verify_incremental_reads_the_watchers(self) -> None:
+        registry = _registry(
+            _spec("Orders", forbids=["Never charges twice.", "Never writes files."]),
+            _spec("Billing", forbids=["Never refunds twice."]),
+            _watcher("guard_orders", ["orders::Orders"]),
+        )
+        orders = ContractVerifier().verify_incremental(registry, "Orders")
+        billing = ContractVerifier().verify_incremental(registry, "Billing")
+        assert orders.details["prohibitions"]["named_by_watcher"] == 2
+        assert orders.details["prohibitions"]["unbacked_unnamed"] == 0
+        assert billing.details["prohibitions"]["named_by_watcher"] == 0
+        assert billing.details["prohibitions"]["unbacked_unnamed"] == 1
 
 
 class TestContractCoverageUnchanged:
@@ -659,6 +798,49 @@ class TestRenderedLine:
             "",
             "No anomalies found. All checks passed.",
         ]
+
+    def test_named_by_a_watcher_extends_the_line(self) -> None:
+        block = _block(4, 1, ["price_of", "submit_order"])
+        block.update(named_by_watcher=2, unbacked_unnamed=1)
+        details = {"prohibitions": block}
+        expected = (
+            f"{EXPECTED}; 2 named by a watcher, 1 neither backed nor named"
+        )
+        for text in (
+            _result(details).describe(),
+            _result(details).explain_for_llm(),
+            _report(_result(details)).describe(),
+            _report(_result(details)).explain_for_llm(),
+            _report(_result(details, failed=True)).explain_for_llm(),
+        ):
+            assert len(_lines_with(text, expected)) == 1
+            assert len(_lines_with(text, EXPECTED)) == 0
+
+    def test_none_named_keeps_the_line_as_before(self) -> None:
+        block = _block(4, 1, ["price_of", "submit_order"])
+        block.update(named_by_watcher=0, unbacked_unnamed=3)
+        with_keys = _result({"prohibitions": block})
+        without = _result(DETAILS)
+        assert with_keys.describe() == without.describe()
+        assert with_keys.explain_for_llm() == without.explain_for_llm()
+        assert "named by a watcher" not in with_keys.describe()
+
+    def test_real_verifier_result_renders_the_watcher_numbers(self) -> None:
+        registry = _registry(
+            _spec("submit_order", forbids=["Never submits twice."]),
+            _spec("price_of", forbids=["Never prices below one.", "Never rounds."]),
+            _spec("ship", forbids=["Never ships empty."]),
+            _watcher("guard_prices", ["price_of::price_of"]),
+        )
+        get_contract_registry().register_prohibition(
+            "ship", "Never ships empty.", _always
+        )
+        result = ContractVerifier().verify(registry)
+        expected = (
+            f"{EXPECTED}; 2 named by a watcher, 1 neither backed nor named"
+        )
+        assert expected in result.explain_for_llm().splitlines()
+        assert f"  {expected}" in result.describe().splitlines()
 
     def test_real_verifier_result_renders_the_line(self) -> None:
         registry = _registry(

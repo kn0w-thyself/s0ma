@@ -62,7 +62,7 @@ print(result.describe())
 Before any change, `python count.py` prints:
 
 ```text
-{'declared': 2, 'backed': 0, 'unbacked': 2, 'unbacked_components': ['handle_order_request', 'price_of']}
+{'declared': 2, 'backed': 0, 'unbacked': 2, 'unbacked_components': ['handle_order_request', 'price_of'], 'named_by_watcher': 0, 'unbacked_unnamed': 2}
 [PASSED] Contract Verifier (CONTRACT)
   Components checked: 81, Checks performed: 81, Duration: 0.0ms
   Errors: 0, Warnings: 0, Info: 0
@@ -105,7 +105,7 @@ python count.py
 ```
 
 ```text
-{'declared': 2, 'backed': 1, 'unbacked': 1, 'unbacked_components': ['handle_order_request']}
+{'declared': 2, 'backed': 1, 'unbacked': 1, 'unbacked_components': ['handle_order_request'], 'named_by_watcher': 0, 'unbacked_unnamed': 1}
 [PASSED] Contract Verifier (CONTRACT)
   Components checked: 81, Checks performed: 81, Duration: 0.1ms
   Errors: 0, Warnings: 0, Info: 0
@@ -142,9 +142,9 @@ s0ma.exceptions.ContractViolationError: Prohibition breached for price_of: Never
 The contract verifier keeps two separate tallies in its result's `details`:
 
 - `contract_coverage` counts the `expects`, `guarantees` and `invariants` lines against the checks registered for them. Prohibition checks never enter it, so backing a `forbids` line does not move it.
-- `prohibitions` counts the `forbids` lines: `declared`, `backed`, `unbacked`, and `unbacked_components`, the names of the parts with at least one prohibition no check backs. A part's checks count against its prohibitions by number, whichever sentence each was written for, and never above the number declared.
+- `prohibitions` counts the `forbids` lines: `declared`, `backed`, `unbacked`, and `unbacked_components`, the names of the parts with at least one prohibition no check backs. A part's checks count against its prohibitions by number, whichever sentence each was written for, and never above the number declared. Two more numbers count watchers: `named_by_watcher`, the prohibitions of parts that some registered component names in its `watches` metadata, and `unbacked_unnamed`, the prohibitions neither backed nor named. A watcher never adds to `backed`.
 
-When at least one prohibition is declared, the block is also shown as one `Prohibitions:` line, once in each rendering: the verifier result's `describe()` and `explain_for_llm()`, and the `describe()` and `explain_for_llm()` of the full report that `s0ma.verify()` returns. In the report's `explain_for_llm()`, a passing contract verifier gets the line beside its one-line entry. A project with no declared prohibition shows no such line.
+When at least one prohibition is declared, the block is also shown as one `Prohibitions:` line, once in each rendering: the verifier result's `describe()` and `explain_for_llm()`, and the `describe()` and `explain_for_llm()` of the full report that `s0ma.verify()` returns. In the report's `explain_for_llm()`, a passing contract verifier gets the line beside its one-line entry. When a watcher names any part, the line goes on with those two numbers, as in `; 1 named by a watcher, 0 neither backed nor named`. A project with no declared prohibition shows no such line.
 
 ## What a check cannot do yet
 

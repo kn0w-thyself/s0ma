@@ -30,6 +30,7 @@ from s0ma.types import AnomalyKind, AnomalySeverity, VerificationScope
 if TYPE_CHECKING:
     from collections.abc import Callable
 
+    from s0ma.models import ComponentSpec
     from s0ma.registry import ComponentRegistry
     from s0ma.verifiers.discovery import DiscoveredSurface
 
@@ -459,17 +460,22 @@ def _emit_contract_violation(
 
 
 class _ProhibitionTally:
-    """Counts declared prohibitions and the checks registered behind them.
+    """Counts declared prohibitions and what stands behind them.
 
     Per component, ``backed`` is the smaller of the registered prohibition
     validators and the declared prohibitions, the rule
     ``contract_coverage`` uses for the other three kinds (ADR-016
-    section 3).
+    section 3). A component that some registered component names in its
+    ``watches`` metadata has all its declared prohibitions counted as
+    ``named_by_watcher``; ``unbacked_unnamed`` counts those neither backed
+    nor named (ADR-017 section 6). A watcher never adds to ``backed``.
     """
 
     def __init__(self) -> None:
         self.declared = 0
         self.backed = 0
+        self.named = 0
+        self.unbacked_unnamed = 0
         self.unbacked_components: list[str] = []
 
     def add(
@@ -477,12 +483,18 @@ class _ProhibitionTally:
         component_name: str,
         forbids: list[str],
         validators: ContractValidators | None,
+        *,
+        named: bool = False,
     ) -> None:
         declared = len(forbids)
         registered = len(validators.prohibitions) if validators else 0
         backed = min(registered, declared)
         self.declared += declared
         self.backed += backed
+        if named:
+            self.named += declared
+        else:
+            self.unbacked_unnamed += declared - backed
         if backed < declared:
             self.unbacked_components.append(component_name)
 
@@ -492,7 +504,37 @@ class _ProhibitionTally:
             "backed": self.backed,
             "unbacked": self.declared - self.backed,
             "unbacked_components": sorted(self.unbacked_components),
+            "named_by_watcher": self.named,
+            "unbacked_unnamed": self.unbacked_unnamed,
         }
+
+
+def _watched_keys(
+    registry: ComponentRegistry,
+    registered_specs: dict[str, ComponentSpec],
+) -> set[str]:
+    """The registry keys of the components some watcher names.
+
+    A watcher names a part in its ``watches`` metadata, a list of entries
+    in any form ``ComponentRegistry.get`` resolves: the bare name or the
+    canonical ``"<module>::<name>"`` the build writes. An entry that
+    resolves to no registered component names nothing.
+    """
+    key_of = {id(spec): key for key, spec in registered_specs.items()}
+    keys: set[str] = set()
+    for spec in registered_specs.values():
+        entries = spec.metadata.get("watches") if spec.metadata else None
+        if isinstance(entries, str):
+            entries = [entries]
+        if not isinstance(entries, (list, tuple)):
+            continue
+        for entry in entries:
+            if not isinstance(entry, str) or not entry:
+                continue
+            target = registry.get(entry)
+            if target is not None and id(target) in key_of:
+                keys.add(key_of[id(target)])
+    return keys
 
 
 # ======================================================================
@@ -546,6 +588,7 @@ class ContractVerifier:
         )
 
         registered_specs = registry.get_all()
+        watched = _watched_keys(registry, registered_specs)
         registered_surface = registered_surface_identifiers(registry)
         discovery_anomaly = unregistered_surface_anomaly(
             discovered_surface, registered_surface,
@@ -568,7 +611,12 @@ class ContractVerifier:
             validators = contract_reg.get_validators(comp_name)
             exec_count = validators.total_count if validators else 0
             total_executable += min(exec_count, string_count)
-            prohibitions.add(comp_name, spec.contracts.forbids, validators)
+            prohibitions.add(
+                comp_name,
+                spec.contracts.forbids,
+                validators,
+                named=comp_name in watched,
+            )
 
             if spec.contracts.max_latency_ms is not None:
                 checks_performed += 1
@@ -655,8 +703,15 @@ class ContractVerifier:
         exec_count = validators.total_count if validators else 0
         capped = min(exec_count, string_count)
         coverage = capped / string_count if string_count > 0 else 0.0
+        registered_specs = registry.get_all()
+        named = any(
+            registered_specs.get(key) is spec
+            for key in _watched_keys(registry, registered_specs)
+        )
         prohibitions = _ProhibitionTally()
-        prohibitions.add(component_name, spec.contracts.forbids, validators)
+        prohibitions.add(
+            component_name, spec.contracts.forbids, validators, named=named
+        )
         elapsed_ms = (time.perf_counter_ns() - start_ns) / 1_000_000
 
         return VerificationResult(
