@@ -82,6 +82,19 @@ Historical entries describe artifacts as they were named at the time.
 
 ### Fixed
 
+- **A ganglion's `observes:` accepts every pattern form the spec lists.**
+  The DSL spec gives three forms: an exact name (`nerve` or
+  `module::nerve`), a module glob (`module.*`), and a layer glob
+  (`LAYER::*`). Only the bare `nerve` parsed. `observes: [a::foo]`,
+  `[a.*]`, and `[DOMAIN::*]` each stopped `check` and `build` with
+  `PARSE_ERROR Invalid name list`, and the error suggested `qualified.name`,
+  which parses but matches no nerve. Now the field takes all four, alone or
+  mixed in one list, and `module::nerve` resolves to that nerve in that
+  module (before, the resolver compared it with bare nerve names and found
+  nothing). A malformed entry still fails with `PARSE_ERROR`, and its
+  remediation names the forms `observes:` takes. `exports:`, `tags:`, and
+  the other fields that share the name-list rule are unchanged.
+
 - **`s0ma test` counts the tests in your test roots when it checks release
   coverage.** In a release-mode project, `s0ma test` built the source roots
   without the test roots in view. It reported `MISSING_TEST_COVERAGE` on

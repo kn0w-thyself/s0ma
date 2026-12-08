@@ -5,7 +5,8 @@ of all nerves. Determines which resolved targets require privileged
 imports (cross-module INTERNAL components).
 
 Three pattern forms per PRD §2.2.4 / FR-20:
-  - Exact name: ``"process_signal"`` — matches a nerve with that name
+  - Exact name: ``"process_signal"`` matches a nerve with that name;
+    ``"signal_processor::process_signal"`` matches that nerve in that module
   - Module glob: ``"signal_processor.*"`` — matches all nerves in that module
   - Layer glob: ``"DOMAIN::*"`` — matches all nerves at that layer
 
@@ -274,7 +275,17 @@ class ObservesResolver:
         name: str,
         all_nerves: list[tuple[str, str, NerveDecl]],
     ) -> list[str]:
-        """Match an exact nerve name against all nerves."""
+        """Match an exact nerve name against all nerves.
+
+        A pattern with ``::`` (``module::nerve``) matches the nerve's
+        canonical ID. A bare pattern matches the nerve's name in any module.
+        """
+        if "::" in name:
+            return [
+                canonical
+                for _mod, canonical, _nerve in all_nerves
+                if canonical == name
+            ]
         return [
             canonical
             for _mod, canonical, nerve in all_nerves
