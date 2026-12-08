@@ -63,4 +63,4 @@ Do not reach for a forgiving mode to get a release out. The extra release requir
 
 - Topic id: `concept:strictness-mode`
 - Release: `0.24.0 (preview)`
-- Documentation snapshot: `sha256:b7a044afe546fcad`
+- Documentation snapshot: `sha256:44a4bcc508fbc376`
