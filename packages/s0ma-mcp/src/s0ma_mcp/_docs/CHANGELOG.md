@@ -137,7 +137,8 @@ Historical entries describe artifacts as they were named at the time.
   writes a `watches:` line its scope, `wired`, `not_wired` and each entry
   with the `module::name` it stands for, or null. The block is computed
   from the project's sources by the check's rules, and only when the
-  build's `freshness` is `fresh`; otherwise, and when a file does not parse
+  build's `freshness` is `fresh` and no `.s0ma` file has been added under
+  the project's roots since the build; otherwise, and when a file does not parse
   or a module name collides, it says it was not made and lists nothing,
   and the inspector draws no state line. The graph keeps its number,
   `s0ma graph`'s summary output is unchanged, and the MCP surface does not
