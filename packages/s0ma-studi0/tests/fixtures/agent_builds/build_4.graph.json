@@ -813,7 +813,81 @@
     "manifest_found": true,
     "stale_modules": [],
     "status": "fresh",
-    "transpiler_version": "0.23.1"
+    "transpiler_version": "0.24.0"
+  },
+  "ganglion_watchers": {
+    "counts": {
+      "named_only": 0,
+      "prohibitions": 6,
+      "unwatched": 6,
+      "watched": 0
+    },
+    "ganglia": [],
+    "note": "A prohibition check registered in code is not counted here.",
+    "parts": [
+      {
+        "declaration_type": "nerve",
+        "file": "src/inbox/inbox.s0ma",
+        "line": 26,
+        "module": "inbox",
+        "name": "read_message",
+        "named_only_by": [],
+        "state": "unwatched",
+        "watched_by": []
+      },
+      {
+        "declaration_type": "nerve",
+        "file": "src/rules/rules.s0ma",
+        "line": 26,
+        "module": "rules",
+        "name": "keep_the_rules",
+        "named_only_by": [],
+        "state": "unwatched",
+        "watched_by": []
+      },
+      {
+        "declaration_type": "nerve",
+        "file": "src/stand_in/scripted_model.s0ma",
+        "line": 13,
+        "module": "scripted_model",
+        "name": "ScriptedModel",
+        "named_only_by": [],
+        "state": "unwatched",
+        "watched_by": []
+      },
+      {
+        "declaration_type": "nerve",
+        "file": "src/tools/tools.s0ma",
+        "line": 13,
+        "module": "tools",
+        "name": "answer_from_faq",
+        "named_only_by": [],
+        "state": "unwatched",
+        "watched_by": []
+      },
+      {
+        "declaration_type": "nerve",
+        "file": "src/tools/tools.s0ma",
+        "line": 46,
+        "module": "tools",
+        "name": "look_up_order",
+        "named_only_by": [],
+        "state": "unwatched",
+        "watched_by": []
+      },
+      {
+        "declaration_type": "nerve",
+        "file": "src/triage/triage.s0ma",
+        "line": 13,
+        "module": "triage",
+        "name": "decide",
+        "named_only_by": [],
+        "state": "unwatched",
+        "watched_by": []
+      }
+    ],
+    "reason": null,
+    "reported": true
   },
   "integrations": [],
   "modules": [

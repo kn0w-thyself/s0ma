@@ -759,6 +759,126 @@ def test_inspector_shows_a_written_forbids_none_as_none() -> None:
     assert 'host.appendChild(el("code", "term", "none"));' in app_js
 
 
+# ---------------------------------------------------------------------------
+# Ganglion watchers: the watch state under `forbids`, a ganglion's `watches`
+# ---------------------------------------------------------------------------
+
+
+def test_watchers_arrive_only_from_a_block_that_was_made() -> None:
+    """The model keeps the graph's block only when it says it was reported."""
+    app_js = read(APP_JS)
+    body = _between(app_js, "function buildModel(", "\n}\n")
+    assert "var watchers = graph ? graph.ganglion_watchers : null;" in body
+    assert (
+        "watchers: watchers && watchers.reported === true ? watchers : null,"
+        in body
+    )
+
+
+def test_the_watch_state_sits_under_the_forbids_sentence() -> None:
+    """In the forbids section, after the sentence, for nerves and ganglia alike."""
+    body = _component_inspector(read(APP_JS))
+    sentence = body.index("appendFieldValue(holder, name, raw,")
+    state_line = body.index("appendWatchState(section, component);")
+    assert sentence < state_line < body.index("renderDependencies(")
+    assert 'if (name === "forbids") {' in body
+
+
+def test_the_three_watch_states_read_as_decided() -> None:
+    """Three pills, each state's words, and nothing drawn without the block."""
+    app_js = read(APP_JS)
+    assert 'watched: { pill: "watched", className: "chip--watched" },' in app_js
+    assert (
+        'named_only: { pill: "named only", className: "chip--named-only" },'
+        in app_js
+    )
+    assert (
+        'unwatched: { pill: "no ganglion", className: "chip--unwatched" },'
+        in app_js
+    )
+    assert (
+        'var WATCH_RUNS_TEXT = "FUNCTION_BOUNDARY · runs after each call of '
+        'this part";' in app_js
+    )
+    assert 'var WATCH_NONE_TEXT = "No ganglion watches this line.";' in app_js
+    state_fn = _between(app_js, "function appendWatchState(", "\n}\n")
+    # Absent data shows nothing.
+    assert "if (!look) {\n    return;" in state_fn
+    # Watched lists the wired ganglia only; named only gives each reason.
+    assert "appendWatcherLinks(head, part.watched_by || []);" in state_fn
+    assert (
+        '"not wired: " + namers[i].not_wired + ", so it does not run on this '
+        "part's calls\"" in state_fn
+    )
+    assert 'el("code", "term", "prohibition")' in state_fn
+    assert (
+        '" check registered in code may still back it. studi0 cannot see '
+        'those."' in state_fn
+    )
+    # Each ganglion is the control a click on its node is.
+    links = _between(app_js, "function appendWatcherLinks(", "\n}\n")
+    assert "host.appendChild(peerControl(watcherId(ganglia[i])));" in links
+
+
+def test_the_pills_use_the_palette_and_no_new_color() -> None:
+    app_css = read(APP_CSS)
+    for name, background, ink in (
+        ("watched", "--accent-soft", "--accent-ink"),
+        ("named-only", "--amber-soft", "--amber"),
+        ("unwatched", "--surface-sunken", "--ink-soft"),
+    ):
+        rule = _between(app_css, f".chip--{name} {{", "}")
+        assert f"background: var({background});" in rule, name
+        assert f"color: var({ink});" in rule, name
+        assert (ink, background) in TEXT_PAIRS, name
+
+
+def test_a_ganglion_shows_its_watches_line_after_forbids() -> None:
+    """Its own section, not under "More about this part", entries in order."""
+    app_js = read(APP_JS)
+    assert '  watches: "the prohibitions it checks",' in app_js
+    shown_elsewhere = _between(app_js, "var FIELDS_SHOWN_ELSEWHERE = {", "};")
+    assert "watches: true," in shown_elsewhere
+    body = _component_inspector(app_js)
+    order = [
+        body.index("appendWatchState(section, component);"),
+        body.index('if (declarationType === "ganglion" && "watches" in fields) {'),
+        body.index("renderWatches(component, fields.watches);"),
+        body.index("renderDependencies("),
+        body.index("renderMoreAboutThisPart("),
+    ]
+    assert order == sorted(order)
+    section = _between(app_js, "function renderWatches(", "\n}\n")
+    assert 'fieldSection("watches")' in section
+    assert (
+        'ganglion.wired ? "wired, runs after each call" : "not wired: " + '
+        "ganglion.not_wired" in section
+    )
+    assert '"scope " + ganglion.scope + " · "' in section
+    row = _between(app_js, "function watchEntryRow(", "\n}\n")
+    # A part that stands is a link with its forbids sentence under it; an
+    # entry that does not stand is shown as written, never as a link.
+    assert "head.appendChild(peerControl(entry.target));" in row
+    assert (
+        'el("div", "rel-intent", projectToLine(fields.forbids, "not declared"))'
+        in row
+    )
+    unresolved = row[row.index("if (entry.target === null) {") :]
+    unresolved = unresolved[: unresolved.index("return item;")]
+    assert "peerControl" not in unresolved
+    assert 'el("code", "term", String(entry.entry))' in unresolved
+    assert '"narration-unknown-note"' in unresolved
+
+
+@pytest.mark.parametrize("words", ["not held", "unbacked", "unprotected"])
+def test_the_watch_lines_never_use_these_words(words: str) -> None:
+    app_js = read(APP_JS)
+    start = app_js.index(" * Ganglion watchers\n")
+    end = app_js.index("/* Whether an above-the-fold row is drawn:")
+    assert words not in app_js[start:end].lower()
+    assert words not in read(APP_CSS).lower()
+
+
 def test_the_inspector_never_animates() -> None:
     """The disclosure opens at once: the inspector's rules carry no motion."""
     app_css = read(APP_CSS)

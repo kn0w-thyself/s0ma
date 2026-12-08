@@ -207,6 +207,7 @@ var FIELD_PHRASE = {
   guarantees: "what it promises",
   forbids: "what it must never do",
   expects: "what it needs before it runs",
+  watches: "the prohibitions it checks",
   schema: "its shape",
   invariants: "what must always be true of it",
   covered_by: "checked by",
@@ -250,6 +251,7 @@ var MODULE_FOLDED_LISTS = [
 var FIELDS_SHOWN_ELSEWHERE = {
   covered_by: true,
   depends_on: true,
+  watches: true,
 };
 
 /* The four movement phases the narration schema froze. A phase outside
@@ -309,6 +311,7 @@ var PAGE_TERM_WORDS = [
   ["guarantees", null],
   ["forbids", null],
   ["expects", null],
+  ["watches", null],
   ["schema", null],
   ["invariants", null],
   ["value", null],
@@ -688,6 +691,7 @@ function buildModel(graph) {
   }
 
   var freshness = graph ? graph.freshness : null;
+  var watchers = graph ? graph.ganglion_watchers : null;
 
   return {
     components: components,
@@ -699,6 +703,7 @@ function buildModel(graph) {
     integrationsByModule: integrationsByModule,
     integrationsById: integrationsById,
     freshness: freshness || null,
+    watchers: watchers && watchers.reported === true ? watchers : null,
   };
 }
 
@@ -3148,6 +3153,12 @@ function renderComponentInspector(component) {
     var holder = el(name === "intent" ? "p" : "div", "intent-text");
     appendFieldValue(holder, name, raw, name !== "intent" && !(name in fields));
     section.appendChild(holder);
+    if (name === "forbids") {
+      appendWatchState(section, component);
+    }
+  }
+  if (declarationType === "ganglion" && "watches" in fields) {
+    renderWatches(component, fields.watches);
   }
 
   renderDependencies(canonicalId, fields.depends_on);
@@ -3177,6 +3188,184 @@ function renderComponentInspector(component) {
   }
 
   renderMoreAboutThisPart(component, fields, rest, undeclared);
+}
+
+/* ------------------------------------------------------------------ *
+ * Ganglion watchers
+ *
+ * Which prohibitions a ganglion watches, read from the graph's
+ * `ganglion_watchers` block. graph_export makes that block by the rules
+ * `s0ma check --report-unwatched` uses, and only when the build is fresh;
+ * `state.model.watchers` is null when it was not made, and then no line
+ * below is drawn. Nothing here decides a state or a reason: each is read
+ * from the block as it arrives.
+ * ------------------------------------------------------------------ */
+
+/* The pill and text of each state a part's prohibition can be in. */
+var WATCH_STATE = {
+  watched: { pill: "watched", className: "chip--watched" },
+  named_only: { pill: "named only", className: "chip--named-only" },
+  unwatched: { pill: "no ganglion", className: "chip--unwatched" },
+};
+
+var WATCH_RUNS_TEXT = "FUNCTION_BOUNDARY · runs after each call of this part";
+var WATCH_NONE_TEXT = "No ganglion watches this line.";
+
+/* A ganglion as the block names it, `module:name`, as a canonical id. */
+function watcherId(ganglion) {
+  var marker = String(ganglion).indexOf(":");
+  if (marker === -1) {
+    return String(ganglion);
+  }
+  return ganglion.slice(0, marker) + "::" + ganglion.slice(marker + 1);
+}
+
+function watchedPart(component) {
+  var block = state.model.watchers;
+  if (!block || !Array.isArray(block.parts)) {
+    return null;
+  }
+  var name = shortName(component.canonical_id);
+  for (var i = 0; i < block.parts.length; i += 1) {
+    var part = block.parts[i];
+    if (part.module === component.module && part.name === name) {
+      return part;
+    }
+  }
+  return null;
+}
+
+function watchingGanglion(component) {
+  var block = state.model.watchers;
+  if (!block || !Array.isArray(block.ganglia)) {
+    return null;
+  }
+  var id = component.module + ":" + shortName(component.canonical_id);
+  for (var i = 0; i < block.ganglia.length; i += 1) {
+    if (block.ganglia[i].ganglion === id) {
+      return block.ganglia[i];
+    }
+  }
+  return null;
+}
+
+/* "by " and each ganglion as the control that selects it, comma-separated. */
+function appendWatcherLinks(host, ganglia) {
+  host.appendChild(document.createTextNode("by "));
+  for (var i = 0; i < ganglia.length; i += 1) {
+    if (i > 0) {
+      host.appendChild(document.createTextNode(", "));
+    }
+    host.appendChild(peerControl(watcherId(ganglia[i])));
+  }
+}
+
+/* One line under the `forbids` sentence: a pill, its text, and one faint
+ * line under it. Drawn only when the block lists this part, which it does
+ * exactly when the part's `forbids:` holds a sentence. */
+function appendWatchState(section, component) {
+  var part = watchedPart(component);
+  var look = part ? WATCH_STATE[part.state] : null;
+  if (!look) {
+    return;
+  }
+  var line = el("div", "watch-state");
+  var head = el("div", "rel-head");
+  head.appendChild(el("span", "chip " + look.className, look.pill));
+  head.appendChild(document.createTextNode(" "));
+  var metas = [];
+  if (part.state === "watched") {
+    appendWatcherLinks(head, part.watched_by || []);
+    metas.push(WATCH_RUNS_TEXT);
+  } else if (part.state === "named_only") {
+    var namers = part.named_only_by || [];
+    var names = [];
+    for (var i = 0; i < namers.length; i += 1) {
+      names.push(namers[i].ganglion);
+      var reason =
+        "not wired: " + namers[i].not_wired + ", so it does not run on this part's calls";
+      metas.push(
+        namers.length > 1 ? shortName(watcherId(namers[i].ganglion)) + ": " + reason : reason
+      );
+    }
+    appendWatcherLinks(head, names);
+  } else {
+    head.appendChild(document.createTextNode(WATCH_NONE_TEXT));
+  }
+  line.appendChild(head);
+  for (var j = 0; j < metas.length; j += 1) {
+    line.appendChild(el("div", "rel-meta", metas[j]));
+  }
+  if (part.state === "unwatched") {
+    var unseen = el("div", "rel-meta");
+    unseen.appendChild(document.createTextNode("A "));
+    unseen.appendChild(el("code", "term", "prohibition"));
+    unseen.appendChild(
+      document.createTextNode(" check registered in code may still back it. studi0 cannot see those.")
+    );
+    line.appendChild(unseen);
+  }
+  section.appendChild(line);
+}
+
+/* A ganglion's `watches:` line, after `forbids`: each entry in the order
+ * written, then one faint line for the ganglion as a whole. With no block
+ * the entries are shown as written and nothing more is said. */
+function renderWatches(component, raw) {
+  var projected = projectValue(raw);
+  var section = fieldSection("watches");
+  if (projected.kind !== "value" || !Array.isArray(projected.value)) {
+    var holder = el("div", "intent-text");
+    appendProjectedValue(holder, raw);
+    section.appendChild(holder);
+    return;
+  }
+  var ganglion = watchingGanglion(component);
+  var entries = ganglion ? ganglion.watches || [] : [];
+  if (!ganglion) {
+    for (var k = 0; k < projected.value.length; k += 1) {
+      entries.push({ entry: projected.value[k], target: undefined });
+    }
+  }
+  var list = el("ul", "rel-list");
+  for (var i = 0; i < entries.length; i += 1) {
+    list.appendChild(watchEntryRow(entries[i]));
+  }
+  section.appendChild(list);
+  if (ganglion) {
+    var whole = "scope " + ganglion.scope + " · ";
+    whole += ganglion.wired ? "wired, runs after each call" : "not wired: " + ganglion.not_wired;
+    section.appendChild(el("div", "rel-meta", whole));
+  }
+}
+
+/* One watched part: its name as the control that selects it and its
+ * `forbids` sentence under it. An entry the block says does not stand is
+ * shown as written, never as a link. With no block, the entry as written. */
+function watchEntryRow(entry) {
+  var item = el("li", "rel-item");
+  var head = el("div", "rel-head");
+  item.appendChild(head);
+  if (entry.target === undefined) {
+    head.appendChild(el("code", "term rel-peer", String(entry.entry)));
+    return item;
+  }
+  if (entry.target === null) {
+    var unresolved = el("span", "rel-peer");
+    unresolved.appendChild(el("code", "term", String(entry.entry)));
+    unresolved.appendChild(
+      el("span", "narration-unknown-note", " names no part this ganglion watches")
+    );
+    head.appendChild(unresolved);
+    return item;
+  }
+  head.appendChild(peerControl(entry.target));
+  var part = state.model.components[entry.target];
+  if (part) {
+    var fields = part.fields || {};
+    item.appendChild(el("div", "rel-intent", projectToLine(fields.forbids, "not declared")));
+  }
+  return item;
 }
 
 /* Whether an above-the-fold row is drawn: `intent` always, any other

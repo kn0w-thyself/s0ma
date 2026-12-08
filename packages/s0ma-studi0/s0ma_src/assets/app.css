@@ -332,6 +332,29 @@ body {
   font-weight: 600;
 }
 
+/* The three watch states under a `forbids` sentence. */
+.chip--watched {
+  border-color: var(--accent-line);
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+}
+
+.chip--named-only {
+  border-color: var(--amber-line);
+  background: var(--amber-soft);
+  color: var(--amber);
+}
+
+.chip--unwatched {
+  border-color: var(--line);
+  background: var(--surface-sunken);
+  color: var(--ink-soft);
+}
+
+.watch-state {
+  margin-top: 6px;
+}
+
 /* ----------------------------------------------------------------- stage */
 
 .stage {
