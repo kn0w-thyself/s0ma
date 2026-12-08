@@ -2,12 +2,12 @@
   "counts": {
     "by_binding": {
       "bound": 95,
-      "exception": 178
+      "exception": 179
     },
     "by_channel": {
       "cli": 43,
       "config": 19,
-      "diagnostic": 124,
+      "diagnostic": 125,
       "mcp_prompt": 5,
       "mcp_resource": 24,
       "mcp_tool": 27,
@@ -18,12 +18,12 @@
     "by_side_effect": {
       "approval": 5,
       "network": 6,
-      "none": 151,
+      "none": 152,
       "read": 84,
       "subprocess": 6,
       "write": 28
     },
-    "surfaces": 273,
+    "surfaces": 274,
     "undeclared_side_effects": 29
   },
   "entries": [
@@ -3308,6 +3308,25 @@
       ]
     },
     {
+      "binding": "exception",
+      "channel": "diagnostic",
+      "component_refs": [],
+      "errors": [
+        "dev=warning",
+        "migration=warning",
+        "registry=severity_matrix",
+        "release=error",
+        "strict=error"
+      ],
+      "governed_by": [],
+      "id": "diagnostic:WATCH_TARGET_INVALID",
+      "intent": "A ganglion's `watches:` entry does not name a nerve with a prohibition sentence that it observes and whose body is a function, or the ganglion's `scope:` is not FUNCTION_BOUNDARY.",
+      "public_name": "WATCH_TARGET_INVALID",
+      "side_effects": [
+        "none"
+      ]
+    },
+    {
       "binding": "bound",
       "channel": "mcp_prompt",
       "component_refs": [
@@ -4554,6 +4573,6 @@
   "source": {
     "model_schema": "s0ma-docs-model@1",
     "release_version": "0.24.0",
-    "snapshot_hash": "sha256:d5a0b3c8498d6e42"
+    "snapshot_hash": "sha256:30b9f7d831fd0c2f"
   }
 }

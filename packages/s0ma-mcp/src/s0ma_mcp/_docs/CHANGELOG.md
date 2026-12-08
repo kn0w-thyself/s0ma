@@ -13,6 +13,26 @@ Historical entries describe artifacts as they were named at the time.
 
 ### Added
 
+- **A ganglion can name the prohibitions it watches, in a `watches:`
+  line.** The line is optional and holds a bracketed list, inline or as a
+  block list, of nerve names: a bare name or `module.name`, canonicalised
+  to `module::name` the way a `tests:` entry is. A glob, an empty list,
+  `none` and `pending(...)` are refused (`PARSE_ERROR`,
+  `SEMANTIC_NONE_NOT_ALLOWED`, `SEMANTIC_PENDING_NOT_ALLOWED`). It is
+  accepted only on a `FUNCTION_BOUNDARY` ganglion, and each entry must name
+  a nerve that has a `forbids:` sentence, that the ganglion observes, and
+  whose body is a function. A new code, `WATCH_TARGET_INVALID`, reports each
+  case that does not hold, with a message that says which; it is a warning
+  in `migration` and `dev` and an error in `strict` and `release`, like
+  `EMPTY_OBSERVES`, and `s0ma check` reports it as well as `s0ma build`.
+  The emitted ganglion's metadata gains a reserved `watches` key beside
+  `resolved_observes`, listing the `module::name` of each entry that holds,
+  and the canonical IR and `self_context.json` carry the line as written.
+  A ganglion without the line builds byte for byte as before. Nothing calls
+  a ganglion yet. ADR-017 and ADR-018 have the decision, spec §4.3.2
+  describes the line, and revision R10 of the 0.14.0 contract records it
+  for the owner's ruling. ADR-018's status line records its acceptance.
+
 - **A check can back a `forbids` line, and the contract verifier counts
   how many do.** `s0ma.verifiers.contracts` gains a fourth validator kind,
   `prohibition`: the `@prohibition(validator, description, pass_args=False)`
