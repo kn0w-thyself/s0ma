@@ -93,6 +93,26 @@ Historical entries describe artifacts as they were named at the time.
   now `SUBSYSTEM`. ADR-018 sections 6 to 8 have the decision, and spec
   sections 4.1.14, 4.3, 6, 9 and Appendix B are updated.
 
+- **`s0ma check` says which prohibitions no ganglion watches.** For each
+  nerve and ganglion whose `forbids:` holds a sentence, it works out one
+  state: watched, when a ganglion the build wires to the part names it in
+  `watches:`; named only, when ganglia name it and the build wires none of
+  them to it, such as a stub or an `async def` body; unwatched, when no
+  ganglion names it. A ganglion's own prohibition is always unwatched. Text
+  output gains one line after the diagnostics whenever the project holds a
+  prohibition sentence, such as `Ganglion watchers: 1 watched, 1 named
+  only, 3 unwatched, of 5 prohibitions. A prohibition check registered in
+  code is not counted here.` A new flag, `--report-unwatched`, lists each
+  part with its state, the ganglia that name it, why a naming ganglion is
+  not wired, and where the part is written, in text or as a
+  `ganglion_watchers` block in the JSON document. The line is left out under
+  `--quiet`, and JSON output without the flag is unchanged. When a file
+  does not parse or a module name collides, the count is left out, and the
+  flag says it was not made. Neither the line nor the flag changes the exit
+  code, and the MCP `check` tool is unchanged. ADR-017 sections 4 and 5
+  and ADR-018 section 8 have the decision, and spec section 4.1.9 describes
+  the report.
+
 - **The contract verifier counts prohibitions a watcher names.** Its
   `prohibitions` block gains `named_by_watcher`, the declared prohibitions
   of parts that some registered component names in its `watches` metadata
