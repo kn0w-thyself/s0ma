@@ -1,0 +1,130 @@
+module settings
+    layer: APPLICATION
+    version: 0.1.0
+    intent: "Reads and writes the settings a person keeps on disk."
+    exports: [read_settings, write_settings, list_keys, rename_key, SettingsStore]
+    requires: none
+    uses: none
+    soft_requires: none
+    runtime_only_requires: none
+    deferred_requires: none
+    exports_helpers: none
+
+nerve read_settings :: APPLICATION
+    kind: FUNCTION
+    visibility: PUBLIC
+    intent: "Returns the value stored under a key."
+    expects: "A settings key."
+    guarantees: "Returns the stored text, or an empty string."
+    forbids: "Never changes the settings it reads."
+    evaluates_at: FUNCTION_BOUNDARY
+    provides: none
+    returns: none
+    raises: none
+    interface: none
+    latency_ms: none
+    depends_on: none
+    internal: none
+    expected_exceptions: none
+    consumes_via_dict: none
+    declares_attributes: none
+    covered_by: none
+    ---
+    def read_settings(key):
+        return ""
+
+nerve write_settings :: APPLICATION
+    kind: FUNCTION
+    visibility: PUBLIC
+    intent: "Stores a value under a key."
+    expects: "A settings key."
+    guarantees: "The key holds the value afterwards."
+    forbids: "Never removes a key it was not asked to write."
+    evaluates_at: FUNCTION_BOUNDARY
+    provides: none
+    returns: none
+    raises: none
+    interface: none
+    latency_ms: none
+    depends_on: none
+    internal: none
+    expected_exceptions: none
+    consumes_via_dict: none
+    declares_attributes: none
+    covered_by: none
+    ---
+    def write_settings(key, value=""):
+        return None
+
+nerve list_keys :: APPLICATION
+    kind: FUNCTION
+    visibility: PUBLIC
+    intent: "Lists the stored keys."
+    expects: "A settings key."
+    guarantees: "Returns the keys in order."
+    forbids: none
+    evaluates_at: FUNCTION_BOUNDARY
+    provides: none
+    returns: none
+    raises: none
+    interface: none
+    latency_ms: none
+    depends_on: none
+    internal: none
+    expected_exceptions: none
+    consumes_via_dict: none
+    declares_attributes: none
+    covered_by: none
+    ---
+    def list_keys(key=""):
+        return []
+
+nerve rename_key :: APPLICATION
+    kind: FUNCTION
+    visibility: PUBLIC
+    intent: "Moves a value to a new key."
+    expects: "A settings key."
+    guarantees: "The value sits under the new key."
+    forbids: "Never drops the value it moves."
+    evaluates_at: FUNCTION_BOUNDARY
+    provides: none
+    returns: none
+    raises: none
+    interface: none
+    latency_ms: none
+    depends_on: none
+    internal: none
+    expected_exceptions: none
+    consumes_via_dict: none
+    declares_attributes: none
+    covered_by: none
+    ---
+    def rename_key(key, new_key=""):
+        return None
+
+nerve SettingsStore :: APPLICATION
+    kind: SERVICE
+    visibility: PUBLIC
+    intent: "Keeps the settings in memory between reads."
+    expects: "A settings key."
+    guarantees: "Holds every value written to it."
+    forbids: "Never writes to disk."
+    evaluates_at: FUNCTION_BOUNDARY
+    provides: none
+    returns: none
+    raises: none
+    interface: none
+    latency_ms: none
+    depends_on: none
+    internal: none
+    expected_exceptions: none
+    consumes_via_dict: none
+    declares_attributes: none
+    covered_by: none
+    ---
+    class SettingsStore:
+        def __init__(self):
+            self.values = {}
+
+        def get(self, key):
+            return self.values.get(key, "")

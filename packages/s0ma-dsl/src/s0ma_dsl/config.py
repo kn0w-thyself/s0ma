@@ -657,6 +657,14 @@ SEVERITY_MATRIX: dict[str, dict[StrictnessMode, str | None]] = {
         StrictnessMode.STRICT: "error",
         StrictnessMode.RELEASE: "error",
     },
+    # ADR-017 §3, ADR-018 §1 and §6: a ``watches:`` entry that does not
+    # hold reads like an ``observes:`` entry that resolves to nothing.
+    "WATCH_TARGET_INVALID": {
+        StrictnessMode.MIGRATION: "warning",
+        StrictnessMode.DEV: "warning",
+        StrictnessMode.STRICT: "error",
+        StrictnessMode.RELEASE: "error",
+    },
     "DUPLICATE_AXON": {
         StrictnessMode.MIGRATION: "warning",
         StrictnessMode.DEV: "warning",
@@ -1478,6 +1486,11 @@ ERROR_CODE_DESCRIPTIONS: dict[str, str] = {
         "bodies."
     ),
     "EMPTY_OBSERVES": "A ganglion's `observes:` glob pattern resolves to zero matching nerves.",
+    "WATCH_TARGET_INVALID": (
+        "A ganglion's `watches:` entry does not name a nerve with a prohibition "
+        "sentence that it observes and whose body is a function, or the "
+        "ganglion's `scope:` is not FUNCTION_BOUNDARY."
+    ),
     "DUPLICATE_AXON": (
         "The same axon relationship is declared twice (inline and standalone, or duplicated "
         "derived)."

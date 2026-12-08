@@ -171,6 +171,8 @@ FIELD_CLASSIFICATIONS: dict[str, dict[str, FieldClassification]] = {
         "covered_by": _sr(none=True, pending=True),
         "body": _sc(pending=True, applicability="executable evaluator shapes"),
         "deferred": _sc(applicability="author only for a deferred stub"),
+        # ADR-017 §1: absent means the ganglion watches no prohibition.
+        "watches": _sc(applicability="author only to name the nerves it watches"),
         "tags": _PO, "metadata": _PO, "raw_body": _D, "location": _D,
     },
     "test": {

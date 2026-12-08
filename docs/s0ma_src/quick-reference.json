@@ -584,6 +584,39 @@
         "words:visibility": "e8c859976872"
       },
       "written_for": "0.19.0"
+    },
+    {
+      "changes": [
+        "A watcher may carry a `watches` line: the nerves whose prohibition it holds. It is optional, names each nerve, and is accepted only on a `FUNCTION_BOUNDARY` watcher."
+      ],
+      "date": "2026-12-08",
+      "edition": 3,
+      "facts": {
+        "kind:axon": "e5960343ef80",
+        "kind:cell": "ed4a1f74d6dc",
+        "kind:doc-guide": "646c50c064a6",
+        "kind:doc-ref": "a16b1ac90c87",
+        "kind:example": "1f14babe0e19",
+        "kind:ganglion": "c5a898f759a8",
+        "kind:helper": "a0741632f54f",
+        "kind:integration": "0033453c2304",
+        "kind:module": "2905a0871323",
+        "kind:nerve": "7207bdb1a84e",
+        "kind:test": "20f7c68a54aa",
+        "layers:reach": "37ee1f310b23",
+        "modes": "6efc738298e2",
+        "words:category": "037be6fddcdf",
+        "words:cell-kind": "12f4e95434ea",
+        "words:coupling": "6ac6645c5bd9",
+        "words:format": "b2aac070e130",
+        "words:layer": "fca53446ff6f",
+        "words:nerve-kind": "04a5c495e232",
+        "words:relation": "046693b9de79",
+        "words:runs-in": "f812c81f1d08",
+        "words:scale": "61cafdec1abd",
+        "words:visibility": "e8c859976872"
+      },
+      "written_for": "0.24.0"
     }
   ],
   "identity": {
@@ -1107,6 +1140,13 @@
           "of": "",
           "says": "Write it only while the code is a placeholder, and say what it is waiting for.",
           "type": "text"
+        },
+        {
+          "also": "",
+          "line": "watches",
+          "of": "names",
+          "says": "Write it only to name the nerves whose prohibition this watcher holds: each one a nerve it observes, with a `forbids:` sentence and a function for its body. A bare name or `module.name`, never a glob. Only on a `FUNCTION_BOUNDARY` ganglion. Leave it out to watch nothing.",
+          "type": "list"
         },
         {
           "also": "",

@@ -333,7 +333,7 @@ class IRBuilder:
             elif isinstance(declaration, GanglionDecl):
                 names = (
                     "observes", "on_anomaly", "forbids", "priors", "depends_on",
-                    "covered_by",
+                    "covered_by", "watches",
                 )
             else:
                 names = ("tests", "expects", "depends_on", "mocks")
@@ -716,6 +716,13 @@ class IRBuilder:
             "on_anomaly": ganglion.on_anomaly,
             "forbids": ganglion.forbids,
         }
+        # ADR-017 §1: ``watches:`` is optional, so the key is written only
+        # when the line is. Its entries stay as authored, like ``observes``
+        # and ``tests``: this per-module pass has no view of other modules,
+        # and the build resolves them to ``module::name``
+        # (``codegen.watches_resolver``) for the emitted metadata.
+        if ganglion.watches:
+            fields["watches"] = list(ganglion.watches)
         if ganglion.tags:
             fields["tags"] = list(ganglion.tags)
         # POST-12f (0.16.0): ``deferred:`` stub-marker — see the nerve

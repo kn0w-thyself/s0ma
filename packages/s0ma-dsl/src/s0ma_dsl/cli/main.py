@@ -1733,11 +1733,17 @@ def _compile_check_modules(
     pass either. An emitter failure is skipped
     too, because the build reports it where it happens; check only adds
     this one finding.
+
+    The ``watches:`` findings (``WATCH_TARGET_INVALID``) are the one
+    emitter finding check reports as well: the same resolver runs here for
+    each module the build would emit, so ``check`` and ``build`` report a
+    ``watches:`` entry that does not hold alike.
     """
     from s0ma_dsl.codegen.observes_resolver import ProjectContext
     from s0ma_dsl.codegen.python_emitter import PythonEmitter
     from s0ma_dsl.codegen.source_map import annotate_source_pointers
     from s0ma_dsl.codegen.unbound_names import unbound_name_findings
+    from s0ma_dsl.codegen.watches_resolver import watch_target_findings
 
     blocked = {d.file for d in diagnostics if d.severity == "error"}
     context = ProjectContext(modules=list(modules.values()))
@@ -1747,6 +1753,9 @@ def _compile_check_modules(
         if filename in blocked:
             continue
         module = modules[name]
+        findings.extend(watch_target_findings(
+            module, context, mode=mode, filename=filename,
+        ))
         try:
             emitter = PythonEmitter(
                 project_context=context, mode=mode, filename=filename,
