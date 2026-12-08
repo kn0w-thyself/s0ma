@@ -78,4 +78,4 @@ module <name>
 
 - Topic id: `concept:s0ma-file`
 - Release: `0.24.0 (preview)`
-- Documentation snapshot: `sha256:eea596cec2cb086a`
+- Documentation snapshot: `sha256:9b997b866a2e1190`

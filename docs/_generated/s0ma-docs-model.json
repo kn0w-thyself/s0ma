@@ -160,20 +160,29 @@
     },
     {
       "authority_class": "adr",
-      "content_sha256": "8181dde31a54bad5c7ae040afdb554b46de05090712fef711b2f4f3030ed17bc",
+      "content_sha256": "35191a5c30cf245e74f16ec024fbe05c97cff59319425d8fc23e8ef97a1e0d6c",
       "delegates": [],
       "id": "authority:adr/repo.ADR-016",
       "section": "ADR-016: A check can back a prohibition, and the contract verifier counts how many do",
       "source": "docs/adr/ADR-016-prohibition-validators.md",
-      "status": "Proposed; index=none; tree=repo"
+      "status": "Accepted; index=none; tree=repo"
     },
     {
       "authority_class": "adr",
-      "content_sha256": "646dd093dacd8ceeb655ecb45acd1aa7bea95b1357eee6196b8f34a43e413f0f",
+      "content_sha256": "868624e320e3a4f784d7a6f5feef2745c893cac9dcb250c4753adaab3ac9d8ea",
       "delegates": [],
       "id": "authority:adr/repo.ADR-017",
       "section": "ADR-017: A ganglion watches a prohibition, and `s0ma check` lists what nobody watches",
       "source": "docs/adr/ADR-017-a-ganglion-watches-a-prohibition.md",
+      "status": "Accepted; index=none; tree=repo"
+    },
+    {
+      "authority_class": "adr",
+      "content_sha256": "b0ae21a10e756b827a54413ceaad953bd033bb92e8f6bf7df5cd28cac00de573",
+      "delegates": [],
+      "id": "authority:adr/repo.ADR-018",
+      "section": "ADR-018: The runtime calls a `FUNCTION_BOUNDARY` ganglion at each call of a part it observes",
+      "source": "docs/adr/ADR-018-the-runtime-calls-a-ganglion.md",
       "status": "Proposed; index=none; tree=repo"
     },
     {
@@ -4963,6 +4972,15 @@
       "title": "ADR-017: A ganglion watches a prohibition, and `s0ma check` lists what nobody watches"
     },
     {
+      "authority": "authority:adr/repo.ADR-018",
+      "canonical_source": "docs/adr/ADR-018-the-runtime-calls-a-ganglion.md",
+      "covers": [],
+      "governed_by": [],
+      "id": "doc:normative/adr-018-the-runtime-calls-a-ganglion",
+      "prose_locator": "docs/adr/ADR-018-the-runtime-calls-a-ganglion.md",
+      "title": "ADR-018: The runtime calls a `FUNCTION_BOUNDARY` ganglion at each call of a part it observes"
+    },
+    {
       "authority": "",
       "canonical_source": "AGENTS.md",
       "covers": [],
@@ -5857,7 +5875,7 @@
     "build_channel": "preview",
     "release_version": "0.24.0",
     "schema": "s0ma-docs-model@1",
-    "snapshot_hash": "sha256:eea596cec2cb086a"
+    "snapshot_hash": "sha256:9b997b866a2e1190"
   },
   "surfaces": [
     {
