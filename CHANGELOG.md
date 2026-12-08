@@ -31,6 +31,8 @@ Historical entries describe artifacts as they were named at the time.
   check, 3 not checked (price_of, submit_order)`. `contract_coverage` and
   the automation metric do not change. ADR-016 has the decision, and
   revision R9 of the 0.14.0 contract records it for the owner's ruling.
+  The guide `docs/guides/backing-a-contract-line.md` backs the service
+  scaffold's `forbids` line step by step, and a test runs its example.
 
 - **studi0 can show a view another installed package adds.** A package
   names its view with an entry point in the `s0ma_studi0.views` group, and

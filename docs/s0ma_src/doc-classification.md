@@ -45,14 +45,14 @@ migration map; the catalog is what the build reads.
 | Disposition | Meaning | Count |
 |---|---|---|
 | `normative-current` | Binding today. The PRD, the current DSL spec, the current core spec, accepted ADRs, frozen contracts, and the repo agent contract. | 26 |
-| `living-authored` | Hand-written and actively maintained. Guides, READMEs, runbooks, the changelog. | 60 |
+| `living-authored` | Hand-written and actively maintained. Guides, READMEs, runbooks, the changelog. | 61 |
 | `generated` | A rendered output of a generator or the s0ma build. Never hand-edited. | 60 |
 | `mirror` | A byte-for-byte copy of another file in this repo, kept honest by a gate. | 9 |
 | `historical` | A record of the past. Kept for provenance; must not be read as current guidance. | 21 |
 | `superseded-pointer` | A short stub whose only content is "this moved — go here". | 11 |
 | `working-plan` | Plans, notes, and review records: those under `plans/`, this summary beside the ledger it explains, and the result records of the B-phase spikes under `scripts/spikes/`. | 1 |
 | `non-documentation` | A `.md` file that is test data or test scaffolding, not part of the documentation corpus. | 4 |
-| **Total** | | **192** |
+| **Total** | | **193** |
 
 158 files were tracked at Phase A finalization (the walkthrough pointer stub added at the A5-findings pass is the 156th, and A7's two tester documents — `docs/troubleshooting.md` and `docs/uninstall.md` — are the 157th and 158th); the 159th row was this summary, which the ledger
 classifies in advance of its own commit.
@@ -407,6 +407,14 @@ The decision on a validator kind for the `forbids` line
 (`docs/adr/ADR-016-prohibition-validators.md`, proposed with its own pull
 request) adds one `normative-current` row. Net: `normative-current` 25 → 26,
 total 191 → 192.
+
+The guide to backing a contract line with a check
+(`docs/guides/backing-a-contract-line.md`, `user`) adds one `living-authored`
+row. It is a living guide with declared coverage, so it also joins
+`LIVING_GUIDES` and `BINDINGS` in
+`packages/s0ma-dsl/tests/test_docs_guide_bindings.py`, and
+`packages/s0ma-dsl/tests/test_docs_backing_guide.py` runs its worked example.
+Net: `living-authored` 60 → 61, total 192 → 193.
 
 `audience` is advisory and single-valued (the primary reader): `agent` (coding
 agents), `user` (people using or evaluating s0ma), `contributor` (whoever works

@@ -134,8 +134,9 @@ REPO_ROOT = Path(__file__).resolve().parents[3]
 # ---------------------------------------------------------------------------
 
 #: Every living repository-level guide, by catalog id, with the file it is a
-#: row about. All thirteen carry declared coverage (fourteen until the keyed
-#: installer's page was removed on 2026-11-30); six got it at G6, the trust
+#: row about. All fourteen carry declared coverage (thirteen after the keyed
+#: installer's page was removed on 2026-11-30, and fourteen again with the
+#: guide to backing a contract line); six got it at G6, the trust
 #: note got it at G7, the documentation-subsystem guide arrived with its own
 #: at I1, the brownfield guide arrived with its own at beta-prep-1-retrofit
 #: F1, the Claude-route guide with its own at beta-prep-2-claude D1, the
@@ -145,6 +146,7 @@ REPO_ROOT = Path(__file__).resolve().parents[3]
 #: journey and all — which is what this table is for: a guide added to the
 #: corpus without a weighed binding is a guide this suite reports.
 LIVING_GUIDES: Mapping[str, str] = {
+    "doc:guide/backing-a-contract-line": "docs/guides/backing-a-contract-line.md",
     "doc:guide/claude-integration": "docs/guides/claude-integration.md",
     "doc:guide/documentation-subsystem": "docs/documentation-subsystem.md",
     "doc:guide/getting-started": "docs/getting-started.md",
@@ -175,6 +177,18 @@ TRUST_MODEL_SUITE = "packages/s0ma-dsl/tests/test_docs_trust_model.py"
 #: also has to survive :class:`TestNoClaimOutrunsTheProse`, which is what
 #: makes these comments statements about the file rather than intentions.
 BINDINGS: Mapping[str, tuple[str, ...]] = {
+    # The guide to backing a contract line. Its subject is the contract:
+    # its four lines, and the decorator and registration that back each.
+    # The checks it writes go on the def inside a nerve's body, which is
+    # where its worked example puts one. It claims `s0ma check` because it
+    # says what the check refuses (a statement before the def) and runs
+    # it in release mode on the backed nerve. It names `s0ma build` and
+    # `s0ma new` only as steps of its example, and it claims no journey.
+    "doc:guide/backing-a-contract-line": (
+        "cli:s0ma/check",
+        "concept:contract",
+        "concept:nerve",
+    ),
     # The Claude route (beta-prep-2-claude D1): installing s0ma as a plugin
     # or an extension, and what happens to it afterwards. Its subject is
     # mostly the launcher, which is shipped around the packages rather than
