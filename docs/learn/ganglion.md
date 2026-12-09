@@ -80,5 +80,5 @@ ganglion <name> :: <LAYER>
 ## Identity
 
 - Topic id: `concept:ganglion`
-- Release: `0.25.0 (preview)`
+- Release: `0.25.0`
 - Documentation snapshot: `sha256:764970b6bbc8eb11`
