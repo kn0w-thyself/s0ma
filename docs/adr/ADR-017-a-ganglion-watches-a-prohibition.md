@@ -3,6 +3,7 @@
 **Status:** Accepted by the owner's merge of #136 on 2026-12-08.
 [ADR-018](ADR-018-the-runtime-calls-a-ganglion.md) changes §1, §3 and §4, and the first item of "What this ADR does not decide".
 The amendment of 2026-12-08, at the end of this record, widens §1's naming form to take `module::name`.
+A second amendment of 2026-12-08, after the first, counts a naming watcher for at most one prohibition of a part in §6's two numbers.
 **Date:** 2026-12-07
 **Builds on:** [ADR-014](ADR-014-the-forbids-line.md) (the `forbids` line),
 whose text this record leaves alone, and
@@ -355,3 +356,38 @@ least one name when the line is written; `none` and `pending` refused; and
 every entry that does not hold is still `WATCH_TARGET_INVALID`, in the same
 cases. §1's text above is left as it was ruled. The owner's merge of the pull
 request that carries this amendment ratifies it.
+
+## Amendment (2026-12-08, the owner's ruling on how a naming watcher is counted)
+
+§6 rules that the contract verifier's `prohibitions` block counts
+prohibitions named by a watcher, under `named_by_watcher`, and prohibitions
+neither backed nor named, under `unbacked_unnamed`. As ruled and built, a part
+that any registered component names in its `watches` metadata has all its
+declared prohibitions counted as named, and none of them as neither backed nor
+named.
+
+Both numbers now follow the rule ADR-016 §3 gives `backed`. Per part,
+`named_by_watcher` is the smaller of the watchers that name the part and the
+part's declared prohibitions, and `unbacked_unnamed` is the declared
+prohibitions less the larger of `backed` and `named_by_watcher`, never below
+zero. A watcher is one registered component: one that names the same part more
+than once, for example once by bare name and once as `module::name`, counts
+once for that part. The block's other members, its key names and the wording of
+the rendered `Prohibitions:` line do not change, and `contract_coverage` does
+not move.
+
+The reason is that one watcher cannot be shown to hold more than one
+prohibition, and a part whose `Contract` is built in Python can declare
+several, so counting them all says more than is known. s0ma cannot tell which
+entry a check or a watcher covers either, so it does not assume that they cover
+different ones, and `unbacked_unnamed` never understates what may be uncovered.
+
+Nothing changes for a part written in `.s0ma`, which has exactly one `forbids`
+entry (ADR-014): for it the old and the new rule give the same numbers. The
+report of `s0ma check` and studi0 count per part and do not change. The
+sentence in [ADR-018](ADR-018-the-runtime-calls-a-ganglion.md) §8 that says
+the two numbers "keep their meaning" now refers to them as amended here.
+
+This amendment does not decide which entry a watcher covers: there is still no
+index into a part's prohibitions. §6's text above is left as it was ruled. The
+owner's merge of the pull request that carries this amendment ratifies it.
