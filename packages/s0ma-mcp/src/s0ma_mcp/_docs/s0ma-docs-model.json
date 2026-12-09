@@ -412,7 +412,7 @@
     },
     {
       "authority_class": "frozen_contract",
-      "content_sha256": "7b70f5a385ef794a717348890e1b93bd396b41bab948836549a7eea546ee3395",
+      "content_sha256": "b558580dae8aeed1c5f2e0f55a7565e92e3aef2da7543875e51e3bd2d9b7a523",
       "delegates": [],
       "id": "authority:frozen_contract/0.14.0-schema-and-surface-budget",
       "section": "s0ma 0.14.0 Schema and Surface Budget",
@@ -5875,7 +5875,7 @@
     "build_channel": "preview",
     "release_version": "0.24.0",
     "schema": "s0ma-docs-model@1",
-    "snapshot_hash": "sha256:61977d4a39e10bd6"
+    "snapshot_hash": "sha256:4c39434e4934bd81"
   },
   "surfaces": [
     {
