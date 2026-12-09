@@ -152,8 +152,9 @@ Historical entries describe artifacts as they were named at the time.
   `named_by_watcher` is the smaller of a part's watchers and its declared
   prohibitions; `unbacked_unnamed` is its declared prohibitions less the
   larger of `backed` and `named_by_watcher`, since s0ma cannot tell which
-  entry a check or a watcher covers. For a part written in `.s0ma`, which
-  has one prohibition, that is 1 named when any watcher names it. `backed`
+  entry a check or a watcher covers. A part written in `.s0ma` has at most
+  one prohibition, so when it holds a sentence any watcher that names it
+  counts 1 named, as before. `backed`
   and `contract_coverage` keep their meaning and values. When a watcher
   names any part, the `Prohibitions:` line goes on with both numbers, as in
   `; 2 named by a watcher, 1 neither backed nor named`; otherwise it reads

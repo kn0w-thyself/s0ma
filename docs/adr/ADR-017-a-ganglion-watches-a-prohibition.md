@@ -382,8 +382,9 @@ several, so counting them all says more than is known. s0ma cannot tell which
 entry a check or a watcher covers either, so it does not assume that they cover
 different ones, and `unbacked_unnamed` never understates what may be uncovered.
 
-Nothing changes for a part written in `.s0ma`, which has exactly one `forbids`
-entry (ADR-014): for it the old and the new rule give the same numbers. The
+Nothing changes for a part written in `.s0ma`, which has at most one `forbids`
+entry (ADR-014): one when the line holds a sentence, none when it is `none` or
+`pending(...)`. In both cases the old and the new rule give the same numbers. The
 report of `s0ma check` and studi0 count per part and do not change. The
 sentence in [ADR-018](ADR-018-the-runtime-calls-a-ganglion.md) §8 that says
 the two numbers "keep their meaning" now refers to them as amended here.

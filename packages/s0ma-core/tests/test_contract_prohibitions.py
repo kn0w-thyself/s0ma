@@ -632,6 +632,18 @@ class TestOneWatcherNamesAtMostOneProhibition:
         assert block["named_by_watcher"] == 1
         assert block["unbacked_unnamed"] == 0
 
+    def test_no_prohibition_and_one_watcher_in_both_paths(self) -> None:
+        """A `forbids: none` or `pending(...)` part emits no entry."""
+        registry = _registry(_spec("Orders"), _watcher("guard_orders", ["Orders"]))
+        full = ContractVerifier().verify(registry).details["prohibitions"]
+        incremental = ContractVerifier().verify_incremental(
+            registry, "Orders"
+        ).details["prohibitions"]
+        for block in (full, incremental):
+            assert block["declared"] == 0
+            assert block["named_by_watcher"] == 0
+            assert block["unbacked_unnamed"] == 0
+
     def test_full_and_incremental_results_agree(self) -> None:
         registry = _registry(
             _spec("Orders", forbids=list(THREE)),
