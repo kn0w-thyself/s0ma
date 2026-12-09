@@ -793,7 +793,7 @@
           "also": "",
           "line": "evaluates_at",
           "of": "",
-          "says": "The scale at which watchers judge it: one part, a group, or the whole system.",
+          "says": "The scale at which watchers judge it: one part, a group, or the whole system. It does not decide whether a watcher is called; the watcher's own `scope:` does.",
           "type": "choice"
         },
         {
@@ -1064,7 +1064,7 @@
       "after_samples": [],
       "before_samples": [],
       "code": {
-        "says": "One `def` that receives what was observed and returns a judgement. Write it when the watcher does its own judging.",
+        "says": "One `def` that receives what was observed and returns a judgement. For a `FUNCTION_BOUNDARY` watcher that is one signal, and the `def` may be a generator that yields once. Write it when the watcher does its own judging.",
         "type": "code",
         "write": "When it applies"
       },
@@ -1096,7 +1096,7 @@
           "also": "",
           "line": "scope",
           "of": "",
-          "says": "The scale it judges at: one part, a group, or the whole system.",
+          "says": "The scale it judges at: one part, a group, or the whole system. s0ma calls only a `FUNCTION_BOUNDARY` watcher, at each call of a part it observes.",
           "type": "choice"
         },
         {

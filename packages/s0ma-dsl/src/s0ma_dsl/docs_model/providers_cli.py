@@ -399,7 +399,12 @@ _SIDE_EFFECTS: Mapping[str, tuple[tuple[str, ...], str]] = {
         "build output, which is the difference between it and build — but "
         "it does keep one bookkeeping note, updating "
         ".s0ma/check-baseline.json on every run (the [NEW]-marker "
-        "baseline), which E3's evidence verified by mtime and content.",
+        "baseline), which E3's evidence verified by mtime and content. "
+        "When the project holds a forbids sentence, text output ends with "
+        "one Ganglion watchers line counting how many are watched, named "
+        "only or unwatched, left out under --quiet or when a file does "
+        "not parse; --report-unwatched lists each part. Neither the line "
+        "nor the flag changes the exit code.",
     ),
     "deferred-surface": (
         ("read",),
@@ -542,7 +547,9 @@ _SIDE_EFFECTS: Mapping[str, tuple[tuple[str, ...], str]] = {
     "score": (
         ("read",),
         "It reads the project and its policy input and prints the "
-        "self-knowledge score; the gate flags change only the exit code.",
+        "self-knowledge score; the gate flags change only the exit code. "
+        "A pinned --gate-mode is refused, with exit 2, while "
+        "S0MA_VERIFY_CONTRACTS=0 or S0MA_DISPATCH_GANGLIA=0 is set.",
     ),
     "studi0": (
         ("network", "read", "subprocess"),

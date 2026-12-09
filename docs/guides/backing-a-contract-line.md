@@ -160,7 +160,7 @@ The decision behind the prohibition check is [ADR-016](../adr/ADR-016-prohibitio
 
 ## Watching a prohibition with a ganglion
 
-A ganglion is a declared watcher. One whose `scope:` is `FUNCTION_BOUNDARY` is called around each call of each part it observes, with that one call. When it also names the part in a `watches:` line, it holds that part's `forbids:` line: a breach fails the call, as a `prohibition` check's does. Because it can run before the call as well as after, it can take a baseline, and that is how it catches a side effect that neither the result nor the arguments show.
+A ganglion is a declared watcher. One whose `scope:` is `FUNCTION_BOUNDARY` is called at each call of each part it observes, with that one call. When it also names the part in a `watches:` line, it holds that part's `forbids:` line: a breach fails the call, as a `prohibition` check's does. Because it can run before the call as well as after, it can take a baseline, and that is how it catches a side effect that neither the result nor the arguments show.
 
 Add a stock table to the same project. Save this as `src/stock/stock_domain.s0ma`:
 
@@ -284,7 +284,7 @@ The tidy-up still ran. A watcher cannot stop a call before it runs; it fails the
 
 - **When the part raises**, its watchers still run, with the exception in `signal.exception`. Only the verdict counts. The part's own exception reaches the caller, unless a watched prohibition was breached; then `ContractViolationError` is raised from it.
 - **A ganglion that only observes a part**, and does not name it in `watches:`, reports a breach and lets the call return. The breach is a `NOCICEPTION` anomaly of severity `WARNING` and a warning on the logger `s0ma.ganglia`. A watched breach is a `NOCICEPTION` anomaly of severity `ERROR`, and it raises.
-- **A body that raises or returns something that is not a verdict** is a fault. For a watched part, a fault fails the call like a breach: a prohibition nobody could check is not held.
+- **A body that raises or returns something that is not a verdict** is a fault. For a watched part, a fault fails the call like a breach: a prohibition nobody could check is not held. For a part the ganglion only observes, a fault is reported as a warning too, and the call returns.
 - **A body s0ma cannot call once per call is not wired.** That is an `async def`, a body without exactly one parameter, or one whose parameter is annotated as a `list`, `tuple`, `Sequence` or `Iterable`, since it would be handed one signal. An observed part whose body is a class is not wired either. `s0ma check` and `s0ma build` report each as `GANGLION_NOT_CALLABLE`: a warning in `migration` and `dev`, an error in `strict` and `release`. A stub, a ganglion whose body is `pending(...)` or that carries a `deferred:` line, is not wired and not reported.
 - **`SUBSYSTEM` and `SYSTEM` ganglia are not called.** Their bodies are written for a batch of calls, and s0ma does not hand them one yet. A `watches:` line on one is reported as `WATCH_TARGET_INVALID`.
 - **Dispatch can be switched off.** `S0MA_DISPATCH_GANGLIA=0` stops every call to a ganglion. It is read once, when `s0ma.ganglia` is imported, and `set_ganglion_dispatch(False)` does the same at run time. With it, the edited `reserve` runs bare, and `S0MA_DISPATCH_GANGLIA=0 python reserve.py` prints:
