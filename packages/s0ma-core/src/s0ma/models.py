@@ -1805,8 +1805,10 @@ def _prohibitions_line(details: dict[str, Any]) -> str | None:
     Names past the first ten are given as a count; ``details`` keeps
     the whole list. When a watcher names any part, the line goes on
     with the prohibitions named by a watcher and those neither backed
-    nor named (ADR-017 section 6); with none named, the second number
-    would repeat ``unbacked``, so the line stops where it did before.
+    nor named (ADR-017 section 6). A part counts at most one named
+    prohibition per watcher that names it, as amended in ADR-017. With
+    none named, the second number would repeat ``unbacked``, so the
+    line stops where it did before.
     """
     block = details.get("prohibitions")
     if not isinstance(block, dict):
