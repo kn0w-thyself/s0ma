@@ -1171,7 +1171,7 @@
           "file": "src/library/library_domain.s0ma"
         },
         {
-          "caption": "A watcher of one part. s0ma calls a `FUNCTION_BOUNDARY` watcher around each call of a part it observes, with that one call, and a breach of a part it names in `watches` fails the call:",
+          "caption": "A watcher of one part. s0ma calls a `FUNCTION_BOUNDARY` watcher around each call of a part it observes, with that one call, and a breach of the prohibition of a part it names in `watches` fails the call:",
           "declaration": "ganglion due_date_check",
           "file": "src/library/library_domain.s0ma"
         }

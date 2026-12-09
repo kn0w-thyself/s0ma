@@ -230,6 +230,8 @@ A `prohibition` check cannot hold this line. It runs after the call and sees the
 
 The body is a generator, and that is what takes the baseline. Before each call of `reserve`, s0ma starts it with an opening signal, which holds the part's name, its arguments and the start time, and runs it to its `yield`. There it copies every count but the one being reserved. After the call, s0ma sends it the finished signal, which also holds the result or the exception, and the body compares. What it returns is its verdict: an `EvaluationResult`, `True`, `False`, or `None`, which reads as held. A body with no baseline to take is a plain `def` of one parameter, called once, after the call, with the finished signal.
 
+This body reads `stock` and `sku` by position, from `signal.args`. Arguments passed by keyword arrive in `signal.kwargs` instead. A body that looks only in `signal.args` raises on a keyword call such as `reserve(stock=stock, sku="W1", quantity=2)`, and on a watched part that fault fails the call. A watcher for a part called both ways reads each argument from whichever of the two holds it.
+
 Check and build:
 
 ```bash

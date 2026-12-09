@@ -132,7 +132,7 @@
     },
     {
       "build_channel": "preview",
-      "content_hash": "sha256:5360c05de5ad4620",
+      "content_hash": "sha256:6dd2e52a19683fd8",
       "format": "json",
       "id": "artifact:_generated/quick-reference-machine.json",
       "path_or_uri": "docs/_generated/quick-reference-machine.json",
@@ -642,7 +642,7 @@
     },
     {
       "build_channel": "preview",
-      "content_hash": "sha256:78263602f7c95f99",
+      "content_hash": "sha256:93821caade14b562",
       "format": "markdown",
       "id": "artifact:reference/quick-reference-readable.md",
       "path_or_uri": "docs/reference/quick-reference-readable.md",

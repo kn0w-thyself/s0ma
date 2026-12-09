@@ -498,7 +498,7 @@ ganglion lending_watch :: DOMAIN
         return {"failure_count": len(failures), "total": len(signals)}
 ```
 
-A watcher of one part. s0ma calls a `FUNCTION_BOUNDARY` watcher around each call of a part it observes, with that one call, and a breach of a part it names in `watches` fails the call:
+A watcher of one part. s0ma calls a `FUNCTION_BOUNDARY` watcher around each call of a part it observes, with that one call, and a breach of the prohibition of a part it names in `watches` fails the call:
 
 ```s0ma
 ganglion due_date_check :: DOMAIN
