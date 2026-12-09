@@ -465,10 +465,12 @@ class _ProhibitionTally:
     Per component, ``backed`` is the smaller of the registered prohibition
     validators and the declared prohibitions, the rule
     ``contract_coverage`` uses for the other three kinds (ADR-016
-    section 3). A component that some registered component names in its
-    ``watches`` metadata has all its declared prohibitions counted as
-    ``named_by_watcher``; ``unbacked_unnamed`` counts those neither backed
-    nor named (ADR-017 section 6). A watcher never adds to ``backed``.
+    section 3). ``named_by_watcher`` follows the same rule: the smaller of
+    the registered components that name the part in their ``watches``
+    metadata and the declared prohibitions. ``unbacked_unnamed`` is what
+    is left after the larger of the two, because s0ma cannot tell which
+    entry a check or a watcher covers (ADR-017, its amendment on how a
+    naming watcher is counted). A watcher never adds to ``backed``.
     """
 
     def __init__(self) -> None:
@@ -484,17 +486,16 @@ class _ProhibitionTally:
         forbids: list[str],
         validators: ContractValidators | None,
         *,
-        named: bool = False,
+        watchers: int = 0,
     ) -> None:
         declared = len(forbids)
         registered = len(validators.prohibitions) if validators else 0
         backed = min(registered, declared)
+        named = min(watchers, declared)
         self.declared += declared
         self.backed += backed
-        if named:
-            self.named += declared
-        else:
-            self.unbacked_unnamed += declared - backed
+        self.named += named
+        self.unbacked_unnamed += max(declared - max(backed, named), 0)
         if backed < declared:
             self.unbacked_components.append(component_name)
 
@@ -509,32 +510,58 @@ class _ProhibitionTally:
         }
 
 
-def _watched_keys(
+def _watcher_counts(
     registry: ComponentRegistry,
     registered_specs: dict[str, ComponentSpec],
-) -> set[str]:
-    """The registry keys of the components some watcher names.
+) -> dict[str, int]:
+    """Per registry key, how many registered components name that part.
 
     A watcher names a part in its ``watches`` metadata, a list of entries
     in any form ``ComponentRegistry.get`` resolves: the bare name or the
     canonical ``"<module>::<name>"`` the build writes. An entry that
-    resolves to no registered component names nothing.
+    resolves to no registered component names nothing. A watcher is one
+    component: naming the same part more than once, in either form,
+    counts once for that part. A key no watcher names is absent.
     """
     key_of = {id(spec): key for key, spec in registered_specs.items()}
-    keys: set[str] = set()
+    counts: dict[str, int] = {}
     for spec in registered_specs.values():
         entries = spec.metadata.get("watches") if spec.metadata else None
         if isinstance(entries, str):
             entries = [entries]
         if not isinstance(entries, (list, tuple)):
             continue
+        named: set[str] = set()
         for entry in entries:
             if not isinstance(entry, str) or not entry:
                 continue
             target = registry.get(entry)
             if target is not None and id(target) in key_of:
-                keys.add(key_of[id(target)])
-    return keys
+                named.add(key_of[id(target)])
+        for key in named:
+            counts[key] = counts.get(key, 0) + 1
+    return counts
+
+
+def _watchers_of(
+    spec: ComponentSpec,
+    registry: ComponentRegistry,
+    registered_specs: dict[str, ComponentSpec],
+    counts: dict[str, int] | None = None,
+) -> int:
+    """How many registered components name ``spec`` in their ``watches``.
+
+    The one place both ``verify`` and ``verify_incremental`` read the
+    count, so the two cannot disagree. ``counts`` lets ``verify`` compute
+    the table once for every part.
+    """
+    if counts is None:
+        counts = _watcher_counts(registry, registered_specs)
+    return sum(
+        count
+        for key, count in counts.items()
+        if registered_specs.get(key) is spec
+    )
 
 
 # ======================================================================
@@ -588,7 +615,7 @@ class ContractVerifier:
         )
 
         registered_specs = registry.get_all()
-        watched = _watched_keys(registry, registered_specs)
+        watcher_counts = _watcher_counts(registry, registered_specs)
         registered_surface = registered_surface_identifiers(registry)
         discovery_anomaly = unregistered_surface_anomaly(
             discovered_surface, registered_surface,
@@ -615,7 +642,9 @@ class ContractVerifier:
                 comp_name,
                 spec.contracts.forbids,
                 validators,
-                named=comp_name in watched,
+                watchers=_watchers_of(
+                    spec, registry, registered_specs, watcher_counts
+                ),
             )
 
             if spec.contracts.max_latency_ms is not None:
@@ -704,13 +733,12 @@ class ContractVerifier:
         capped = min(exec_count, string_count)
         coverage = capped / string_count if string_count > 0 else 0.0
         registered_specs = registry.get_all()
-        named = any(
-            registered_specs.get(key) is spec
-            for key in _watched_keys(registry, registered_specs)
-        )
         prohibitions = _ProhibitionTally()
         prohibitions.add(
-            component_name, spec.contracts.forbids, validators, named=named
+            component_name,
+            spec.contracts.forbids,
+            validators,
+            watchers=_watchers_of(spec, registry, registered_specs),
         )
         elapsed_ms = (time.perf_counter_ns() - start_ns) / 1_000_000
 

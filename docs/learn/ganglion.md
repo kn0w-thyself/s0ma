@@ -79,4 +79,4 @@ ganglion <name> :: <LAYER>
 
 - Topic id: `concept:ganglion`
 - Release: `0.24.0 (preview)`
-- Documentation snapshot: `sha256:92214bdc615957a8`
+- Documentation snapshot: `sha256:61977d4a39e10bd6`
