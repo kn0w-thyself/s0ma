@@ -2,11 +2,11 @@
   "build_dir": "src/s0ma_studi0/_built",
   "external_content_files": {
     "studi0_assets::APP_CSS": {
-      "hash": "sha256:40286a587f83fe8da55a9e59fcd2bb0bf84fe4e33be496f5517b13e9c3de1410",
+      "hash": "sha256:871839f6813699c974e3dc2e8b021bb43e4b92242257d376730a5ccb3284868e",
       "path": "assets/app.css"
     },
     "studi0_assets::APP_JS": {
-      "hash": "sha256:7cd249cf0a159b2d98ae5f4213e8cfc7e82b64c25e5a99ebe85a10d5e55f74d1",
+      "hash": "sha256:4743393d6ffef87f84a06ff42a78d4f5f3e3f26a4553c36eec2bead6d2bfba3f",
       "path": "assets/app.js"
     },
     "studi0_assets::INDEX_HTML": {
@@ -20,10 +20,10 @@
       "logical_path": "studi0_assets.s0ma",
       "name": "studi0_assets",
       "output": "studi0_assets.py",
-      "output_hash": "sha256:39a4b3567dec3ec6f7101f76490c66704eed03e6e238b56bea1d2c041f1fc3d5",
+      "output_hash": "sha256:4aac01ab4b693959a6aba07051b4f9a078855dd7738c7b2d3d0ffcbe75439fd0",
       "role": "source",
       "source": "s0ma_src/studi0_assets.s0ma",
-      "source_hash": "sha256:9780b86b52579ee23daaa0807b5a43ec1e0cebafccde276292465b6d10d6a5d9",
+      "source_hash": "sha256:f0d630fe2e8afbce606c76c02e0d772edbc92a74a1b4ccbb5fb5e9b55b07a031",
       "source_map": "studi0_assets.s0ma.map",
       "source_root": "s0ma_src"
     },
@@ -56,10 +56,10 @@
       "logical_path": "studi0_state.s0ma",
       "name": "studi0_state",
       "output": "studi0_state.py",
-      "output_hash": "sha256:df08d7e5f5e78e0fd4bbdf3d94d054fba6b1c2712754de22f6cb8ad629e025c2",
+      "output_hash": "sha256:0af4c41b4a36524e6f3514157d74e919b7dd78b86cdb26b539a7cf80d89114c0",
       "role": "source",
       "source": "s0ma_src/studi0_state.s0ma",
-      "source_hash": "sha256:70ee09ead430d16fc35710ee9a3ba5b8d3d538370828fb9d76f1c35fa7dc7c56",
+      "source_hash": "sha256:6886ee7db2d9673f7bf8eb1e245732f2d99d14ae0b6edfa78278a447e49b0a2d",
       "source_map": "studi0_state.s0ma.map",
       "source_root": "s0ma_src"
     },
@@ -93,7 +93,7 @@
   "self_context": {
     "json": {
       "path": "self_context.json",
-      "sha256": "sha256:e7c2215a93513d6193c960097d703493c591d9fe824484db1f55bc2d59a4d964"
+      "sha256": "sha256:a797ffb547f980d2a30b1070b8ff71d05718574d8d68b740e9f401d167c6ccac"
     },
     "prompt_card": {
       "path": "self_prompt_card.md",
