@@ -68,5 +68,5 @@ cell <Name> :: <LAYER>
 ## Identity
 
 - Topic id: `concept:kind`
-- Release: `0.25.0`
+- Release: `0.25.0 (preview)`
 - Documentation snapshot: `sha256:764970b6bbc8eb11`
