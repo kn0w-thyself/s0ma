@@ -340,7 +340,7 @@
     },
     {
       "authority_class": "declared",
-      "content_sha256": "06f5bd4efb251bfa01bf768a4a5146c6cee12abc96c84195fea03a194a22585f",
+      "content_sha256": "63824805815b430c456ae88592c255fffb47bf7ac3af1618f1318adf4fa65ee3",
       "delegates": [],
       "id": "authority:declared/release",
       "section": "[0.24.0] — 2026-12-03",
@@ -394,7 +394,7 @@
     },
     {
       "authority_class": "declared",
-      "content_sha256": "df08d7e5f5e78e0fd4bbdf3d94d054fba6b1c2712754de22f6cb8ad629e025c2",
+      "content_sha256": "0af4c41b4a36524e6f3514157d74e919b7dd78b86cdb26b539a7cf80d89114c0",
       "delegates": [],
       "id": "authority:declared/studi0.wire-graph",
       "section": "GRAPH_SCHEMA",
@@ -403,7 +403,7 @@
     },
     {
       "authority_class": "declared",
-      "content_sha256": "df08d7e5f5e78e0fd4bbdf3d94d054fba6b1c2712754de22f6cb8ad629e025c2",
+      "content_sha256": "0af4c41b4a36524e6f3514157d74e919b7dd78b86cdb26b539a7cf80d89114c0",
       "delegates": [],
       "id": "authority:declared/studi0.wire-state",
       "section": "STATE_SCHEMA",
@@ -5880,7 +5880,7 @@
     "build_channel": "preview",
     "release_version": "0.24.0",
     "schema": "s0ma-docs-model@1",
-    "snapshot_hash": "sha256:9c6cdbf7b7cd8705"
+    "snapshot_hash": "sha256:508ad87f1650301e"
   },
   "surfaces": [
     {
