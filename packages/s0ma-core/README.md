@@ -4,7 +4,7 @@
 
 s0ma is a Python framework for *software self-knowledge* — the ability of a software system to maintain an accurate, queryable model of itself: its structure, its runtime state, and the reasoning over that model. Self-knowledge spans three faculties — **proprioception** (structure), **interoception** (runtime state), and **metacognition** (reasoning over the model). Unlike conventional documentation, the self-model is **load-bearing**: remove it and the system fails to start. Every component must register itself as a condition of existing.
 
-`s0ma-lang-core` is the runtime foundation the rest of the toolchain stands on: the registry every component registers into, the verification engine that compares that model against the real code, and the surfaces that answer questions from it — Python, an optional REST API, and an optional MCP server an application can offer about itself. It needs none of the other three packages.
+`s0ma-lang-core` is the runtime foundation the rest of the toolchain stands on: the registry every component registers into, the verification engine that compares that model against the real code, the wrapper that calls ganglia at each call of the parts they observe (`s0ma.ganglia`), and the surfaces that answer questions from it — Python, an optional REST API, and an optional MCP server an application can offer about itself. It needs none of the other three packages.
 
 ## Where it sits
 

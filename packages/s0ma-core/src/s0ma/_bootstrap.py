@@ -1013,7 +1013,8 @@ def _build_framework_specs(
                 layer=Layer.FRAMEWORK,
                 intent=(
                     "Verifies component contracts: coverage "
-                    "reporting and performance/error validation"
+                    "reporting, prohibition counts, and "
+                    "performance/error validation"
                 ),
                 contracts=Contract(
                     preconditions=["registry is not None"],

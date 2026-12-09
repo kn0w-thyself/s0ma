@@ -248,7 +248,7 @@ Contract(
 | `configurable_properties` | `dict[str, ConfigurableProperty] \| None` | Runtime-configurable properties (theme, layout, etc.) |
 | `protocol` | `ProtocolContract \| None` | Cross-boundary interface contract (WebSocket, REST, gRPC, IPC) |
 
-`forbids` holds what the component must never do, however it is called and whatever happens while it runs, one plain sentence per item. s0ma keeps it with the component (`to_dict()` writes it only when the list is not empty), the self-model's formatted contract text lists it under `Forbids:` after `Invariants:`, and the teaching output includes it. s0ma does not read the sentences. A check can back one: the `prohibition` decorator in `s0ma.verifiers.contracts` runs the check after each call and raises `ContractViolationError` when it fails, and `register_prohibition` records it in the contract registry. The contract verifier reports, in a `prohibitions` block of its own beside `contract_coverage`, how many prohibitions are declared and how many are backed by a registered check; `contract_coverage` does not count them. [Backing a contract line with a check](../../../docs/guides/backing-a-contract-line.md) walks through it on the service scaffold.
+`forbids` holds what the component must never do, however it is called and whatever happens while it runs, one plain sentence per item. s0ma keeps it with the component (`to_dict()` writes it only when the list is not empty), the self-model's formatted contract text lists it under `Forbids:` after `Invariants:`, and the teaching output includes it. s0ma does not read the sentences. A check can back one: the `prohibition` decorator in `s0ma.verifiers.contracts` runs the check after each call and raises `ContractViolationError` when it fails, and `register_prohibition` records it in the contract registry. The contract verifier reports, in a `prohibitions` block of its own beside `contract_coverage`, how many prohibitions are declared and how many are backed by a registered check; `contract_coverage` does not count them. A ganglion can also hold a line: a `FUNCTION_BOUNDARY` ganglion that names the part in `watches:` is called at each call and fails the call on a breach (§5.10). The block counts those too, as `named_by_watcher`, and `unbacked_unnamed` counts the lines that neither a check nor a watcher stands behind. [Backing a contract line with a check](../../../docs/guides/backing-a-contract-line.md) walks through it on the service scaffold.
 
 #### Configurable Properties
 
@@ -1068,6 +1068,8 @@ unsubscribe()
 **Publishers today:**
 
 - The `precondition` / `postcondition` decorators publish a `NOCICEPTION` anomaly immediately *before* raising `ContractViolationError`, so subscribers hear the pain signal even when the caller swallows the exception. (`postcondition(..., pass_args=True)` hands the validator `(result, *args, **kwargs)` so an effect-checking contract can compare a commanded action against its measured outcome.)
+- The `prohibition` decorator publishes `NOCICEPTION` the same way, before it raises.
+- A ganglion called through `observed_by` (§5.10) publishes a `NOCICEPTION` anomaly for each breach or fault it finds: `ERROR` for a part it watches, before the call raises, and `WARNING` for a part it only observes. The warning is also logged on the `s0ma.ganglia` logger.
 - `MetricsCollector.record_physical(name, current_ma=..., temperature_c=..., voltage_v=..., profile=...)` stores the latest physical gauges and, when the component's `ResourceProfile` declares physical bounds (`expected_max_current_ma`, `expected_max_temperature_c`, `expected_min_voltage_v`), publishes an `INFLAMMATION` anomaly per crossing at ingestion time. The interoception verifier also checks stored gauges on every poll, and components that only report gauges are checked rather than flagged as uncalled.
 
 **Behaviour pins:**
@@ -1077,6 +1079,17 @@ unsubscribe()
 - `emit_runtime_anomaly` is public — applications may publish their own anomalies through the same channel.
 - `reset_runtime_anomaly_subscribers()` exists for test isolation.
 - Conventions for embodying the hardware itself (the `hw_*` metadata vocabulary, sense/actuator roles, trust rules): ADR-003 and the patterns guide §31.
+
+### 5.10 Ganglia at Run Time: `s0ma.ganglia`
+
+s0ma calls a `FUNCTION_BOUNDARY` ganglion at each call of each part it observes. `SUBSYSTEM` and `SYSTEM` ganglia are not called. The build wires a part to its ganglia by writing `@observed_by(...)` directly under `@component(...)`, imported from `s0ma.ganglia`; hand-written code may use it the same way, and its `watching=` argument names the ganglia that also watch the part.
+
+- **What a ganglion receives.** One `Signal`: the part's name, `args`, `kwargs`, `result`, `exception`, and the call's timings. A plain body is called once, after the call. A generator body is started before the call and receives the finished signal at its first `yield`, which lets it take a baseline.
+- **What it returns.** A verdict: an `EvaluationResult(held, reason, details)`, `True` (held), `False` (not held), or `None` (nothing found, read as held).
+- **What a verdict does.** For a part the ganglion watches, a breach or a fault emits a `NOCICEPTION` anomaly of severity `ERROR` and raises `ContractViolationError` with `Prohibition breached for <part>, watched by <ganglion>: <reason>`. For a part it only observes, it emits a `WARNING` anomaly, logs a warning on `s0ma.ganglia`, and the call returns. Watchers run when the part raises, too.
+- **Two switches.** `S0MA_DISPATCH_GANGLIA=0`, read at import, or `set_ganglion_dispatch(False)` stops every call to a ganglion. `S0MA_VERIFY_CONTRACTS=0` keeps ganglia running and stops only the raise: a watched breach is still reported, and logged as an error.
+
+[Backing a contract line with a check](../../../docs/guides/backing-a-contract-line.md) walks through a watching ganglion beside the `prohibition` decorator; ADR-018 carries the detail.
 
 ---
 
@@ -1093,7 +1106,7 @@ s0ma categorizes problems using biological analogies. Each maps to a specific de
 | **Immune Response** | Unregistered public code detected (foreign body) | Import hook finds entities without `@component` or `@internal` | Add `@component` decorator or `@internal` marker |
 | **Atrophied Muscle** | Deprecated component still receiving traffic | Runtime monitoring shows calls to deprecated endpoints | Migrate callers to the replacement component |
 | **Inflammation** | Component exceeding its declared resource profile | Interoception verifier compares actual metrics to `ResourceProfile` | Optimize the implementation OR update the resource profile |
-| **Nociception** | A live call violated an executable contract | `precondition`/`postcondition` decorators check at call time; published on the runtime anomaly stream (§5.9) before `ContractViolationError` raises | Fix the implementation or caller OR correct an over-strict validator |
+| **Nociception** | A live call violated an executable contract | `precondition`, `postcondition` and `prohibition` decorators, and ganglia called at each call of a part they observe, check at call time; published on the runtime anomaly stream (§5.9), before `ContractViolationError` raises when the call fails | Fix the implementation or caller OR correct an over-strict validator |
 
 **Anomaly Severities:**
 
@@ -1148,7 +1161,7 @@ The verification engine runs four verifiers, each in its own scope:
 | Scope | Verifier | What It Checks |
 |-------|----------|----------------|
 | `STRUCTURAL` | `StructuralVerifier` | Code structure matches registry declarations (phantom limbs, blind spots) |
-| `CONTRACT` | `ContractVerifier` | Runtime behavior matches declared pre/postconditions and invariants |
+| `CONTRACT` | `ContractVerifier` | Runtime behavior matches declared pre/postconditions and invariants; counts `forbids` lines backed by a check or named by a watching ganglion |
 | `INTEROCEPTION` | `InteroceptionVerifier` | Resource usage matches declared `ResourceProfile` |
 | `COVERAGE` | `CoverageAuditor` | Code reachability and usage analysis (vestigial organs) |
 
@@ -2146,7 +2159,7 @@ This appendix consolidates every rule that must be adhered to when building or m
 | **C-2** | If a contract declares `postconditions`, the component must guarantee them after execution. | VERIFIED |
 | **C-3** | If a contract declares `invariants`, those properties must always hold. | VERIFIED |
 | **C-4** | If runtime behavior does not match declared contracts, either fix the code or update the contract. Mismatches erode trust in the self-model. | VERIFIED |
-| **C-5** | If a contract declares `forbids`, the component must never do what they name. No verifier checks this: the people and agents who change the code hold it to them. | CONVENTION |
+| **C-5** | If a contract declares `forbids`, the component must never do what they name. A `prohibition` check, or a `FUNCTION_BOUNDARY` ganglion that names the part in `watches:`, holds a line at call time, and the contract verifier counts how many lines are backed by a check or named by a watcher. A line that neither holds is kept by the people and agents who change the code. | CONVENTION |
 
 ---
 
