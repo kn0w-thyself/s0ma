@@ -64,5 +64,5 @@ Drift is not a word for a document that is badly written, out of date in its jud
 ## Identity
 
 - Topic id: `concept:drift`
-- Release: `0.24.0 (preview)`
-- Documentation snapshot: `sha256:0e37adc0368882dd`
+- Release: `0.25.0 (preview)`
+- Documentation snapshot: `sha256:764970b6bbc8eb11`

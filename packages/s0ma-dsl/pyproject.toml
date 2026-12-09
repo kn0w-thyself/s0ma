@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "s0ma-lang-dsl"
-version = "0.24.0"
+version = "0.25.0"
 description = "The s0ma DSL transpiler — compiles .s0ma source files into self-describing Python for software self-knowledge."
 readme = "README.md"
 license = "Apache-2.0"
@@ -42,7 +42,14 @@ dependencies = [
     # release shipped as s0ma-core, so 0.22.0 is the first release of
     # s0ma-lang-core and the oldest one that reads generation 3. A build
     # labeled s0ma-lang-core 0.21.1 is an unreleased build of main.
-    "s0ma-lang-core >= 0.22.0",
+    # Raised to 0.25.0 on evidence: in a module with a part that a
+    # FUNCTION_BOUNDARY ganglion observes, this transpiler writes
+    # `from s0ma.ganglia import observed_by` and wraps the part with it, and
+    # s0ma.ganglia first ships in 0.25.0, so such a build fails at import on
+    # an older core (a module with no wired part gets no such import). And
+    # `s0ma examples run` passes python_path= to core's ExampleDispatcher, an
+    # argument first accepted in 0.25.0; an older core raises TypeError there.
+    "s0ma-lang-core >= 0.25.0",
     "lark[interegular] >= 1.1.0",
 ]
 

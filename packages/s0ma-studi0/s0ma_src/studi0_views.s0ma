@@ -1,6 +1,6 @@
 module studi0_views
     layer: APPLICATION
-    version: 0.24.0
+    version: 0.25.0
     intent: "Installed views: a second page another installed package may add to studi0, shown under its own tab beside the graph (FR-STUDI0-11). A view is data, never code studi0 runs: an entry point in the s0ma_studi0.views group names a package directory, and that directory holds a view.json that lists the static files the view is made of and names the one folder under the project's .s0ma/ whose JSON documents it reads. studi0 reads the entry point's name and value and those files, and nothing else: it never imports the contributing package and never calls anything in it. A view that cannot be resolved, or whose view.json is not what this module accepts, is refused: it is not shown, and it is named with one sentence saying why."
     exports: [VIEW_ENTRY_POINT_GROUP, VIEW_MANIFEST_NAME, VIEW_MANIFEST_SCHEMA, VIEW_MANIFEST_KEYS, VIEWS_SCHEMA, VIEW_ASSET_TYPES, VIEW_FILE_MAX_BYTES, VIEW_DOCUMENT_MAX_DEPTH, VIEW_TITLE_MAX_LENGTH, VIEW_NOT_FOUND_ERROR, VIEW_ASSET_UNAVAILABLE_ERROR, VIEW_DOCUMENT_NOT_FOUND_ERROR, VIEW_DOCUMENT_REFUSED_ERROR, VIEW_DOCUMENT_TOO_LARGE_ERROR, VIEW_DOCUMENT_INVALID_ERROR, InstalledView, ViewRegistry, NO_VIEWS, resolve_view_directory, read_view_manifest, discover_views, view_lines, views_document, view_asset_answer, view_document_answer]
 

@@ -295,61 +295,61 @@
     },
     {
       "authority_class": "declared",
-      "content_sha256": "57011fc3aa25dbcc8e74efbb5763e7fc193fecec435ed5972bdd4004a4c6b134",
+      "content_sha256": "abbc4c5b7fd041e6136a5637912fdaf8d229dfeb0173be173ccd3322933feb24",
       "delegates": [],
       "id": "authority:declared/package.s0ma-lang",
       "section": "[project]",
       "source": "packages/s0ma-lang/pyproject.toml",
-      "status": "Declared; depends=s0ma-lang-core,s0ma-lang-dsl,s0ma-lang-mcp,s0ma-lang-studi0; version=0.24.0"
+      "status": "Declared; depends=s0ma-lang-core,s0ma-lang-dsl,s0ma-lang-mcp,s0ma-lang-studi0; version=0.25.0"
     },
     {
       "authority_class": "declared",
-      "content_sha256": "0f68cad05ac8d111c6f51d6e8567688b5db92176f539174fd3636f9f74652e42",
+      "content_sha256": "4f626c24670bc463b19e0ba8a1bafa5025bee6942ec0cd0eed7793f4cc488d6a",
       "delegates": [],
       "id": "authority:declared/package.s0ma-lang-core",
       "section": "[project]",
       "source": "packages/s0ma-core/pyproject.toml",
-      "status": "Declared; depends=none; version=0.24.0"
+      "status": "Declared; depends=none; version=0.25.0"
     },
     {
       "authority_class": "declared",
-      "content_sha256": "1364bcac270296c6457178d4dc7922dc681aaa8b1ed5c467d1efce1970a60287",
+      "content_sha256": "1cb8c7177b2b21d67ddd072549623f465410bfc971e966cd321e3f380fb017c8",
       "delegates": [],
       "id": "authority:declared/package.s0ma-lang-dsl",
       "section": "[project]",
       "source": "packages/s0ma-dsl/pyproject.toml",
-      "status": "Declared; depends=s0ma-lang-core; version=0.24.0"
+      "status": "Declared; depends=s0ma-lang-core; version=0.25.0"
     },
     {
       "authority_class": "declared",
-      "content_sha256": "fb6920cc89cbd502454a13a6d8eee0fc1dccf879254d58cb0be774efe8c6c2c1",
+      "content_sha256": "8a9b826fdb5e6b55a13fdead83cf08a7128e3a7c322be4bdec22256e6884b59e",
       "delegates": [],
       "id": "authority:declared/package.s0ma-lang-mcp",
       "section": "[project]",
       "source": "packages/s0ma-mcp/pyproject.toml",
-      "status": "Declared; depends=s0ma-lang-core,s0ma-lang-dsl; version=0.24.0"
+      "status": "Declared; depends=s0ma-lang-core,s0ma-lang-dsl; version=0.25.0"
     },
     {
       "authority_class": "declared",
-      "content_sha256": "3ea3afef4d305417cf1f72a4bfd612dbd8c3149cd48c89d28b66413f3354cd02",
+      "content_sha256": "8ee9c3f7fec9795dd53fc8bef993d4b33a7e075ee0a547134374642b6335806a",
       "delegates": [],
       "id": "authority:declared/package.s0ma-lang-studi0",
       "section": "[project]",
       "source": "packages/s0ma-studi0/pyproject.toml",
-      "status": "Declared; depends=s0ma-lang-core,s0ma-lang-dsl; version=0.24.0"
+      "status": "Declared; depends=s0ma-lang-core,s0ma-lang-dsl; version=0.25.0"
     },
     {
       "authority_class": "declared",
-      "content_sha256": "9b53c8a67edbc0756d9d654d1a50bfa362f5d590618508da0607c311158e3239",
+      "content_sha256": "036de8adb4533bcf63e09d13d43a8202cd6f059a9dfe392ce21a64ebba7f410e",
       "delegates": [],
       "id": "authority:declared/release",
-      "section": "[0.24.0] — 2026-12-03",
+      "section": "[0.25.0] — 2026-12-09",
       "source": "CHANGELOG.md",
-      "status": "Released; date=2026-12-03; unreleased=present; version=0.24.0"
+      "status": "Released; date=2026-12-09; unreleased=present; version=0.25.0"
     },
     {
       "authority_class": "declared",
-      "content_sha256": "bfccf99e1b5854c9635f71dad90743faf4b253aa09754a6cc69496e925e7dcdd",
+      "content_sha256": "9de6acf328174e58e53157ff9751916739c74db2d5f2cfb1aa0e2302411079e5",
       "delegates": [],
       "id": "authority:declared/studi0.installed-views",
       "section": "VIEW_ENTRY_POINT_GROUP",
@@ -358,7 +358,7 @@
     },
     {
       "authority_class": "declared",
-      "content_sha256": "31bd18b6d4189c543708b2c7c1662310ff18226f7abe951d71adb02c8e595fde",
+      "content_sha256": "8f4c3c660ba3c2b5d32922d1582f7bdd8d41c6df54ac9a52baf148c4b50bffdb",
       "delegates": [],
       "id": "authority:declared/studi0.narration-event",
       "section": "NARRATION_TYPE",
@@ -367,7 +367,7 @@
     },
     {
       "authority_class": "declared",
-      "content_sha256": "31bd18b6d4189c543708b2c7c1662310ff18226f7abe951d71adb02c8e595fde",
+      "content_sha256": "8f4c3c660ba3c2b5d32922d1582f7bdd8d41c6df54ac9a52baf148c4b50bffdb",
       "delegates": [],
       "id": "authority:declared/studi0.presence-marker",
       "section": "PRESENCE_PATH_PARTS",
@@ -376,7 +376,7 @@
     },
     {
       "authority_class": "declared",
-      "content_sha256": "1b030fd311b9e4b6be39b43048bdb7ac28710caca3047f78e86b9ff02c4ecc40",
+      "content_sha256": "bc9ce33dcdb73bd42c4565840585be901481a356c87d2fbce71f8d465638c6a9",
       "delegates": [],
       "id": "authority:declared/studi0.serving-contract",
       "section": "Studi0ServerConfig",
@@ -385,7 +385,7 @@
     },
     {
       "authority_class": "declared",
-      "content_sha256": "4b1b3d9ec15bbaa33c927af3148aeb13dfaa7884625792344a5186521abae4de",
+      "content_sha256": "f9a717879eb86b308e3f4cd8fa6925413c6e9f2c626ce071ef0786bd8faf9aca",
       "delegates": [],
       "id": "authority:declared/studi0.watch-contract",
       "section": "Studi0WatchConfig",
@@ -394,7 +394,7 @@
     },
     {
       "authority_class": "declared",
-      "content_sha256": "0af4c41b4a36524e6f3514157d74e919b7dd78b86cdb26b539a7cf80d89114c0",
+      "content_sha256": "357f908f305c207ef8599b0d593fbd4c60a33cf052fc59540fa1a32314f16e4b",
       "delegates": [],
       "id": "authority:declared/studi0.wire-graph",
       "section": "GRAPH_SCHEMA",
@@ -403,7 +403,7 @@
     },
     {
       "authority_class": "declared",
-      "content_sha256": "0af4c41b4a36524e6f3514157d74e919b7dd78b86cdb26b539a7cf80d89114c0",
+      "content_sha256": "357f908f305c207ef8599b0d593fbd4c60a33cf052fc59540fa1a32314f16e4b",
       "delegates": [],
       "id": "authority:declared/studi0.wire-state",
       "section": "STATE_SCHEMA",
@@ -4716,6 +4716,15 @@
       "title": "s0ma-lang-core — Runtime Specification & Coding Agent Rulebook (historical: v0.23.1)"
     },
     {
+      "authority": "",
+      "canonical_source": "packages/s0ma-core/docs/s0ma-core-spec-v0.24.0.md",
+      "covers": [],
+      "governed_by": [],
+      "id": "doc:historical/s0ma-core-spec-v0-24-0",
+      "prose_locator": "packages/s0ma-core/docs/s0ma-core-spec-v0.24.0.md",
+      "title": "s0ma-lang-core — Runtime Specification & Coding Agent Rulebook (historical: v0.24.0)"
+    },
+    {
       "authority": "authority:adr/s0ma-dsl.ADR-004",
       "canonical_source": "packages/s0ma-dsl/docs/adr/ADR-004-separate-project.md",
       "covers": [],
@@ -5018,11 +5027,11 @@
     },
     {
       "authority": "",
-      "canonical_source": "packages/s0ma-core/docs/s0ma-core-spec-v0.24.0.md",
+      "canonical_source": "packages/s0ma-core/docs/s0ma-core-spec-v0.25.0.md",
       "covers": [],
       "governed_by": [],
-      "id": "doc:normative/s0ma-core-spec-v0-24-0",
-      "prose_locator": "packages/s0ma-core/docs/s0ma-core-spec-v0.24.0.md",
+      "id": "doc:normative/s0ma-core-spec-v0-25-0",
+      "prose_locator": "packages/s0ma-core/docs/s0ma-core-spec-v0.25.0.md",
       "title": "s0ma-lang-core — Runtime Specification & Coding Agent Rulebook"
     },
     {
@@ -5878,9 +5887,9 @@
   "sequences": [],
   "stamp": {
     "build_channel": "preview",
-    "release_version": "0.24.0",
+    "release_version": "0.25.0",
     "schema": "s0ma-docs-model@1",
-    "snapshot_hash": "sha256:0e37adc0368882dd"
+    "snapshot_hash": "sha256:764970b6bbc8eb11"
   },
   "surfaces": [
     {
@@ -11906,7 +11915,7 @@
         "adapter_id": "studi0",
         "schema_version": "s0ma-docs-model@1",
         "source": "packages/s0ma-studi0/src/s0ma_studi0/_built/studi0_server.py",
-        "source_sha256": "1b030fd311b9e4b6be39b43048bdb7ac28710caca3047f78e86b9ff02c4ecc40"
+        "source_sha256": "bc9ce33dcdb73bd42c4565840585be901481a356c87d2fbce71f8d465638c6a9"
       },
       "public_name": "/api/graph",
       "side_effects": [
@@ -11933,7 +11942,7 @@
         "adapter_id": "studi0",
         "schema_version": "s0ma-docs-model@1",
         "source": "packages/s0ma-studi0/src/s0ma_studi0/_built/studi0_server.py",
-        "source_sha256": "1b030fd311b9e4b6be39b43048bdb7ac28710caca3047f78e86b9ff02c4ecc40"
+        "source_sha256": "bc9ce33dcdb73bd42c4565840585be901481a356c87d2fbce71f8d465638c6a9"
       },
       "public_name": "/api/state",
       "side_effects": [
@@ -11958,7 +11967,7 @@
         "adapter_id": "studi0",
         "schema_version": "s0ma-docs-model@1",
         "source": "packages/s0ma-studi0/src/s0ma_studi0/_built/studi0_server.py",
-        "source_sha256": "1b030fd311b9e4b6be39b43048bdb7ac28710caca3047f78e86b9ff02c4ecc40"
+        "source_sha256": "bc9ce33dcdb73bd42c4565840585be901481a356c87d2fbce71f8d465638c6a9"
       },
       "public_name": "/api/views",
       "side_effects": [
@@ -11980,7 +11989,7 @@
         "adapter_id": "studi0",
         "schema_version": "s0ma-docs-model@1",
         "source": "packages/s0ma-studi0/src/s0ma_studi0/_built/studi0_server.py",
-        "source_sha256": "1b030fd311b9e4b6be39b43048bdb7ac28710caca3047f78e86b9ff02c4ecc40"
+        "source_sha256": "bc9ce33dcdb73bd42c4565840585be901481a356c87d2fbce71f8d465638c6a9"
       },
       "public_name": "/assets/app.css",
       "side_effects": [
@@ -12002,7 +12011,7 @@
         "adapter_id": "studi0",
         "schema_version": "s0ma-docs-model@1",
         "source": "packages/s0ma-studi0/src/s0ma_studi0/_built/studi0_server.py",
-        "source_sha256": "1b030fd311b9e4b6be39b43048bdb7ac28710caca3047f78e86b9ff02c4ecc40"
+        "source_sha256": "bc9ce33dcdb73bd42c4565840585be901481a356c87d2fbce71f8d465638c6a9"
       },
       "public_name": "/assets/app.js",
       "side_effects": [
@@ -12024,7 +12033,7 @@
         "adapter_id": "studi0",
         "schema_version": "s0ma-docs-model@1",
         "source": "packages/s0ma-studi0/src/s0ma_studi0/_built/studi0_server.py",
-        "source_sha256": "1b030fd311b9e4b6be39b43048bdb7ac28710caca3047f78e86b9ff02c4ecc40"
+        "source_sha256": "bc9ce33dcdb73bd42c4565840585be901481a356c87d2fbce71f8d465638c6a9"
       },
       "public_name": "/",
       "side_effects": [
@@ -12053,7 +12062,7 @@
         "adapter_id": "studi0",
         "schema_version": "s0ma-docs-model@1",
         "source": "packages/s0ma-studi0/src/s0ma_studi0/_built/studi0_server.py",
-        "source_sha256": "1b030fd311b9e4b6be39b43048bdb7ac28710caca3047f78e86b9ff02c4ecc40"
+        "source_sha256": "bc9ce33dcdb73bd42c4565840585be901481a356c87d2fbce71f8d465638c6a9"
       },
       "public_name": "/views/{name}/assets/{file}",
       "side_effects": [
@@ -12085,7 +12094,7 @@
         "adapter_id": "studi0",
         "schema_version": "s0ma-docs-model@1",
         "source": "packages/s0ma-studi0/src/s0ma_studi0/_built/studi0_server.py",
-        "source_sha256": "1b030fd311b9e4b6be39b43048bdb7ac28710caca3047f78e86b9ff02c4ecc40"
+        "source_sha256": "bc9ce33dcdb73bd42c4565840585be901481a356c87d2fbce71f8d465638c6a9"
       },
       "public_name": "/views/{name}/docs/{document}",
       "side_effects": [
