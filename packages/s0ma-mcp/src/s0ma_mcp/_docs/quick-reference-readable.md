@@ -9,7 +9,7 @@ One page to find your way around s0ma: what the parts of a `.s0ma` file are, wha
 | **Describes** | s0ma 0.24.0 (preview) |
 | **Packages** | `s0ma-lang`, `s0ma-lang-core`, `s0ma-lang-dsl`, `s0ma-lang-mcp`, `s0ma-lang-studi0`, which all share that version |
 | **Language specification** | [s0ma DSL — Language Specification & Coding Agent Rulebook](../../packages/s0ma-dsl/docs/s0ma-dsl-spec-v0.17.0.md) |
-| **Documentation snapshot** | `sha256:85f1d465af944f05` |
+| **Documentation snapshot** | `sha256:ad0b3cff6872de4d` |
 | **This page** | edition 3, last revised 2026-12-08 — [what has changed](#what-has-changed) |
 
 A version marked `(preview)` is the latest release together with the changes made since, which are not released yet.
@@ -294,7 +294,7 @@ module library_domain
     version: 0.1.0
     intent: "The library feature: what a book is, and the rules for lending one."
     exports: [Book, LOAN_DAYS, BookUnavailable, due_date, lending_desk]
-    requires: [dataclasses:dataclass, datetime:date, datetime:timedelta]
+    requires: [dataclasses:dataclass, datetime:date, datetime:timedelta, s0ma.ganglia:EvaluationResult, s0ma.ganglia:Signal]
     uses: none
     soft_requires: none
     runtime_only_requires: none
@@ -476,6 +476,8 @@ A watcher. First line: `ganglion <name> :: <LAYER>`.
 | `metadata` | Optional | — | block | Facts of your own, as `key: value` lines, that travel with the part. A value is quoted text, a number, `true` or `false`, or a list. s0ma stores them and never reads them. |
 | the code | When it applies | — | code, after the `---` line | One `def` that receives what was observed and returns a judgement. Write it when the watcher does its own judging. |
 
+A watcher of a group. It is written for many calls at once, and s0ma does not call a `SUBSYSTEM` or `SYSTEM` watcher yet:
+
 ```s0ma
 ganglion lending_watch :: DOMAIN
     visibility: INTERNAL
@@ -494,6 +496,27 @@ ganglion lending_watch :: DOMAIN
     def lending_watch(signals: list[dict[str, object]]) -> dict[str, int]:
         failures = [s for s in signals if s.get("error")]
         return {"failure_count": len(failures), "total": len(signals)}
+```
+
+A watcher of one part. s0ma calls a `FUNCTION_BOUNDARY` watcher around each call of a part it observes, with that one call, and a breach of the prohibition of a part it names in `watches` fails the call:
+
+```s0ma
+ganglion due_date_check :: DOMAIN
+    visibility: INTERNAL
+    intent: "Check each due date as it is worked out."
+    observes: [due_date]
+    watches: [due_date]
+    scope: FUNCTION_BOUNDARY
+    priors: "A due date falls after the day the loan starts."
+    on_anomaly: "Fail the call that worked out a wrong date."
+    forbids: "Never changes the day it is handed; it only reads the call."
+    depends_on: none
+    covered_by: none
+    ---
+    def due_date_check(signal: Signal) -> EvaluationResult | None:
+        if signal.exception is None and signal.result <= signal.args[0]:
+            return EvaluationResult(False, "the due date is not after the start")
+        return None
 ```
 
 ### axon

@@ -221,6 +221,12 @@ Historical entries describe artifacts as they were named at the time.
   bare `except:` gets no warning. Section 4.5.1 of the DSL spec now says
   `check` warns in this case.
 
+- **The guide to backing a contract line now shows a ganglion watching a
+  prohibition.** Its worked example catches a side effect with a baseline
+  taken before the call, and a test runs it. The ganglion page and the quick
+  reference say when a ganglion is called, and the quick reference gains a
+  per-call `FUNCTION_BOUNDARY` watcher beside `lending_watch`.
+
 ### Fixed
 
 - **A part under a contract decorator keeps its own source file.**

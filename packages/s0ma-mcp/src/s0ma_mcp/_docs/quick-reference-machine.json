@@ -563,7 +563,7 @@
     "release": "0.24.0 (preview)",
     "release_version": "0.24.0",
     "revised": "2026-12-08",
-    "snapshot_hash": "sha256:85f1d465af944f05",
+    "snapshot_hash": "sha256:ad0b3cff6872de4d",
     "specification": {
       "id": "doc:normative/s0ma-dsl-spec-v0-17-0",
       "path": "packages/s0ma-dsl/docs/s0ma-dsl-spec-v0.17.0.md",
@@ -710,7 +710,7 @@
         {
           "declaration": "module library_domain",
           "file": "src/library/library_domain.s0ma",
-          "text": "module library_domain\n    # What a book is, and the rules for lending one.\n    layer: DOMAIN\n    version: 0.1.0\n    intent: \"The library feature: what a book is, and the rules for lending one.\"\n    exports: [Book, LOAN_DAYS, BookUnavailable, due_date, lending_desk]\n    requires: [dataclasses:dataclass, datetime:date, datetime:timedelta]\n    uses: none\n    soft_requires: none\n    runtime_only_requires: none\n    deferred_requires: none\n    exports_helpers: none\n    tags: [library, lending]"
+          "text": "module library_domain\n    # What a book is, and the rules for lending one.\n    layer: DOMAIN\n    version: 0.1.0\n    intent: \"The library feature: what a book is, and the rules for lending one.\"\n    exports: [Book, LOAN_DAYS, BookUnavailable, due_date, lending_desk]\n    requires: [dataclasses:dataclass, datetime:date, datetime:timedelta, s0ma.ganglia:EvaluationResult, s0ma.ganglia:Signal]\n    uses: none\n    soft_requires: none\n    runtime_only_requires: none\n    deferred_requires: none\n    exports_helpers: none\n    tags: [library, lending]"
         }
       ],
       "when": "a new file"
@@ -1347,9 +1347,16 @@
       "opening": "A watcher. First line: `ganglion <name> :: <LAYER>`.",
       "samples": [
         {
+          "caption": "A watcher of a group. It is written for many calls at once, and s0ma does not call a `SUBSYSTEM` or `SYSTEM` watcher yet:",
           "declaration": "ganglion lending_watch",
           "file": "src/library/library_domain.s0ma",
           "text": "ganglion lending_watch :: DOMAIN\n    visibility: INTERNAL\n    intent: \"Notice when lending starts failing more often than it should.\"\n    observes: [lending_desk]\n    scope: SUBSYSTEM\n    priors: \"Lending succeeds unless the book is already out.\"\n    on_anomaly: \"Report how many loans failed so a person can look.\"\n    forbids: \"Never lend or take back a book itself; it reports how many loans failed so a person can look.\"\n    depends_on: none\n    covered_by: none\n    tags: [health]\n    metadata:\n        owner: \"front desk\"\n    ---\n    def lending_watch(signals: list[dict[str, object]]) -> dict[str, int]:\n        failures = [s for s in signals if s.get(\"error\")]\n        return {\"failure_count\": len(failures), \"total\": len(signals)}"
+        },
+        {
+          "caption": "A watcher of one part. s0ma calls a `FUNCTION_BOUNDARY` watcher around each call of a part it observes, with that one call, and a breach of the prohibition of a part it names in `watches` fails the call:",
+          "declaration": "ganglion due_date_check",
+          "file": "src/library/library_domain.s0ma",
+          "text": "ganglion due_date_check :: DOMAIN\n    visibility: INTERNAL\n    intent: \"Check each due date as it is worked out.\"\n    observes: [due_date]\n    watches: [due_date]\n    scope: FUNCTION_BOUNDARY\n    priors: \"A due date falls after the day the loan starts.\"\n    on_anomaly: \"Fail the call that worked out a wrong date.\"\n    forbids: \"Never changes the day it is handed; it only reads the call.\"\n    depends_on: none\n    covered_by: none\n    ---\n    def due_date_check(signal: Signal) -> EvaluationResult | None:\n        if signal.exception is None and signal.result <= signal.args[0]:\n            return EvaluationResult(False, \"the due date is not after the start\")\n        return None"
         }
       ],
       "when": "something that watches other parts"

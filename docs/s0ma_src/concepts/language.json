@@ -521,7 +521,7 @@
       "use_when": "Apply the standard whenever a document names a real part of the system: reach for a printed field first, a checked claim where a field alone will not say it, and a running demonstration where a reader needs to see the part in use."
     },
     {
-      "do_not_use_when": "Do not use a ganglion to do the work it is watching; a watcher that also acts is two parts wearing one name. Do not use one to confirm a fixed expected result either — that is a verification, which runs on demand and either passes or fails, while a ganglion runs alongside the system and forms an opinion about it.",
+      "do_not_use_when": "Do not use a ganglion to do the work it is watching; a watcher that also acts is two parts wearing one name. Do not use one to confirm a fixed expected result either. That is a verification, which runs on demand and either passes or fails. A `FUNCTION_BOUNDARY` ganglion is called around each call of a part it observes and judges that one call. A `SUBSYSTEM` or `SYSTEM` ganglion is written for a batch of calls, and s0ma does not call it yet.",
       "examples": [],
       "governed_by": [
         "authority:spec/ganglion-declaration"

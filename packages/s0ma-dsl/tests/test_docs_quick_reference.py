@@ -829,6 +829,10 @@ class TestTheSampleProjectReallyBuilds:
         assert (project / "build" / "library_domain.py").is_file()
         assert (project / "build" / "library_domain.s0ma.json").is_file()
         assert (project / "build" / "docs" / "lending_guide.md").is_file()
+        # The per-call watcher sample is one the runtime calls: the build
+        # wires it to the part it watches.
+        emitted = (project / "build" / "library_domain.py").read_text(encoding="utf-8")
+        assert 'watching=("library_domain:due_date_check",)' in emitted
 
         tested = run_s0ma(project, "test")
         assert tested.returncode == 0, tested.stdout + tested.stderr
