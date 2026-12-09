@@ -704,6 +704,8 @@ Checks whether runtime behavior matches declared contracts:
 - Controlled via `S0MA_VERIFY_CONTRACTS` for ordinary runtime/development
   use. As of 0.14, a caller-pinned score/check gate refuses to compute while
   `S0MA_VERIFY_CONTRACTS=0`; disabled verification cannot be gate evidence.
+  The same gate refuses while `S0MA_DISPATCH_GANGLIA=0` stops every call to
+  a ganglion.
 
 ### 6.5 The Interoception Verifier
 

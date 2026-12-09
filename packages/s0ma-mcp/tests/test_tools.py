@@ -356,6 +356,20 @@ class TestCheck:
         assert gated["ok"] is False
         assert "S0MA_VERIFY_CONTRACTS=0" in gated["error"]
 
+    def test_check_refuses_dispatch_kill_switch_only_when_gating(
+        self, project: Path, monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        monkeypatch.delenv("S0MA_VERIFY_CONTRACTS", raising=False)
+        monkeypatch.setenv("S0MA_DISPATCH_GANGLIA", "0")
+        report_only = tools.check_tool(project_root=str(project), mode="dev")
+        assert report_only["ok"] is True
+
+        gated = tools.check_tool(
+            project_root=str(project), mode="dev", gate_mode="strict",
+        )
+        assert gated["ok"] is False
+        assert "S0MA_DISPATCH_GANGLIA=0" in gated["error"]
+
     def test_check_single_file(self, project: Path) -> None:
         result = tools.check_tool(
             path=str(project / "src" / "models.s0ma"),

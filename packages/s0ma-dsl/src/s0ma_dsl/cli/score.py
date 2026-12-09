@@ -1276,6 +1276,14 @@ def run_score(args: argparse.Namespace) -> int:
             file=sys.stderr,
         )
         return EXIT_USAGE_ERROR
+    if gate_mode is not None and os.environ.get("S0MA_DISPATCH_GANGLIA") == "0":
+        print(
+            "s0ma score: refusing pinned gate while "
+            "S0MA_DISPATCH_GANGLIA=0 stops the runtime calling ganglia; "
+            "unset the variable before computing gate evidence.",
+            file=sys.stderr,
+        )
+        return EXIT_USAGE_ERROR
 
     if expected_policy_hash is not None and adoption_policy_path is None:
         print(

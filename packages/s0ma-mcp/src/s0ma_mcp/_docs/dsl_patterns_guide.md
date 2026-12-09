@@ -2584,7 +2584,7 @@ The gate floor is selected only by the caller's explicit `--gate-mode`:
 | `strict` | 75% |
 | `release` | 90% |
 
-Default behaviour is **report-only**: `gate.mode`, `gate.floor`, and `gate.passes` are `null`, with reason `mode not pinned by caller`. `--gate-mode release` computes release policy without changing authoring ergonomics; add `--gate` to make a blocked/below-floor result exit non-zero. `S0MA_VERIFY_CONTRACTS=0` is tolerated for report-only authoring but refused whenever a pinned gate is computed.
+Default behaviour is **report-only**: `gate.mode`, `gate.floor`, and `gate.passes` are `null`, with reason `mode not pinned by caller`. `--gate-mode release` computes release policy without changing authoring ergonomics; add `--gate` to make a blocked/below-floor result exit non-zero. `S0MA_VERIFY_CONTRACTS=0` is tolerated for report-only authoring but refused whenever a pinned gate is computed. `S0MA_DISPATCH_GANGLIA=0`, which stops every call to a ganglion, is treated the same way.
 
 ### 30.4 The flagship as the worked example
 

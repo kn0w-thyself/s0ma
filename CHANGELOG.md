@@ -343,6 +343,16 @@ Historical entries describe artifacts as they were named at the time.
 
 ### Changed
 
+- **`s0ma score` refuses a pinned gate while ganglion dispatch is off.**
+  With `S0MA_DISPATCH_GANGLIA=0` set, `s0ma score --gate-mode <mode>` prints
+  a refusal to stderr and exits 2, as it already does with
+  `S0MA_VERIFY_CONTRACTS=0`, so a run with every watcher off cannot stand as
+  gate evidence. The MCP `check` tool with `gate_mode` refuses the same way.
+  Report-only scoring is unchanged, and the rule applies whether or not the
+  project declares a ganglion. Only the environment variable is read;
+  `set_ganglion_dispatch(False)` called in code is not seen. An amendment to
+  ADR-018 records the owner's ruling.
+
 - **An agent's `check` with no `mode` runs in the project's mode.** The MCP
   `check` tool used strict whenever the caller left `mode` out, even on a
   project that sets `[tool.s0ma] mode`, so it could disagree with

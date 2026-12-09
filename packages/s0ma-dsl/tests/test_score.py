@@ -528,3 +528,25 @@ class TestGate:
         captured = capsys.readouterr()
         assert rc_gate == 2
         assert "S0MA_VERIFY_CONTRACTS=0" in captured.err
+
+    def test_dispatch_kill_switch_refused_only_for_pinned_gate(
+        self,
+        cli: S0maCLI,
+        capsys: pytest.CaptureFixture[str],
+        fresh_project: Path,
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        monkeypatch.delenv("S0MA_VERIFY_CONTRACTS", raising=False)
+        monkeypatch.setenv("S0MA_DISPATCH_GANGLIA", "0")
+        rc_report, report = _score_json(cli, capsys, fresh_project)
+        assert rc_report == EXIT_SUCCESS
+        assert report["gate"]["passes"] is None
+
+        rc_gate = cli.run([
+            "--project-root", str(fresh_project), "score",
+            "--gate-mode", "strict",
+        ])
+        captured = capsys.readouterr()
+        assert rc_gate == 2
+        assert "S0MA_DISPATCH_GANGLIA=0" in captured.err
+        assert "refusing pinned gate" in captured.err

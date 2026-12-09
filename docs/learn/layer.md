@@ -72,4 +72,4 @@ module <name>
 
 - Topic id: `concept:layer`
 - Release: `0.24.0 (preview)`
-- Documentation snapshot: `sha256:ad0b3cff6872de4d`
+- Documentation snapshot: `sha256:92214bdc615957a8`

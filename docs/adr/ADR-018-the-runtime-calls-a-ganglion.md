@@ -1,6 +1,7 @@
 # ADR-018: The runtime calls a `FUNCTION_BOUNDARY` ganglion at each call of a part it observes
 
 **Status:** Accepted by the owner's merge of #138 on 2026-12-08.
+The amendment of 2026-12-08, at the end of this record, rules that `s0ma score` refuses a pinned gate while `S0MA_DISPATCH_GANGLIA=0`.
 **Date:** 2026-12-08
 **Builds on:** [ADR-014](ADR-014-the-forbids-line.md) (the `forbids` line),
 [ADR-016](ADR-016-prohibition-validators.md) (the `prohibition` check) and
@@ -441,3 +442,29 @@ prohibition looking held.
 11. **Keep ADR-017's test requirement for "watched".** Rejected: it stood in
     for a run the runtime now makes, and would leave a watcher that runs at
     every call "named only" for want of a test.
+
+## Amendment (2026-12-08, the owner's ruling on a pinned gate while dispatch is off)
+
+`s0ma score` refuses to compute a pinned gate while `S0MA_DISPATCH_GANGLIA`
+is exactly `"0"`. When the caller pins a gate mode, the command prints a
+refusal to stderr and exits with the usage error, the same exit it gives
+while `S0MA_VERIFY_CONTRACTS=0`. Report-only scoring, with no pinned gate
+mode, is not refused. The rule does not look at whether the project declares
+any ganglion. When both variables are `"0"`, the verification refusal is the
+one printed.
+
+The reason is that the release that adds §5's switch would otherwise add a
+way to stop every watcher while the gate still passes: a project could turn
+dispatch off and still produce passing gate evidence. The rule mirrors the
+one `s0ma score` already applies to contract verification.
+
+The dispatch switch is read once, at import of `s0ma.ganglia`, from
+`S0MA_DISPATCH_GANGLIA`, and `set_ganglion_dispatch(False)` changes the same
+state at run time. The refusal reads the environment variable only, as the
+verification rule does, so a call to `set_ganglion_dispatch(False)` in code
+is not seen by `s0ma score` and is not covered by this rule.
+
+This settles the item of "What this ADR does not decide" that asks whether
+`s0ma score` should refuse a pinned gate while dispatch is off. That item's
+text above is left as it was written. The owner's merge of the pull request
+that carries this amendment ratifies it.
