@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "s0ma-lang-mcp"
-version = "0.24.0"
+version = "0.25.0"
 description = "The s0ma authoring MCP server — exposes the s0ma DSL self-knowledge toolchain and agent guides to coding agents over the Model Context Protocol."
 readme = "README.md"
 license = "Apache-2.0"
@@ -38,7 +38,11 @@ dependencies = [
     # release shipped as s0ma-core, so 0.22.0 is the first release of
     # s0ma-lang-core and the oldest one that reads generation 3. A build
     # labeled s0ma-lang-core 0.21.1 is an unreleased build of main.
-    "s0ma-lang-core[mcp] >= 0.22.0",
+    # Raised to 0.25.0 for the lockstep, not on a need of this package's own:
+    # nothing here imports a core name that is new in 0.25.0, and the
+    # committed build wires no ganglion. s0ma-lang-dsl 0.25.0 itself requires
+    # s0ma-lang-core 0.25.0.
+    "s0ma-lang-core[mcp] >= 0.25.0",
     # Hard floor (DSL-M7): the committed _built/ output is REPRODUCED only by the
     # 0.8.0 dsl emitter — its registrations carry metadata=/serves_as= stamps, its
     # bodies carry cleandoc-normalized docstrings and per-call deferred imports, and
@@ -66,7 +70,11 @@ dependencies = [
     # release shipped as s0ma-dsl, so 0.22.0 is the first release of
     # s0ma-lang-dsl and the oldest one that emits generation 3. A build
     # labeled s0ma-lang-dsl 0.21.1 is an unreleased build of main.
-    "s0ma-lang-dsl >= 0.22.0",
+    # Raised to 0.25.0 on evidence: the `check` tool with `gate_mode` scores
+    # by running this dsl's CLI in-process, and only the 0.25.0 `s0ma score`
+    # refuses a pinned gate while S0MA_DISPATCH_GANGLIA=0, which this
+    # package's `check` promises to do.
+    "s0ma-lang-dsl >= 0.25.0",
 ]
 
 [project.urls]

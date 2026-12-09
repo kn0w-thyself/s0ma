@@ -11,6 +11,8 @@ Historical entries describe artifacts as they were named at the time.
 
 ## [Unreleased]
 
+## [0.25.0] — 2026-12-09
+
 ### Added
 
 - **A ganglion can name the prohibitions it watches, in a `watches:`
@@ -383,6 +385,18 @@ Historical entries describe artifacts as they were named at the time.
   it, depends on it or looks for it, and each behaves the same with it or
   without it, apart from studi0 showing its view. The trust model and the stability statement now say that their
   promises cover what this repository ships.
+
+- **Each package now needs its siblings at 0.25.0 or later.**
+  `s0ma-lang-dsl` requires `s0ma-lang-core >= 0.25.0`; `s0ma-lang-mcp`
+  requires `s0ma-lang-core[mcp] >= 0.25.0` and `s0ma-lang-dsl >= 0.25.0`;
+  `s0ma-lang-studi0` requires `s0ma-lang-core >= 0.25.0` and
+  `s0ma-lang-dsl >= 0.25.0`. All three had asked for 0.22.0. A project built
+  with 0.25.0 that has a part a `FUNCTION_BOUNDARY` ganglion observes imports
+  `s0ma.ganglia` when it runs, and an older core does not have that module;
+  `s0ma examples run` also passes core an argument it first accepts in
+  0.25.0. The authoring server's `check` refuses a pinned gate with ganglion
+  dispatch off only through the 0.25.0 `s0ma score`, and studi0 draws its
+  watch lines only from the 0.25.0 graph export.
 
 ## [0.24.0] — 2026-12-03
 

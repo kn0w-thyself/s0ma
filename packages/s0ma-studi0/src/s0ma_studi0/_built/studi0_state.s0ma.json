@@ -1032,7 +1032,7 @@
   },
   "integrations": [],
   "module": {
-    "content_hash": "sha256:6886ee7db2d9673f7bf8eb1e245732f2d99d14ae0b6edfa78278a447e49b0a2d",
+    "content_hash": "sha256:2479e33d533dfc1c318c3e3f050c74f2d2ca2677175700d796ae1267081a67aa",
     "exports_helpers": {
       "state": "none"
     },
@@ -1045,9 +1045,9 @@
     "source_file": "s0ma_src/studi0_state.s0ma",
     "tags": [],
     "transpiled_file": "studi0_state.py",
-    "version": "0.24.0"
+    "version": "0.25.0"
   },
   "schema_version": "3.0.0",
-  "source_hash": "sha256:6886ee7db2d9673f",
+  "source_hash": "sha256:2479e33d533dfc1c",
   "transpiler_version": "1.0.0"
 }

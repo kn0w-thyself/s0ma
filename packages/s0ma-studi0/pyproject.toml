@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "s0ma-lang-studi0"
-version = "0.24.0"
+version = "0.25.0"
 description = "s0ma studi0 — the local viewer that renders a s0ma project's canonical component graph from its build artifacts, truthfully and read-only."
 readme = "README.md"
 license = "Apache-2.0"
@@ -53,8 +53,16 @@ dependencies = [
     # first release of s0ma-lang-core and s0ma-lang-dsl and the oldest that
     # reads and emits generation 3. A build labeled 0.21.1 under either name
     # is an unreleased build of main.
-    "s0ma-lang-core >= 0.22.0",
-    "s0ma-lang-dsl >= 0.22.0",
+    # Raised to 0.25.0 for the lockstep, not on a need of this package's own:
+    # nothing here imports a core name that is new in 0.25.0, and the
+    # committed build wires no ganglion. s0ma-lang-dsl 0.25.0 itself requires
+    # s0ma-lang-core 0.25.0.
+    "s0ma-lang-core >= 0.25.0",
+    # Raised to 0.25.0 on evidence: the page draws which prohibitions a
+    # ganglion watches from the graph's ganglion_watchers block, which
+    # s0ma_dsl.graph_export first makes in 0.25.0. With an older dsl the
+    # block is absent and the page draws no watch line.
+    "s0ma-lang-dsl >= 0.25.0",
 ]
 
 [project.urls]
