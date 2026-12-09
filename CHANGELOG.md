@@ -145,14 +145,21 @@ Historical entries describe artifacts as they were named at the time.
   move.
 
 - **The contract verifier counts prohibitions a watcher names.** Its
-  `prohibitions` block gains `named_by_watcher`, the declared prohibitions
-  of parts that some registered component names in its `watches` metadata
-  (as a bare name or as `module::name`), and `unbacked_unnamed`, those
-  neither backed by a check nor named. `backed` and `contract_coverage` keep
-  their meaning and values. When a watcher names any part, the
-  `Prohibitions:` line goes on with both numbers, as in `; 2 named by a
-  watcher, 1 neither backed nor named`; otherwise it reads as before.
-  ADR-017 section 6 has the decision.
+  `prohibitions` block gains `named_by_watcher` and `unbacked_unnamed`,
+  counted per part by the rule `backed` uses. A watcher is a registered
+  component that names the part in its `watches` metadata (as a bare name or
+  as `module::name`), and it counts once however often it names the part.
+  `named_by_watcher` is the smaller of a part's watchers and its declared
+  prohibitions; `unbacked_unnamed` is its declared prohibitions less the
+  larger of `backed` and `named_by_watcher`, since s0ma cannot tell which
+  entry a check or a watcher covers. For a part written in `.s0ma`, which
+  has one prohibition, that is 1 named when any watcher names it. `backed`
+  and `contract_coverage` keep their meaning and values. When a watcher
+  names any part, the `Prohibitions:` line goes on with both numbers, as in
+  `; 2 named by a watcher, 1 neither backed nor named`; otherwise it reads
+  as before. ADR-017 section 6 and its amendment on how a naming watcher is
+  counted have the decision, recorded as revision R12 of the 0.14.0
+  contract.
 
 - **A check can back a `forbids` line, and the contract verifier counts
   how many do.** `s0ma.verifiers.contracts` gains a fourth validator kind,
