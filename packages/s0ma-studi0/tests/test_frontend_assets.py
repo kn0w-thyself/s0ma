@@ -629,8 +629,8 @@ def test_the_narration_pane_looks_unlike_the_graph() -> None:
     narration = app_css[app_css.index(".narration {") : app_css.index(".inspector {")]
     assert "border-right: 1px dashed" in narration
     assert "var(--surface-sunken)" in narration
-    # Amber means stale, and only stale: the narration pane never
-    # borrows it, or the two meanings would collide.
+    # Amber marks stale, and in the inspector the named-only watch state:
+    # the narration pane never borrows it, or the meanings would collide.
     for amber in ("--amber", "--amber-mark", "--amber-soft", "--amber-line"):
         assert amber not in narration, amber
 
@@ -797,8 +797,8 @@ def test_the_three_watch_states_read_as_decided() -> None:
         in app_js
     )
     assert (
-        'var WATCH_RUNS_TEXT = "FUNCTION_BOUNDARY · runs after each call of '
-        'this part";' in app_js
+        'var WATCH_RUNS_TEXT =\n  "FUNCTION_BOUNDARY · runs at each call of '
+        'this part; a breach fails the call";' in app_js
     )
     assert 'var WATCH_NONE_TEXT = "No ganglion watches this line.";' in app_js
     state_fn = _between(app_js, "function appendWatchState(", "\n}\n")
@@ -813,7 +813,7 @@ def test_the_three_watch_states_read_as_decided() -> None:
     assert 'el("code", "term", "prohibition")' in state_fn
     assert (
         '" check registered in code may still back it. studi0 cannot see '
-        'those."' in state_fn
+        'those. " +\n  "The contract verifier counts them.";' in app_js
     )
     # Each ganglion is the control a click on its node is.
     links = _between(app_js, "function appendWatcherLinks(", "\n}\n")
@@ -836,7 +836,7 @@ def test_the_pills_use_the_palette_and_no_new_color() -> None:
 def test_a_ganglion_shows_its_watches_line_after_forbids() -> None:
     """Its own section, not under "More about this part", entries in order."""
     app_js = read(APP_JS)
-    assert '  watches: "the prohibitions it checks",' in app_js
+    assert '  watches: "the prohibitions it watches",' in app_js
     shown_elsewhere = _between(app_js, "var FIELDS_SHOWN_ELSEWHERE = {", "};")
     assert "watches: true," in shown_elsewhere
     body = _component_inspector(app_js)
@@ -851,7 +851,7 @@ def test_a_ganglion_shows_its_watches_line_after_forbids() -> None:
     section = _between(app_js, "function renderWatches(", "\n}\n")
     assert 'fieldSection("watches")' in section
     assert (
-        'ganglion.wired ? "wired, runs after each call" : "not wired: " + '
+        'ganglion.wired ? "wired, runs at each call" : "not wired: " + '
         "ganglion.not_wired" in section
     )
     assert '"scope " + ganglion.scope + " · "' in section

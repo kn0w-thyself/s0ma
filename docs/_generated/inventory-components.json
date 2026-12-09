@@ -1049,7 +1049,7 @@
     {
       "distribution": "s0ma-lang-studi0",
       "id": "component:s0ma_studi0.studi0_assets.APP_CSS",
-      "intent": "The stylesheet served at /assets/app.css: the whole visual language of the studi0 page — near-white canvas, muted layer bands, one accent hue, amber reserved for stale — including the materialize beat and its reduced-motion variant, and the deliberately unlike-the-graph treatment of the narration pane (sunken surface, dashed edges, no glyphs and no accent) that keeps agent self-report visually separable from canonical truth.",
+      "intent": "The stylesheet served at /assets/app.css: the whole visual language of the studi0 page. A near-white canvas, or a near-black one when the system's dark setting is on, muted layer bands, and one accent hue. Amber marks stale, and in the inspector the named-only watch state; the two never show together, because no watch line is drawn while the build is stale. It also holds the materialize beat and its reduced-motion variant, and the deliberately unlike-the-graph treatment of the narration pane (sunken surface, dashed edges, no glyphs and no accent) that keeps agent self-report visually separable from canonical truth.",
       "kind": "CONSTANT",
       "layer": "PRESENTATION",
       "read_from": "packages/s0ma-studi0/src/s0ma_studi0/_built/*.s0ma.json",
@@ -1058,7 +1058,7 @@
     {
       "distribution": "s0ma-lang-studi0",
       "id": "component:s0ma_studi0.studi0_assets.APP_JS",
-      "intent": "The script served at /assets/app.js: the whole graph viewer — layout, inspection, the live poll of the graph API, the delta beat that shows what a landing build changed, the narration pane that shows what an agent says it is doing beside it, and s0ma's own definitions of the words the page prints, opened from those words. One file, no imports, no build step.",
+      "intent": "The script served at /assets/app.js: the whole graph viewer — layout, inspection, the live poll of the graph API, the delta beat that shows what a landing build changed, the narration pane that shows what an agent says it is doing beside it, s0ma's own definitions of the words the page prints, opened from those words, and, under each forbids sentence, whether a ganglion watches it. One file, no imports, no build step.",
       "kind": "CONSTANT",
       "layer": "PRESENTATION",
       "read_from": "packages/s0ma-studi0/src/s0ma_studi0/_built/*.s0ma.json",
@@ -1839,7 +1839,7 @@
     },
     {
       "components": 87,
-      "content_sha256": "445f31d64f475283cff8ba7cd79c86f7ef681ce8f6232041a895023cef454e9e",
+      "content_sha256": "38de36fd430fdeb29fad1ff5182e8015edf96754892841bc658dca692ca26ad6",
       "source": "packages/s0ma-studi0/src/s0ma_studi0/_built/*.s0ma.json"
     },
     {
@@ -1857,6 +1857,6 @@
   "source": {
     "model_schema": "s0ma-docs-model@1",
     "release_version": "0.24.0",
-    "snapshot_hash": "sha256:9c6cdbf7b7cd8705"
+    "snapshot_hash": "sha256:508ad87f1650301e"
   }
 }

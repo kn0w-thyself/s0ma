@@ -1,9 +1,11 @@
 /* The studi0 graph viewer.
  *
  * Calm and clean: near-white canvas, one accent hue, muted layer-band
- * tints, generous whitespace, system fonts. Amber is the one other hue,
- * and it carries a single meaning: stale (never colour alone — every
- * stale mark also carries the word "stale" and a corner triangle).
+ * tints, generous whitespace, system fonts. Amber is the one other hue.
+ * It marks stale, and in the inspector the `named only` watch state; the
+ * two never show together, because no watch line is drawn while the
+ * build is stale. Neither is colour alone: every stale mark also carries
+ * the word "stale" and a corner triangle, and the pill carries its words.
  * A dark set of the same color tokens follows the system's dark setting.
  *
  * No decorative motion (visual truth language §9). The only transitions
@@ -732,8 +734,8 @@ body {
   animation: studi0-ring-fade 4000ms ease-out both;
 }
 
-/* A module that has just gone stale: amber, because that is what amber
- * means here, and no motion at all — the chips simply appear. */
+/* A module that has just gone stale: amber, the stale mark, and no
+ * motion at all — the chips simply appear. */
 .organ[data-delta="stale"] .beat-ring {
   stroke: var(--amber-mark);
 }
@@ -998,9 +1000,10 @@ body {
  * for the graph's. So: a sunken surface rather than the graph's white
  * one, a DASHED edge where every canonical panel has a solid one, no
  * glyphs, no checkmarks, no accent hue, and a provenance sentence in
- * words at the top. Amber is untouched here — it means stale and only
- * stale — and the one flagged state (lines studi0 could not read) is
- * carried by the words and the weight, never by colour alone.
+ * words at the top. Amber is untouched here, since it marks stale and the
+ * `named only` watch state, and the one flagged state (lines studi0
+ * could not read) is carried by the words and the weight, never by
+ * colour alone.
  *
  * Nothing on this pane animates. It is a list of statements, not a
  * transition, so there is nothing for reduced motion to take away. */

@@ -24,17 +24,17 @@
       },
       {
         "body_output": {
-          "end_line": 1759,
+          "end_line": 1762,
           "start_line": 57
         },
         "body_source_file": "s0ma_src/assets/app.css",
         "body_source_lines": {
-          "end_line": 1703,
+          "end_line": 1706,
           "start_line": 1
         },
         "name": "APP_CSS",
         "output": {
-          "end_line": 1766,
+          "end_line": 1769,
           "start_line": 57
         },
         "source": {
@@ -45,18 +45,18 @@
       },
       {
         "body_output": {
-          "end_line": 8803,
-          "start_line": 1768
+          "end_line": 8823,
+          "start_line": 1771
         },
         "body_source_file": "s0ma_src/assets/app.js",
         "body_source_lines": {
-          "end_line": 7036,
+          "end_line": 7053,
           "start_line": 1
         },
         "name": "APP_JS",
         "output": {
-          "end_line": 8810,
-          "start_line": 1768
+          "end_line": 8830,
+          "start_line": 1771
         },
         "source": {
           "end_line": 40,

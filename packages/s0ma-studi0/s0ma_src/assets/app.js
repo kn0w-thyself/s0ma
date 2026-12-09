@@ -207,7 +207,7 @@ var FIELD_PHRASE = {
   guarantees: "what it promises",
   forbids: "what it must never do",
   expects: "what it needs before it runs",
-  watches: "the prohibitions it checks",
+  watches: "the prohibitions it watches",
   schema: "its shape",
   invariants: "what must always be true of it",
   covered_by: "checked by",
@@ -3208,8 +3208,19 @@ var WATCH_STATE = {
   unwatched: { pill: "no ganglion", className: "chip--unwatched" },
 };
 
-var WATCH_RUNS_TEXT = "FUNCTION_BOUNDARY · runs after each call of this part";
+var WATCH_RUNS_TEXT =
+  "FUNCTION_BOUNDARY · runs at each call of this part; a breach fails the call";
+var WATCH_SWITCHES_TEXT =
+  "Unless the app runs with S0MA_DISPATCH_GANGLIA=0, when no ganglion runs, or " +
+  "S0MA_VERIFY_CONTRACTS=0, when a breach is logged and the call goes on. " +
+  "studi0 cannot see how the app is run.";
 var WATCH_NONE_TEXT = "No ganglion watches this line.";
+var WATCH_CHECK_TEXT =
+  " check registered in code may still back it. studi0 cannot see those. " +
+  "The contract verifier counts them.";
+var WATCH_OWN_CHECK_TEXT =
+  " check on its body may back it. studi0 cannot see those. " +
+  "The contract verifier counts them.";
 
 /* A ganglion as the block names it, `module:name`, as a canonical id. */
 function watcherId(ganglion) {
@@ -3260,9 +3271,11 @@ function appendWatcherLinks(host, ganglia) {
   }
 }
 
-/* One line under the `forbids` sentence: a pill, its text, and one faint
- * line under it. Drawn only when the block lists this part, which it does
- * exactly when the part's `forbids:` holds a sentence. */
+/* One line under the `forbids` sentence: a pill, its text, and faint
+ * lines under it. Drawn only when the block lists this part, which it does
+ * exactly when the part's `forbids:` holds a sentence. A ganglion's own
+ * line is always `no ganglion`, since `watches:` names nerves only, so
+ * its text says that rather than suggest a ganglion could watch it. */
 function appendWatchState(section, component) {
   var part = watchedPart(component);
   var look = part ? WATCH_STATE[part.state] : null;
@@ -3270,6 +3283,7 @@ function appendWatchState(section, component) {
     return;
   }
   var line = el("div", "watch-state");
+  var ownLine = part.declaration_type === "ganglion";
   var head = el("div", "rel-head");
   head.appendChild(el("span", "chip " + look.className, look.pill));
   head.appendChild(document.createTextNode(" "));
@@ -3277,6 +3291,7 @@ function appendWatchState(section, component) {
   if (part.state === "watched") {
     appendWatcherLinks(head, part.watched_by || []);
     metas.push(WATCH_RUNS_TEXT);
+    metas.push(WATCH_SWITCHES_TEXT);
   } else if (part.state === "named_only") {
     var namers = part.named_only_by || [];
     var names = [];
@@ -3289,6 +3304,10 @@ function appendWatchState(section, component) {
       );
     }
     appendWatcherLinks(head, names);
+  } else if (ownLine) {
+    head.appendChild(document.createTextNode("A ganglion's own line cannot be named in "));
+    head.appendChild(el("code", "term", "watches:"));
+    head.appendChild(document.createTextNode("."));
   } else {
     head.appendChild(document.createTextNode(WATCH_NONE_TEXT));
   }
@@ -3296,13 +3315,11 @@ function appendWatchState(section, component) {
   for (var j = 0; j < metas.length; j += 1) {
     line.appendChild(el("div", "rel-meta", metas[j]));
   }
-  if (part.state === "unwatched") {
+  if (part.state !== "watched") {
     var unseen = el("div", "rel-meta");
     unseen.appendChild(document.createTextNode("A "));
     unseen.appendChild(el("code", "term", "prohibition"));
-    unseen.appendChild(
-      document.createTextNode(" check registered in code may still back it. studi0 cannot see those.")
-    );
+    unseen.appendChild(document.createTextNode(ownLine ? WATCH_OWN_CHECK_TEXT : WATCH_CHECK_TEXT));
     line.appendChild(unseen);
   }
   section.appendChild(line);
@@ -3334,7 +3351,7 @@ function renderWatches(component, raw) {
   section.appendChild(list);
   if (ganglion) {
     var whole = "scope " + ganglion.scope + " · ";
-    whole += ganglion.wired ? "wired, runs after each call" : "not wired: " + ganglion.not_wired;
+    whole += ganglion.wired ? "wired, runs at each call" : "not wired: " + ganglion.not_wired;
     section.appendChild(el("div", "rel-meta", whole));
   }
 }

@@ -124,10 +124,16 @@ Historical entries describe artifacts as they were named at the time.
 - **studi0's inspector says whether a ganglion watches a part's
   prohibition.** Under a `forbids:` sentence on a nerve or a ganglion, one
   line gives its state, as `s0ma check --report-unwatched` works it out: a
-  `watched` pill with the wired ganglia that name it, a `named only` pill
-  with each naming ganglion and the reason the build does not wire it, or a
-  `no ganglion` pill that says a `prohibition` check registered in code may
-  still back the line and that studi0 cannot see those. A ganglion with a
+  `watched` pill with the wired ganglia that name it, a line saying it runs
+  at each call of the part and a breach fails the call, and a line naming
+  the two switches that change that, which studi0 cannot see; a `named only`
+  pill with each naming ganglion and the reason the build does not wire it;
+  or a `no ganglion` pill. Under `named only` and `no ganglion`, a line says
+  a `prohibition` check registered in code may still back the line, that
+  studi0 cannot see those, and that the contract verifier counts them. On a
+  ganglion's own line, `no ganglion` says instead that `watches:` cannot
+  name it and that a `prohibition` check on its body may back it. A
+  ganglion with a
   `watches:` line shows it in its own section after `forbids`, no longer
   under "More about this part": each entry in the order written, a part
   that stands as a link with its `forbids` sentence, an entry that does not
