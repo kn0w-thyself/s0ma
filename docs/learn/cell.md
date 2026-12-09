@@ -77,4 +77,4 @@ cell <Name> :: <LAYER>
 
 - Topic id: `concept:cell`
 - Release: `0.24.0 (preview)`
-- Documentation snapshot: `sha256:ba3863b71fe18907`
+- Documentation snapshot: `sha256:61977d4a39e10bd6`
