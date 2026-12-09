@@ -32,7 +32,7 @@
     },
     {
       "build_channel": "preview",
-      "content_hash": "sha256:6cf86d0b03349e71",
+      "content_hash": "sha256:8fea70956db47e7c",
       "format": "json",
       "id": "artifact:_generated/inventory-components.json",
       "path_or_uri": "docs/_generated/inventory-components.json",
@@ -132,7 +132,7 @@
     },
     {
       "build_channel": "preview",
-      "content_hash": "sha256:e00dce96bab1c183",
+      "content_hash": "sha256:c12a52bb26a34c57",
       "format": "json",
       "id": "artifact:_generated/quick-reference-machine.json",
       "path_or_uri": "docs/_generated/quick-reference-machine.json",
@@ -152,7 +152,7 @@
     },
     {
       "build_channel": "preview",
-      "content_hash": "sha256:30ed898a125f2556",
+      "content_hash": "sha256:7177c8ddb57f5d40",
       "format": "markdown",
       "id": "artifact:architecture/component-index.md",
       "path_or_uri": "docs/architecture/component-index.md",
@@ -642,7 +642,7 @@
     },
     {
       "build_channel": "preview",
-      "content_hash": "sha256:2bfaedbfff65033b",
+      "content_hash": "sha256:288915c948ab4205",
       "format": "markdown",
       "id": "artifact:reference/quick-reference-readable.md",
       "path_or_uri": "docs/reference/quick-reference-readable.md",

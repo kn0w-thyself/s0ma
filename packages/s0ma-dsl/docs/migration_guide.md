@@ -68,7 +68,8 @@ but a sentence does: the build passes it to the part's `Contract` as
 change accepts that field. An older `s0ma-lang-core` refuses it with a registration
 error when the module loads. Install the matching `s0ma-lang-core` alongside
 `s0ma-lang-dsl` wherever the application runs, and rebuild. s0ma then shows the
-sentence with the part's contract, under `Forbids:`, and never executes it.
+sentence with the part's contract, under `Forbids:`, and does not read what
+it says. A `prohibition` check or a watching ganglion can hold it at call time.
 
 ---
 

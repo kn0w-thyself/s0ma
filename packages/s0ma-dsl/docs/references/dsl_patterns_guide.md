@@ -825,6 +825,8 @@ The companions describe the application's `source` modules; the test modules `s0
 
 **Key distinction:** Nerves are **actors** (they do work when called). Ganglia are **observers** (they watch nerves and react to anomalies). If your component is called explicitly by other code, it's a nerve. If it monitors other components and triggers responses, it's a ganglion.
 
+**When s0ma calls a ganglion.** Only a `FUNCTION_BOUNDARY` ganglion is called, once at each call of each part it observes; `SUBSYSTEM` and `SYSTEM` ganglia are not called. Its body is one `def` that takes one parameter, the signal for that call, and returns a verdict: `EvaluationResult`, `True`, `False`, or `None` for nothing found. A generator body that yields once runs before the call as well, so it can take a baseline. A `watches:` line names the observed nerves whose `forbids:` line the ganglion holds: a breach on a watched part fails the call, and a breach on a part it only observes is logged as a warning and the call goes on. The worked example is `docs/guides/backing-a-contract-line.md`, served as `s0ma docs show doc:guide/backing-a-contract-line`.
+
 **Orchestrator vs Ganglion:** An orchestrator nerve coordinates a workflow by calling other nerves in sequence. A ganglion passively observes execution patterns and reacts. The orchestrator controls; the ganglion watches.
 
 ## 12. Test-only helpers: `visibility: TEST`
