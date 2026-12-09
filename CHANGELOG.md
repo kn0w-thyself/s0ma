@@ -128,10 +128,10 @@ Historical entries describe artifacts as they were named at the time.
   at each call of the part and a breach fails the call, and a line naming
   the two switches that change that, which studi0 cannot see; a `named only`
   pill with each naming ganglion and the reason the build does not wire it;
-  or a `no ganglion` pill. Under `named only` and `no ganglion`, a line says
+  or an `unwatched` pill. Under `named only` and `unwatched`, a line says
   a `prohibition` check registered in code may still back the line, that
   studi0 cannot see those, and that the contract verifier counts them. On a
-  ganglion's own line, `no ganglion` says instead that `watches:` cannot
+  ganglion's own line, `unwatched` says instead that `watches:` cannot
   name it and that a `prohibition` check on its body may back it. A
   ganglion with a
   `watches:` line shows it in its own section after `forbids`, no longer
