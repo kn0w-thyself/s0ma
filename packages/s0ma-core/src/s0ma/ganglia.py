@@ -40,7 +40,8 @@ time it is set with :func:`set_ganglion_dispatch`. Turning off contract
 verification (``S0MA_VERIFY_CONTRACTS=0`` or
 ``set_contract_verification(False)``) keeps ganglia running and stops
 only the raise: a watched breach is then reported and logged as an
-error, and the call returns.
+error, and the call returns. ``s0ma score`` refuses to compute a pinned
+gate while either variable is ``"0"``.
 """
 
 from __future__ import annotations

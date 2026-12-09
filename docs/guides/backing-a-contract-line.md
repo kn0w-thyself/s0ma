@@ -296,6 +296,8 @@ The tidy-up still ran. A watcher cannot stop a call before it runs; it fails the
 
   `S0MA_VERIFY_CONTRACTS=0` is a different switch. Ganglia keep running and only the raise stops: a watched breach is still reported and logged as an error, and the call returns.
 
+  `s0ma score` refuses to compute a pinned gate while `S0MA_DISPATCH_GANGLIA=0` is set, as it does while `S0MA_VERIFY_CONTRACTS=0` is: a run with every watcher off is not gate evidence.
+
 ## Reading the watcher count
 
 `s0ma check` prints the count line after its diagnostics whenever the project holds a `forbids:` sentence. Each prohibition is in one of three states:
