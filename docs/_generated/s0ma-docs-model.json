@@ -169,7 +169,7 @@
     },
     {
       "authority_class": "adr",
-      "content_sha256": "a4bdea24a2f085750ce50dad5d22378f6efd347a7299c2468f743d776782ae5b",
+      "content_sha256": "0773048f189761ab69b9dcadf01d0a931088ec59865c3a6856924780fb5e1211",
       "delegates": [],
       "id": "authority:adr/repo.ADR-017",
       "section": "ADR-017: A ganglion watches a prohibition, and `s0ma check` lists what nobody watches",
@@ -340,7 +340,7 @@
     },
     {
       "authority_class": "declared",
-      "content_sha256": "9438f23da91c73ddc4d9a622d916590f3ec1d72315393b79ea2d81cc505f1fc8",
+      "content_sha256": "6ac86f8a9d317f855c518938e5ecf530d4580f6c0e9f09ca8fcdfcc4f492338c",
       "delegates": [],
       "id": "authority:declared/release",
       "section": "[0.24.0] — 2026-12-03",
@@ -412,7 +412,7 @@
     },
     {
       "authority_class": "frozen_contract",
-      "content_sha256": "8ae101c035a32b304eaed537c79e84e4920bd18e1441e3af3ed8fb2c61231926",
+      "content_sha256": "9b27010d2439fd4612eeac52881554b11357fc98d61e2918c7f1d76447d8742b",
       "delegates": [],
       "id": "authority:frozen_contract/0.14.0-schema-and-surface-budget",
       "section": "s0ma 0.14.0 Schema and Surface Budget",
@@ -5875,7 +5875,7 @@
     "build_channel": "preview",
     "release_version": "0.24.0",
     "schema": "s0ma-docs-model@1",
-    "snapshot_hash": "sha256:92214bdc615957a8"
+    "snapshot_hash": "sha256:ba3863b71fe18907"
   },
   "surfaces": [
     {

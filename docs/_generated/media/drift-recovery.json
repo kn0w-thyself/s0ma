@@ -4,7 +4,7 @@
     "journey": "journey:drift-recovery",
     "published_by": "doc:guide/drift-recovery",
     "release": "0.24.0 (preview)",
-    "snapshot": "sha256:92214bdc615957a8"
+    "snapshot": "sha256:ba3863b71fe18907"
   },
   "package": {
     "audience": [
