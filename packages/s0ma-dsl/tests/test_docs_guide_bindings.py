@@ -184,10 +184,18 @@ BINDINGS: Mapping[str, tuple[str, ...]] = {
     # says what the check refuses (a statement before the def) and runs
     # it in release mode on the backed nerve. It names `s0ma build` and
     # `s0ma new` only as steps of its example, and it claims no journey.
+    # It claims the ganglion because its second half writes one that
+    # watches a prohibition and says when s0ma calls it, the two codes
+    # because it says what each one reports and at which modes, and
+    # `s0ma score` because it says when a pinned gate is refused.
     "doc:guide/backing-a-contract-line": (
         "cli:s0ma/check",
+        "cli:s0ma/score",
         "concept:contract",
+        "concept:ganglion",
         "concept:nerve",
+        "diagnostic:GANGLION_NOT_CALLABLE",
+        "diagnostic:WATCH_TARGET_INVALID",
     ),
     # The Claude route (beta-prep-2-claude D1): installing s0ma as a plugin
     # or an extension, and what happens to it afterwards. Its subject is

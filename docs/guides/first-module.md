@@ -118,9 +118,13 @@ Checking reads the source, validates it, and writes nothing at all, which is wha
 $ s0ma check
 
 4 file(s) checked. No errors.
+
+Ganglion watchers: 0 watched, 0 named only, 1 unwatched, of 1 prohibition. A prohibition check registered in code is not counted here.
 ```
 
 Four files: the app map and the starter feature and its verification, which were already there, and now yours.
+
+The last line counts the `forbids:` sentences in the project and how many a ganglion watches at run time. The one prohibition is `greet`'s, and no ganglion watches it, since we did not write one. The line is there to read, and it never changes whether the check passes.
 
 If the check is not happy, it says so with the file and the line that caused it, and it stops before anything is built from what it could not read. The one you are most likely to meet while learning the shape of a file is `PARSE_ERROR`, which means the code under one of your declarations is not valid Python — usually a declaration that ran into the next one because the code above it was never closed off. Repair the line it names and ask the same question again. [Troubleshooting](../troubleshooting.md#common-check-failures-in-plain-language) has the rest of them in plain language.
 

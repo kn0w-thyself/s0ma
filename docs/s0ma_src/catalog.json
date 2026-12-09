@@ -1066,8 +1066,12 @@
       "canonical_source": "docs/guides/backing-a-contract-line.md",
       "covers": [
         "cli:s0ma/check",
+        "cli:s0ma/score",
         "concept:contract",
-        "concept:nerve"
+        "concept:ganglion",
+        "concept:nerve",
+        "diagnostic:GANGLION_NOT_CALLABLE",
+        "diagnostic:WATCH_TARGET_INVALID"
       ],
       "governed_by": [],
       "id": "doc:guide/backing-a-contract-line",

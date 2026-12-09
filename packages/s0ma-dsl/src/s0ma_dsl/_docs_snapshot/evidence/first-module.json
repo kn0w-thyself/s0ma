@@ -45,6 +45,10 @@
             "text": "4 file(s) checked. No errors."
           },
           {
+            "match": "line",
+            "text": "Ganglion watchers: 0 watched, 0 named only, 1 unwatched, of 1 prohibition. A prohibition check registered in code is not counted here."
+          },
+          {
             "match": "absent",
             "text": "ERROR"
           }

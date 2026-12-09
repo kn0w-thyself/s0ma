@@ -104,7 +104,7 @@
     {
       "audience": "contributor",
       "disposition": "normative-current",
-      "note": "Status: Accepted by the owner's ruling of 2026-09-30. The contract records it as Revision R6.",
+      "note": "Status: Accepted by the owner's ruling of 2026-09-30, and departed from in part by ADR-016. The contract records it as Revision R6. ADR-016 has the contract verifier count prohibitions, and a check written for one runs at call time.",
       "path": "docs/adr/ADR-014-the-forbids-line.md"
     },
     {

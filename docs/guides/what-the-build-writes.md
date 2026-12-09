@@ -124,6 +124,7 @@ Read from the top:
 - `__all__` lists the module's `exports:`.
 - `register_module(...)` is the module header, recorded with s0ma when Python loads the file.
 - `@component(...)` is the nerve's description, carried by the function it describes: its name, kind, layer and intent, and its `expects:` and `guarantees:` as a contract, what must be true before it is called and what it promises afterwards.
+- On a nerve that a `FUNCTION_BOUNDARY` ganglion observes, the build also writes `@observed_by(...)` directly under `@component(...)`, imported from `s0ma.ganglia`, so that s0ma calls the ganglion at each call of the nerve. The greeter has no ganglion, so this file has none.
 - The `# s0ma:` comment above the function names the source file and the declaration the code below came from.
 - Last comes your code, as you wrote it.
 
@@ -198,7 +199,7 @@ The manifest keeps what earlier builds recorded. A module you delete keeps its e
 
 **`self_context.json` and `self_prompt_card.md`, the system described for an AI model inside it.** Both are built from the canonical IR of the modules with the `source` role; the modules with the `test` role are left out, whichever command built them, and the JSON records the roles it was built from in `provenance.roles`. The JSON lists every component with its kind, layer, intent and dependencies. The card is a short summary, kept under 2,600 bytes, for an application that asks a model to reason about itself while it runs. The text you wrote, such as intents, is marked as quoted project data and never as instructions. The build health they report is always `unknown`, because a build does not watch a running system. [Runtime self-prompting](../../packages/s0ma-dsl/docs/self_prompting.md) shows how an application uses them.
 
-**`.s0ma.cache/`, the build's memory.** For each module it keeps a fingerprint of the source, including any file the module embeds with `@file`, and of the version of s0ma that built it, and a copy of what the build wrote. When none of those has changed, the next build reuses that work instead of doing it again, so the first build after you upgrade s0ma writes every module afresh. `s0ma build --no-cache` leaves the cache alone, `s0ma build --clean` empties it before building, and `s0ma test` never uses it.
+**`.s0ma.cache/`, the build's memory.** For each module it keeps a fingerprint of the source, including any file the module embeds with `@file`, of which ganglia observe and watch the module's parts, and of the version of s0ma that built it, and a copy of what the build wrote. A ganglion can live in another module, so a change there to what it observes or watches rebuilds this one. When none of those has changed, the next build reuses that work instead of doing it again, so the first build after you upgrade s0ma writes every module afresh. `s0ma build --no-cache` leaves the cache alone, `s0ma build --clean` empties it before building, and `s0ma test` never uses it.
 
 ## 7. Why none of these files is yours to edit
 

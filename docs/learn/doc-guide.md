@@ -77,4 +77,4 @@ doc-guide <name>
 
 - Topic id: `concept:doc-guide`
 - Release: `0.24.0 (preview)`
-- Documentation snapshot: `sha256:4c39434e4934bd81`
+- Documentation snapshot: `sha256:9c6cdbf7b7cd8705`

@@ -29,9 +29,10 @@ Historical entries describe artifacts as they were named at the time.
   The emitted ganglion's metadata gains a reserved `watches` key beside
   `resolved_observes`, listing the `module::name` of each entry that holds,
   and the canonical IR and `self_context.json` carry the line as written.
-  A ganglion without the line builds byte for byte as before. Nothing calls
-  a ganglion yet. ADR-017 and ADR-018 have the decision, an amendment to
-  ADR-017 records the owner's ruling that an entry may be written
+  Apart from that key, the line leaves the ganglion's own emitted code as
+  it was; the build names the ganglion in the `watching=` of each part it
+  watches, as a later entry says. ADR-017 and ADR-018 have the decision,
+  an amendment to ADR-017 records the owner's ruling that an entry may be written
   `module::name`, spec §4.3.2 describes the line, and revisions R10 and
   R11 of the 0.14.0 contract record it, R11 for the third spelling.
   ADR-018's status line records its acceptance.

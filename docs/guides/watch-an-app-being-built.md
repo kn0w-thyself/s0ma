@@ -37,7 +37,9 @@ s0ma's own sample app, a small support-inbox agent. It reads a customer's
 message and picks out the order number, if there is one. Then it answers from a
 short list of common answers, looks up the order, or hands the message to a
 person, and it checks every reply against its rules before it goes out. A
-watcher counts how many messages go to a person. It contacts nothing: a
+watcher counts how many messages go to a person. It is written to judge many
+calls at once (`SUBSYSTEM`), so s0ma does not call it while the app runs; its
+test does. It contacts nothing: a
 scripted stand-in plays its model, and the answers and the orders are built in.
 The sample is made in five steps, and `--sample` lays down all five at once.
 

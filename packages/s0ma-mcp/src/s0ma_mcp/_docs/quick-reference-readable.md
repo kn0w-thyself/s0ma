@@ -9,7 +9,7 @@ One page to find your way around s0ma: what the parts of a `.s0ma` file are, wha
 | **Describes** | s0ma 0.24.0 (preview) |
 | **Packages** | `s0ma-lang`, `s0ma-lang-core`, `s0ma-lang-dsl`, `s0ma-lang-mcp`, `s0ma-lang-studi0`, which all share that version |
 | **Language specification** | [s0ma DSL — Language Specification & Coding Agent Rulebook](../../packages/s0ma-dsl/docs/s0ma-dsl-spec-v0.17.0.md) |
-| **Documentation snapshot** | `sha256:4c39434e4934bd81` |
+| **Documentation snapshot** | `sha256:9c6cdbf7b7cd8705` |
 | **This page** | edition 3, last revised 2026-12-08 — [what has changed](#what-has-changed) |
 
 A version marked `(preview)` is the latest release together with the changes made since, which are not released yet.
@@ -315,7 +315,7 @@ A piece of working logic. First line: `nerve <name> :: <LAYER>`, where the layer
 | `expects` | Always | `none` · `pending` | text | What must be true before it is called. `none`: it asks nothing of its caller. |
 | `guarantees` | Always | `pending` | text | What it promises once it has finished. Written to stand on its own, in the present tense: no plan, milestone, date, person or ruling. |
 | `forbids` | Always | `none` · `pending` | text | What it must never do, however it is called. Written to stand on its own, in the present tense: no plan, milestone, date, person or ruling. `none`: it rules nothing out. |
-| `evaluates_at` | Always | — | one of `FUNCTION_BOUNDARY` `SUBSYSTEM` `SYSTEM` | The scale at which watchers judge it: one part, a group, or the whole system. |
+| `evaluates_at` | Always | — | one of `FUNCTION_BOUNDARY` `SUBSYSTEM` `SYSTEM` | The scale at which watchers judge it: one part, a group, or the whole system. It does not decide whether a watcher is called; the watcher's own `scope:` does. |
 | `provides` | Always | `none` · `pending` | list of names, or a block | The operations a service offers. Each one must be a `def` in the code. A block can give each operation its own promises. |
 | `returns` | Always | `none` · `pending` | list of names | The keys of the dictionary the code hands back. |
 | `raises` | Always | `none` · `pending` | list of cell names | The error types it may raise. Each must be an `EXCEPTION` cell this file declares or lists in `uses`. |
@@ -464,7 +464,7 @@ A watcher. First line: `ganglion <name> :: <LAYER>`.
 | `visibility` | Always | — | one of `PUBLIC` `INTERNAL` `TEST` | Who may call it from another file. |
 | `intent` | Always | `pending` | text | What this watcher assesses. Written to stand on its own, in the present tense: no plan, milestone, date, person or ruling. |
 | `observes` | Always | `pending` | list of nerve names | The parts it watches. |
-| `scope` | Always | — | one of `FUNCTION_BOUNDARY` `SUBSYSTEM` `SYSTEM` | The scale it judges at: one part, a group, or the whole system. |
+| `scope` | Always | — | one of `FUNCTION_BOUNDARY` `SUBSYSTEM` `SYSTEM` | The scale it judges at: one part, a group, or the whole system. s0ma calls only a `FUNCTION_BOUNDARY` watcher, at each call of a part it observes. |
 | `priors` | Always | `none` · `pending` | text | What normal is expected to look like. `none`: nothing is assumed in advance. |
 | `on_anomaly` | Always | `pending` | text | What to do when what it sees does not match. |
 | `forbids` | Always | `none` · `pending` | text | What this watcher must never do while it assesses. Written to stand on its own, in the present tense: no plan, milestone, date, person or ruling. `none`: it rules nothing out. |
@@ -474,7 +474,7 @@ A watcher. First line: `ganglion <name> :: <LAYER>`.
 | `watches` | When it applies | — | list of names | Write it only to name the nerves whose prohibition this watcher holds: each one a nerve it observes, with a `forbids:` sentence and a function for its body. A bare name, `module.name`, or `module::name`, never a glob. Only on a `FUNCTION_BOUNDARY` ganglion. Leave it out to watch nothing. |
 | `tags` | Optional | — | list of names | Labels for searching and grouping. |
 | `metadata` | Optional | — | block | Facts of your own, as `key: value` lines, that travel with the part. A value is quoted text, a number, `true` or `false`, or a list. s0ma stores them and never reads them. |
-| the code | When it applies | — | code, after the `---` line | One `def` that receives what was observed and returns a judgement. Write it when the watcher does its own judging. |
+| the code | When it applies | — | code, after the `---` line | One `def` that receives what was observed and returns a judgement. For a `FUNCTION_BOUNDARY` watcher that is one signal, and the `def` may be a generator that yields once. Write it when the watcher does its own judging. |
 
 A watcher of a group. It is written for many calls at once, and s0ma does not call a `SUBSYSTEM` or `SYSTEM` watcher yet:
 
