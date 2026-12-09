@@ -20,7 +20,7 @@ Use a ganglion when something has to assess behaviour rather than produce it: ti
 
 ## When not to use it
 
-Do not use a ganglion to do the work it is watching; a watcher that also acts is two parts wearing one name. Do not use one to confirm a fixed expected result either. That is a verification, which runs on demand and either passes or fails. s0ma calls a `FUNCTION_BOUNDARY` ganglion at each call of a part it observes, and it judges that one call. When it names the part in `watches:`, a breach fails the call; for a part it only observes, a breach is logged as a warning and the call goes on. A `SUBSYSTEM` or `SYSTEM` ganglion is written for a batch of calls, and s0ma does not call it.
+Do not use a ganglion to do the work it is watching; a watcher that also acts is two parts wearing one name. Do not use one to confirm a fixed expected result either. That is a verification, which runs on demand and either passes or fails. s0ma calls a `FUNCTION_BOUNDARY` ganglion at each call of a part it observes, and it judges that one call. When it names the part in `watches:`, an optional line that only a `FUNCTION_BOUNDARY` ganglion may carry, a breach fails the call; for a part it only observes, a breach is logged as a warning and the call goes on. A `SUBSYSTEM` or `SYSTEM` ganglion is written for a batch of calls, and s0ma does not call it.
 
 ## How it is written
 
@@ -33,7 +33,7 @@ ganglion <name> :: <LAYER>
     priors: "<what normal is expected to look like>"
     on_anomaly: "<what to do when it is not>"
     forbids: "<what it must never do while it watches>"
-    watches: [<nerves whose prohibition it holds>]  # optional
+    watches: [<nerves whose prohibition it holds>]
     ---
     def <name>(signal: Signal) -> EvaluationResult:
         <body>
@@ -81,4 +81,4 @@ ganglion <name> :: <LAYER>
 
 - Topic id: `concept:ganglion`
 - Release: `0.24.0 (preview)`
-- Documentation snapshot: `sha256:8973d8d67f2576db`
+- Documentation snapshot: `sha256:9c6cdbf7b7cd8705`

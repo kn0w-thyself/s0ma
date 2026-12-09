@@ -1995,7 +1995,7 @@
         "authority:spec/primitive-vocabulary"
       ],
       "id": "concept:contract",
-      "plain_definition": "A contract is the three-part agreement a working part carries: what must be true before it is called, what it guarantees once it has finished, and what it must never do, however it is called and whatever happens while it runs. All three are fields of the declaration, sitting alongside the reason the part exists, and a working part cannot be declared without them; when there is nothing to rule out, the third says so with the word none rather than being left off. Two related fields sit beside them — which errors the part may raise, and how long it may acceptably take. A watcher carries the third part as well: what it must never do while it watches. s0ma does not read these sentences. A check written in Python can back a line, and a ganglion that names the part in `watches:` holds its `forbids` line at each call.",
+      "plain_definition": "A contract is the three-part agreement a working part carries: what must be true before it is called, what it guarantees once it has finished, and what it must never do, however it is called and whatever happens while it runs. All three are fields of the declaration, sitting alongside the reason the part exists, and a working part cannot be declared without them; when there is nothing to rule out, the third says so with the word none rather than being left off. Two related fields sit beside them: which errors the part may raise, and how long it may acceptably take. A watcher carries the third part as well: what it must never do while it watches. s0ma does not read these sentences. A check written in Python can back a line, and a ganglion that names the part in `watches:` holds its `forbids` line at each call.",
       "purpose": "It makes the agreement between caller and called a fact the system holds rather than something each reader reconstructs. A watcher can compare what actually happened against the promise, an agent can decide whether a part fits the situation in front of it — including what the part will never do — and a reviewer can see a promise or a prohibition change in a diff.",
       "related_concepts": [
         [
@@ -2278,7 +2278,7 @@
       "use_when": "Use the feedback path when something about s0ma itself is worth reporting — a diagnostic that confused you, a step that failed, a guide that misled you — and expect to read the report before it goes."
     },
     {
-      "do_not_use_when": "Do not use a ganglion to do the work it is watching; a watcher that also acts is two parts wearing one name. Do not use one to confirm a fixed expected result either. That is a verification, which runs on demand and either passes or fails. s0ma calls a `FUNCTION_BOUNDARY` ganglion at each call of a part it observes, and it judges that one call. When it names the part in `watches:`, a breach fails the call; for a part it only observes, a breach is logged as a warning and the call goes on. A `SUBSYSTEM` or `SYSTEM` ganglion is written for a batch of calls, and s0ma does not call it.",
+      "do_not_use_when": "Do not use a ganglion to do the work it is watching; a watcher that also acts is two parts wearing one name. Do not use one to confirm a fixed expected result either. That is a verification, which runs on demand and either passes or fails. s0ma calls a `FUNCTION_BOUNDARY` ganglion at each call of a part it observes, and it judges that one call. When it names the part in `watches:`, an optional line that only a `FUNCTION_BOUNDARY` ganglion may carry, a breach fails the call; for a part it only observes, a breach is logged as a warning and the call goes on. A `SUBSYSTEM` or `SYSTEM` ganglion is written for a batch of calls, and s0ma does not call it.",
       "examples": [],
       "governed_by": [
         "authority:spec/ganglion-declaration"
@@ -2318,7 +2318,7 @@
         "    priors: \"<what normal is expected to look like>\"",
         "    on_anomaly: \"<what to do when it is not>\"",
         "    forbids: \"<what it must never do while it watches>\"",
-        "    watches: [<nerves whose prohibition it holds>]  # optional",
+        "    watches: [<nerves whose prohibition it holds>]",
         "    ---",
         "    def <name>(signal: Signal) -> EvaluationResult:",
         "        <body>"
@@ -5880,7 +5880,7 @@
     "build_channel": "preview",
     "release_version": "0.24.0",
     "schema": "s0ma-docs-model@1",
-    "snapshot_hash": "sha256:8973d8d67f2576db"
+    "snapshot_hash": "sha256:9c6cdbf7b7cd8705"
   },
   "surfaces": [
     {
