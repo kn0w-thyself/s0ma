@@ -90,9 +90,10 @@ A `component <name>` answer carries the component's authored self-model:
 `intent` plus, only where authored, the `metadata:` map (including the
 ADR-003 `hw_*` physical-facts vocabulary) and the state-carrying
 `expects`, `guarantees`, `forbids`, `declares_attributes`, `latency_ms`,
-and `provides` fields; where the `provides:` entries authored per-operation
-contracts, `provides_contracts` lists each operation's `expects`,
-`guarantees` and `returns`; a CONSTANT cell whose body assigns a simple
+and `provides` fields, and, for a ganglion that writes one, `watches`;
+where the `provides:` entries authored per-operation contracts,
+`provides_contracts` lists each operation's `expects`, `guarantees` and
+`returns`; a CONSTANT cell whose body assigns a simple
 literal carries it as `value` (its presence is the signal, so `null` is a
 value); and `edges` lists every outgoing edge the build recorded, authored
 and derived, each with its `target`, `relation`, `authored` flag and

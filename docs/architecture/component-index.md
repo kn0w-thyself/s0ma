@@ -6,7 +6,7 @@ Every component s0ma registers about itself: 200 of them, across 4 distributions
 
 By layer: 74 framework, 65 application, 61 presentation. 115 of the 200 declare themselves public and 75 declare no visibility at all, which is the honest answer for a component registered from hand-written Python: visibility is a field of the s0ma language, and a Python registration has nowhere to put one.
 
-This page describes the build stamped `sha256:8973d8d67f2576db` at version `0.24.0`. The same rows in a form a program can read, with the reading each fact came from, are in [`docs/_generated/inventory-components.json`](../_generated/inventory-components.json).
+This page describes the build stamped `sha256:9c6cdbf7b7cd8705` at version `0.24.0`. The same rows in a form a program can read, with the reading each fact came from, are in [`docs/_generated/inventory-components.json`](../_generated/inventory-components.json).
 
 ## Contents
 
@@ -83,7 +83,7 @@ This page describes the build stamped `sha256:8973d8d67f2576db` at version `0.24
 | `component:s0ma.verifiers.contracts.ContractRegistry` | framework | framework | not declared | Stores executable contract validators linked to component names for verification |
 | `component:s0ma.verifiers.contracts.ContractValidatorEntry` | framework | framework | not declared | Data structure linking a callable validator to a contract description string |
 | `component:s0ma.verifiers.contracts.ContractValidators` | framework | framework | not declared | Collection of all callable validators for a single registered component |
-| `component:s0ma.verifiers.contracts.ContractVerifier` | framework | framework | not declared | Verifies component contracts: coverage reporting and performance/error validation |
+| `component:s0ma.verifiers.contracts.ContractVerifier` | framework | framework | not declared | Verifies component contracts: coverage reporting, prohibition counts, and performance/error validation |
 | `component:s0ma.verifiers.coverage.CoverageAuditor` | framework | framework | not declared | Coverage auditor detecting dead code and pathologies using the biological taxonomy |
 | `component:s0ma.verifiers.interoception.ComponentMetrics` | framework | framework | not declared | Collected runtime metrics for a single component including latency percentiles and error rates |
 | `component:s0ma.verifiers.interoception.DangerSignal` | framework | framework | not declared | Aickelin's danger signal for adaptive monitoring based on component criticality |

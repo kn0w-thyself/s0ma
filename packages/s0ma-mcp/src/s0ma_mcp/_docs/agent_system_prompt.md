@@ -68,6 +68,11 @@ REQUIRED LINES
 BODY RULES
 - The `---` separator precedes the Python body.
 - A nerve body is one `def`; a SERVICE or ADAPTER nerve may be one `class` instead.
+- A FUNCTION_BOUNDARY ganglion body is one plain or generator `def` with exactly
+  one parameter, the signal, and it returns a verdict. A ganglion that judges
+  many calls at once is SUBSYSTEM. Anything else is GANGLION_NOT_CALLABLE, a
+  warning in migration and dev, an error in strict and release. Its optional
+  `watches:` line names the observed nerves whose `forbids` it holds.
 - No exec(), eval(), __import__(), importlib.import_module(), or bare import statements.
 - All imports go in the module header via `requires` or `uses`.
 - For CONSTANT cells whose value is large embedded content (HTML, SQL, prompts), use `content: @file('relative/path')` rather than a triple-quoted body — the file lives in its native syntax, the .s0ma file stays metadata-only.

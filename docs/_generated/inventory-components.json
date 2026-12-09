@@ -536,7 +536,7 @@
     {
       "distribution": "s0ma-lang-core",
       "id": "component:s0ma.verifiers.contracts.ContractVerifier",
-      "intent": "Verifies component contracts: coverage reporting and performance/error validation",
+      "intent": "Verifies component contracts: coverage reporting, prohibition counts, and performance/error validation",
       "kind": "FRAMEWORK",
       "layer": "FRAMEWORK",
       "read_from": "python:s0ma._bootstrap.bootstrap_register",
@@ -1849,7 +1849,7 @@
     },
     {
       "components": 63,
-      "content_sha256": "ae2fda4f280b19306629c41defc1c960e5d08b2564dced56c90cc4b1d3b5993f",
+      "content_sha256": "71cb863153ef6d723921f2b7f54074a369fd23a15506d120bf3f90c23522546c",
       "source": "python:s0ma._bootstrap.bootstrap_register"
     }
   ],
@@ -1857,6 +1857,6 @@
   "source": {
     "model_schema": "s0ma-docs-model@1",
     "release_version": "0.24.0",
-    "snapshot_hash": "sha256:8973d8d67f2576db"
+    "snapshot_hash": "sha256:9c6cdbf7b7cd8705"
   }
 }

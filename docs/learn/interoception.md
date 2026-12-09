@@ -62,4 +62,4 @@ Do not use interoception for structural facts, which hold whether or not anythin
 
 - Topic id: `concept:interoception`
 - Release: `0.24.0 (preview)`
-- Documentation snapshot: `sha256:8973d8d67f2576db`
+- Documentation snapshot: `sha256:9c6cdbf7b7cd8705`
