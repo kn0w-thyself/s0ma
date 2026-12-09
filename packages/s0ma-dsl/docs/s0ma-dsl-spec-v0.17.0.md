@@ -1060,7 +1060,8 @@ cell <n> :: <LAYER>
     schema: "<what data this represents>"
     invariants: "<what must always be true>"
     deferred: "<reason this body is a stub>"
-    dataclass_invariants: [<Python boolean expressions>]  # MODEL only
+    # MODEL only
+    dataclass_invariants: [<Python boolean expressions>]
     covered_by: ["<external suite path or rationale>", ...]
     metadata:
         <key>: <"string" | int | float | true | false | [list, "of", strings]>
@@ -1157,7 +1158,8 @@ When a `cell` (or `nerve`) exists only to support a test — a fixture-style `CO
 ```
 cell SAMPLE_PROMPT :: APPLICATION
     kind: CONSTANT
-    visibility: TEST          # not INTERNAL — tests in test_*.s0ma need this.
+    # not INTERNAL — tests in test_*.s0ma need this.
+    visibility: TEST
     intent: "Canonical prompt fixture used across prompt-formatter tests."
     schema: "string"
     ---
@@ -1534,9 +1536,11 @@ The `exports_helpers:` entries are appended to the emitted `__all__` list after 
 integration <Name> :: INFRASTRUCTURE
     version: <MAJOR.MINOR.PATCH>
     intent: "<why this integration exists>"
-    requires: [<external Python deps>]            # optional
+    # optional
+    requires: [<external Python deps>]
     smoke_test_primary: <SmokeTestNerveName>
-    factory: <FactoryNerveName>                   # must be `kind: SERVICE`
+    # must be `kind: SERVICE`
+    factory: <FactoryNerveName>
     manifest:
       provides: [<operation names>]
       required_env: [<env var names>]
@@ -1645,9 +1649,12 @@ module <n>
 **`requires`** — External Python dependencies. Available in the code namespace but not the component-reference namespace. Three forms:
 
 ```
-requires: [time, os.path]                # emits 'import time', 'import os.path'
-requires: [uuid.UUID, typing.List]       # emits 'from uuid import UUID', etc. (capitalization heuristic)
-requires: [unittest.mock:patch]          # emits 'from unittest.mock import patch' (explicit colon override)
+# emits 'import time', 'import os.path'
+requires: [time, os.path]
+# emits 'from uuid import UUID', etc. (capitalization heuristic)
+requires: [uuid.UUID, typing.List]
+# emits 'from unittest.mock import patch' (explicit colon override)
+requires: [unittest.mock:patch]
 ```
 
 The transpiler converts `requires` entries to Python imports using these rules in priority order: (1) **colon override** — `package:name` always generates `from package import name`; (2) **known-exceptions list** — common stdlib patterns like `datetime.datetime` are recognized; (3) **capitalization heuristic** — uppercase last segment triggers `from ... import`; (4) **single-segment names** — always `import name`.
@@ -1656,23 +1663,29 @@ The transpiler converts `requires` entries to Python imports using these rules i
 
 - **`urllib.<sub>` collisions** — `urllib.parse`, `urllib.request`, `urllib.error`, `urllib.response`. The submodule names are lowercase, so the heuristic emits `import urllib.parse` (correct), but bodies typically call `urllib.parse.urlencode(...)`, which forces the full dotted call site through emit. When you want the un-dotted `urlencode` symbol, declare the colon override explicitly:
   ```
-  requires: [urllib.parse:urlencode]   # emits 'from urllib.parse import urlencode'
+  # emits 'from urllib.parse import urlencode'
+  requires: [urllib.parse:urlencode]
   ```
 - **`uuid.uuid4`** — `uuid4` is lowercase, so the heuristic emits `import uuid.uuid4`, which is wrong (uuid4 is a function, not a submodule). The colon form is mandatory:
   ```
-  requires: [uuid:uuid4]               # emits 'from uuid import uuid4'
+  # emits 'from uuid import uuid4'
+  requires: [uuid:uuid4]
   ```
   **POST-10g hint (0.16.0).** A `requires:` (or `soft_requires:` / `runtime_only_requires:`) entry authored as `uuid.uuid4` whose body references the lowercase last segment (`uuid4()`) as a bare identifier fires `REQUIRES_DOTTED_LOWERCASE_HINT` (warning in every mode). The diagnostic names the colon-override shape so the steer is immediate; the original code path still works (or fails through a separate `VESTIGIAL_IMPORT` / `NameError` ladder), but the hint shortens the diagnostic loop. The trigger generalises: any dotted-form entry whose last segment starts with a lowercase letter and whose lowercase last segment is referenced bare in a body in the same module qualifies.
 - **`dataclasses`** — MODEL cells with `kind: MODEL` almost always carry a `@dataclass`-decorated body; the `requires:` block needs to declare `dataclasses` (often plus `field`):
   ```
-  requires: [dataclasses, dataclasses:field]   # 'import dataclasses' + 'from dataclasses import field'
+  # 'import dataclasses' + 'from dataclasses import field'
+  requires: [dataclasses, dataclasses:field]
   ```
   If the body only uses `@dataclasses.dataclass`, the single-segment form suffices; the moment the body uses `field(default=...)`, the colon override for `field` is required to avoid a fully-qualified `dataclasses.field(...)` call.
 - **`argparse.REMAINDER`** — `REMAINDER` is uppercase, so the heuristic emits `from argparse import REMAINDER` (correct), but the symbol is a sentinel constant, not a class. The body typically uses it as `argparse.REMAINDER` in a `nargs=` keyword. Pick the form that matches the body's call site to avoid `VESTIGIAL_IMPORT`:
   ```
-  requires: [argparse]                 # body writes 'argparse.REMAINDER'
+  # body writes 'argparse.REMAINDER'
+  requires: [argparse]
+
   # OR
-  requires: [argparse:REMAINDER]       # body writes 'REMAINDER' bare
+  # body writes 'REMAINDER' bare
+  requires: [argparse:REMAINDER]
   ```
 
 **Body-evidence scope.** The vestigial-import detector walks every nerve / cell / test body in the module and counts `requires:` entries as "live" if any body references the imported name. For SERVICE / ADAPTER nerves whose body is a class definition, the scope includes **inner closures and nested function definitions** inside the class — the detector recurses into every `def` and lambda. An import used only inside a method's nested helper still counts as live; the heuristic does not require the reference to be at the top level of the body.
@@ -1749,7 +1762,8 @@ uses: [routing.select_evaluator, errors.SignalValidationError]
 
 ```
 # Flagged:
-uses: [other.alpha, other.beta]      # CROSS_MODULE_USES_ASYMMETRY on `other.beta`
+# CROSS_MODULE_USES_ASYMMETRY on `other.beta`
+uses: [other.alpha, other.beta]
 exports: [do_thing]
 
 nerve do_thing :: APPLICATION
