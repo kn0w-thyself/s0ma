@@ -395,7 +395,7 @@
         ]
       ],
       "summary": "A declared watcher: it observes named parts of the system and judges what it sees against what it expected.",
-      "syntax_forms": 11,
+      "syntax_forms": 12,
       "term": "ganglion"
     },
     {
@@ -942,6 +942,6 @@
   "source": {
     "model_schema": "s0ma-docs-model@1",
     "release_version": "0.24.0",
-    "snapshot_hash": "sha256:4c39434e4934bd81"
+    "snapshot_hash": "sha256:8973d8d67f2576db"
   }
 }

@@ -563,7 +563,7 @@
     "release": "0.24.0 (preview)",
     "release_version": "0.24.0",
     "revised": "2026-12-08",
-    "snapshot_hash": "sha256:4c39434e4934bd81",
+    "snapshot_hash": "sha256:8973d8d67f2576db",
     "specification": {
       "id": "doc:normative/s0ma-dsl-spec-v0-17-0",
       "path": "packages/s0ma-dsl/docs/s0ma-dsl-spec-v0.17.0.md",
@@ -807,7 +807,7 @@
           "choice": "scale",
           "holds": "one of `FUNCTION_BOUNDARY` `SUBSYSTEM` `SYSTEM`",
           "line": "evaluates_at",
-          "says": "The scale at which watchers judge it: one part, a group, or the whole system.",
+          "says": "The scale at which watchers judge it: one part, a group, or the whole system. It does not decide whether a watcher is called; the watcher's own `scope:` does.",
           "type": "choice",
           "values": [
             "FUNCTION_BOUNDARY",
@@ -1199,7 +1199,7 @@
         "applies": "executable evaluator shapes",
         "holds": "code, after the `---` line",
         "in_words": "When it applies",
-        "says": "One `def` that receives what was observed and returns a judgement. Write it when the watcher does its own judging.",
+        "says": "One `def` that receives what was observed and returns a judgement. For a `FUNCTION_BOUNDARY` watcher that is one signal, and the `def` may be a generator that yields once. Write it when the watcher does its own judging.",
         "type": "code",
         "write": "when-it-applies"
       },
@@ -1246,7 +1246,7 @@
           "choice": "scale",
           "holds": "one of `FUNCTION_BOUNDARY` `SUBSYSTEM` `SYSTEM`",
           "line": "scope",
-          "says": "The scale it judges at: one part, a group, or the whole system.",
+          "says": "The scale it judges at: one part, a group, or the whole system. s0ma calls only a `FUNCTION_BOUNDARY` watcher, at each call of a part it observes.",
           "type": "choice",
           "values": [
             "FUNCTION_BOUNDARY",

@@ -250,7 +250,7 @@ Validate .s0ma file(s) without generating output
 - **Running it touches** — `read`, `write`
 - **Implemented by** — `component:s0ma_dsl.cli.main.S0maCLI`
 
-The handler this command reaches was transcribed from the dispatch — argparse records none — and is s0ma_dsl.cli.main.S0maCLI._cmd_check, a method of a registered component; the binding names the class because a method is not separately registered. It parses and validates the configured sources and generates no build output, which is the difference between it and build — but it does keep one bookkeeping note, updating .s0ma/check-baseline.json on every run (the [NEW]-marker baseline), which E3's evidence verified by mtime and content.
+The handler this command reaches was transcribed from the dispatch — argparse records none — and is s0ma_dsl.cli.main.S0maCLI._cmd_check, a method of a registered component; the binding names the class because a method is not separately registered. It parses and validates the configured sources and generates no build output, which is the difference between it and build — but it does keep one bookkeeping note, updating .s0ma/check-baseline.json on every run (the [NEW]-marker baseline), which E3's evidence verified by mtime and content. When the project holds a forbids sentence, text output ends with one Ganglion watchers line counting how many are watched, named only or unwatched, left out under --quiet or when a file does not parse; --report-unwatched lists each part. Neither the line nor the flag changes the exit code.
 
 | Argument | How many | Default | Accepted values |
 | --- | --- | --- | --- |
@@ -709,7 +709,7 @@ Self-knowledge score: a single number + a three-faculty breakdown for a s0ma pro
 - **Running it touches** — `read`
 - **Implemented by** — `component:s0ma_dsl.cli.main.S0maCLI`
 
-The handler this command reaches was transcribed from the dispatch — argparse records none — and is s0ma_dsl.cli.main.S0maCLI._cmd_score, a method of a registered component; the binding names the class because a method is not separately registered. It reads the project and its policy input and prints the self-knowledge score; the gate flags change only the exit code.
+The handler this command reaches was transcribed from the dispatch — argparse records none — and is s0ma_dsl.cli.main.S0maCLI._cmd_score, a method of a registered component; the binding names the class because a method is not separately registered. It reads the project and its policy input and prints the self-knowledge score; the gate flags change only the exit code. A pinned --gate-mode is refused, with exit 2, while S0MA_VERIFY_CONTRACTS=0 or S0MA_DISPATCH_GANGLIA=0 is set.
 
 | Argument | How many | Default | Accepted values |
 | --- | --- | --- | --- |

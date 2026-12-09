@@ -8,7 +8,7 @@ What a working part needs before it runs, what it promises afterwards, and what 
 
 ## What it is
 
-A contract is the three-part agreement a working part carries: what must be true before it is called, what it guarantees once it has finished, and what it must never do, however it is called and whatever happens while it runs. All three are fields of the declaration, sitting alongside the reason the part exists, and a working part cannot be declared without them; when there is nothing to rule out, the third says so with the word none rather than being left off. Two related fields sit beside them — which errors the part may raise, and how long it may acceptably take. A watcher carries the third part as well: what it must never do while it watches.
+A contract is the three-part agreement a working part carries: what must be true before it is called, what it guarantees once it has finished, and what it must never do, however it is called and whatever happens while it runs. All three are fields of the declaration, sitting alongside the reason the part exists, and a working part cannot be declared without them; when there is nothing to rule out, the third says so with the word none rather than being left off. Two related fields sit beside them — which errors the part may raise, and how long it may acceptably take. A watcher carries the third part as well: what it must never do while it watches. s0ma does not read these sentences. A check written in Python can back a line, and a ganglion that names the part in `watches:` holds its `forbids` line at each call.
 
 ## Why it exists
 
@@ -72,4 +72,4 @@ nerve <name> :: <LAYER>
 
 - Topic id: `concept:contract`
 - Release: `0.24.0 (preview)`
-- Documentation snapshot: `sha256:4c39434e4934bd81`
+- Documentation snapshot: `sha256:8973d8d67f2576db`

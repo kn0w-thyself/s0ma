@@ -352,7 +352,7 @@
     "build_channel": "preview",
     "model_schema": "s0ma-docs-model@1",
     "release_version": "0.24.0",
-    "snapshot_hash": "sha256:4c39434e4934bd81"
+    "snapshot_hash": "sha256:8973d8d67f2576db"
   },
   "topics": [
     {
@@ -963,7 +963,7 @@
         {
           "fact": "plain_definition",
           "heading": "What it is",
-          "text": "A contract is the three-part agreement a working part carries: what must be true before it is called, what it guarantees once it has finished, and what it must never do, however it is called and whatever happens while it runs. All three are fields of the declaration, sitting alongside the reason the part exists, and a working part cannot be declared without them; when there is nothing to rule out, the third says so with the word none rather than being left off. Two related fields sit beside them — which errors the part may raise, and how long it may acceptably take. A watcher carries the third part as well: what it must never do while it watches."
+          "text": "A contract is the three-part agreement a working part carries: what must be true before it is called, what it guarantees once it has finished, and what it must never do, however it is called and whatever happens while it runs. All three are fields of the declaration, sitting alongside the reason the part exists, and a working part cannot be declared without them; when there is nothing to rule out, the third says so with the word none rather than being left off. Two related fields sit beside them — which errors the part may raise, and how long it may acceptably take. A watcher carries the third part as well: what it must never do while it watches. s0ma does not read these sentences. A check written in Python can back a line, and a ganglion that names the part in `watches:` holds its `forbids` line at each call."
         },
         {
           "fact": "purpose",
@@ -1826,6 +1826,11 @@
           "title": "Glossary"
         },
         {
+          "canonical_source": "docs/guides/backing-a-contract-line.md",
+          "id": "doc:guide/backing-a-contract-line",
+          "title": "Backing a contract line with a check"
+        },
+        {
           "canonical_source": "docs/s0ma_src/concepts/language.json",
           "id": "doc:guide/language-concepts",
           "title": "Language concepts"
@@ -1866,7 +1871,7 @@
         {
           "fact": "do_not_use_when",
           "heading": "When not to use it",
-          "text": "Do not use a ganglion to do the work it is watching; a watcher that also acts is two parts wearing one name. Do not use one to confirm a fixed expected result either. That is a verification, which runs on demand and either passes or fails. A `FUNCTION_BOUNDARY` ganglion is called around each call of a part it observes and judges that one call. A `SUBSYSTEM` or `SYSTEM` ganglion is written for a batch of calls, and s0ma does not call it yet."
+          "text": "Do not use a ganglion to do the work it is watching; a watcher that also acts is two parts wearing one name. Do not use one to confirm a fixed expected result either. That is a verification, which runs on demand and either passes or fails. s0ma calls a `FUNCTION_BOUNDARY` ganglion at each call of a part it observes, and it judges that one call. When it names the part in `watches:`, a breach fails the call; for a part it only observes, a breach is logged as a warning and the call goes on. A `SUBSYSTEM` or `SYSTEM` ganglion is written for a batch of calls, and s0ma does not call it."
         },
         {
           "fact": "syntax",
@@ -1880,6 +1885,7 @@
             "    priors: \"<what normal is expected to look like>\"",
             "    on_anomaly: \"<what to do when it is not>\"",
             "    forbids: \"<what it must never do while it watches>\"",
+            "    watches: [<nerves whose prohibition it holds>]  # optional",
             "    ---",
             "    def <name>(signal: Signal) -> EvaluationResult:",
             "        <body>"

@@ -87,6 +87,7 @@ ganglion <name> :: <LAYER>
     priors: "<what normal is expected to look like>"
     on_anomaly: "<what to do when it is not>"
     forbids: "<what it must never do while it watches>"
+    watches: [<nerves whose prohibition it holds>]  # optional
     ---
     def <name>(signal: Signal) -> EvaluationResult:
         <body>
@@ -264,4 +265,4 @@ nerve <name> :: <LAYER>
 ## Identity
 
 - Release: `0.24.0 (preview)`
-- Documentation snapshot: `sha256:4c39434e4934bd81`
+- Documentation snapshot: `sha256:8973d8d67f2576db`

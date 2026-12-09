@@ -68,9 +68,11 @@ s0ma check --mode release
 s0ma score --gate-mode release --gate
 ```
 
-Both commands should exit zero in the fresh project. `--mode` selects authoring
-strictness; `--gate-mode` is caller-owned evaluation policy. A project cannot
-lower its own release threshold.
+Both commands should exit zero in the fresh project. `s0ma score` refuses a
+pinned gate, with exit 2, while `S0MA_VERIFY_CONTRACTS=0` or
+`S0MA_DISPATCH_GANGLIA=0` is set, so leave both unset here. `--mode` selects
+authoring strictness; `--gate-mode` is caller-owned evaluation policy. A
+project cannot lower its own release threshold.
 
 ### 2. Ask the model what exists
 
