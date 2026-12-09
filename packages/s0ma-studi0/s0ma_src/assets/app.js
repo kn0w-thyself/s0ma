@@ -3205,7 +3205,7 @@ function renderComponentInspector(component) {
 var WATCH_STATE = {
   watched: { pill: "watched", className: "chip--watched" },
   named_only: { pill: "named only", className: "chip--named-only" },
-  unwatched: { pill: "no ganglion", className: "chip--unwatched" },
+  unwatched: { pill: "unwatched", className: "chip--unwatched" },
 };
 
 var WATCH_RUNS_TEXT =
@@ -3274,7 +3274,7 @@ function appendWatcherLinks(host, ganglia) {
 /* One line under the `forbids` sentence: a pill, its text, and faint
  * lines under it. Drawn only when the block lists this part, which it does
  * exactly when the part's `forbids:` holds a sentence. A ganglion's own
- * line is always `no ganglion`, since `watches:` names nerves only, so
+ * line is always `unwatched`, since `watches:` names nerves only, so
  * its text says that rather than suggest a ganglion could watch it. */
 function appendWatchState(section, component) {
   var part = watchedPart(component);

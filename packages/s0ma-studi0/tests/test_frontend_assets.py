@@ -793,7 +793,7 @@ def test_the_three_watch_states_read_as_decided() -> None:
         in app_js
     )
     assert (
-        'unwatched: { pill: "no ganglion", className: "chip--unwatched" },'
+        'unwatched: { pill: "unwatched", className: "chip--unwatched" },'
         in app_js
     )
     assert (
