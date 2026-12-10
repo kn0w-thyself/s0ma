@@ -15,8 +15,12 @@ The rules held here as executable facts:
   with the same key replays rather than files a second report;
 * the server's ``code`` and ``remediation`` are surfaced verbatim, while
   transport failures speak in contract §12's voice;
-* the license key is exchanged once, the token is stored owner-only, and
-  the plaintext never appears in a result's ``repr`` or a stored log;
+* a token is minted with no credential and no body, only when an approved
+  report needs one; a refused file token is replaced once and the request
+  made once more under the same ``Idempotency-Key``; an environment token
+  is never replaced; listing and deleting with no token ask nothing;
+* the token is stored owner-only, and the plaintext never appears in a
+  result's ``repr`` or a stored log;
 * importing the engine and working locally opens no socket at all — only
   an explicit client call does.
 
@@ -30,6 +34,7 @@ import importlib
 import inspect
 import json
 import os
+import re
 import socket
 import stat
 import sys
@@ -45,6 +50,10 @@ from s0ma_dsl.feedback import client as client_module
 from s0ma_dsl.feedback.client import (
     CODE_HASH_MISMATCH,
     CODE_INVALID_RESPONSE,
+    CODE_LIKELY_RECEIVED,
+    CODE_NOTHING_SENT,
+    CODE_PAUSED,
+    CODE_SERVER_ERROR,
     CODE_TIMEOUT,
     CODE_UNREACHABLE,
     DEFAULT_TIMEOUT_SECONDS,
@@ -54,6 +63,7 @@ from s0ma_dsl.feedback.client import (
     build_submission,
     delete_report,
     list_reports,
+    mint_token,
     submit,
     user_agent,
 )
@@ -74,14 +84,12 @@ from s0ma_dsl.feedback.model import (
 from s0ma_dsl.feedback.tokens import (
     DEFAULT_CP_HOST,
     ISSUE_TRACKER_URL,
-    SENDING_UNAVAILABLE,
     TOKEN_ABSENT,
     TOKEN_ENV_VAR,
-    TOKEN_EXPIRED,
     TOKEN_UNREADABLE,
     base_url,
     clear_token,
-    exchange,
+    mint,
     read_token,
     token_path,
     write_token,
@@ -94,12 +102,18 @@ if TYPE_CHECKING:
 #: A fixed "now" so expiry assertions never depend on the wall clock.
 NOW = 1_787_850_000_000
 
-#: The feedback token the fake control plane issues and accepts. Its
-#: ``s0ma_fb_`` prefix is the contract §2.2 format.
+#: A feedback token the fake control plane accepts. Its ``s0ma_fb_``
+#: prefix is the contract §2.2 format.
 TEST_TOKEN = "s0ma_fb_Zm9ydGhlZmFrZWNvbnRyb2xwbGFuZW9ubHlfMDAx"
 
-#: A license key, used only at enrollment — it must never reach a report.
-TEST_LICENSE_KEY = "s0ma_live_fake_license_key_for_tests"
+#: The stem of every token the fake control plane mints; each mint appends
+#: its own serial, so a replaced token is visibly a different one.
+MINTED_STEM = "s0ma_fb_bWludGVkYnl0aGVmYWtlcGxhbmU"
+
+
+def minted_token(serial: int) -> str:
+    """The token the fake control plane hands out on its *serial*-th mint."""
+    return f"{MINTED_STEM}{serial:04d}"
 
 PROXY_VARS = (
     "http_proxy",
@@ -166,7 +180,8 @@ class Plane:
     rows: dict[str, dict[str, Any]] = field(default_factory=dict)
     receipts: dict[str, dict[str, Any]] = field(default_factory=dict)
     queued: list[Canned] = field(default_factory=list)
-    licenses: list[str] = field(default_factory=list)
+    mints: int = 0
+    refused: set[str] = field(default_factory=set)
     clock: int = NOW
     serial: int = 0
 
@@ -184,6 +199,10 @@ class Plane:
         """A new server-side feedback id (contract §6: ``fb_`` + hex)."""
         self.serial += 1
         return f"fb_{self.serial:032x}"
+
+    def feedback_requests(self) -> list[Recorded]:
+        """Every request that was not a mint."""
+        return [request for request in self.requests if request.path != "/api/feedback/token"]
 
     def live_rows(self) -> list[dict[str, Any]]:
         """Rows a listing may show — deleted reports are absent (r4 item 3)."""
@@ -264,7 +283,7 @@ class _Handler(BaseHTTPRequestHandler):
                 self._json(canned.status, canned.body, canned.headers)
             return
         if method == "POST" and path == "/api/feedback/token":
-            self._exchange()
+            self._mint()
         elif method == "POST" and path == "/api/feedback":
             self._submit(raw)
         elif method == "GET" and path == "/api/feedback":
@@ -274,19 +293,20 @@ class _Handler(BaseHTTPRequestHandler):
         else:
             self._json(404, _error("NOT_FOUND", "Check the address."))
 
-    def _exchange(self) -> None:
+    def _mint(self) -> None:
         plane = self._plane
-        key = self._bearer()
-        if not key:
-            self._json(401, _error("INVALID_TOKEN", "Pass your s0ma license key."))
+        if "Authorization" in self.headers:
+            # S1: a header that is present stays on the keyed path.
+            self._json(401, _error("INVALID_KEY", "The keyed path refused this."))
             return
-        plane.licenses.append(key)
+        plane.mints += 1
+        token = minted_token(plane.mints)
         self._json(
             200,
             {
                 "ok": True,
-                "token": TEST_TOKEN,
-                "token_prefix": TEST_TOKEN[:12],
+                "token": token,
+                "token_prefix": token[:12],
                 "expires_ts": plane.clock + 180 * 86_400_000,
                 # r2 item 1: scopes are a JSON array on the wire.
                 "scopes": ["feedback:write", "feedback:delete-own"],
@@ -294,12 +314,10 @@ class _Handler(BaseHTTPRequestHandler):
         )
 
     def _feedback_token_ok(self) -> bool:
-        if self._bearer().startswith("s0ma_fb_"):
+        bearer = self._bearer()
+        if bearer.startswith("s0ma_fb_") and bearer not in self._plane.refused:
             return True
-        self._json(
-            401,
-            _error("INVALID_TOKEN", "Run `s0ma feedback enroll` to set this machine up."),
-        )
+        self._json(401, _error("INVALID_TOKEN", "The service did not take this token."))
         return False
 
     def _submit(self, raw: bytes) -> None:
@@ -325,7 +343,11 @@ class _Handler(BaseHTTPRequestHandler):
             self._json(400, _error("SCHEMA_INVALID", "Send a supported schema."))
             return
         if key in plane.receipts:
-            replay = dict(plane.receipts[key])
+            if plane.receipts[key]["_bearer"] != self._bearer():
+                # r4 item 5: another reporter's key is a 400, never a receipt.
+                self._json(400, _error("BAD_REQUEST", "Send a fresh Idempotency-Key."))
+                return
+            replay = {k: v for k, v in plane.receipts[key].items() if k != "_bearer"}
             # r4 item 4: a replay reports the row's CURRENT status.
             replay["status"] = plane.rows[replay["feedback_id"]]["status"]
             replay["replayed"] = True
@@ -355,7 +377,7 @@ class _Handler(BaseHTTPRequestHandler):
             "payload_sha256": digest,
             "status": "received",
         }
-        plane.receipts[key] = receipt
+        plane.receipts[key] = {**receipt, "_bearer": self._bearer()}
         self._json(200, receipt)
 
     def _list(self) -> None:
@@ -428,17 +450,8 @@ def plane(monkeypatch: pytest.MonkeyPatch) -> Iterator[Plane]:
 
 @pytest.fixture
 def enrolled(plane: Plane) -> Plane:
-    """A machine already holding a live feedback token for *plane*.
-
-    The expiry is minted from the REAL clock, not the frozen ``NOW``
-    constant: ``StoredToken.is_expired`` compares against wall time, so a
-    fixture pinned to ``NOW`` becomes a time bomb the day the constant
-    falls into the past (it did — 2026-08-28).
-    """
-    real_now_ms = int(time.time() * 1000)
-    write_token(
-        token=TEST_TOKEN, expires_ts=real_now_ms + 86_400_000, cp_host=plane.base
-    )
+    """A machine already holding a stored feedback token for *plane*."""
+    write_token(token=TEST_TOKEN, expires_ts=NOW + 86_400_000, cp_host=plane.base)
     return plane
 
 
@@ -467,7 +480,6 @@ def send(
         "idempotency_key": new_idempotency_key(),
         "channel": "cli",
         "approval_method": "cli_tty",
-        "contact_ok": False,
         "cp_host": plane.base,
     }
     arguments.update(overrides)
@@ -485,7 +497,6 @@ def test_the_wrapper_carries_the_envelope_and_the_five_request_facts() -> None:
         envelope,
         channel="mcp",
         approval_method="mcp_elicitation",
-        contact_ok=True,
         created_ts=NOW,
     )
     assert set(wrapper) == set(WRAPPER_FIELDS)
@@ -494,7 +505,13 @@ def test_the_wrapper_carries_the_envelope_and_the_five_request_facts() -> None:
     assert wrapper["channel"] == "mcp"
     assert wrapper["created_ts"] == NOW
     assert wrapper["approval_method"] == "mcp_elicitation"
-    assert wrapper["contact_ok"] is True
+    assert wrapper["contact_ok"] is False, "S11: no surface asks, so it is always false"
+
+
+def test_no_caller_can_ask_for_contact_any_more() -> None:
+    """S11: the wrapper builder and the transport take no contact answer."""
+    assert "contact_ok" not in inspect.signature(build_submission).parameters
+    assert "contact_ok" not in inspect.signature(submit).parameters
 
 
 def test_the_hash_covers_the_envelope_alone_not_the_wrapper() -> None:
@@ -609,14 +626,6 @@ def test_non_ascii_text_survives_the_round_trip_byte_for_byte(
     assert payload_sha256(received) == envelope.payload_sha256()
 
 
-def test_the_license_key_never_travels_with_a_report(enrolled: Plane) -> None:
-    exchange(TEST_LICENSE_KEY, cp_host=enrolled.base)
-    send(enrolled)
-
-    submitted = enrolled.requests[-1]
-    assert submitted.header("Authorization") == f"Bearer {TEST_TOKEN}"
-    assert TEST_LICENSE_KEY not in submitted.body.decode("utf-8")
-    assert TEST_LICENSE_KEY not in json.dumps(submitted.headers)
 
 
 def test_the_same_key_replays_the_first_receipt_and_files_nothing_new(
@@ -731,23 +740,9 @@ def test_the_default_timeout_is_the_contracted_ten_seconds() -> None:
 # ---------------------------------------------------------------------------
 
 
-def test_a_token_the_service_rejects_reports_its_remediation(plane: Plane) -> None:
-    write_token(token="not-a-feedback-token", cp_host=plane.base)
-
-    result = send(plane)
-
-    assert result.ok is False
-    assert result.code == "INVALID_TOKEN"
-    assert result.status_code == 401
-    assert result.remediation == (
-        "Run `s0ma feedback enroll` to set this machine up."
-    )
-
-
 @pytest.mark.parametrize(
     ("status", "code", "remediation"),
     [
-        (403, "NOT_ENTITLED", "Ask the s0ma team to enable feedback for your account."),
         (413, "PAYLOAD_TOO_LARGE", "Shorten the description and try again."),
         (422, "SENSITIVE_CONTENT", "Remove the credential from the description."),
         (400, "SCHEMA_INVALID", "Choose one of the listed categories."),
@@ -824,23 +819,6 @@ def test_an_error_status_without_a_body_still_reads_as_its_code(
     assert result.ok is False
     assert result.code == "PAYLOAD_TOO_LARGE"
     assert result.remediation is not None
-
-
-@pytest.mark.parametrize(("status", "code"), [(401, "INVALID_TOKEN"), (403, "NOT_ENTITLED")])
-def test_an_auth_refusal_without_a_body_says_sending_is_not_available(
-    enrolled: Plane, status: int, code: str
-) -> None:
-    """The fallbacks name no subscription, no enrolment and no account."""
-    enrolled.queue(status, b"")
-
-    result = send(enrolled)
-
-    assert result.ok is False
-    assert result.code == code
-    assert result.remediation == SENDING_UNAVAILABLE
-    said = f"{result.message} {result.remediation}".lower()
-    for word in ("enroll", "license", "account", "subscription", "entitle"):
-        assert word not in said, word
 
 
 def test_a_five_hundred_without_a_body_reads_as_a_service_problem(
@@ -935,15 +913,6 @@ def test_an_unreachable_service_is_reported_in_plain_language(
     assert "payload" not in result.remediation.lower()
 
 
-def test_a_machine_with_no_token_is_told_sending_is_not_available(plane: Plane) -> None:
-    result = send(plane)
-
-    assert result.ok is False
-    assert result.code == "INVALID_TOKEN"
-    assert result.remediation == SENDING_UNAVAILABLE
-    assert plane.requests == [], "nothing is sent without a token"
-
-
 # ---------------------------------------------------------------------------
 # Listing and deleting (contract §2, r4 item 3)
 # ---------------------------------------------------------------------------
@@ -1027,7 +996,7 @@ def test_a_stored_token_round_trips_with_the_four_contract_keys(
     write_token(token=TEST_TOKEN, expires_ts=NOW + 1_000, cp_host="account.example.test")
 
     document = json.loads(token_path().read_text("utf-8"))
-    lookup = read_token(now_ms=NOW)
+    lookup = read_token()
 
     assert set(document) == {"token", "token_prefix", "expires_ts", "cp_host"}
     assert document["token_prefix"] == TEST_TOKEN[:12]
@@ -1047,7 +1016,7 @@ def test_the_token_file_is_owner_only() -> None:
 
 def test_the_plaintext_token_never_appears_in_a_repr() -> None:
     write_token(token=TEST_TOKEN, expires_ts=NOW + 1_000)
-    lookup = read_token(now_ms=NOW)
+    lookup = read_token()
     result = FeedbackResult(ok=True, token=lookup.token)
 
     assert TEST_TOKEN not in repr(lookup)
@@ -1069,19 +1038,19 @@ def test_the_environment_overrides_the_stored_token(
     assert lookup.token.token == "s0ma_fb_from_the_environment"
     assert lookup.token.cp_host == "env.example.test"
     assert lookup.token.source == "environment"
-    assert lookup.token.is_expired() is False, "an unknown expiry is not an expiry"
+    assert lookup.token.expires_ts is None
 
 
-def test_an_expired_token_reads_as_absent_with_a_reason() -> None:
-    write_token(token=TEST_TOKEN, expires_ts=NOW)
+def test_a_token_past_its_recorded_expiry_is_still_the_one_used() -> None:
+    """S10: the control plane is the authority, not the local clock."""
+    write_token(token=TEST_TOKEN, expires_ts=1)
 
-    lookup = read_token(now_ms=NOW)
+    lookup = read_token()
 
-    assert lookup.ok is False
-    assert lookup.token is None
-    assert lookup.reason == TOKEN_EXPIRED
-    assert lookup.remediation == SENDING_UNAVAILABLE
-    assert read_token(now_ms=NOW - 1).ok is True
+    assert lookup.ok is True
+    assert lookup.token is not None
+    assert lookup.token.token == TEST_TOKEN
+    assert "now_ms" not in inspect.signature(read_token).parameters
 
 
 def test_a_missing_token_reads_as_absent_with_a_reason() -> None:
@@ -1089,7 +1058,6 @@ def test_a_missing_token_reads_as_absent_with_a_reason() -> None:
 
     assert lookup.token is None
     assert lookup.reason == TOKEN_ABSENT
-    assert lookup.remediation == SENDING_UNAVAILABLE
 
 
 @pytest.mark.parametrize(
@@ -1104,18 +1072,10 @@ def test_an_unreadable_token_file_reads_as_absent_with_a_reason(content: str) ->
 
     assert lookup.token is None
     assert lookup.reason == TOKEN_UNREADABLE
-    assert lookup.remediation == SENDING_UNAVAILABLE
 
 
-def test_sending_unavailable_points_to_the_tracker_and_names_nothing_else() -> None:
-    """The one remediation for every way this machine cannot send yet."""
-    assert SENDING_UNAVAILABLE.startswith("Sending a report from s0ma is not available yet.")
+def test_the_issue_tracker_is_the_public_one() -> None:
     assert ISSUE_TRACKER_URL == "https://github.com/kn0w-thyself/s0ma/issues"
-    assert ISSUE_TRACKER_URL in SENDING_UNAVAILABLE
-    assert "where an issue is public" in SENDING_UNAVAILABLE
-    lowered = SENDING_UNAVAILABLE.lower()
-    for word in ("enroll", "license", "key", "account", "subscription", "entitle"):
-        assert word not in lowered, word
 
 
 def test_clearing_the_token_reports_whether_one_was_there() -> None:
@@ -1162,40 +1122,157 @@ def test_the_default_host_is_the_production_control_plane(
 
 
 # ---------------------------------------------------------------------------
-# Enrollment (the one time a license key is sent)
+# The keyless mint (S9): a token for this device, on the first approved send
 # ---------------------------------------------------------------------------
 
 
-def test_enrolling_sends_the_license_key_and_stores_the_token(plane: Plane) -> None:
-    result = exchange(TEST_LICENSE_KEY, cp_host=plane.base)
+def test_minting_sends_no_credential_and_no_body_and_stores_the_token(
+    plane: Plane,
+) -> None:
+    result = mint(cp_host=plane.base)
 
     sent = plane.requests[-1]
     assert (sent.method, sent.path) == ("POST", "/api/feedback/token")
-    assert sent.header("Authorization") == f"Bearer {TEST_LICENSE_KEY}"
-    assert plane.licenses == [TEST_LICENSE_KEY]
+    assert "authorization" not in sent.headers
+    assert sent.body == b""
     assert result.ok is True
     assert result.token is not None
-    assert result.token.token == TEST_TOKEN
-    assert result.token.token_prefix == TEST_TOKEN[:12]
+    assert result.token.token == minted_token(1)
+    assert result.token.token_prefix == minted_token(1)[:12]
     assert result.token.cp_host == plane.base
     assert result.data is None, "the one body holding a token is not kept"
 
-    stored = read_token(now_ms=NOW)
+    stored = read_token()
     assert stored.token is not None
-    assert stored.token.token == TEST_TOKEN
+    assert stored.token.token == minted_token(1)
     assert stored.token.cp_host == plane.base
+    assert stored.token.source == "file"
 
 
-def test_enrollment_sends_no_pseudonym_unless_it_is_asked_for(plane: Plane) -> None:
-    exchange(TEST_LICENSE_KEY, cp_host=plane.base)
-    assert plane.requests[-1].json() == {}
+def test_the_first_approved_report_mints_a_token_then_sends(plane: Plane) -> None:
+    key = new_idempotency_key()
 
-    exchange(TEST_LICENSE_KEY, cp_host=plane.base, pseudonym="abc123")
-    assert plane.requests[-1].json() == {"pseudonym": "abc123"}
+    result = send(plane, idempotency_key=key)
+
+    assert result.ok is True
+    assert [(r.method, r.path) for r in plane.requests] == [
+        ("POST", "/api/feedback/token"),
+        ("POST", "/api/feedback"),
+    ]
+    assert "authorization" not in plane.requests[0].headers
+    report = plane.requests[1]
+    assert report.header("Authorization") == f"Bearer {minted_token(1)}"
+    assert report.header("Idempotency-Key") == key
+    assert token_path().is_file()
+    assert plane.mints == 1
 
 
-def test_a_token_from_enrollment_is_the_one_a_report_then_uses(plane: Plane) -> None:
-    exchange(TEST_LICENSE_KEY, cp_host=plane.base)
+def test_a_later_report_uses_the_token_the_first_one_minted(plane: Plane) -> None:
+    send(plane)
+    send(plane)
+
+    assert plane.mints == 1
+    assert len(plane.feedback_requests()) == 2
+
+
+def test_an_unreadable_token_file_is_replaced_by_a_mint(plane: Plane) -> None:
+    write_token(token=TEST_TOKEN, cp_host=plane.base)
+    token_path().write_text("{not json", encoding="utf-8")
+
+    result = send(plane)
+
+    assert result.ok is True
+    assert plane.mints == 1
+    assert read_token().token is not None
+
+
+def test_nothing_is_minted_for_a_report_too_large_to_send(plane: Plane) -> None:
+    oversized = FeedbackEnvelope(
+        category="bug", impact="blocked", summary="too much", details="日" * 12_000
+    )
+
+    result = send(plane, oversized)
+
+    assert result.code == "PAYLOAD_TOO_LARGE"
+    assert plane.requests == []
+    assert not token_path().exists()
+
+
+def test_enroll_mints_now_and_replaces_any_stored_token(enrolled: Plane) -> None:
+    result = mint_token(cp_host=enrolled.base)
+
+    assert result.ok is True
+    assert result.token is not None
+    assert result.token.token == minted_token(1)
+    stored = read_token().token
+    assert stored is not None
+    assert stored.token == minted_token(1)
+
+
+# ---------------------------------------------------------------------------
+# When a token is refused (S10)
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize("refusal", ["INVALID_TOKEN", "NOT_ENTITLED"])
+def test_a_refused_file_token_is_replaced_once_and_the_report_sent_once_more(
+    enrolled: Plane, refusal: str
+) -> None:
+    if refusal == "INVALID_TOKEN":
+        enrolled.refused.add(TEST_TOKEN)
+    else:
+        enrolled.queue(
+            403, _error("NOT_ENTITLED", "Your account is not entitled to send feedback.")
+        )
+    key = new_idempotency_key()
+
+    result = send(enrolled, idempotency_key=key)
+
+    assert result.ok is True, "the person is never told why the old token was refused"
+    assert enrolled.mints == 1
+    reports = enrolled.feedback_requests()
+    assert len(reports) == 2
+    assert reports[0].header("Authorization") == f"Bearer {TEST_TOKEN}"
+    assert reports[1].header("Authorization") == f"Bearer {minted_token(1)}"
+    assert reports[0].header("Idempotency-Key") == key
+    assert reports[1].header("Idempotency-Key") == key
+    assert reports[0].body == reports[1].body
+    stored = read_token().token
+    assert stored is not None
+    assert stored.token == minted_token(1)
+
+
+def test_a_fresh_token_that_is_refused_too_is_not_replaced_again(
+    enrolled: Plane,
+) -> None:
+    enrolled.refused.update({TEST_TOKEN, minted_token(1)})
+
+    result = send(enrolled)
+
+    assert result.ok is False
+    assert result.code == "INVALID_TOKEN"
+    assert enrolled.mints == 1
+    assert len(enrolled.feedback_requests()) == 2
+
+
+def test_a_first_minted_token_that_is_refused_is_not_replaced(plane: Plane) -> None:
+    plane.refused.add(minted_token(1))
+
+    result = send(plane)
+
+    assert result.ok is False
+    assert result.code == "INVALID_TOKEN"
+    assert plane.mints == 1
+    assert len(plane.feedback_requests()) == 1
+
+
+def test_an_environment_token_is_never_replaced(
+    plane: Plane, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from_environment = "s0ma_fb_from_the_environment_0001"
+    monkeypatch.setenv(TOKEN_ENV_VAR, from_environment)
+    monkeypatch.setenv("S0MA_CP_HOST", plane.base)
+    plane.refused.add(from_environment)
 
     result = submit(
         an_envelope(),
@@ -1204,46 +1281,201 @@ def test_a_token_from_enrollment_is_the_one_a_report_then_uses(plane: Plane) -> 
         approval_method="cli_tty",
     )
 
-    assert result.ok is True, "the stored token remembers its own host"
-    assert plane.requests[-1].header("Authorization") == f"Bearer {TEST_TOKEN}"
-
-
-def test_a_refused_enrollment_stores_nothing(plane: Plane) -> None:
-    plane.queue(403, _error("NOT_ENTITLED", "Ask the s0ma team for a tester key."))
-
-    result = exchange(TEST_LICENSE_KEY, cp_host=plane.base)
-
     assert result.ok is False
-    assert result.code == "NOT_ENTITLED"
-    assert result.remediation == "Ask the s0ma team for a tester key."
-    assert read_token().reason == TOKEN_ABSENT
+    assert result.code == "INVALID_TOKEN"
+    assert result.status_code == 401
+    assert result.remediation == "The service did not take this token."
+    assert plane.mints == 0
+    assert len(plane.requests) == 1
     assert not token_path().exists()
 
 
-def test_an_enrollment_reply_without_a_token_stores_nothing(plane: Plane) -> None:
+def test_a_report_that_most_likely_arrived_already_is_said_so(enrolled: Plane) -> None:
+    """Server proposal §6 item 2: the one way the retry meets the 400.
+
+    An earlier attempt under the old token was filed but its answer was
+    lost; then the old token stopped working. The retry under the new
+    token carries the same key, which now belongs to the old reporter.
+    """
+    key = new_idempotency_key()
+    first = send(enrolled, idempotency_key=key)
+    assert first.ok is True
+    enrolled.refused.add(TEST_TOKEN)
+
+    again = send(enrolled, idempotency_key=key)
+
+    assert again.ok is False
+    assert again.code == CODE_LIKELY_RECEIVED
+    assert "most likely received" in again.message
+    assert again.remediation is not None
+    assert "kept as a draft" in again.remediation
+    assert enrolled.mints == 1
+    assert len(enrolled.rows) == 1, "nothing was filed twice"
+
+
+@pytest.mark.parametrize("token_source", ["file", "nothing"])
+def test_a_paused_service_keeps_the_report_and_neither_mints_nor_retries(
+    plane: Plane, token_source: str
+) -> None:
+    if token_source == "file":
+        write_token(token=TEST_TOKEN, cp_host=plane.base)
+    remediation = (
+        "Sending reports is paused. Your report is kept as a draft on your machine; "
+        "you can also open an issue at https://github.com/kn0w-thyself/s0ma/issues."
+    )
+    plane.queue(503, _error("FEEDBACK_PAUSED", remediation))
+
+    result = send(plane)
+
+    assert result.ok is False
+    assert result.code == CODE_PAUSED
+    assert result.status_code == 503
+    assert result.remediation == remediation, "the service's own words are shown"
+    assert result.message
+    assert len(plane.requests) == 1, "no mint after a pause, and no retry"
+    assert plane.mints == 0
+
+
+# ---------------------------------------------------------------------------
+# A mint that does not succeed: nothing written, nothing sent, plain words
+# ---------------------------------------------------------------------------
+
+
+def test_a_rate_limited_mint_says_when_to_try_again(plane: Plane) -> None:
+    plane.queue(
+        429,
+        _error("RATE_LIMITED", "Too many keyless token mints from this address."),
+        headers={"Retry-After": "3600"},
+    )
+
+    result = send(plane)
+
+    assert result.ok is False
+    assert result.code == "RATE_LIMITED"
+    assert result.retry_after == 3600
+    assert result.message.endswith("so nothing was sent.")
+    assert result.remediation is not None
+    assert "in about 60 minutes" in result.remediation
+    assert "kept as a draft" in result.remediation
+    assert "token" not in f"{result.message} {result.remediation}".lower()
+    assert plane.feedback_requests() == []
+    assert not token_path().exists()
+
+
+def test_a_rate_limited_mint_with_a_long_wait_says_hours(plane: Plane) -> None:
+    plane.queue(429, _error("RATE_LIMITED", "Later."), headers={"Retry-After": "40000"})
+
+    result = send(plane)
+
+    assert result.remediation is not None
+    assert "in about 12 hours" in result.remediation
+
+
+def test_an_unreachable_service_at_the_mint_is_said_plainly(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    for name in PROXY_VARS:
+        monkeypatch.delenv(name, raising=False)
+    monkeypatch.setenv("NO_PROXY", "*")
+    monkeypatch.setenv("S0MA_CP_HOST", "http://127.0.0.1:9")
+
+    result = submit(
+        an_envelope(),
+        idempotency_key=new_idempotency_key(),
+        channel="cli",
+        approval_method="cli_tty",
+        timeout=1.0,
+    )
+
+    assert result.ok is False
+    assert result.code in {CODE_UNREACHABLE, CODE_TIMEOUT}
+    assert result.message.endswith("so nothing was sent.")
+    assert not token_path().exists()
+
+
+def test_a_mint_reply_without_a_token_stores_nothing(plane: Plane) -> None:
     plane.queue(200, {"ok": True, "scopes": ["feedback:write"]})
 
-    result = exchange(TEST_LICENSE_KEY, cp_host=plane.base)
+    result = send(plane)
 
     assert result.ok is False
     assert result.code == CODE_INVALID_RESPONSE
+    assert result.message
+    assert plane.feedback_requests() == []
     assert not token_path().exists()
 
 
-def test_enrolling_without_a_key_asks_for_one_and_sends_nothing(plane: Plane) -> None:
-    result = exchange("   ", cp_host=plane.base)
+def test_a_mint_refusal_about_a_credential_is_not_relayed(plane: Plane) -> None:
+    """The keyed path's words cannot reach a person who sent no credential."""
+    plane.queue(401, _error("INVALID_KEY", "Check your license key and try again."))
+
+    result = send(plane)
 
     assert result.ok is False
-    assert result.code == "BAD_REQUEST"
-    assert result.remediation is not None
-    assert "S0MA_LICENSE_KEY" in result.remediation
+    assert result.code == CODE_SERVER_ERROR
+    said = f"{result.code} {result.message} {result.remediation}".lower()
+    assert "license" not in said
+    assert "key" not in said
+    assert not token_path().exists()
+
+
+# ---------------------------------------------------------------------------
+# Listing and deleting with no token (S14)
+# ---------------------------------------------------------------------------
+
+
+def test_listing_with_no_token_asks_nothing_and_mints_nothing(plane: Plane) -> None:
+    result = list_reports(cp_host=plane.base)
+
+    assert result.ok is False
+    assert result.code == CODE_NOTHING_SENT
+    assert "Nothing has been sent from this machine" in result.message
     assert plane.requests == []
+    assert not token_path().exists()
 
 
-def test_enrollment_records_the_scopes_as_the_wire_array(plane: Plane) -> None:
-    """r2 item 1: scopes are a JSON array, not the D1 CSV encoding."""
-    exchange(TEST_LICENSE_KEY, cp_host=plane.base)
-    assert read_token(now_ms=NOW).ok is True
+def test_deleting_with_no_token_asks_nothing_and_mints_nothing(plane: Plane) -> None:
+    result = delete_report("fb_0000000000000000", cp_host=plane.base)
+
+    assert result.ok is False
+    assert result.code == CODE_NOTHING_SENT
+    assert plane.requests == []
+    assert not token_path().exists()
+
+
+def test_listing_with_a_refused_file_token_replaces_it_once(enrolled: Plane) -> None:
+    enrolled.refused.add(TEST_TOKEN)
+
+    result = list_reports(cp_host=enrolled.base)
+
+    assert result.ok is True
+    assert result.reports == ()
+    assert enrolled.mints == 1
+    assert [r.method for r in enrolled.feedback_requests()] == ["GET", "GET"]
+
+
+# ---------------------------------------------------------------------------
+# Words (S13): what a person can be shown from this module
+# ---------------------------------------------------------------------------
+
+#: S13's forbidden words, as a person would read them. ``key`` is matched as
+#: a word, so the ``Idempotency-Key`` header (never shown) is not a hit.
+FORBIDDEN_WORDS = re.compile(
+    r"\blicen[cs]e|\bkeys?\b|\baccounts?\b|\bentitle|\banonymous|payload",
+    re.IGNORECASE,
+)
+
+
+def test_no_message_this_module_can_show_says_a_forbidden_word() -> None:
+    shown = [
+        *client_module._MESSAGES.values(),  # noqa: SLF001 - the copy itself
+        *client_module._FALLBACK_REMEDIATION.values(),  # noqa: SLF001
+        client_module._GENERIC_MESSAGE,  # noqa: SLF001
+        client_module._GENERIC_REMEDIATION,  # noqa: SLF001
+        client_module._MINT_RATE_LIMITED_MESSAGE,  # noqa: SLF001
+    ]
+    for text in shown:
+        assert not FORBIDDEN_WORDS.search(text), text
 
 
 # ---------------------------------------------------------------------------

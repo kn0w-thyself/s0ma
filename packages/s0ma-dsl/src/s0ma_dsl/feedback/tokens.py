@@ -1,32 +1,30 @@
-"""The feedback token store and the license-key exchange (contract §2.2/§8).
+"""The feedback token store and the keyless mint (contract §2.2/§8).
 
-A tester's license key is exchanged **once** for a scoped feedback token,
-and the key never accompanies a feedback report again (FD-4). The token
-lives at ``~/.s0ma/feedback-token`` as owner-only JSON:
+A machine gets its feedback token from the control plane the first time a
+person approves a report and there is no usable token here: one ``POST``
+to the token endpoint with no ``Authorization`` header and no body mints a
+token for this device. No command is run for it and nothing is asked. The
+token lives at ``~/.s0ma/feedback-token`` as owner-only JSON:
 ``{token, token_prefix, expires_ts, cp_host}``.
 
 Three ways a token is found, in order:
 
-1. ``S0MA_FEEDBACK_TOKEN`` — an environment override (FD-3). Its host comes
-   from ``S0MA_CP_HOST`` or the production default, and its expiry is
-   unknown, so it is never treated as expired: the environment is the
-   caller's declaration and this module does not second-guess it.
-2. the stored file, when it parses and has not expired;
-3. nothing — reported as a :class:`TokenLookup` carrying a *reason* and the
-   remediation to show the user, never as an exception.
+1. ``S0MA_FEEDBACK_TOKEN``, an environment override (FD-3). Its host comes
+   from ``S0MA_CP_HOST`` or the production default. The environment is the
+   caller's declaration: a token found there is never replaced.
+2. the stored file, when it parses;
+3. nothing, reported as a :class:`TokenLookup` carrying a *reason*, never
+   as an exception.
 
-An expired stored token reads as **absent with a reason**: a client that
-sent it would get a 401 and a confusing message, so the expiry is caught
-here, where the remediation can still be plain. All three reasons share
-one remediation, :data:`SENDING_UNAVAILABLE`: sending a report from s0ma
-is not available yet, and the public issue tracker is where a report can
-go until it is.
+The stored ``expires_ts`` is kept, but this module does not judge a token
+by it: a device token's expiry slides each time it is used, so the control
+plane is the authority, and a token it refuses is replaced by
+:mod:`s0ma_dsl.feedback.client` with one fresh mint.
 
-This module holds no transport. :func:`exchange` performs its one POST
-through :mod:`s0ma_dsl.feedback.client`, the single module in this package
-the milestone boundary allows to carry a socket; the import is inside the
-function so that merely reading the token store never pulls a network
-stack into the process.
+This module holds no transport. :func:`mint` performs its one POST through
+:mod:`s0ma_dsl.feedback.client`, the single module in this package allowed
+to carry a socket; the import is inside the function so that merely
+reading the token store never pulls a network stack into the process.
 
 The plaintext token is treated as a secret: it is kept out of
 :func:`repr`, and no function here logs, prints, or embeds it in a message.
@@ -36,7 +34,6 @@ from __future__ import annotations
 
 import json
 import os
-import time
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any
 
@@ -51,11 +48,9 @@ __all__ = [
     "CP_HOST_ENV_VAR",
     "DEFAULT_CP_HOST",
     "ISSUE_TRACKER_URL",
-    "SENDING_UNAVAILABLE",
     "TOKEN_ABSENT",
     "TOKEN_ENDPOINT_PATH",
     "TOKEN_ENV_VAR",
-    "TOKEN_EXPIRED",
     "TOKEN_FILENAME",
     "TOKEN_PREFIX_CHARS",
     "TOKEN_UNREADABLE",
@@ -64,7 +59,7 @@ __all__ = [
     "base_url",
     "clear_token",
     "default_cp_host",
-    "exchange",
+    "mint",
     "read_token",
     "token_path",
     "token_prefix_of",
@@ -89,36 +84,17 @@ DEFAULT_CP_HOST = "account.kn0wthyself.ai"
 #: a credential.
 TOKEN_PREFIX_CHARS = 12
 
-#: Path of the token-exchange endpoint (contract §2).
+#: Path of the token endpoint (contract §2). A POST with no
+#: ``Authorization`` header mints a token for a new device.
 TOKEN_ENDPOINT_PATH = "/api/feedback/token"
 
-#: Lookup reasons. They name the user's situation, not an error class.
+#: Lookup reasons. They name the situation, not an error class.
 TOKEN_ABSENT = "absent"
-TOKEN_EXPIRED = "expired"
 TOKEN_UNREADABLE = "unreadable"
 
-#: Public URL of the issue tracker every feedback surface points to while
-#: sending a report from s0ma is not available.
+#: Public URL of the issue tracker. A person who wants an answer from the
+#: s0ma team opens an issue there; a report sent from s0ma gets no reply.
 ISSUE_TRACKER_URL = "https://github.com/kn0w-thyself/s0ma/issues"
-
-#: One sentence for all three situations: whichever applies, a report
-#: cannot be sent from here yet, and the tracker is where it can go.
-SENDING_UNAVAILABLE = (
-    "Sending a report from s0ma is not available yet. Until it is, you can "
-    f"open an issue on the public issue tracker, {ISSUE_TRACKER_URL}, "
-    "where an issue is public."
-)
-
-_REMEDIATION = {
-    TOKEN_ABSENT: SENDING_UNAVAILABLE,
-    TOKEN_EXPIRED: SENDING_UNAVAILABLE,
-    TOKEN_UNREADABLE: SENDING_UNAVAILABLE,
-}
-
-
-def _now_ms() -> int:
-    """Epoch milliseconds from the client clock (the contract's ts unit)."""
-    return int(time.time() * 1000)
 
 
 def default_cp_host() -> str:
@@ -167,16 +143,6 @@ class StoredToken:
     source: str = "file"
     """``file`` or ``environment`` — where this token was found."""
 
-    def is_expired(self, now_ms: int | None = None) -> bool:
-        """Whether the token's expiry has passed.
-
-        A token with no known expiry (the environment override) is never
-        expired: the caller who set the variable is the authority.
-        """
-        if self.expires_ts is None:
-            return False
-        return (now_ms if now_ms is not None else _now_ms()) >= self.expires_ts
-
     def to_dict(self) -> dict[str, Any]:
         """Serialize to the stored file shape (contract §8) — four keys.
 
@@ -196,13 +162,12 @@ class TokenLookup:
     """The result of looking for this machine's feedback token.
 
     Absence is an ordinary answer, not a failure: ``token`` is ``None`` and
-    *reason* says which of the three situations applies, with *remediation*
-    a sentence the caller can show as it stands.
+    *reason* says which of the two situations applies. Either way the next
+    approved report mints a token, so neither needs a remedy from anyone.
     """
 
     token: StoredToken | None = None
     reason: str | None = None
-    remediation: str | None = None
 
     @property
     def ok(self) -> bool:
@@ -212,7 +177,7 @@ class TokenLookup:
 
 def _missing(reason: str) -> TokenLookup:
     """Build the absent-with-a-reason lookup for *reason*."""
-    return TokenLookup(reason=reason, remediation=_REMEDIATION[reason])
+    return TokenLookup(reason=reason)
 
 
 def _token_from_dict(document: Any) -> StoredToken:
@@ -238,8 +203,12 @@ def _token_from_dict(document: Any) -> StoredToken:
     )
 
 
-def read_token(home: Path | None = None, now_ms: int | None = None) -> TokenLookup:
-    """Find this machine's feedback token, environment override first."""
+def read_token(home: Path | None = None) -> TokenLookup:
+    """Find this machine's feedback token, environment override first.
+
+    A stored token is returned whatever its recorded expiry says: the
+    control plane decides whether it still works (see the module docstring).
+    """
     override = os.environ.get(TOKEN_ENV_VAR, "").strip()
     if override:
         return TokenLookup(
@@ -262,8 +231,6 @@ def read_token(home: Path | None = None, now_ms: int | None = None) -> TokenLook
         stored = _token_from_dict(json.loads(raw))
     except (ValueError, TypeError):
         return _missing(TOKEN_UNREADABLE)
-    if stored.is_expired(now_ms):
-        return _missing(TOKEN_EXPIRED)
     return TokenLookup(token=stored)
 
 
@@ -304,27 +271,24 @@ def clear_token(home: Path | None = None) -> bool:
     return True
 
 
-def exchange(
-    license_key: str,
+def mint(
     *,
     cp_host: str | None = None,
-    pseudonym: str | None = None,
     home: Path | None = None,
     timeout: float | None = None,
 ) -> FeedbackResult:
-    """Exchange a license key for a feedback token, and store the token.
+    """Mint a feedback token for this device, and store it.
 
-    This is the only moment a license key is sent anywhere by the feedback
-    engine (FD-4): the token it returns is what every later report carries.
-    On success the token is written to ``~/.s0ma/feedback-token`` and the
-    returned result's ``token`` holds the stored record; on failure the
-    server's ``code`` and ``remediation`` are surfaced as they arrived and
-    nothing is written.
+    One ``POST`` to the token endpoint with no ``Authorization`` header and
+    no body: nothing about this machine or this person is sent to get it.
+    On success the token is written to ``~/.s0ma/feedback-token``, replacing
+    any token stored there, and the returned result's ``token`` holds the
+    stored record. On failure the result carries the code the service (or
+    the transport) gave and nothing is written.
 
-    *pseudonym* is **not** sent by default. The contract makes it optional,
-    and leaving it out keeps the installation pseudonym that travels in
-    feedback reports unlinked from the account at exchange time; a caller
-    that wants the server to know it must say so explicitly.
+    Callers are the moments a person has asked for something that needs a
+    token: an approved report, or ``s0ma feedback enroll``. Nothing mints
+    in the background, at installation, or before approval.
     """
     # Imported here, not at module scope: reading the token store must not
     # pull a network stack into the process (see the module docstring). The
@@ -332,26 +296,11 @@ def exchange(
     # import above.
     from s0ma_dsl.feedback import client as transport
 
-    key = license_key.strip()
-    if not key:
-        return transport.FeedbackResult(
-            ok=False,
-            code=transport.CODE_BAD_REQUEST,
-            message="No license key was supplied, so there was nothing to enroll with.",
-            remediation=(
-                "Pass your s0ma license key with `--key`, or set S0MA_LICENSE_KEY, "
-                "then run `s0ma feedback enroll` again."
-            ),
-        )
     host = cp_host or default_cp_host()
-    body: dict[str, Any] = {}
-    if pseudonym is not None:
-        body["pseudonym"] = pseudonym
     result = transport.request_json(
         "POST",
         f"{base_url(host)}{TOKEN_ENDPOINT_PATH}",
-        bearer=key,
-        body=body,
+        bearer=None,
         timeout=transport.DEFAULT_TIMEOUT_SECONDS if timeout is None else timeout,
     )
     if not result.ok:
@@ -362,10 +311,7 @@ def exchange(
         return transport.FeedbackResult(
             ok=False,
             code=transport.CODE_INVALID_RESPONSE,
-            message="The s0ma service replied without the access this machine needs.",
-            remediation="Try `s0ma feedback enroll` again in a few minutes.",
             status_code=result.status_code,
-            data=result.data,
         )
     expires_ts = document.get("expires_ts")
     prefix = document.get("token_prefix")

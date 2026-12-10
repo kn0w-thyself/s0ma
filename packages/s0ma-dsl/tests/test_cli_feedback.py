@@ -1,7 +1,7 @@
 """FB-M7: the ``s0ma feedback`` command family (plan §5.9/§5.12, contract §12).
 
 No test here touches a network. The three client calls — ``submit``,
-``list_reports``, ``delete_report`` — and the token exchange are replaced on
+``list_reports``, ``delete_report`` — and the token mint are replaced on
 the engine module itself, so what is exercised is the CLI's own behaviour:
 what it asks, what it shows, what it writes to ``~/.s0ma``, and which exit
 code it returns.
@@ -14,16 +14,18 @@ The rules held here as executable facts:
 * the reader reviews the whole report before that answer: the card renders
   every field the report carries — including one s0ma has never heard of —
   because what is hashed and what is read may never drift apart (F-1);
-* the fast path costs two answers, both of them consequential: ``-m`` asks
-  no field question at all, and the slim compose is one line, two menus that
-  take a bare Enter, and one question offering the rest (F-1);
+* the fast path costs one answer, the one that sends: ``-m`` asks no field
+  question at all, and the slim compose is one line, two menus that take a
+  bare Enter, and one question offering the rest (F-1); no surface asks the
+  contact question any more (S11);
 * a draft exists *before* the send is attempted, so a network failure leaves
   a resumable report, and the resume submits under the SAME idempotency key;
 * the plan §5.9 exit codes: 0 sent · 2 declined · 3 failed · 4 auth · 5 the
   report or the invocation cannot be used;
 * A-3 plurality: bare ``delete`` deletes nothing, ``delete --all`` asks first
   and stops gracefully when the service rate-limits it;
-* contract §12/A-2 voice: the word "payload" appears in nothing a reader sees.
+* contract §12/A-2 and S13 voice: nothing a reader sees says "payload",
+  "anonymous", license, key, account or entitlement.
 
 Every test runs against an isolated HOME (``isolated_home`` is autouse), so
 no test can read or write the developer's real ``~/.s0ma``.
@@ -32,6 +34,7 @@ no test can read or write the developer's real ``~/.s0ma``.
 from __future__ import annotations
 
 import json
+import re
 import sys
 from typing import TYPE_CHECKING, Any
 
@@ -76,8 +79,8 @@ def isolated_home(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     home.mkdir()
     monkeypatch.setenv("HOME", str(home))
     monkeypatch.setenv("USERPROFILE", str(home))
-    monkeypatch.delenv("S0MA_LICENSE_KEY", raising=False)
     monkeypatch.delenv("S0MA_FEEDBACK_TOKEN", raising=False)
+    monkeypatch.delenv("S0MA_CP_HOST", raising=False)
     return home
 
 
@@ -328,7 +331,9 @@ def test_enroll_still_answers_its_own_help(
     with pytest.raises(SystemExit) as stopped:
         cli.run(["feedback", "enroll", "--help"])
     assert stopped.value.code == 0
-    assert "--key" in capsys.readouterr().out
+    text = capsys.readouterr().out
+    assert "usage: s0ma feedback enroll" in text
+    assert "--key" not in text
 
 
 def test_no_yes_flag_exists(cli: S0maCLI, capsys: pytest.CaptureFixture[str]) -> None:
@@ -367,7 +372,7 @@ def test_compose_sends_and_records_the_receipt(
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    terminal(monkeypatch, [*COMPOSE_MINIMAL, "", "y"])  # contact: no, send: yes
+    terminal(monkeypatch, [*COMPOSE_MINIMAL, "y"])  # send: yes
     code, output = run(cli, ["feedback"], capsys)
 
     assert code == fb.EXIT_SENT
@@ -375,24 +380,23 @@ def test_compose_sends_and_records_the_receipt(
     call = service.submits[0]
     assert call["channel"] == "cli"
     assert call["approval_method"] == "cli_tty"
-    assert call["contact_ok"] is False
+    assert "contact_ok" not in call
 
     envelope = call["envelope"]
     assert envelope.category == "bug"
     assert envelope.impact == "degraded"
     assert envelope.summary == SUMMARY
 
-    # The questions were asked, verbatim, in that order.
-    assert fb.CONTACT_QUESTION.strip() in output
+    # The one question was asked, verbatim, and no contact question.
     assert "Send exactly this feedback data? [y/N]" in output
-    assert output.index("May kn0wthyself contact") < output.index("Send exactly this")
+    assert "contact" not in output.lower()
 
     # The card showed the exact report that was then sent, and showed it
-    # before either question — approval follows the reading, not the other
-    # way round.
+    # before the question: approval follows the reading, not the other way
+    # round.
     card = card_of(envelope.to_payload())
     assert card in output
-    assert output.index(card) < output.index("May kn0wthyself contact")
+    assert output.index(card) < output.index("Send exactly this")
 
     # The receipt was shown, and appended to this machine's record.
     assert "fb_0001" in output
@@ -407,19 +411,24 @@ def test_compose_sends_and_records_the_receipt(
     # The draft it was sent from is gone.
     assert list_drafts() == ()
 
+    # S15: the person is told where an answer can come from.
+    assert fb.NO_REPLY_NOTE in output
+    assert "cannot reply to a report from inside s0ma" in output
+    assert "https://github.com/kn0w-thyself/s0ma/issues" in output
 
-def test_a_message_asks_only_the_two_questions_that_matter(
+
+def test_a_message_asks_only_the_one_question_that_matters(
     cli: S0maCLI,
     service: _Service,
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    """F-1: ``-m`` is the whole report; two answers, both consequential."""
-    asked = terminal(monkeypatch, ["", "y"])  # contact: no, send: yes
+    """F-1: ``-m`` is the whole report; one answer, the one that sends."""
+    asked = terminal(monkeypatch, ["y"])  # send: yes
     code, output = run(cli, ["feedback", "-m", SUMMARY], capsys)
 
     assert code == fb.EXIT_SENT
-    assert asked == [fb.CONTACT_QUESTION, fb.SEND_QUESTION]
+    assert asked == [fb.SEND_QUESTION]
 
     envelope = service.submits[0]["envelope"]
     assert envelope.summary == SUMMARY
@@ -443,7 +452,7 @@ def test_the_long_message_flag_still_works(
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    terminal(monkeypatch, ["", "y"])
+    terminal(monkeypatch, ["y"])
     code, _ = run(cli, ["feedback", "--message", SUMMARY], capsys)
 
     assert code == fb.EXIT_SENT
@@ -456,13 +465,13 @@ def test_the_kind_flags_override_the_defaults(
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    asked = terminal(monkeypatch, ["", "y"])
+    asked = terminal(monkeypatch, ["y"])
     code, _ = run(
         cli, ["feedback", "-m", SUMMARY, "-c", "bug", "-i", "degraded"], capsys
     )
 
     assert code == fb.EXIT_SENT
-    assert asked == [fb.CONTACT_QUESTION, fb.SEND_QUESTION]
+    assert asked == [fb.SEND_QUESTION]
     envelope = service.submits[0]["envelope"]
     assert envelope.category == "bug"
     assert envelope.impact == "degraded"
@@ -496,18 +505,30 @@ def test_an_unknown_kind_is_refused_and_the_choices_are_listed(
         assert allowed in output
 
 
-def test_contact_yes_travels_as_the_wrapper_fact(
+def test_no_contact_question_is_asked_on_any_path(
     cli: S0maCLI,
     service: _Service,
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    terminal(monkeypatch, [*COMPOSE_MINIMAL, "y", "y"])
-    code, output = run(cli, ["feedback"], capsys)
+    """S11: not in compose, not on the fast path, not when a draft resumes."""
+    assert not hasattr(fb, "CONTACT_QUESTION")
+    assert not hasattr(fb, "CONTACT_NOTE")
 
-    assert code == fb.EXIT_SENT
-    assert service.submits[0]["contact_ok"] is True
-    assert "links this report to your account email" in output
+    asked = terminal(monkeypatch, [*COMPOSE_MINIMAL, "n"])
+    compose = run(cli, ["feedback"], capsys)[1]
+    asked += terminal(monkeypatch, ["y"])
+    fast = run(cli, ["feedback", "-m", SUMMARY], capsys)[1]
+    draft = list_drafts()[0]
+    asked += terminal(monkeypatch, ["y"])
+    resumed = run(cli, ["feedback", "submit", draft.draft_id], capsys)[1]
+
+    for output in (compose, fast, resumed):
+        assert "contact" not in output.lower()
+        assert "May kn0wthyself" not in output
+    assert all("contact" not in prompt.lower() for prompt in asked)
+    for call in service.submits:
+        assert "contact_ok" not in call
 
 
 def test_optional_fields_and_steps_reach_the_envelope(
@@ -529,7 +550,6 @@ def test_optional_fields_and_steps_reach_the_envelope(
             "Run the check step",
             "",  # end of steps
             "It only happens on a fresh copy",
-            "",  # contact: no
             "y",
         ],
     )
@@ -563,7 +583,6 @@ def test_preview_reports_what_the_redactor_removed(
             "1",
             "1",
             "",  # no more detail
-            "",  # contact: no
             "y",
         ],
     )
@@ -582,7 +601,7 @@ def test_a_report_with_nothing_to_redact_says_so(
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    terminal(monkeypatch, [*COMPOSE_MINIMAL, "", "y"])
+    terminal(monkeypatch, [*COMPOSE_MINIMAL, "y"])
     _, output = run(cli, ["feedback"], capsys)
     assert "Nothing needed removing." in output
 
@@ -681,7 +700,7 @@ def test_the_card_replaces_the_raw_report_data_in_the_preview(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
     """F-1: a reader approves plain words, not a wall of JSON."""
-    terminal(monkeypatch, [*COMPOSE_MINIMAL, "", "y"])
+    terminal(monkeypatch, [*COMPOSE_MINIMAL, "y"])
     _, output = run(cli, ["feedback"], capsys)
 
     payload = service.submits[0]["envelope"].to_payload()
@@ -697,7 +716,7 @@ def test_the_card_fingerprint_is_the_hash_the_service_receipts(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
     """The card's short form and the receipt's full form are one hash."""
-    terminal(monkeypatch, [*COMPOSE_MINIMAL, "", "y"])
+    terminal(monkeypatch, [*COMPOSE_MINIMAL, "y"])
     _, output = run(cli, ["feedback"], capsys)
 
     sent = service.submits[0]["envelope"].payload_sha256()
@@ -711,7 +730,7 @@ def test_the_same_card_is_shown_again_when_a_draft_is_resumed(
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    terminal(monkeypatch, [*COMPOSE_MINIMAL, "", "n"])
+    terminal(monkeypatch, [*COMPOSE_MINIMAL, "n"])
     _, composed = run(cli, ["feedback"], capsys)
     draft = list_drafts()[0]
     card = card_of(draft.envelope.to_payload())
@@ -736,7 +755,7 @@ def test_declining_keeps_the_draft_and_exits_two(
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    terminal(monkeypatch, [*COMPOSE_MINIMAL, "", "n"])
+    terminal(monkeypatch, [*COMPOSE_MINIMAL, "n"])
     code, output = run(cli, ["feedback"], capsys)
 
     assert code == fb.EXIT_DECLINED
@@ -756,7 +775,7 @@ def test_silence_at_the_send_question_is_a_decline(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
     """``[y/N]`` means no by default, and end-of-input is silence."""
-    terminal(monkeypatch, [*COMPOSE_MINIMAL, "", ""])
+    terminal(monkeypatch, [*COMPOSE_MINIMAL, ""])
     code, _ = run(cli, ["feedback"], capsys)
     assert code == fb.EXIT_DECLINED
     assert service.submits == []
@@ -801,7 +820,7 @@ def test_menus_reject_out_of_range_and_ask_again(
 ) -> None:
     terminal(
         monkeypatch,
-        [SUMMARY, "0", "99", "banana", "9", "0", "5", "4", "", "", "y"],
+        [SUMMARY, "0", "99", "banana", "9", "0", "5", "4", "", "y"],
     )
     code, output = run(cli, ["feedback"], capsys)
 
@@ -826,7 +845,7 @@ def test_enter_takes_the_default_on_both_menus(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
     """F-1: one line, three Enters, and one yes is a whole report."""
-    terminal(monkeypatch, [SUMMARY, "", "", "", "", "y"])
+    terminal(monkeypatch, [SUMMARY, "", "", "", "y"])
     code, output = run(cli, ["feedback"], capsys)
 
     assert code == fb.EXIT_SENT
@@ -845,7 +864,7 @@ def test_a_kind_given_on_the_command_line_is_not_asked_for_again(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
     """The flags fill the menus in either mode; they only skip the fast one."""
-    terminal(monkeypatch, [SUMMARY, "", "", "y"])
+    terminal(monkeypatch, [SUMMARY, "", "y"])
     code, output = run(cli, ["feedback", "-c", "documentation", "-i", "blocked"], capsys)
 
     assert code == fb.EXIT_SENT
@@ -864,7 +883,7 @@ def test_the_detail_question_skips_all_four_of_them(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
     """One "no" stands in for four skipped questions (F-1)."""
-    terminal(monkeypatch, [*COMPOSE_MINIMAL, "", "y"])
+    terminal(monkeypatch, [*COMPOSE_MINIMAL, "y"])
     code, output = run(cli, ["feedback"], capsys)
 
     assert code == fb.EXIT_SENT
@@ -890,7 +909,7 @@ def test_the_detail_question_walks_all_four_when_answered_yes(
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    terminal(monkeypatch, [SUMMARY, "1", "2", "y", "", "", "", "", "", "y"])
+    terminal(monkeypatch, [SUMMARY, "1", "2", "y", "", "", "", "", "y"])
     code, output = run(cli, ["feedback"], capsys)
 
     assert code == fb.EXIT_SENT
@@ -909,7 +928,7 @@ def test_a_blank_summary_is_asked_for_again(
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    terminal(monkeypatch, ["", "   ", SUMMARY, "1", "1", "", "", "y"])
+    terminal(monkeypatch, ["", "   ", SUMMARY, "1", "1", "", "y"])
     code, output = run(cli, ["feedback"], capsys)
 
     assert code == fb.EXIT_SENT
@@ -929,7 +948,7 @@ def test_a_network_failure_keeps_the_draft_and_prints_the_retry(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
     service.submit_results = [failure("NETWORK_UNREACHABLE")]
-    terminal(monkeypatch, [*COMPOSE_MINIMAL, "", "y"])
+    terminal(monkeypatch, [*COMPOSE_MINIMAL, "y"])
     code, output = run(cli, ["feedback"], capsys)
 
     assert code == fb.EXIT_FAILED
@@ -947,7 +966,7 @@ def test_resuming_a_draft_reuses_its_idempotency_key(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
     service.submit_results = [failure("TIMEOUT")]
-    terminal(monkeypatch, [*COMPOSE_MINIMAL, "y", "y"])
+    terminal(monkeypatch, [*COMPOSE_MINIMAL, "y"])
     assert run(cli, ["feedback"], capsys)[0] == fb.EXIT_FAILED
 
     draft = list_drafts()[0]
@@ -962,10 +981,9 @@ def test_resuming_a_draft_reuses_its_idempotency_key(
     resend = service.submits[1]
     assert resend["idempotency_key"] == first_key
     # …and the wrapper facts the draft stored, not freshly asked ones.
-    assert resend["contact_ok"] is True
     assert resend["channel"] == "cli"
     assert resend["approval_method"] == "cli_tty"
-    assert fb.CONTACT_QUESTION.strip() not in output
+    assert "contact" not in output.lower()
     assert "Send exactly this feedback data? [y/N]" in output
     assert list_drafts() == ()
 
@@ -989,7 +1007,7 @@ def test_a_replayed_receipt_is_not_announced_as_newly_filed(
         )
     ]
     # The engine checks the hash; a stand-in returns whatever it was told to.
-    terminal(monkeypatch, [*COMPOSE_MINIMAL, "", "y"])
+    terminal(monkeypatch, [*COMPOSE_MINIMAL, "y"])
     code, output = run(cli, ["feedback"], capsys)
 
     assert code == fb.EXIT_SENT
@@ -1017,7 +1035,7 @@ def test_a_replay_of_a_deleted_report_is_not_called_received(
             ),
         )
     ]
-    terminal(monkeypatch, [*COMPOSE_MINIMAL, "", "y"])
+    terminal(monkeypatch, [*COMPOSE_MINIMAL, "y"])
     code, output = run(cli, ["feedback"], capsys)
 
     assert code == fb.EXIT_SENT
@@ -1025,6 +1043,47 @@ def test_a_replay_of_a_deleted_report_is_not_called_received(
     assert "status with the s0ma team is now: deleted" in output
     # A deleted report is not written into this machine's record of sends.
     assert read_receipts() == ()
+
+
+#: What the control plane says while sending is paused (S6), as it says it.
+PAUSED_REMEDIATION = (
+    "Sending reports from s0ma is paused for now. Your report is kept as a draft on "
+    "your machine. You can also open an issue at "
+    "https://github.com/kn0w-thyself/s0ma/issues."
+)
+
+
+def no_token() -> FeedbackResult:
+    """The engine's answer to listing or deleting on a machine with no token."""
+    return feedback_client._failure(feedback_client.CODE_NOTHING_SENT)  # noqa: SLF001
+
+
+def paused() -> FeedbackResult:
+    """The engine's answer while the service is paused."""
+    return feedback_client._failure(  # noqa: SLF001 - the engine's own shape
+        feedback_client.CODE_PAUSED, remediation=PAUSED_REMEDIATION, status_code=503
+    )
+
+
+def mint_rate_limited() -> FeedbackResult:
+    """The engine's answer when getting a token is rate limited."""
+    return feedback_client._mint_failure(  # noqa: SLF001 - the engine's own shape
+        FeedbackResult(ok=False, code="RATE_LIMITED", status_code=429, retry_after=600)
+    )
+
+
+def mint_unreachable() -> FeedbackResult:
+    """The engine's answer when the service cannot be reached to get a token."""
+    return feedback_client._mint_failure(  # noqa: SLF001 - the engine's own shape
+        FeedbackResult(ok=False, code=feedback_client.CODE_UNREACHABLE)
+    )
+
+
+def likely_received() -> FeedbackResult:
+    """The engine's answer when the one retry meets the cross-reporter 400."""
+    return feedback_client._failure(  # noqa: SLF001 - the engine's own shape
+        feedback_client.CODE_LIKELY_RECEIVED, status_code=400
+    )
 
 
 @pytest.mark.parametrize("auth_code", ["INVALID_TOKEN", "NOT_ENTITLED"])
@@ -1035,20 +1094,219 @@ def test_an_auth_failure_exits_four_keeps_the_draft_and_names_the_tracker(
     capsys: pytest.CaptureFixture[str],
     auth_code: str,
 ) -> None:
+    """What is left once the engine's one replacement token is refused too."""
     service.submit_results = [
         failure(auth_code, remediation="The service says: no."),
     ]
-    terminal(monkeypatch, [*COMPOSE_MINIMAL, "", "y"])
+    terminal(monkeypatch, [*COMPOSE_MINIMAL, "y"])
     code, output = run(cli, ["feedback"], capsys)
 
     assert code == fb.EXIT_AUTH
     assert "The service says: no." in output  # the server's own words survive
-    assert "Sending a report from s0ma is not available yet." in output
     assert "https://github.com/kn0w-thyself/s0ma/issues" in output
-    assert "where an issue is public" in output
     assert "Your report is kept here as draft fbd_" in output
     assert f"Code: {auth_code}" in output
     assert "enroll" not in output
+    assert "not available yet" not in output
+
+
+@pytest.mark.parametrize(
+    ("make", "code"),
+    [
+        (paused, "FEEDBACK_PAUSED"),
+        (mint_rate_limited, "RATE_LIMITED"),
+        (mint_unreachable, "NETWORK_UNREACHABLE"),
+    ],
+)
+def test_a_send_that_cannot_start_keeps_the_draft_and_prints_the_retry(
+    cli: S0maCLI,
+    service: _Service,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    make: Any,
+    code: str,
+) -> None:
+    """A paused service, or a token that could not be had: exit 3, draft kept."""
+    service.submit_results = [make()]
+    terminal(monkeypatch, [*COMPOSE_MINIMAL, "y"])
+    exit_code, output = run(cli, ["feedback"], capsys)
+
+    assert exit_code == fb.EXIT_FAILED
+    drafts = list_drafts()
+    assert len(drafts) == 1
+    assert f"To try again, run: s0ma feedback submit {drafts[0].draft_id}" in output
+    assert f"Code: {code}" in output
+    assert read_receipts() == ()
+
+
+def test_a_paused_service_shows_its_own_words(
+    cli: S0maCLI,
+    service: _Service,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    service.submit_results = [paused()]
+    terminal(monkeypatch, [*COMPOSE_MINIMAL, "y"])
+    _, output = run(cli, ["feedback"], capsys)
+
+    assert PAUSED_REMEDIATION in output
+
+
+def test_a_rate_limited_mint_says_when(
+    cli: S0maCLI,
+    service: _Service,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    service.submit_results = [mint_rate_limited()]
+    terminal(monkeypatch, [*COMPOSE_MINIMAL, "y"])
+    _, output = run(cli, ["feedback"], capsys)
+
+    assert "Try again in about 10 minutes." in output
+
+
+def test_a_report_that_most_likely_arrived_is_not_offered_again(
+    cli: S0maCLI,
+    service: _Service,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    service.submit_results = [likely_received()]
+    terminal(monkeypatch, [*COMPOSE_MINIMAL, "y"])
+    code, output = run(cli, ["feedback"], capsys)
+
+    assert code == fb.EXIT_FAILED
+    assert "most likely received" in output
+    assert "Your report is kept here as draft fbd_" in output
+    assert "To try again" not in output
+    assert len(list_drafts()) == 1
+    assert read_receipts() == ()
+
+
+# ---------------------------------------------------------------------------
+# The real engine under the CLI: the mint happens after the yes, not before
+# ---------------------------------------------------------------------------
+
+
+class _Wire:
+    """Stands in for ``request_json``, the one function that opens a socket."""
+
+    def __init__(self) -> None:
+        self.calls: list[dict[str, Any]] = []
+        self.mint_answer: FeedbackResult | None = None
+
+    def __call__(
+        self,
+        method: str,
+        url: str,
+        *,
+        bearer: str | None,
+        body: Any = None,
+        extra_headers: Any = None,
+        timeout: float = 10.0,
+    ) -> FeedbackResult:
+        del timeout
+        self.calls.append(
+            {"method": method, "url": url, "bearer": bearer, "body": body,
+             "headers": dict(extra_headers or {})}
+        )
+        if url.endswith("/api/feedback/token"):
+            if self.mint_answer is not None:
+                return self.mint_answer
+            return FeedbackResult(
+                ok=True,
+                status_code=200,
+                data={"ok": True, "token": "s0ma_fb_minted_for_the_cli_test",
+                      "token_prefix": "s0ma_fb_mint", "expires_ts": NOW,
+                      "scopes": ["feedback:write", "feedback:delete-own"]},
+            )
+        assert body is not None
+        return FeedbackResult(
+            ok=True,
+            status_code=200,
+            data={"schema": "s0ma-feedback-receipt@1", "ok": True,
+                  "feedback_id": "fb_00000000000000000000000000000001",
+                  "received_ts": NOW,
+                  "payload_sha256": payload_sha256(body["envelope"]),
+                  "status": "received"},
+        )
+
+
+@pytest.fixture
+def wire(monkeypatch: pytest.MonkeyPatch) -> _Wire:
+    fake = _Wire()
+    monkeypatch.setattr(feedback_client, "request_json", fake)
+    monkeypatch.setenv("S0MA_CP_HOST", "http://127.0.0.1:1")
+    return fake
+
+
+def test_the_first_send_mints_after_the_yes_and_then_sends(
+    cli: S0maCLI,
+    wire: _Wire,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    terminal(monkeypatch, ["y"])
+    code, output = run(cli, ["feedback", "-m", SUMMARY], capsys)
+
+    assert code == fb.EXIT_SENT
+    assert [call["url"].rsplit("/api", 1)[1] for call in wire.calls] == [
+        "/feedback/token",
+        "/feedback",
+    ]
+    assert wire.calls[0]["bearer"] is None
+    assert wire.calls[0]["body"] is None
+    assert wire.calls[1]["bearer"] == "s0ma_fb_minted_for_the_cli_test"
+    assert wire.calls[1]["body"]["contact_ok"] is False
+    assert feedback_tokens.token_path().is_file()
+    assert "Your feedback report was received." in output
+    assert fb.NO_REPLY_NOTE in output
+
+
+def test_declining_asks_the_service_nothing(
+    cli: S0maCLI,
+    wire: _Wire,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    terminal(monkeypatch, ["n"])
+    code, _ = run(cli, ["feedback", "-m", SUMMARY], capsys)
+
+    assert code == fb.EXIT_DECLINED
+    assert wire.calls == []
+    assert not feedback_tokens.token_path().exists()
+    assert len(list_drafts()) == 1
+
+
+def test_a_mint_that_fails_keeps_the_draft_and_sends_nothing(
+    cli: S0maCLI,
+    wire: _Wire,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    wire.mint_answer = FeedbackResult(
+        ok=False, code="RATE_LIMITED", status_code=429, retry_after=120,
+        message="ignored", remediation="Too many mints from this address.",
+    )
+    terminal(monkeypatch, ["y"])
+    code, output = run(cli, ["feedback", "-m", SUMMARY], capsys)
+
+    assert code == fb.EXIT_FAILED
+    assert len(wire.calls) == 1
+    assert not feedback_tokens.token_path().exists()
+    draft = list_drafts()[0]
+    assert f"To try again, run: s0ma feedback submit {draft.draft_id}" in output
+    assert "Too many mints" not in output, "the client says this in its own words"
+    assert "Try again in about 2 minutes." in output
+
+
+def test_list_and_delete_with_no_token_ask_the_service_nothing(
+    cli: S0maCLI, wire: _Wire, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert run(cli, ["feedback", "list"], capsys)[0] == fb.EXIT_SENT
+    assert run(cli, ["feedback", "delete", "fb_0001"], capsys)[0] == fb.EXIT_VALIDATION
+    assert wire.calls == []
+    assert not feedback_tokens.token_path().exists()
 
 
 def test_a_refused_report_exits_five(
@@ -1058,7 +1316,7 @@ def test_a_refused_report_exits_five(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
     service.submit_results = [failure("SENSITIVE_CONTENT")]
-    terminal(monkeypatch, [*COMPOSE_MINIMAL, "", "y"])
+    terminal(monkeypatch, [*COMPOSE_MINIMAL, "y"])
     code, output = run(cli, ["feedback"], capsys)
 
     assert code == fb.EXIT_VALIDATION
@@ -1071,7 +1329,7 @@ def test_declining_a_resumed_draft_keeps_it(
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    terminal(monkeypatch, [*COMPOSE_MINIMAL, "", "n"])
+    terminal(monkeypatch, [*COMPOSE_MINIMAL, "n"])
     assert run(cli, ["feedback"], capsys)[0] == fb.EXIT_DECLINED
     draft = list_drafts()[0]
 
@@ -1108,7 +1366,7 @@ def test_drafts_lists_what_is_waiting(
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    terminal(monkeypatch, [*COMPOSE_MINIMAL, "", "n"])
+    terminal(monkeypatch, [*COMPOSE_MINIMAL, "n"])
     assert run(cli, ["feedback"], capsys)[0] == fb.EXIT_DECLINED
     draft = list_drafts()[0]
 
@@ -1175,7 +1433,7 @@ def test_list_falls_back_to_this_machines_record_when_offline(
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    terminal(monkeypatch, [*COMPOSE_MINIMAL, "", "y"])
+    terminal(monkeypatch, [*COMPOSE_MINIMAL, "y"])
     assert run(cli, ["feedback"], capsys)[0] == fb.EXIT_SENT
 
     service.list_result = failure("NETWORK_UNREACHABLE")
@@ -1197,6 +1455,37 @@ def test_list_does_not_pretend_an_auth_failure_is_offline(
     assert "recorded on this machine" not in output
     assert "https://github.com/kn0w-thyself/s0ma/issues" in output
     assert "enroll" not in output
+
+
+def test_list_with_no_token_says_nothing_was_sent_from_here(
+    cli: S0maCLI, service: _Service, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """S14: no request, no mint, and a plain sentence."""
+    service.list_result = no_token()
+    code, output = run(cli, ["feedback", "list"], capsys)
+
+    assert code == fb.EXIT_SENT
+    assert "Nothing has been sent from this machine" in output
+    assert "recorded on this machine" not in output
+    assert "Code:" not in output
+
+
+def test_list_with_no_token_still_shows_this_machines_record(
+    cli: S0maCLI,
+    service: _Service,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    terminal(monkeypatch, [*COMPOSE_MINIMAL, "y"])
+    assert run(cli, ["feedback"], capsys)[0] == fb.EXIT_SENT
+
+    service.list_result = no_token()
+    code, output = run(cli, ["feedback", "list"], capsys)
+
+    assert code == fb.EXIT_SENT
+    assert "Nothing has been sent from this machine" in output
+    assert "recorded on this machine" in output
+    assert "fb_0001" in output
 
 
 # ---------------------------------------------------------------------------
@@ -1236,6 +1525,29 @@ def test_deleting_an_unknown_report_reports_the_service_answer(
 
     assert code == fb.EXIT_FAILED
     assert "Code: NOT_FOUND" in output
+
+
+def test_deleting_with_no_token_says_nothing_was_sent_from_here(
+    cli: S0maCLI,
+    service: _Service,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    service.delete_results = [no_token()]
+    code, output = run(cli, ["feedback", "delete", "fb_0007"], capsys)
+    assert code == fb.EXIT_VALIDATION
+    assert "Nothing has been sent from this machine, so nothing was deleted." in output
+
+    service.list_result = no_token()
+    code, output = run(cli, ["feedback", "delete"], capsys)
+    assert code == fb.EXIT_VALIDATION
+    assert "Nothing has been sent from this machine" in output
+
+    terminal(monkeypatch, ["y"])
+    code, output = run(cli, ["feedback", "delete", "--all"], capsys)
+    assert code == fb.EXIT_SENT
+    assert "Nothing has been sent from this machine" in output
+    assert service.deletes == ["fb_0007"]
 
 
 def test_an_id_and_all_together_is_refused(
@@ -1353,25 +1665,18 @@ def test_delete_all_with_nothing_on_file_says_so(
 
 
 # ---------------------------------------------------------------------------
-# enroll (FD-4)
+# enroll (S12): a keyless mint, unlisted
 # ---------------------------------------------------------------------------
 
 
 @pytest.fixture
-def exchange(monkeypatch: pytest.MonkeyPatch) -> list[str]:
-    """Record the keys handed to the exchange; answer with a stored token."""
-    keys: list[str] = []
+def minted(monkeypatch: pytest.MonkeyPatch) -> list[int]:
+    """Count the mints ``enroll`` asks for; answer with a stored token."""
+    calls: list[int] = []
 
-    def fake_exchange(license_key: str, **kwargs: Any) -> FeedbackResult:
+    def fake_mint_token(**kwargs: Any) -> FeedbackResult:
         del kwargs
-        keys.append(license_key)
-        if not license_key.strip():
-            return FeedbackResult(
-                ok=False,
-                code="BAD_REQUEST",
-                message="No license key was supplied, so there was nothing to enroll with.",
-                remediation="Pass your s0ma license key with `--key`, or set S0MA_LICENSE_KEY.",
-            )
+        calls.append(1)
         return FeedbackResult(
             ok=True,
             token=StoredToken(
@@ -1382,87 +1687,67 @@ def exchange(monkeypatch: pytest.MonkeyPatch) -> list[str]:
             ),
         )
 
-    monkeypatch.setattr(feedback_tokens, "exchange", fake_exchange)
-    return keys
+    monkeypatch.setattr(feedback_client, "mint_token", fake_mint_token)
+    return calls
 
 
-def test_enroll_uses_the_key_flag_and_shows_the_token_once(
-    cli: S0maCLI, exchange: list[str], capsys: pytest.CaptureFixture[str]
-) -> None:
-    code, output = run(cli, ["feedback", "enroll", "--key", "s0ma_lic_test"], capsys)
-
-    assert code == fb.EXIT_SENT
-    assert exchange == ["s0ma_lic_test"]
-    assert "s0ma_fb_abcdefghijklmnop" in output  # the one-time echo
-    assert "s0ma_fb_abcd" in output  # the short name it is known by afterwards
-    assert "shown once" in output
-    assert "~/.s0ma/feedback-token" in output
-    assert "2026-08-27" in output  # the expiry, as a date
-    assert "s0ma_lic_test" not in output  # the license key is never echoed
-
-
-def test_enroll_falls_back_to_the_environment(
-    cli: S0maCLI,
-    exchange: list[str],
-    monkeypatch: pytest.MonkeyPatch,
-    capsys: pytest.CaptureFixture[str],
-) -> None:
-    monkeypatch.setenv("S0MA_LICENSE_KEY", "s0ma_lic_env")
-    code, _ = run(cli, ["feedback", "enroll"], capsys)
-
-    assert code == fb.EXIT_SENT
-    assert exchange == ["s0ma_lic_env"]
-
-
-def test_enroll_without_a_key_refuses_and_says_how(
-    cli: S0maCLI, exchange: list[str], capsys: pytest.CaptureFixture[str]
+def test_enroll_mints_with_nothing_to_supply(
+    cli: S0maCLI, minted: list[int], capsys: pytest.CaptureFixture[str]
 ) -> None:
     code, output = run(cli, ["feedback", "enroll"], capsys)
 
-    assert code == fb.EXIT_VALIDATION
-    assert "S0MA_LICENSE_KEY" in output
-    assert "Code: BAD_REQUEST" in output
+    assert code == fb.EXIT_SENT
+    assert minted == [1]
+    assert "s0ma_fb_abcd" in output  # the short name it is known by
+    assert "s0ma_fb_abcdefghijklmnop" not in output, "the token itself is not shown"
+    assert "~/.s0ma/feedback-token" in output
 
 
-def test_enroll_reports_a_refused_account(
+def test_enroll_takes_no_key(cli: S0maCLI, capsys: pytest.CaptureFixture[str]) -> None:
+    """S12: neither a flag nor the old variable is read."""
+    from pathlib import Path
+
+    with pytest.raises(SystemExit):
+        cli.run(["feedback", "enroll", "--key", "anything"])
+    capsys.readouterr()
+    source = Path(fb.__file__).read_text(encoding="utf-8")
+    assert "S0MA_LICENSE_KEY" not in source
+
+
+def test_enroll_reports_a_mint_that_did_not_succeed(
     cli: S0maCLI, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
     monkeypatch.setattr(
-        feedback_tokens,
-        "exchange",
-        lambda key, **kwargs: failure("NOT_ENTITLED"),  # noqa: ARG005 - signature match
+        feedback_client, "mint_token", lambda **kwargs: mint_rate_limited()  # noqa: ARG005
     )
-    code, output = run(cli, ["feedback", "enroll", "--key", "s0ma_lic_test"], capsys)
+    code, output = run(cli, ["feedback", "enroll"], capsys)
 
-    assert code == fb.EXIT_AUTH
-    assert "Code: NOT_ENTITLED" in output
-
-
-def test_enroll_keeps_its_own_line_when_the_exchange_is_refused(
-    cli: S0maCLI, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
-) -> None:
-    """Only someone running enroll sees its output, and that output is unchanged."""
-    monkeypatch.setattr(
-        feedback_tokens,
-        "exchange",
-        lambda key, **kwargs: failure(  # noqa: ARG005 - signature match
-            "INVALID_TOKEN", remediation="The service says: no."
-        ),
-    )
-    code, output = run(cli, ["feedback", "enroll", "--key", "s0ma_lic_test"], capsys)
-
-    assert code == fb.EXIT_AUTH
-    assert "Run `s0ma feedback enroll` to set this machine up again." in output
-    assert "not available yet" not in output
+    assert code == fb.EXIT_FAILED
+    assert "Code: RATE_LIMITED" in output
+    assert "To try again, run: s0ma feedback enroll" in output
 
 
 def test_enroll_is_the_real_engine_call_by_default(
-    cli: S0maCLI, capsys: pytest.CaptureFixture[str]
+    cli: S0maCLI, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    """An empty key is answered locally: the engine never opens a socket."""
-    code, output = run(cli, ["feedback", "enroll"], capsys)
-    assert code == fb.EXIT_VALIDATION
-    assert "license key" in output.lower()
+    """With nothing faked above the wire, enroll is one keyless request."""
+    seen: list[tuple[str, str | None]] = []
+
+    def fake_request_json(method: str, url: str, **kwargs: Any) -> FeedbackResult:
+        seen.append((url, kwargs.get("bearer")))
+        return FeedbackResult(
+            ok=True, status_code=200, data={"ok": True, "token": "s0ma_fb_real_engine_0001"}
+        )
+
+    monkeypatch.setattr(feedback_client, "request_json", fake_request_json)
+    monkeypatch.setenv("S0MA_CP_HOST", "http://127.0.0.1:1")
+    code, _ = run(cli, ["feedback", "enroll"], capsys)
+
+    assert code == fb.EXIT_SENT
+    assert seen == [("http://127.0.0.1:1/api/feedback/token", None)]
+    stored = feedback_tokens.read_token().token
+    assert stored is not None
+    assert stored.token == "s0ma_fb_real_engine_0001"
 
 
 # ---------------------------------------------------------------------------
@@ -1499,13 +1784,13 @@ def test_the_approval_commands_refuse_without_a_terminal(
         ["feedback", "drafts"],
         ["feedback", "list"],
         ["feedback", "delete", "fb_0001"],
-        ["feedback", "enroll", "--key", "s0ma_lic_test"],
+        ["feedback", "enroll"],
     ],
 )
 def test_the_reading_commands_work_without_a_terminal(
     cli: S0maCLI,
     service: _Service,
-    exchange: list[str],
+    minted: list[int],
     argv: list[str],
     capsys: pytest.CaptureFixture[str],
 ) -> None:
@@ -1523,7 +1808,7 @@ def test_the_reading_commands_work_without_a_terminal(
 def _voice_transcripts(
     cli: S0maCLI,
     service: _Service,
-    exchange: list[str],
+    minted: list[int],
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
 ) -> list[str]:
@@ -1536,7 +1821,7 @@ def _voice_transcripts(
         ["feedback", "list"],
         ["feedback", "delete"],
         ["feedback", "delete", "fb_0001"],
-        ["feedback", "enroll", "--key", "s0ma_lic_test"],
+        ["feedback", "enroll"],
         ["feedback"],  # refused: no terminal
         ["feedback", "-m", SUMMARY, "-c", "banana"],  # refused: unknown kind
     ):
@@ -1547,10 +1832,12 @@ def _voice_transcripts(
     transcripts.append(run(cli, ["feedback", "list"], capsys)[1])
     service.list_result = failure("INVALID_TOKEN")
     transcripts.append(run(cli, ["feedback", "list"], capsys)[1])
+    service.list_result = no_token()
+    transcripts.append(run(cli, ["feedback", "list"], capsys)[1])
     service.list_result = FeedbackResult(ok=True, reports=rows(2))
 
     # A full compose that is declined, then resumed, failed, and sent.
-    terminal(monkeypatch, [*COMPOSE_MINIMAL, "y", "n"])
+    terminal(monkeypatch, [*COMPOSE_MINIMAL, "n"])
     transcripts.append(run(cli, ["feedback"], capsys)[1])
     draft = list_drafts()[0]
 
@@ -1562,6 +1849,12 @@ def _voice_transcripts(
     terminal(monkeypatch, ["y"])
     transcripts.append(run(cli, ["feedback", "submit", draft.draft_id], capsys)[1])
 
+    # The ways getting a token, or keeping one, can end (S10).
+    for refusal in (paused(), mint_rate_limited(), mint_unreachable(), likely_received()):
+        service.submit_results = [refusal]
+        terminal(monkeypatch, ["y"])
+        transcripts.append(run(cli, ["feedback", "submit", draft.draft_id], capsys)[1])
+
     terminal(monkeypatch, ["y"])
     transcripts.append(run(cli, ["feedback", "submit", draft.draft_id], capsys)[1])
 
@@ -1571,7 +1864,7 @@ def _voice_transcripts(
     transcripts.append(run(cli, ["feedback", "delete", "--all"], capsys)[1])
 
     # The F-1 fast path, sent: the shortest route to the most copy.
-    terminal(monkeypatch, ["y", "y"])
+    terminal(monkeypatch, ["y"])
     transcripts.append(run(cli, ["feedback", "-m", SUMMARY], capsys)[1])
 
     return transcripts
@@ -1580,7 +1873,7 @@ def _voice_transcripts(
 def test_no_user_facing_string_ever_says_payload(
     cli: S0maCLI,
     service: _Service,
-    exchange: list[str],
+    minted: list[int],
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
@@ -1589,8 +1882,8 @@ def test_no_user_facing_string_ever_says_payload(
     Technical identifiers are exempt, so the ``PAYLOAD_TOO_LARGE`` *code* is
     allowed through — it is a code, printed as one, not prose.
     """
-    transcripts = _voice_transcripts(cli, service, exchange, monkeypatch, capsys)
-    assert len(transcripts) == 16
+    transcripts = _voice_transcripts(cli, service, minted, monkeypatch, capsys)
+    assert len(transcripts) == 21
     for transcript in transcripts:
         # A sweep over nothing would pass; every path must have spoken.
         assert len(transcript) > 40, transcript
@@ -1601,12 +1894,59 @@ def test_no_user_facing_string_ever_says_payload(
 def test_no_user_facing_string_ever_claims_anonymity(
     cli: S0maCLI,
     service: _Service,
-    exchange: list[str],
+    minted: list[int],
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
     """FR-FB-11: pseudonymous is claimed; anonymous is never claimed."""
-    for transcript in _voice_transcripts(cli, service, exchange, monkeypatch, capsys):
+    for transcript in _voice_transcripts(cli, service, minted, monkeypatch, capsys):
         lowered = transcript.lower()
         if "anonymous" in lowered:
             assert "pseudonymous, not anonymous" in lowered, transcript
+
+
+#: S13's forbidden words, as a person would read them. ``key`` is matched as
+#: a word, so the ``Idempotency-Key`` header (never shown) is not a hit, and
+#: technical codes such as ``PAYLOAD_TOO_LARGE`` are removed before the check.
+FORBIDDEN_WORDS = re.compile(
+    r"\blicen[cs]e|\bkeys?\b|\baccounts?\b|\bentitle|\banonymous|payload",
+    re.IGNORECASE,
+)
+
+
+def _spoken(text: str) -> str:
+    """*text* without codes such as ``PAYLOAD_TOO_LARGE``, which are not prose."""
+    return re.sub(r"\b[A-Z]+(?:_[A-Z]+)+\b", "", text).replace(
+        "pseudonymous, not anonymous", ""
+    )
+
+
+def test_no_user_facing_feedback_string_says_a_forbidden_word(
+    cli: S0maCLI,
+    service: _Service,
+    minted: list[int],
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """S13: no license, key, account, entitlement, anonymous or payload.
+
+    "Pseudonymous, not anonymous" is the one sanctioned use of the word,
+    and the help text makes it; it is taken out before the check.
+    """
+    transcripts = _voice_transcripts(cli, service, minted, monkeypatch, capsys)
+    for transcript in transcripts:
+        assert not FORBIDDEN_WORDS.search(_spoken(transcript)), transcript
+
+    module_copy = [
+        fb.HELP_DESCRIPTION,
+        fb.HELP_EPILOG,
+        fb.NO_REPLY_NOTE,
+        fb.SEND_QUESTION,
+        fb.DETAIL_QUESTION,
+        fb.PREVIEW_HEADING,
+        fb.NON_INTERACTIVE_REFUSAL,
+        fb.NON_INTERACTIVE_REMEDIATION,
+        fb.FINGERPRINT_NOTE,
+    ]
+    for text in module_copy:
+        assert not FORBIDDEN_WORDS.search(_spoken(text)), text

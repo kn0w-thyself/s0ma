@@ -14,9 +14,9 @@ Implements the client half of the frozen feedback contract at
   pseudonym (§8);
 * :mod:`s0ma_dsl.feedback.drafts` — unsent reports and the receipts log (§8);
 * :mod:`s0ma_dsl.feedback.tokens` — the feedback token store and the
-  one-time license-key exchange (§2.2/§8);
+  keyless mint a first approved report triggers (§2.2/§8);
 * :mod:`s0ma_dsl.feedback.client` — the ``s0ma-feedback-submission@1``
-  transport: submit, list, delete (§2, §13 r3).
+  transport: mint, submit, list, delete (§2, §13 r3).
 
 **Only :mod:`~s0ma_dsl.feedback.client` opens a socket, and only when it
 is called.** Composing, redacting, hashing, previewing, drafting, and
@@ -108,7 +108,7 @@ from s0ma_dsl.feedback.tokens import (
     TokenLookup,
     base_url,
     clear_token,
-    exchange,
+    mint,
     read_token,
     token_path,
     write_token,
@@ -161,11 +161,11 @@ __all__ = [
     "drafts_dir",
     "duration_bucket",
     "enforce_allow_list",
-    "exchange",
     "installation_id",
     "list_drafts",
     "list_reports",
     "load_draft",
+    "mint",
     "new_idempotency_key",
     "payload_sha256",
     "purge_expired_drafts",

@@ -7,16 +7,17 @@ conversation that happens in a terminal around it:
 ``s0ma feedback -m "..."``
     The fast path (follow-up F-1). One line is a whole report: no field
     question is asked at all. The report is shown back as a card, the
-    reader answers the contact question (FD-2) and then the one
-    confirmation that matters — ``Send exactly this feedback data?
-    [y/N]`` — and it is sent. Two answers, both of them consequential.
+    reader answers the one confirmation that matters, ``Send exactly this
+    feedback data? [y/N]``, and it is sent. One answer, and it is the one
+    that counts.
     ``-c``/``-i`` say which kind of feedback it is and how much it is
     affecting the reader; unsaid, a report is ``other`` and ``minor``.
 ``s0ma feedback``
     Interactive compose. One line, then two menus that take a bare Enter
     for their default, then one gate question that offers the longer half
-    of the form rather than assuming it. Then the same card, the same two
-    questions. Nothing leaves the machine before that answer is ``y``.
+    of the form rather than assuming it. Then the same card and the same
+    question. Nothing leaves the machine before that answer is ``y``; a
+    machine with no feedback token gets one then, as part of sending.
 
 ``s0ma feedback drafts`` / ``submit <draft-id>``
     Unsent reports, and the resume path. A draft is written **before** the
@@ -25,12 +26,14 @@ conversation that happens in a terminal around it:
     the retry safe rather than a second report.
 ``s0ma feedback list`` / ``delete``
     The A-3 multi-report surface. Listing is server-backed and falls back to
-    this machine's receipts log when the service cannot be reached. Bare
+    this machine's receipts log when the service cannot be reached. With
+    no token on this machine, neither asks the service anything. Bare
     ``delete`` deletes nothing on purpose; ``delete <id>`` deletes exactly
     one; ``delete --all`` is the only bulk path and asks first.
 ``s0ma feedback enroll``
-    The one-time license-key → feedback-token exchange (FD-4). It is
-    infrastructure: it works, but ``s0ma feedback --help`` does not list it.
+    Mints a feedback token for this machine now, with nothing to supply.
+    Sending never needs it, since the first approved report mints one; it
+    is infrastructure, so ``s0ma feedback --help`` does not list it.
 
 The card (:func:`render_card`) is the trust surface. It renders the report
 field by field, in plain words, walking the very object that is about to be
@@ -53,6 +56,12 @@ codes — a feedback run reports what happened to the *report*:
 refused · ``4`` this machine cannot send · ``5`` the report or the
 invocation cannot be used as written.
 
+Getting a token cannot fail in a way only this machine could fix: a mint
+that does not succeed (the service is busy, paused, unreachable, or
+answers something unreadable) exits ``3``, the draft is kept, and the
+one command that tries again is printed. ``4`` remains for a token the
+service refused after the one replacement the engine makes.
+
 Every engine import is function-local. Building the argument parser reads
 :data:`HELP_DESCRIPTION` and :data:`HELP_EPILOG` from this module on every
 ``s0ma`` invocation, and no other command should pay for the feedback
@@ -62,7 +71,6 @@ engine's import to get them.
 from __future__ import annotations
 
 import math
-import os
 import sys
 import textwrap
 from collections.abc import Mapping, Sequence
@@ -79,7 +87,6 @@ if TYPE_CHECKING:
     from s0ma_dsl.feedback.model import FeedbackEnvelope, FeedbackProblem
 
 __all__ = [
-    "CONTACT_QUESTION",
     "DEFAULT_CATEGORY",
     "DEFAULT_IMPACT",
     "DETAIL_QUESTION",
@@ -91,6 +98,7 @@ __all__ = [
     "FIELD_LABELS",
     "HELP_DESCRIPTION",
     "HELP_EPILOG",
+    "NO_REPLY_NOTE",
     "SEND_QUESTION",
     "cmd_feedback_compose",
     "cmd_feedback_delete",
@@ -188,7 +196,7 @@ Send feedback about s0ma to the s0ma team. You see the exact feedback data,
 and approve it, before anything leaves this machine.
 
 With -m "...", that is the whole command: s0ma shows you the report and asks
-you two questions. Without it, you are asked for one line first, and the
+you one question. Without it, you are asked for one line first, and the
 longer questions are offered rather than assumed.\
 """
 
@@ -211,7 +219,7 @@ How much it is affecting you (-i), default {DEFAULT_IMPACT}:
 
 Examples:
   s0ma feedback                        write and send one report
-  s0ma feedback -m "the check stops"   one line, then the two questions
+  s0ma feedback -m "the check stops"   one line, then the one question
   s0ma feedback -m "..." -c bug -i degraded
                                        say which kind it is, and how much
   s0ma feedback drafts                 reports written here but not yet sent
@@ -220,14 +228,13 @@ Examples:
   s0ma feedback delete fb_...          remove one report
 """
 
-#: FD-2, verbatim. The wording is frozen; only the trailing space is ours.
-CONTACT_QUESTION = "May kn0wthyself contact you about this report? [y/N] "
-
+#: Said once a report is sent (S15). A report sent from s0ma carries no
+#: way to reach the person, so the way to get an answer is named instead.
 #: Hand-wrapped, like every paragraph this module prints: the width is a
 #: deliberate reading choice, not whatever the terminal happens to be.
-CONTACT_NOTE = """\
-Answering yes links this report to your account email so the team can reply.
-Answering no keeps the report pseudonymous.\
+NO_REPLY_NOTE = """\
+The s0ma team cannot reply to a report from inside s0ma. To get an answer,
+open an issue at https://github.com/kn0w-thyself/s0ma/issues.\
 """
 
 #: Contract §12/A-2, verbatim. The one confirmation that sends anything.
@@ -477,34 +484,34 @@ def _print_problems(problems: Sequence[FeedbackProblem]) -> None:
         print(f"  Code: {problem.code}", file=sys.stderr)
 
 
-def _print_failure(result: FeedbackResult, *, enrolling: bool = False) -> None:
+def _print_failure(result: FeedbackResult) -> None:
     """Show a service failure: its own words, then its own code.
 
-    The server's ``message`` and ``remediation`` are printed as they arrived
+    The engine's ``message`` and ``remediation`` are printed as they arrived
     (contract §2.1). The one addition is on the auth path, which plan §5.9
-    requires to say what to do whatever the service happened to say. Until
-    sending a report from s0ma is available, that is the public issue
-    tracker. *enrolling* keeps ``s0ma feedback enroll``'s own output as it
-    was: that command is hidden, and only someone running it sees it.
+    requires to say what to do whatever the service happened to say: the
+    public issue tracker, where a person can always be heard.
     """
-    from s0ma_dsl.feedback.tokens import ISSUE_TRACKER_URL, SENDING_UNAVAILABLE
+    from s0ma_dsl.feedback.tokens import ISSUE_TRACKER_URL
 
     fallback = "The s0ma feedback service could not complete this."
     print(result.message or fallback, file=sys.stderr)
     if result.remediation:
         print(result.remediation, file=sys.stderr)
     said = result.remediation or ""
-    if enrolling:
-        if result.code == "INVALID_TOKEN" and "s0ma feedback enroll" not in said:
-            print("Run `s0ma feedback enroll` to set this machine up again.", file=sys.stderr)
-    elif result.code in AUTH_CODES and ISSUE_TRACKER_URL not in said:
-        print(SENDING_UNAVAILABLE, file=sys.stderr)
+    if result.code in AUTH_CODES and ISSUE_TRACKER_URL not in said:
+        print(f"You can open an issue at {ISSUE_TRACKER_URL} instead.", file=sys.stderr)
     if result.code:
         print(f"Code: {result.code}", file=sys.stderr)
 
 
 def _exit_for(code: str | None) -> int:
-    """Map a service or transport code onto the plan §5.9 exit contract."""
+    """Map a service or transport code onto the plan §5.9 exit contract.
+
+    A failed mint carries the code of what went wrong (``RATE_LIMITED``,
+    ``FEEDBACK_PAUSED``, a transport code), none of which is an auth or a
+    validation code, so it lands on ``3`` like any other retryable failure.
+    """
     if code in AUTH_CODES:
         return EXIT_AUTH
     if code in VALIDATION_CODES:
@@ -650,10 +657,12 @@ def _print_receipt(result: FeedbackResult) -> None:
     print()
     if receipt.status == "received":
         print(f"To remove this report later, run: s0ma feedback delete {receipt.feedback_id}")
-        return
-    # Contract r4 item 4: a replay reports the row's CURRENT status, and a
-    # report already deleted is never re-announced as newly received.
-    print(f"Its status with the s0ma team is now: {receipt.status}.")
+    else:
+        # Contract r4 item 4: a replay reports the row's CURRENT status, and
+        # a report already deleted is never re-announced as newly received.
+        print(f"Its status with the s0ma team is now: {receipt.status}.")
+    print()
+    print(NO_REPLY_NOTE)
 
 
 def _print_report_rows(rows: Sequence[FeedbackReportRow], *, stream: TextIO | None = None) -> None:
@@ -671,9 +680,7 @@ def _print_report_rows(rows: Sequence[FeedbackReportRow], *, stream: TextIO | No
 # ---------------------------------------------------------------------------
 
 
-def _save_draft(
-    envelope: FeedbackEnvelope, *, contact_ok: bool
-) -> FeedbackDraft | None:
+def _save_draft(envelope: FeedbackEnvelope) -> FeedbackDraft | None:
     """Write the draft that a failed send will be resumed from.
 
     Returns ``None`` when the state directory cannot be written. An
@@ -687,7 +694,6 @@ def _save_draft(
             envelope,
             channel="cli",
             approval_method="cli_tty",
-            contact_ok=contact_ok,
         )
     except OSError:
         print("This report could not be saved on this machine.", file=sys.stderr)
@@ -713,10 +719,13 @@ def _send(
     idempotency_key: str,
     channel: str,
     approval_method: str,
-    contact_ok: bool,
     draft_id: str | None,
 ) -> int:
-    """Submit an approved report and report the outcome in plan §5.9 terms."""
+    """Submit an approved report and report the outcome in plan §5.9 terms.
+
+    The engine mints this machine's token here when it has none: this is
+    the moment the person approved, and nothing is requested before it.
+    """
     from s0ma_dsl.feedback import client as feedback_client
     from s0ma_dsl.feedback import drafts as feedback_drafts
 
@@ -725,14 +734,16 @@ def _send(
         idempotency_key=idempotency_key,
         channel=channel,
         approval_method=approval_method,
-        contact_ok=contact_ok,
     )
     if not result.ok or result.receipt is None:
         print(file=sys.stderr)
         _print_failure(result)
         if draft_id is not None:
             print(f"Your report is kept here as draft {draft_id}.", file=sys.stderr)
-            print(f"To try again, run: s0ma feedback submit {draft_id}", file=sys.stderr)
+            if result.code != feedback_client.CODE_LIKELY_RECEIVED:
+                # Sending it again would meet the same answer: the report
+                # is most likely in already, so no retry is offered.
+                print(f"To try again, run: s0ma feedback submit {draft_id}", file=sys.stderr)
         return _exit_for(result.code)
 
     receipt = result.receipt
@@ -929,14 +940,11 @@ def cmd_feedback_compose(args: argparse.Namespace) -> int:
         return EXIT_VALIDATION
 
     _print_preview(envelope)
-    print()
-    print(CONTACT_NOTE)
-    contact_ok = _confirm(CONTACT_QUESTION)
 
     # The draft is written before the question that sends anything, so every
     # answer — yes, no, or a network failure after yes — leaves something to
     # come back to, under the one idempotency key this report will ever use.
-    draft = _save_draft(envelope, contact_ok=contact_ok)
+    draft = _save_draft(envelope)
     print()
     if not _confirm(SEND_QUESTION):
         return _declined(draft)
@@ -950,7 +958,6 @@ def cmd_feedback_compose(args: argparse.Namespace) -> int:
         ),
         channel="cli",
         approval_method="cli_tty",
-        contact_ok=contact_ok,
         draft_id=draft.draft_id if draft is not None else None,
     )
 
@@ -1019,9 +1026,6 @@ def cmd_feedback_submit(args: argparse.Namespace) -> int:
     print(f"Draft {draft.draft_id}, written {_format_ts(draft.created_ts)}.")
     _print_preview(envelope)
     print()
-    answer = "yes" if draft.contact_ok else "no"
-    print(f"You already answered the contact question for this report: {answer}.")
-    print()
     if not _confirm(SEND_QUESTION):
         return _declined(draft)
 
@@ -1030,7 +1034,6 @@ def cmd_feedback_submit(args: argparse.Namespace) -> int:
         idempotency_key=draft.idempotency_key,
         channel=draft.channel,
         approval_method=draft.approval_method,
-        contact_ok=draft.contact_ok,
         draft_id=draft.draft_id,
     )
 
@@ -1061,6 +1064,17 @@ def cmd_feedback_list(args: argparse.Namespace) -> int:
 
     del args  # the listing takes no options
     result = feedback_client.list_reports()
+    if result.code == feedback_client.CODE_NOTHING_SENT:
+        # No token, so the service was not asked (S14). This machine's own
+        # record can still hold something, from a token since removed.
+        print("Nothing has been sent from this machine, so the s0ma feedback service")
+        print("was not asked for a list.")
+        from s0ma_dsl.feedback.drafts import read_receipts
+
+        if read_receipts():
+            print()
+            _print_local_receipts()
+        return EXIT_SENT
     if result.ok:
         rows = result.reports
         if not rows:
@@ -1116,6 +1130,9 @@ def _delete_bare() -> int:
         _print_report_rows(result.reports, stream=sys.stderr)
     elif result.ok:
         print("You have no feedback reports on file with the s0ma team.", file=sys.stderr)
+    elif result.code == feedback_client.CODE_NOTHING_SENT:
+        print("Nothing has been sent from this machine, so there is nothing to delete.",
+              file=sys.stderr)
     else:
         _print_failure(result)
     print(file=sys.stderr)
@@ -1129,6 +1146,11 @@ def _delete_one(feedback_id: str) -> int:
     from s0ma_dsl.feedback import client as feedback_client
 
     result = feedback_client.delete_report(feedback_id)
+    if result.code == feedback_client.CODE_NOTHING_SENT:
+        print("Nothing has been sent from this machine, so nothing was deleted.",
+              file=sys.stderr)
+        print(f"Report {feedback_id} was not sent from here.", file=sys.stderr)
+        return EXIT_VALIDATION
     if not result.ok:
         _print_failure(result)
         return _exit_for(result.code)
@@ -1145,6 +1167,9 @@ def _delete_all() -> int:
         return _refuse_non_interactive("s0ma feedback delete --all")
 
     listing = feedback_client.list_reports()
+    if listing.code == feedback_client.CODE_NOTHING_SENT:
+        print("Nothing has been sent from this machine, so there is nothing to delete.")
+        return EXIT_SENT
     if not listing.ok:
         _print_failure(listing)
         print("Nothing was deleted.", file=sys.stderr)
@@ -1222,33 +1247,26 @@ def cmd_feedback_delete(args: argparse.Namespace) -> int:
 
 
 def cmd_feedback_enroll(args: argparse.Namespace) -> int:
-    """Implement ``s0ma feedback enroll`` — the FD-4 key-for-token exchange."""
-    from s0ma_dsl.feedback import tokens as feedback_tokens
+    """Implement ``s0ma feedback enroll``: mint this machine's token now.
 
-    key = str(getattr(args, "key", "") or "").strip()
-    if not key:
-        key = os.environ.get("S0MA_LICENSE_KEY", "").strip()
+    Unlisted, and never needed: the first approved report mints a token on
+    its own. It takes nothing, and replaces any token stored here.
+    """
+    from s0ma_dsl.feedback import client as feedback_client
 
-    # A blank key never reaches the network: the engine answers it locally,
-    # in the same voice a refusal from the service would use.
-    result = feedback_tokens.exchange(key)
+    del args  # nothing to supply
+    result = feedback_client.mint_token()
     if not result.ok or result.token is None:
-        _print_failure(result, enrolling=True)
+        _print_failure(result)
+        print("To try again, run: s0ma feedback enroll", file=sys.stderr)
         return _exit_for(result.code)
 
-    stored = result.token
     print("This machine can now send feedback about s0ma.")
     print()
-    print(f"  Access code   {stored.token}")
-    print(f"  Short name    {stored.token_prefix}")
-    if stored.expires_ts is None:
-        print("  Valid until   no expiry was recorded")
-    else:
-        print(f"  Valid until   {_format_date(stored.expires_ts)}")
+    print(f"  Short name    {result.token.token_prefix}")
+    print("  Stored at     ~/.s0ma/feedback-token")
     print()
-    print("The access code is shown once, and is stored at ~/.s0ma/feedback-token.")
-    print("You do not need to write it down — s0ma reads it from there.")
-    print("Your license key was not stored, and never travels with a feedback report.")
+    print("You do not need to do anything with it: s0ma reads it from there.")
     return EXIT_SENT
 
 
