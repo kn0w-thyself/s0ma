@@ -68,6 +68,15 @@ Historical entries describe artifacts as they were named at the time.
   as the other next steps.
 - **All five packages declare `Development Status :: 4 - Beta`.** They said
   Pre-Alpha, while s0ma is a public beta.
+- **studi0 opens with the list of changes closed.** In a narrow pane beside
+  the chat, the list took most of the canvas before you had seen the graph.
+  The `changes` button in the toolbar opens it, and it collects every build
+  while it is closed. While it is closed, a screen reader still hears each
+  new build once, in the words of its entry's heading, such as "Build 2 ·
+  added 2 parts, changed 1"; while it is open, the list says it, as before.
+  In the demo, Claude now says once that studi0 is open beside the chat and
+  that dragging the pane's edge makes it wider, and leaves the page at the
+  pane's own size. The quick start says the same to the reader.
 
 ### Fixed
 
