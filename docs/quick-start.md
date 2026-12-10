@@ -1,64 +1,71 @@
 # Quick start: ask Claude to set s0ma up
 
 The fastest way to start with s0ma is to let Claude install it. You paste one
-line, Claude installs what is missing and says what it is doing as it goes,
-and one command of yours starts your first project.
+line, Claude installs s0ma and says what it is doing as it goes, then asks
+what you want to do and carries on in the same conversation.
 
 ## What you need
 
 - **Claude Code.** In a terminal, in your editor, or in the Code tab of the
   Claude desktop app. The Chat tab cannot install software; see
   [In the Chat tab](#in-the-chat-tab-of-the-claude-desktop-app) below.
-- **On Windows, Git for Windows.** Claude Code uses it to fetch the plugin and
-  to run the plugin's checks.
 
 That is all. There is no account to create, and you do not have to install
 Python. Claude installs uv, the one small program s0ma needs, if you do not
-have it.
+have it, and uv brings its own Python.
 
 ## Paste this into Claude
 
 ```text
-Set up s0ma for me. Follow the setup instructions at https://raw.githubusercontent.com/kn0w-thyself/s0ma/refs/heads/main/docs/setup.md and walk me through each step.
+Install s0ma with uv and get me started, using the instructions at https://raw.githubusercontent.com/kn0w-thyself/s0ma/refs/heads/main/docs/setup.md
 ```
 
-The address is [the setup file](setup.md), a page of steps written for Claude
-to follow. You can read it first: it is short, and it is everything Claude is
+"With uv" is what lets Claude install without stopping to ask you how. The
+address is [the setup file](setup.md), a page of steps written for Claude to
+follow. You can read it first: it is short, and it is everything Claude is
 asked to do.
 
 ## What happens
 
-1. **Claude reads the setup file** and tells you where it is running and what
-   is missing on your computer.
-2. **Claude asks you once** whether to install what is missing: uv, and the
-   s0ma plugin for Claude Code. Both go in your home folder, and nothing in
-   your projects changes. Say yes.
-3. **Claude installs them** and tells you what it did.
-4. **Claude hands over to you**, because the last two steps are yours.
+1. **Claude says what it will install**: uv, if it is missing, and s0ma, both
+   in your home folder. Nothing in your projects changes.
+2. **Claude installs them**, uv first and then s0ma from PyPI, and tells you
+   what it did.
+3. **Claude asks what you want to do**, one of three things:
+   - **Walk through the support-agent demo.** Claude builds s0ma's own sample,
+     a small support agent, one step at a time, and opens studi0, a live map
+     of the project, beside the chat or as a link. Say "next" for each step,
+     or "finish" for the rest. At the end, ask it a question about the agent:
+     the answer comes from what the project declares about itself.
+   - **Sketch a new s0ma project.** Say in one sentence what you want to
+     build. Claude makes a new folder for it, writes it, checks it, builds it
+     and shows it in studi0.
+   - **Evaluate an existing project for s0ma.** Name a folder. Claude reads it
+     with `s0ma adopt scan`, which changes nothing, and tells you what it
+     found and where it would start.
 
-## The two steps that are yours
-
-1. **Start a new Claude Code session** in the folder where you want your first
-   project. A plugin is loaded when a session starts, so the one you installed
-   in is too early for it.
-2. **Type `/s0ma:start`.** It asks once before it installs s0ma itself, then
-   asks what you want to build. Say "show me" and it builds a small sample one
-   step at a time, opens studi0, and invites a question about what it built.
-   studi0 opens beside the chat in the desktop app, and in a terminal Claude
-   gives you its address.
-
-s0ma works through Claude from that first session. Its own tools in Claude are
-there from the session after that, and you do nothing to get them.
+There is no new session to start and nothing to restart. s0ma works through
+Claude from the first answer.
 
 ## Check that it worked
 
-- In the new session, `/s0ma:start` is offered when you type `/s0ma`.
-- After the sample is built, ask Claude a question about it. The answer comes
-  from the project's own model, and Claude says which part each fact is from.
-- `/s0ma:doctor` says what is installed and whether it is healthy.
+- Ask Claude to run `s0ma --version`. It prints a version.
+- After the demo, ask Claude a question about the sample. The answer names
+  the part each fact is from.
+- `s0ma doctor` says what is installed and whether it is healthy.
 
 If any step stopped, [Troubleshooting](troubleshooting.md) translates what
 was printed into what to do.
+
+## Where things were put
+
+uv and the two s0ma commands, `s0ma` and `s0ma-mcp`, are in `~/.local/bin`, or
+`%USERPROFILE%\.local\bin` on Windows. uv keeps s0ma's own environment in its
+tools folder. A project Claude made for you is in the folder the session was
+in, and Claude said its path.
+
+To take it off again, ask Claude to run `uv tool uninstall s0ma-lang`.
+[Removing s0ma](uninstall.md) is the complete account.
 
 ## In the Chat tab of the Claude desktop app
 
@@ -69,20 +76,17 @@ same conversation.
 [Install in Claude Desktop](guides/claude-integration.md#install-in-claude-desktop)
 is that route.
 
-## Until the public catalog opens
+## If you also want the plugin
 
-The line above installs the plugin from the kn0wthyself catalog,
-`kn0w-thyself/claude-plugins`. That catalog opens once the release that offers
-this route has passed its first-run test. Until it is open, Claude stops at
-that step and says so, and the plugin installs from a copy of this repository
-instead:
-[What the next release holds](guides/claude-integration.md#what-the-next-release-holds)
-has those steps.
+The s0ma plugin for Claude Code is optional. It adds checks around each of
+Claude's edits, starts s0ma's own tools in Claude for you, and brings guided
+commands such as `/s0ma:start`.
+[Which one to install](guides/claude-integration.md#which-one-to-install)
+says what it adds and how to install it.
 
 ## Other ways in
 
 - [Installing and updating s0ma in Claude](guides/claude-integration.md) is
-  the same route in full: every command, how updates behave, and how to take
-  it all off again.
+  every route through Claude in full, and how to take each off again.
 - [Getting started](getting-started.md) installs s0ma from PyPI or from a
-  checkout, with no plugin, and builds a first project by hand.
+  checkout and builds a first project by hand.
