@@ -3,8 +3,8 @@
 ``docs/quick-start.md`` is the page for a person. It holds one line to paste
 into Claude Code, and that line sends Claude to ``docs/setup.md`` by its raw
 address on GitHub. ``docs/setup.md`` is the page for the agent: the steps that
-install uv and the Claude Code plugin after one question, then hand over to
-the person.
+install uv if it is missing and s0ma with ``uv tool install s0ma-lang``, then
+ask the person, in the same session, which of three things to do.
 
 Both pages restate facts that live elsewhere, so this suite holds each one to
 its home, the way :mod:`test_docs_guide_bindings` holds the guides:
@@ -12,11 +12,15 @@ its home, the way :mod:`test_docs_guide_bindings` holds the guides:
 * the raw address names this repository, its ``main`` branch, and a file that
   exists here;
 * the pasted line is on the quick start exactly once, so there is one line to
-  copy and not two that could drift apart;
-* the catalog repository and the plugin id are the Claude guide's, and the
-  plugin id is the one the marketplace file declares;
+  copy and not two that could drift apart, and it is the line this suite
+  states;
+* the setup file names ``uv tool install s0ma-lang``, asks the three-way
+  question word for word, and carries no plugin install command: the plugin
+  is optional, and the Claude guide is where its commands live;
+* the quick start's plugin section points at the Claude guide, and the guide's
+  catalog repository and plugin id are the ones the marketplace file declares;
 * the uv installer lines are the Claude guide's, byte for byte;
-* the skill the person is told to type is the launcher's ``START_SKILL``;
+* the skill both pages name is the launcher's ``START_SKILL``;
 * neither page says "license" or "key": nobody needs either to follow them;
 * both pages are in the document catalog and the classification ledger, so the
   documentation build reads them and nothing points at a page it does not know.
@@ -53,6 +57,27 @@ RAW_ADDRESS = re.compile(
     r"https://raw\.githubusercontent\.com/(?P<repository>[\w.-]+/[\w.-]+)"
     r"/refs/heads/(?P<branch>[\w.-]+)/(?P<path>[\w./-]+\.md)"
 )
+
+#: The line a person pastes, exactly.
+PASTED_LINE = (
+    "Install s0ma with uv and get me started, using the instructions at "
+    "https://raw.githubusercontent.com/kn0w-thyself/s0ma/refs/heads/main/docs/setup.md"
+)
+
+#: The install command the setup file runs.
+INSTALL_COMMAND = "uv tool install s0ma-lang"
+
+#: The question the setup file asks once s0ma is installed, word for word.
+THREE_WAY_QUESTION = (
+    "s0ma is ready. Do you want to 1) walk through the support-agent demo, "
+    "2) sketch a new s0ma project, or 3) evaluate an existing project for s0ma?"
+)
+
+#: Plugin install commands the setup file must not carry.
+PLUGIN_COMMANDS = ("claude plugin marketplace add", "claude plugin install")
+
+#: The heading of the quick start's section about the optional plugin.
+PLUGIN_SECTION = "## If you also want the plugin"
 
 #: The words neither page may use. "keys" and "key" as words of their own.
 KEY_WORDS = re.compile(r"license|\bkeys?\b", re.IGNORECASE)
@@ -143,27 +168,56 @@ class TestThePastedLine:
     ) -> None:
         assert quick_start.count(pasted_line) == 1
 
-    def test_the_line_asks_for_the_setup_instructions(self, pasted_line: str) -> None:
-        assert pasted_line.startswith("Set up s0ma for me.")
+    def test_the_line_is_the_uv_install_line(self, pasted_line: str) -> None:
+        assert pasted_line == PASTED_LINE
 
 
-class TestTheSetupFileAgreesWithTheGuide:
-    def test_the_catalog_repository_is_the_guides(self, setup_page: str, guide: str) -> None:
-        command = "marketplace add kn0w-thyself/claude-plugins"
-        assert f"/plugin {command}" in guide
-        assert f"claude plugin {command}" in setup_page
+class TestTheSetupFileInstallsWithUv:
+    def test_the_setup_file_names_the_uv_tool_install(self, setup_page: str) -> None:
+        assert INSTALL_COMMAND in _fenced_lines(setup_page)
 
-    def test_the_plugin_id_is_the_guides_and_the_marketplace_files(
-        self, setup_page: str, guide: str
+    def test_the_setup_file_asks_the_three_way_question_word_for_word(
+        self, setup_page: str
     ) -> None:
+        assert f"> {THREE_WAY_QUESTION}" in setup_page.splitlines()
+
+    @pytest.mark.parametrize("command", PLUGIN_COMMANDS)
+    def test_the_setup_file_carries_no_plugin_install_command(
+        self, setup_page: str, command: str
+    ) -> None:
+        assert command not in setup_page
+
+
+def _section(text: str, heading: str) -> str:
+    """The lines under ``heading`` up to the next heading of the same level."""
+    level = heading.split(" ", 1)[0]
+    lines = text.splitlines()
+    start = lines.index(heading) + 1
+    end = next(
+        (i for i in range(start, len(lines)) if lines[i].startswith(f"{level} ")),
+        len(lines),
+    )
+    return "\n".join(lines[start:end])
+
+
+class TestThePluginIsTheGuides:
+    def test_the_quick_start_sends_the_plugin_to_the_guide(self, quick_start: str) -> None:
+        section = _section(quick_start, PLUGIN_SECTION)
+        assert "](guides/claude-integration.md#" in section
+
+    def test_the_catalog_repository_is_the_guides(self, guide: str) -> None:
+        assert "/plugin marketplace add kn0w-thyself/claude-plugins" in guide
+
+    def test_the_plugin_id_is_the_guides_and_the_marketplace_files(self, guide: str) -> None:
         marketplace: dict[str, Any] = json.loads(_read(MARKETPLACE))
         names = [plugin["name"] for plugin in marketplace["plugins"]]
         assert names == ["s0ma"]
         plugin_id = f"{names[0]}@{marketplace['name']}"
         assert plugin_id == "s0ma@kn0wthyself"
         assert f"/plugin install {plugin_id}" in guide
-        assert f"claude plugin install {plugin_id}" in setup_page
 
+
+class TestTheSetupFileAgreesWithTheGuide:
     def test_the_uv_installer_lines_are_the_guides(self, setup_page: str, guide: str) -> None:
         in_guide = INSTALLER_LINE.findall("\n".join(_fenced_lines(guide)))
         in_setup = INSTALLER_LINE.findall("\n".join(_fenced_lines(setup_page)))
