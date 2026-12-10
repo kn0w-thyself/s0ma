@@ -213,7 +213,7 @@
         "authority:prd/NFR-6"
       ],
       "id": "concept:feedback",
-      "plain_definition": "Feedback is the path for telling the people who make s0ma what happened: a report prepared on your own machine, shown to you whole, and sent only after you have approved that exact report. Preparation is local and needs no network. The feedback data is redacted by a fixed rule and limited to an agreed list of context, so no transcripts, prompts, source, raw logs, or hardware identifiers travel by default. What you approved is what is transmitted, what is stored, and what the receipt refers back to.",
+      "plain_definition": "Feedback is the path for telling the people who make s0ma what happened: a report prepared on your own machine, shown to you whole, and sent only after you have approved that exact report. Preparation is local and needs no network, and sending needs nothing set up: the first time you approve a report, s0ma asks the s0ma team's feedback service for this machine's token, which carries nothing about you, the machine or a project. The feedback data is redacted by a fixed rule and limited to an agreed list of context, so no transcripts, prompts, source, raw logs, or hardware identifiers travel by default. What you approved is what is transmitted, what is stored, and what the receipt refers back to.",
       "purpose": "Sending anything from a developer's machine is a trust decision, and the only honest way to ask for it is to show the whole feedback report first and let the person say no. Building it this way also keeps it harmless: nothing about preparing or sending a feedback report can change what a build, a check, or a running system does.",
       "related_concepts": [
         [
@@ -474,7 +474,7 @@
   "sources": [
     {
       "path": "references/s0ma-prd.md",
-      "sha256": "52141665f0e157c6f8061b7b4ce93ab81304858875505242699d21d1d4160ecf"
+      "sha256": "40bd8aca5bceba58ef14ea3c91e2fa18cec00931c311a70e5076b41536208a00"
     }
   ]
 }

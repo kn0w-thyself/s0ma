@@ -40,7 +40,7 @@
       },
       {
         "approval_boundary": "You are approving one exact feedback report — the one printed just above the question, ending in its fingerprint. Nothing is sent until you answer yes, and answering anything else sends nothing at all.",
-        "expected_outcome": "The report on screen field by field, in the words you wrote, ending in the fingerprint that ties it to what you approve; then two questions — whether kn0wthyself may contact you, and whether to send exactly this.",
+        "expected_outcome": "The report on screen field by field, in the words you wrote, ending in the fingerprint that ties it to what you approve; then one question, whether to send exactly this.",
         "purpose": "Write up what the picture showed you in one line, and read back the report s0ma composed from it before deciding anything.",
         "surface": "cli:s0ma/feedback"
       },
@@ -52,7 +52,7 @@
       },
       {
         "approval_boundary": "The same approval as the first time, asked again on the saved report: nothing is sent until you answer yes, and answering no leaves the draft exactly where it was.",
-        "expected_outcome": "The saved report shown again in full, the contact answer you already gave repeated back to you, and the same send question — a second look at exactly what would travel.",
+        "expected_outcome": "The saved report shown again in full, and the same send question: a second look at exactly what would travel.",
         "purpose": "Read the saved report once more and finish sending it, or decide again not to.",
         "surface": "cli:s0ma/feedback/submit"
       }
