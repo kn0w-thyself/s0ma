@@ -11,6 +11,21 @@ Historical entries describe artifacts as they were named at the time.
 
 ## [Unreleased]
 
+### Added
+
+- **`uv tool install s0ma-lang` installs the `s0ma` and `s0ma-mcp`
+  commands.** Before, it stopped with "No executables are provided by
+  package `s0ma-lang`", because a tool installer links only the commands the
+  package it is given declares, and the umbrella declared none. The umbrella
+  now declares both, with the same entry points as `s0ma-lang-dsl` and
+  `s0ma-lang-mcp`, and still carries no code; the tool's environment holds
+  all four parts at one version. `pip install s0ma-lang` installs the same
+  two commands as before. In a plain virtual environment, uninstalling only
+  `s0ma-lang` now removes the two command files although the parts that own
+  them stay; reinstalling `s0ma-lang-dsl` or `s0ma-lang-mcp` puts them back.
+  The release check fails when the umbrella wheel carries any code or
+  declares any other commands.
+
 ## [0.25.0] — 2026-12-09
 
 ### Added

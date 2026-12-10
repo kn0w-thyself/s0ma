@@ -47,11 +47,24 @@ Repository = "https://github.com/kn0w-thyself/s0ma"
 Changelog = "https://github.com/kn0w-thyself/s0ma/blob/main/CHANGELOG.md"
 Issues = "https://github.com/kn0w-thyself/s0ma/issues"
 
-# No modules, no console script, no extras: everything a person runs or
-# imports after installing this comes from the four distributions above.
-# hatchling refuses to build a wheel it has selected no files for unless it is
-# told that an empty selection is the intent, which is what this says. The
-# wheel is its metadata and the license file.
+# The two commands, declared here as well as in the parts that own them. They
+# are the same entry points s0ma-lang-dsl and s0ma-lang-mcp declare, and the
+# code they run is in those two. A tool installer such as `uv tool install`
+# links only the commands the named package itself declares, so without these
+# two lines `uv tool install s0ma-lang` installs nothing it can run. One known
+# wart: in a plain virtual environment, uninstalling only s0ma-lang removes the
+# two command files although the parts that own them stay; reinstalling
+# s0ma-lang-dsl or s0ma-lang-mcp restores them. scripts/wheel_smoke.py fails
+# when the built wheel declares any other set.
+[project.scripts]
+s0ma = "s0ma_dsl.cli.main:main"
+s0ma-mcp = "s0ma_mcp:main"
+
+# No modules and no extras: everything a person imports after installing this
+# comes from the four distributions above. hatchling refuses to build a wheel
+# it has selected no files for unless it is told that an empty selection is
+# the intent, which is what this says. The wheel is its metadata, the license
+# file and the two command declarations.
 [tool.hatch.build.targets.wheel]
 bypass-selection = true
 
