@@ -381,8 +381,9 @@ var state = {
    * removed something since this page opened, newest first. It lives
    * here and nowhere else (see "What changed since you opened this
    * page"). `made` numbers the entries, `dropped` counts the ones past
-   * the cap, and `shown` is the toolbar toggle. */
-  changes: { entries: [], made: 0, dropped: 0, shown: true },
+   * the cap, and `shown` is the toolbar toggle, off when the page opens
+   * so a narrow pane leaves the graph the room. */
+  changes: { entries: [], made: 0, dropped: 0, shown: false },
   /* Sticky layout memory, one entry per module (see organSlotting).
    * Wiped whenever `slotKey` changes, which is the only thing that
    * licenses a full relayout. */
@@ -1459,9 +1460,10 @@ function buildShell(mount) {
 
   toolbar.appendChild(el("span", "toolbar-sep"));
 
-  /* A real toggle for the list of changes, pressed by default. */
+  /* A real toggle for the list of changes, not pressed when the page
+   * opens: the list is closed until it is asked for. */
   ui.changesButton = toolbarButton("changes", toggleChanges);
-  ui.changesButton.setAttribute("aria-pressed", "true");
+  ui.changesButton.setAttribute("aria-pressed", "false");
   ui.changesButton.title =
     "the builds that landed since this page opened, and what each changed";
   toolbar.appendChild(ui.changesButton);
@@ -1475,6 +1477,14 @@ function buildShell(mount) {
   toolbar.appendChild(ui.termsButton);
   topbar.appendChild(toolbar);
   ui.toolbar = toolbar;
+  /* The build's polite announcement while the list of changes is
+   * closed: a hidden list announces nothing, so this line says the
+   * entry's heading instead. It sits in the top bar, which is never
+   * hidden. While the list is open the list says it and this stays
+   * empty, so a build is announced once either way. */
+  ui.changesAnnounce = el("p", "visually-hidden");
+  ui.changesAnnounce.setAttribute("aria-live", "polite");
+  topbar.appendChild(ui.changesAnnounce);
   root.appendChild(topbar);
 
   ui.banners = el("div", "banners");
@@ -1550,7 +1560,9 @@ function buildShell(mount) {
   /* The marker (see "The view follows the build"): while the view is not
    * following, it says how many of the newest build's parts are out of
    * view and which way, and pressing it does what `fit` does. It is not
-   * a live region: the list of changes already announces the build. */
+   * a live region: the build is already announced, by the list of
+   * changes when it is open and by the line beside it when it is not
+   * (see announceChange). */
   ui.viewMarker = toolbarButton("", fitAndFollow);
   setClassFlag(ui.viewMarker, "view-marker", true);
   ui.viewMarker.hidden = true;
@@ -5071,6 +5083,11 @@ function toggleDictionaryRow(entryId) {
  * uses, and selects the part as a click on it does. A name that is gone
  * is plain text. The pane follows the view toggles as the canvas does:
  * a part they hide is counted in one line, not listed.
+ *
+ * The list is closed when the page opens and keeps collecting while it
+ * is closed; the `changes` button opens it. Closed, it announces
+ * nothing, so each new entry's heading is said by a hidden line instead
+ * (announceChange).
  */
 
 function buildChangesPane(host) {
@@ -5109,6 +5126,32 @@ function recordChange(delta, previousGraph, nextGraph, firstBuild) {
     state.changes.entries.pop();
     state.changes.dropped += 1;
   }
+  announceChange(record);
+}
+
+/* Say a new entry's heading, "Build 2 · added 2 parts, changed 1", in
+ * the hidden polite line when the list is closed. When it is open the
+ * list announces the entry itself, so the line is emptied rather than
+ * said twice. */
+function announceChange(entry) {
+  ui.changesAnnounce.textContent = state.changes.shown ? "" : changeHeadline(entry);
+}
+
+/* An entry's heading as words, without the reveal's "showing" count:
+ * the counts are of the parts in view, as the entry's own heading. */
+function changeHeadline(entry) {
+  var hidden = {};
+  return (
+    "Build " +
+    entry.number +
+    " · " +
+    (entry.firstBuild ? "the first build, " : "") +
+    changeCounts(
+      changePartsInView(entry.added, hidden).length,
+      changePartsInView(entry.changed, hidden).length,
+      changePartsInView(entry.removed, hidden).length
+    )
+  );
 }
 
 function changeRecord(delta, previousGraph, nextGraph) {
