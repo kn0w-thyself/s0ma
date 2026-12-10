@@ -20,6 +20,11 @@ Links on this page are relative to
   their home folder. A new project goes in a new folder.
 - **Do not run `python3`, `pip` or `git` to look for them.** On a Mac that
   opens a system dialog. s0ma needs only uv, and uv brings its own Python.
+- **Run a project's own Python through uv.** Code in a project, such as
+  `bootstrap/main.py` in the demo, is run from the project folder as
+  `uv run python bootstrap/main.py`, with its arguments after it. Never call
+  `python` or `python3` yourself. A build may end with
+  `verify: python bootstrap/main.py`; run that through `uv run` too.
 - **Make no temporary folder.** Work in the folder this session is in, and say
   the full path of anything you create.
 
@@ -82,9 +87,20 @@ s0ma --version
 
 That one name installs all of s0ma at one version: the runtime, the `.s0ma`
 compiler and the `s0ma` command, the s0ma server and studi0. It puts `s0ma`
-and `s0ma-mcp` in the same folder as uv. If `s0ma` is not found, use
-`~/.local/bin/s0ma` (on Windows `%USERPROFILE%\.local\bin\s0ma.exe`) for every
-`s0ma` command in this session.
+and `s0ma-mcp` in uv's tool folder, usually `~/.local/bin`, and on Windows
+`%USERPROFILE%\.local\bin`.
+
+If uv warns that this folder is not on the PATH, say so in one line, then run:
+
+```text
+uv tool update-shell
+```
+
+It adds one line to the shell's startup file, so later sessions find `s0ma`.
+This session does not. For the rest of it, call s0ma by its full path, in the
+folder uv's warning named: `~/.local/bin/s0ma`, or
+`%USERPROFILE%\.local\bin\s0ma.exe` on Windows. Do the same if `s0ma` is not
+found.
 
 **Done when** `s0ma --version` prints a version.
 
@@ -161,6 +177,16 @@ printed and stop.
 
    Say "all checks pass" only when `s0ma check` printed "No errors." and the
    build printed no error and no warning. Otherwise say what was printed.
+
+   The build ends with `verify: python bootstrap/main.py`. If the person
+   wants to see the agent answer, run it through uv, from `project_root`:
+
+   ```text
+   uv run python bootstrap/main.py "What are your hours?"
+   ```
+
+   The first time, uv makes a `.venv` folder in the project and installs what
+   the project needs into it.
 
 5. Invite the person to ask a question about it, offering
    `example_question`. Answer from what the project declares about itself:
@@ -239,6 +265,7 @@ To remove s0ma: `uv tool uninstall s0ma-lang`. Problems go to
 | Where it stopped | What to do |
 |---|---|
 | uv would not install | Show what the installer printed. The person can install uv by hand from <https://docs.astral.sh/uv/getting-started/installation/>, and you carry on from step 2. |
-| `uv` or `s0ma` is not found after it installed | Use the full path in `~/.local/bin`, or `%USERPROFILE%\.local\bin` on Windows. |
+| `uv` or `s0ma` is not found after it installed | Use the full path in `~/.local/bin`, or `%USERPROFILE%\.local\bin` on Windows. For `s0ma`, run `uv tool update-shell` so later sessions find it. |
+| A project's Python failed with `No module named 's0ma'` | It was run with a `python` that does not have s0ma. Run it from the project folder as `uv run python ...`. |
 | `uv tool install s0ma-lang` failed | Show what it printed, and stop. |
 | A `s0ma` command refused | Show what it printed, and look it up in [Troubleshooting](troubleshooting.md). |

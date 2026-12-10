@@ -59,10 +59,11 @@ was printed into what to do.
 
 ## Where things were put
 
-uv and the two s0ma commands, `s0ma` and `s0ma-mcp`, are in `~/.local/bin`, or
-`%USERPROFILE%\.local\bin` on Windows. uv keeps s0ma's own environment in its
-tools folder. A project Claude made for you is in the folder the session was
-in, and Claude said its path.
+The two s0ma commands, `s0ma` and `s0ma-mcp`, are in `~/.local/bin`, or
+`%USERPROFILE%\.local\bin` on Windows. uv is there too if Claude installed
+it; if you already had uv, it stays where it was. uv keeps s0ma's own
+environment in its tools folder. A project Claude made for you is in the
+folder the session was in, and Claude said its path.
 
 To take it off again, ask Claude to run `uv tool uninstall s0ma-lang`.
 [Removing s0ma](uninstall.md) is the complete account.

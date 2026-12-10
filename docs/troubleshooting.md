@@ -10,7 +10,10 @@ Two ground rules that save time:
 - **Run s0ma commands with `uv run` from inside your project directory** —
   `uv run s0ma check`, not `s0ma check`. That is what makes s0ma use the
   installation belonging to *this* project. A bare `s0ma` uses whatever the
-  system finds first, which may be a different copy or none at all.
+  system finds first, which may be a different copy or none at all. The
+  exception is s0ma installed with `uv tool install s0ma-lang`, as the
+  [quick start](quick-start.md) has Claude do: there the bare `s0ma` is the
+  installation, and `s0ma check` is right.
 - **Nothing here needs the internet.** Every command on this page works
   offline. The only things that start network activity are commands you run
   deliberately: the feedback commands, and installing or updating s0ma.
@@ -21,8 +24,9 @@ Two ground rules that save time:
 Related pages: [`getting-started.md`](getting-started.md) for the first
 journey and the two routes in the public repository offers, and
 [`uninstall.md`](uninstall.md) for taking s0ma back off. One section below is
-about installing through Claude, which the public repository's first release
-does not offer. Skip it unless s0ma arrived that way.
+about the s0ma plugin and the Claude Desktop extension, which the public
+repository's first release does not offer. Skip it unless s0ma arrived that
+way.
 
 ---
 
@@ -116,10 +120,12 @@ usual cause and the fastest thing for us to confirm.
 
 ---
 
-## Installed through Claude: what each refusal means
+## Installed with the plugin or the extension: what each refusal means
 
-*The public repository's first release does not offer the Claude route. This
-section is for a machine where s0ma arrived that way.*
+*The public repository's first release does not offer the plugin or the
+extension. This section is for a machine where s0ma arrived that way. If
+Claude installed s0ma with the quick start's line, skip it: that route uses
+the `s0ma` command alone.*
 
 This section is for the plugin and the Claude Desktop extension. Commands are
 spelled the way the Claude Code plugin makes them available — `s0ma-launch …`
@@ -438,8 +444,10 @@ Run `/s0ma:setup`, which works without the server and says what is missing.
 [The Claude guide](guides/claude-integration.md#install-in-claude-code) has the
 plugin's install steps.
 
-**Without the plugin**, for example from a source checkout or in a project that
-pins s0ma with `uv add`, you register the server yourself.
+**Without the plugin**, for example from a source checkout, in a project that
+pins s0ma with `uv add`, or after `uv tool install s0ma-lang`, you register the
+server yourself. In Claude it is optional: the `s0ma` command does the same
+work.
 
 **What to do** without the plugin, in this order:
 
@@ -462,7 +470,9 @@ pins s0ma with `uv add`, you register the server yourself.
    this line is simply the step that was skipped. The bare form that
    `s0ma doctor` prints, `-- s0ma-mcp`, works only when the environment
    holding `s0ma-mcp` is on `PATH` when your agent starts; `uv run s0ma-mcp`,
-   as above, or the full path `doctor` reports avoids that.
+   as above, or the full path `doctor` reports avoids that. When `doctor`
+   finds `s0ma-mcp` beside s0ma's own Python but not on `PATH`, its
+   registration line already names the full path.
 4. **Restart your agent.** A newly added server is picked up when the client
    next starts, not mid-session. In Claude Code you will also be asked to
    approve the project's server the first time.
