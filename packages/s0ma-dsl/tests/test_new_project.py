@@ -2217,23 +2217,52 @@ class TestLaunchConfig:
         ) in out
 
 
-class TestFeedbackSkillWhenSendingIsUnavailable:
-    """What the skill says when the tool reports it cannot send yet."""
+class TestFeedbackSkillWhenSendingCannotFinish:
+    """What the skill says when a send is paused or cannot reach the service.
 
-    def test_it_points_to_the_public_issue_tracker(self) -> None:
+    Sending needs no setup any more (feedback contract r7), so the skill has
+    no branch that ends at the issue tracker; the tracker is offered beside
+    a kept draft, never in place of one.
+    """
+
+    def test_it_keeps_the_draft_and_offers_the_public_issue_tracker(self) -> None:
         from s0ma_dsl.cli import new_project
 
         skill = " ".join(new_project._feedback_skill_md().split())
         assert (
-            "If the tool says this machine is not set up to send feedback, "
-            "say in one sentence that sending a report from s0ma is not "
-            "available yet, and point them to the public issue tracker, "
-            "https://github.com/kn0w-thyself/s0ma/issues."
+            "If the tool says sending is paused, or that it could not reach "
+            "the s0ma team's feedback service, say so plainly in one sentence, "
+            "say the report is kept as a draft on this machine, and give the "
+            "draft id and `s0ma feedback submit <id>` to send it later. The "
+            "public issue tracker, https://github.com/kn0w-thyself/s0ma/issues, "
+            "is the other way to reach the team."
         ) in skill
         assert "an issue there is public" in skill
         assert "never paste the drafted report into an issue yourself" in skill
         assert "if they ask for help wording one, leave out anything private" in skill
         assert "Never look for, read or ask for a secret of any kind." in skill
+
+    def test_it_says_what_leaves_and_when(self) -> None:
+        from s0ma_dsl.cli import new_project
+
+        skill = " ".join(new_project._feedback_skill_md().split())
+        assert (
+            "Only after a yes does anything leave the machine: the first "
+            "time, a request for this machine's feedback token, which carries "
+            "nothing about the user, the machine or the project, and then the "
+            "report."
+        ) in skill
+        assert (
+            "the saved draft id and the one command that finishes it from a "
+            "terminal: `s0ma feedback submit <id>`."
+        ) in skill
+
+    def test_it_no_longer_says_sending_is_unavailable(self) -> None:
+        from s0ma_dsl.cli import new_project
+
+        skill = " ".join(new_project._feedback_skill_md().split()).lower()
+        assert "not available yet" not in skill
+        assert "not set up to send" not in skill
 
     def test_it_never_mentions_what_sending_once_needed(self) -> None:
         """No key, no enrolment, no subscription: the skill speaks of none of them."""
