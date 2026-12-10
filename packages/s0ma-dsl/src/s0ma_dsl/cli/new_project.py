@@ -144,8 +144,13 @@ PLUGIN_MCP_HINT = (
     "the s0ma plugin for Claude starts the s0ma server; nothing to register"
 )
 
-#: Step 4 and ``mcp_hint`` in Claude with no plugin.
-ADD_PLUGIN_MCP_HINT = "add the s0ma plugin for Claude, which starts the s0ma server"
+#: Step 4 and ``mcp_hint`` in Claude with no plugin, where the ``s0ma``
+#: command does the work and the server is optional. It comes from the
+#: ``claude mcp add`` line or from the plugin, never both.
+OPTIONAL_MCP_HINT = (
+    "optional: the `s0ma` command does the same work here. To connect the "
+    f"server, `{MCP_HINT}` or the s0ma plugin for Claude, never both"
+)
 
 #: Step 4 and ``mcp_hint`` in a terminal where ``s0ma-mcp`` is not on PATH.
 INSTALL_MCP_HINT = f"install s0ma-lang-mcp, then {MCP_HINT}"
@@ -159,12 +164,16 @@ AGENTS_REGISTER_LINE = (
     "install that first if the command is missing."
 )
 
-#: The same sentence in Claude, with the plugin or without it.
-AGENTS_PLUGIN_LINE = (
-    "In Claude Code and in the Code mode of the Claude Desktop app, the "
-    "s0ma plugin brings this server and the `s0ma` command. If the "
-    "server's tools are missing, make sure the s0ma plugin is added, then "
-    "start a new session. Do not register the server by hand."
+#: The same sentence in Claude, with the plugin or without it. The server
+#: comes from the plugin or from ``s0ma-mcp`` connected by hand, never
+#: both, and where its tools are missing the ``s0ma`` command does the
+#: same work.
+AGENTS_CLAUDE_LINE = (
+    "In Claude Code and in the Code mode of the Claude Desktop app, this "
+    "server comes with the s0ma plugin, or from `s0ma-mcp` connected by "
+    "hand: one or the other, never both. If the server's tools are missing, "
+    "do the same work with the `s0ma` command in a terminal: `s0ma check`, "
+    "`s0ma build .`, `s0ma inspect` and `s0ma docs show <topic>`."
 )
 
 #: The human documentation route this command names when it finishes
@@ -471,7 +480,7 @@ def _mcp_hint(place: Place) -> str:
     if place == UNDER_PLUGIN:
         return PLUGIN_MCP_HINT
     if place == CLAUDE_WITHOUT_PLUGIN:
-        return ADD_PLUGIN_MCP_HINT
+        return OPTIONAL_MCP_HINT
     if server_on_path() is None:
         return INSTALL_MCP_HINT
     return MCP_HINT
@@ -498,13 +507,14 @@ def _agents_md(
 
     *place* is where s0ma runs (read from the environment when not given).
     In Claude, with the plugin or without it, the sentence about
-    connecting the server sends the reader to the plugin instead of the
-    ``claude mcp add`` line.
+    connecting the server says it comes from the plugin or from
+    ``s0ma-mcp`` connected by hand, never both, and that the ``s0ma``
+    command does the same work where the server's tools are missing.
     """
     if place is None:
         place = where_s0ma_runs()
     register_line = (
-        AGENTS_PLUGIN_LINE
+        AGENTS_CLAUDE_LINE
         if place in (UNDER_PLUGIN, CLAUDE_WITHOUT_PLUGIN)
         else AGENTS_REGISTER_LINE
     )

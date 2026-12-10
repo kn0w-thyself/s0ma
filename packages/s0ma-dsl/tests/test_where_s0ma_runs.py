@@ -44,8 +44,14 @@ if TYPE_CHECKING:
 #: plugin's toolchain is on no PATH and needs no environment switched on.
 NOT_UNDER_PLUGIN: tuple[str, ...] = ("claude mcp add", "PATH", "activate", ".venv")
 
-#: The ``claude mcp add`` line, which nothing in Claude tells anyone to run.
+#: The ``claude mcp add`` line. Under the plugin nothing names it; in Claude
+#: with no plugin it is named only as one of two ways to an optional server,
+#: beside the plugin, and never without "never both".
 REGISTER = "claude mcp add"
+
+#: What every hint in Claude with no plugin says, so that nobody connects the
+#: server by hand beside the plugin's own.
+NEVER_BOTH = "never both"
 
 
 def _under_plugin(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -281,7 +287,7 @@ class TestUnderThePlugin:
         ) in out
         assert _held(out) == []
         agents = (target / "AGENTS.md").read_text(encoding="utf-8")
-        assert new_project.AGENTS_PLUGIN_LINE in agents
+        assert new_project.AGENTS_CLAUDE_LINE in agents
         assert _held(agents) == []
 
     def test_new_project_json_holds_the_same_words(
@@ -348,7 +354,7 @@ class TestUnderThePlugin:
 
 
 class TestClaudeWithoutThePlugin:
-    def test_doctor_ends_with_the_passage_and_points_at_the_plugin(
+    def test_doctor_ends_with_the_passage_and_calls_the_server_optional(
         self, work: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
     ) -> None:
         _in_claude(monkeypatch)
@@ -359,13 +365,25 @@ class TestClaudeWithoutThePlugin:
         assert lines[-3:] == ["", CLAUDE_NOTE_HEADING, f"  {CLAUDE_NOTE}"]
         assert report["claude_note"] == CLAUDE_NOTE
         assert report["mcp"]["registration_hint"] == (
-            "Add the s0ma plugin for Claude, which starts the s0ma server. "
-            "Do not register the server by hand."
+            "Optional. In a terminal, `claude mcp add s0ma -- s0ma-mcp` "
+            "connects the server; the s0ma plugin for Claude starts its own. "
+            "One or the other, never both."
         )
-        assert REGISTER not in text
-        assert REGISTER not in json.dumps(report)
+        assert f"  register    {doctor.OPTIONAL_SERVER_HINT}" in text
 
-    def test_every_fix_that_said_register_points_at_the_plugin(
+    def test_the_passage_says_the_command_is_enough_and_never_both(self) -> None:
+        assert CLAUDE_NOTE == (
+            "In Claude Code and in the Code mode of the Claude Desktop app, "
+            "s0ma works through the `s0ma` command, and nothing more needs "
+            "setting up. The s0ma server is optional. It gives Claude s0ma's "
+            "own tools, and it comes with the s0ma plugin or from `s0ma-mcp` "
+            "connected by hand: one or the other, never both. The steps are "
+            "in `s0ma docs show doc:guide/claude-integration`."
+        )
+        assert "plugin" in CLAUDE_NOTE
+        assert NEVER_BOTH in CLAUDE_NOTE
+
+    def test_a_missing_server_is_not_a_problem_to_fix(
         self, work: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
     ) -> None:
         _in_claude(monkeypatch)
@@ -374,10 +392,17 @@ class TestClaudeWithoutThePlugin:
 
         text, report = _doctor(work, capsys)
 
-        assert _remediations(report, "mcp") == [doctor.ADD_PLUGIN_HINT]
-        assert _remediations(report, "versions")[0] == doctor.ADD_PLUGIN_HINT
-        assert REGISTER not in text
-        assert REGISTER not in json.dumps(report)
+        assert doctor.OPTIONAL_SERVER_FIX == (
+            "The server is optional here. Install s0ma-lang-mcp for it, or add "
+            "the s0ma plugin for Claude, which brings its own."
+        )
+        assert _remediations(report, "mcp") == [doctor.OPTIONAL_SERVER_FIX]
+        assert _remediations(report, "versions")[0] == doctor.OPTIONAL_SERVER_FIX
+        # The only place the register line appears is the hint that says
+        # the server is optional and never both.
+        assert text.count(REGISTER) == 1
+        assert json.dumps(report).count(REGISTER) == 1
+        assert NEVER_BOTH in report["mcp"]["registration_hint"]
 
     def test_the_top_level_help_ends_with_the_passage(
         self, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
@@ -397,7 +422,7 @@ class TestClaudeWithoutThePlugin:
 
         assert _help(capsys, "doctor") == terminal
 
-    def test_new_project_tells_them_to_add_the_plugin(
+    def test_new_project_calls_the_server_optional(
         self,
         tmp_path: Path,
         monkeypatch: pytest.MonkeyPatch,
@@ -411,17 +436,27 @@ class TestClaudeWithoutThePlugin:
         assert code == EXIT_SUCCESS
         assert (
             "  4. Agent authoring over MCP:                 "
-            "add the s0ma plugin for Claude, which starts the s0ma server"
+            "optional: the `s0ma` command does the same work here. To connect "
+            "the server, `claude mcp add s0ma -- s0ma-mcp` or the s0ma plugin "
+            "for Claude, never both"
         ) in out
-        assert REGISTER not in out
         agents = (target / "AGENTS.md").read_text(encoding="utf-8")
-        assert new_project.AGENTS_PLUGIN_LINE in agents
+        assert new_project.AGENTS_CLAUDE_LINE in agents
         assert REGISTER not in agents
 
         code, out = _run(["new", "project", str(tmp_path / "two"), "--format", "json"], capsys)
         assert code == EXIT_SUCCESS
-        assert json.loads(out)["next_steps"]["mcp_hint"] == new_project.ADD_PLUGIN_MCP_HINT
-        assert REGISTER not in out
+        assert json.loads(out)["next_steps"]["mcp_hint"] == new_project.OPTIONAL_MCP_HINT
+
+    def test_agents_md_says_never_both_and_names_the_commands(self) -> None:
+        assert new_project.AGENTS_CLAUDE_LINE == (
+            "In Claude Code and in the Code mode of the Claude Desktop app, "
+            "this server comes with the s0ma plugin, or from `s0ma-mcp` "
+            "connected by hand: one or the other, never both. If the "
+            "server's tools are missing, do the same work with the `s0ma` "
+            "command in a terminal: `s0ma check`, `s0ma build .`, "
+            "`s0ma inspect` and `s0ma docs show <topic>`."
+        )
 
     def test_agents_md_reads_the_same_with_the_plugin_or_without(self) -> None:
         args = ("demo", "core", "core_domain", "on")
@@ -456,7 +491,7 @@ class TestATerminal:
             "with the `s0ma-lang-mcp` package, so install that first if the "
             "command is missing."
         ) in agents
-        assert new_project.AGENTS_PLUGIN_LINE not in agents
+        assert new_project.AGENTS_CLAUDE_LINE not in agents
 
     def test_agents_md_does_not_depend_on_the_server_being_installed(
         self, monkeypatch: pytest.MonkeyPatch
@@ -531,7 +566,7 @@ class TestATerminal:
         ("place", "hint"),
         [
             (UNDER_PLUGIN, new_project.PLUGIN_MCP_HINT),
-            (CLAUDE_WITHOUT_PLUGIN, new_project.ADD_PLUGIN_MCP_HINT),
+            (CLAUDE_WITHOUT_PLUGIN, new_project.OPTIONAL_MCP_HINT),
         ],
     )
     def test_claude_places_do_not_look_for_the_server(

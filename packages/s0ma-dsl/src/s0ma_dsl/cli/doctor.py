@@ -33,8 +33,10 @@ the same structured report ``--format json`` emits):
 What the report says about the server and its registration follows
 where s0ma runs (:mod:`s0ma_dsl.cli.where`): in a terminal it is the
 ``claude mcp add`` line; under the plugin it says there is nothing to
-register; in Claude with no plugin it points at the plugin, and the
-report gains one passage about it (``claude_note`` in JSON).
+register; in Claude with no plugin it says the server is optional there
+and names its two sources, the ``claude mcp add`` line or the plugin,
+never both, and the report gains one passage about s0ma in Claude
+(``claude_note`` in JSON).
 
 Doctor diagnoses, it does not gate: findings (missing tools, stale
 builds, malformed config) exit 0. A non-zero exit means the
@@ -79,11 +81,20 @@ PLUGIN_HINT = (
     "There is nothing to register."
 )
 
-#: The registration hint in Claude with no plugin, and the fix every
-#: finding gives there in place of the ``claude mcp add`` line.
-ADD_PLUGIN_HINT = (
-    "Add the s0ma plugin for Claude, which starts the s0ma server. "
-    "Do not register the server by hand."
+#: The registration hint in Claude with no plugin. The ``s0ma`` command
+#: does the work there, so the server is optional; it comes from the
+#: ``claude mcp add`` line or from the plugin, which starts its own, and
+#: never from both, which would be two s0ma servers.
+OPTIONAL_SERVER_HINT = (
+    f"Optional. In a terminal, `{MCP_HINT}` connects the server; the s0ma "
+    "plugin for Claude starts its own. One or the other, never both."
+)
+
+#: The fix every finding about a missing server gives in Claude with no
+#: plugin, where a missing server is not a problem to fix.
+OPTIONAL_SERVER_FIX = (
+    "The server is optional here. Install s0ma-lang-mcp for it, or add the "
+    "s0ma plugin for Claude, which brings its own."
 )
 
 #: The fix under the plugin when its s0ma install has no server.
@@ -134,12 +145,14 @@ def _finding(
 def _register_fix(place: Place, terminal: str) -> str:
     """The fix a finding gives for a missing server, in *place*.
 
-    *terminal* is the fix as a terminal reads it.
+    *terminal* is the fix as a terminal reads it. Under the plugin it is
+    the plugin's setup; in Claude with no plugin, where the server is
+    optional, it says so and names where the server comes from.
     """
     if place == UNDER_PLUGIN:
         return SETUP_FIX
     if place == CLAUDE_WITHOUT_PLUGIN:
-        return ADD_PLUGIN_HINT
+        return OPTIONAL_SERVER_FIX
     return terminal
 
 
@@ -537,7 +550,7 @@ def _mcp_section(findings: list[dict[str, Any]], place: Place) -> dict[str, Any]
                     ),
                 )
             )
-        hint = ADD_PLUGIN_HINT if place == CLAUDE_WITHOUT_PLUGIN else MCP_HINT
+        hint = OPTIONAL_SERVER_HINT if place == CLAUDE_WITHOUT_PLUGIN else MCP_HINT
     return {
         "found": executable is not None,
         "server_executable": executable,

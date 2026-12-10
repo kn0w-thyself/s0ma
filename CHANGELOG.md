@@ -26,6 +26,25 @@ Historical entries describe artifacts as they were named at the time.
   The release check fails when the umbrella wheel carries any code or
   declares any other commands.
 
+### Changed
+
+- **In Claude Code without the plugin, s0ma no longer sends you to install
+  the plugin.** There, the `s0ma` command is all s0ma needs. The passage
+  `s0ma doctor` and `s0ma --help` end with now says so, and says the s0ma
+  server is optional: it comes with the s0ma plugin or from `s0ma-mcp`
+  connected by hand, one or the other, never both. `s0ma doctor`'s
+  registration hint names `claude mcp add s0ma -- s0ma-mcp` and the plugin
+  as the two ways to the server, and a missing server is reported as
+  optional rather than as something to fix. Step 4 of `s0ma new project`,
+  and `mcp_hint` in its `--format json` answer, say the `s0ma` command does
+  the same work and name the same two ways. The `AGENTS.md` a new project
+  gets in Claude, with the plugin or without it, says the server comes from
+  the plugin or from `s0ma-mcp` connected by hand, never both, and that
+  where the server's tools are missing the `s0ma` command does the same work:
+  `s0ma check`, `s0ma build .`, `s0ma inspect` and `s0ma docs show <topic>`.
+  Under the plugin `s0ma doctor` and step 4 read as before, and in a
+  terminal everything reads as before.
+
 ## [0.25.0] — 2026-12-09
 
 ### Added

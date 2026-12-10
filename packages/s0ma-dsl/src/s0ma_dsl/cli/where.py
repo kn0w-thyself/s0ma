@@ -7,7 +7,9 @@ There are three places:
   everything they run.
 * **Claude with no plugin.** Claude Code ran this command, but not through
   the plugin. Claude Code sets ``CLAUDECODE=1`` for every command it runs,
-  in the Code mode of the Claude Desktop app too.
+  in the Code mode of the Claude Desktop app too. The ``s0ma`` command is
+  all s0ma needs there; the server is optional, and comes from the plugin
+  or from ``s0ma-mcp`` connected by hand, never both.
 * **A terminal.** Neither of those.
 
 The plugin wins when both are set, because the plugin's commands run
@@ -55,12 +57,17 @@ CLAUDE_NOTE_HEADING: Final = "claude"
 #: The documentation id the passage below sends a reader to.
 CLAUDE_GUIDE: Final = "doc:guide/claude-integration"
 
-#: What ``s0ma doctor`` and ``s0ma --help`` add in Claude with no plugin.
+#: What ``s0ma doctor`` and ``s0ma --help`` add in Claude with no plugin:
+#: the ``s0ma`` command is enough there, and the server is optional. It
+#: comes from the plugin or from ``s0ma-mcp`` connected by hand, never
+#: both, because the plugin starts a server of its own and the two would
+#: be two s0ma servers.
 CLAUDE_NOTE: Final = (
     "In Claude Code and in the Code mode of the Claude Desktop app, s0ma "
-    "works through its plugin, which brings the `s0ma` command and the s0ma "
-    "server. Add the plugin and start a new session. Do not register the "
-    "server by hand. The steps are in "
+    "works through the `s0ma` command, and nothing more needs setting up. "
+    "The s0ma server is optional. It gives Claude s0ma's own tools, and it "
+    "comes with the s0ma plugin or from `s0ma-mcp` connected by hand: one "
+    "or the other, never both. The steps are in "
     f"`s0ma docs show {CLAUDE_GUIDE}`."
 )
 
