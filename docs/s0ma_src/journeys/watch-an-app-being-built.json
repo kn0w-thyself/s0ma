@@ -55,7 +55,7 @@
       },
       {
         "approval_boundary": "",
-        "expected_outcome": "The viewer on your own project, saying nothing is built yet, with an empty list of changes.",
+        "expected_outcome": "The viewer on your own project, saying nothing is built yet. Its list of changes is closed, and the changes button opens it, empty.",
         "purpose": "Open the page on your project before the agent starts, so every build it makes arrives while you watch.",
         "surface": "cli:s0ma/studi0"
       },
