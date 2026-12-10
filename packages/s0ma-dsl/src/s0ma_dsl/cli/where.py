@@ -17,9 +17,11 @@ inside Claude Code. ``s0ma doctor``, ``s0ma --help`` and ``s0ma new
 project`` ask :func:`where_s0ma_runs`; nothing else reads the two
 variables.
 
-In a terminal, ``s0ma doctor`` and ``s0ma new project`` also ask whether
-the server's command is on ``PATH``. Both ask :func:`server_on_path`, so
-the two always agree.
+``s0ma doctor`` and ``s0ma new project`` also look for the server's
+command, on ``PATH`` and beside the Python running s0ma. Both ask
+:func:`find_server`, so the two always agree. After ``uv tool install
+s0ma-lang`` the server sits beside s0ma's Python before uv's tool folder is
+on ``PATH``; found only there, it is registered by its full path.
 
 When ``s0ma new project`` prints the command that runs a project's own
 Python, it asks :func:`python_command` which Python to name, so that the
@@ -31,6 +33,8 @@ from __future__ import annotations
 import os
 import shutil
 import sys
+from dataclasses import dataclass
+from pathlib import Path
 from typing import TYPE_CHECKING, Final, Literal
 
 if TYPE_CHECKING:
@@ -65,6 +69,9 @@ UV_RUN_PYTHON: Final = "uv run python"
 
 #: The command the ``s0ma-lang-mcp`` package installs to start the server.
 SERVER_COMMAND: Final = "s0ma-mcp"
+
+#: The server program's file names, looked for beside the running Python.
+SERVER_NAMES: Final = ("s0ma-mcp", "s0ma-mcp.exe")
 
 #: The heading the passage below sits under in ``s0ma doctor``'s text.
 CLAUDE_NOTE_HEADING: Final = "claude"
@@ -103,11 +110,77 @@ def where_s0ma_runs(env: Mapping[str, str] | None = None) -> Place:
 
 
 def server_on_path() -> str | None:
-    """Where the ``s0ma-mcp`` command is on ``PATH``, or ``None``.
-
-    The one lookup ``s0ma doctor`` and ``s0ma new project`` share.
-    """
+    """Where the ``s0ma-mcp`` command is on ``PATH``, or ``None``."""
     return shutil.which(SERVER_COMMAND)
+
+
+def server_beside_python() -> str | None:
+    """The server program in the folder of the Python running s0ma, or ``None``.
+
+    The plugin's s0ma runs from a toolchain that is on no ``PATH``, and a
+    ``uv tool install`` puts its commands in a folder that may not be on
+    ``PATH`` yet; in both, the server's program sits beside s0ma's Python.
+    """
+    if not sys.executable:
+        return None
+    folder = Path(sys.executable).parent
+    for name in SERVER_NAMES:
+        candidate = folder / name
+        if candidate.is_file() and os.access(candidate, os.X_OK):
+            return str(candidate)
+    return None
+
+
+@dataclass(frozen=True)
+class ServerLookup:
+    """Where the server's program was found, and whether that was on ``PATH``."""
+
+    #: The program's path, or ``None`` when it was found nowhere.
+    executable: str | None
+    #: Whether ``PATH`` found it, so that the bare command name reaches it.
+    on_path: bool
+
+    @property
+    def found(self) -> bool:
+        return self.executable is not None
+
+    @property
+    def command(self) -> str:
+        """How a registration line names the server.
+
+        The bare ``s0ma-mcp`` when ``PATH`` finds it or nothing does; its
+        full path, in double quotes if it holds a space, when it was found
+        only beside s0ma's Python, where the bare name would not resolve.
+        """
+        if self.executable is None or self.on_path:
+            return SERVER_COMMAND
+        if " " in self.executable:
+            return f'"{self.executable}"'
+        return self.executable
+
+
+def find_server(place: Place) -> ServerLookup:
+    """The one lookup for ``s0ma-mcp`` that ``s0ma doctor`` and ``s0ma new project`` share.
+
+    Both places are looked in everywhere. Under the plugin, beside the
+    running Python comes first, because the plugin's toolchain is on no
+    ``PATH``; elsewhere ``PATH`` comes first.
+    """
+    if place == UNDER_PLUGIN:
+        beside = server_beside_python()
+        if beside is not None:
+            return ServerLookup(beside, on_path=False)
+        on_path = server_on_path()
+        return ServerLookup(on_path, on_path=on_path is not None)
+    on_path = server_on_path()
+    if on_path is not None:
+        return ServerLookup(on_path, on_path=True)
+    return ServerLookup(server_beside_python(), on_path=False)
+
+
+def register_line(command: str = SERVER_COMMAND) -> str:
+    """The ``claude mcp add`` line that registers the server named *command*."""
+    return f"claude mcp add s0ma -- {command}"
 
 
 def python_command(

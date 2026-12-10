@@ -105,8 +105,9 @@ from s0ma_dsl.cli.where import (
     CLAUDE_WITHOUT_PLUGIN,
     PLAIN_PYTHON,
     UNDER_PLUGIN,
+    find_server,
     python_command,
-    server_on_path,
+    register_line,
     where_s0ma_runs,
 )
 
@@ -138,7 +139,7 @@ DEFAULT_FEATURE = "core"
 STARTER_NERVE = "describe_self"
 
 #: The MCP registration hint (FR-DSL-5 / FR-MCP); quoted verbatim in docs.
-MCP_HINT = "claude mcp add s0ma -- s0ma-mcp"
+MCP_HINT = register_line()
 GETTING_STARTED_URI = "s0ma://guide/getting-started"
 
 #: Step 4 and ``mcp_hint`` under the s0ma plugin for Claude.
@@ -149,10 +150,15 @@ PLUGIN_MCP_HINT = (
 #: Step 4 and ``mcp_hint`` in Claude with no plugin, where the ``s0ma``
 #: command does the work and the server is optional. It comes from the
 #: ``claude mcp add`` line or from the plugin, never both.
-OPTIONAL_MCP_HINT = (
-    "optional: the `s0ma` command does the same work here. To connect the "
-    f"server, `{MCP_HINT}` or the s0ma plugin for Claude, never both"
-)
+def _optional_mcp_hint(register: str) -> str:
+    """:data:`OPTIONAL_MCP_HINT` with *register* as its registration line."""
+    return (
+        "optional: the `s0ma` command does the same work here. To connect the "
+        f"server, `{register}` or the s0ma plugin for Claude, never both"
+    )
+
+
+OPTIONAL_MCP_HINT = _optional_mcp_hint(MCP_HINT)
 
 #: Step 4 and ``mcp_hint`` in a terminal where ``s0ma-mcp`` is not on PATH.
 INSTALL_MCP_HINT = f"install s0ma-lang-mcp, then {MCP_HINT}"
@@ -494,16 +500,20 @@ def run_hint_here(hint: str, python: str | None = None) -> str:
 def _mcp_hint(place: Place) -> str:
     """Step 4 of the next steps, and ``mcp_hint``, for *place*.
 
-    In a terminal, when ``s0ma-mcp`` is not on PATH (looked for the way
-    ``s0ma doctor`` looks), the hint leads with the package that brings it.
+    The server is looked for the way ``s0ma doctor`` looks
+    (:func:`s0ma_dsl.cli.where.find_server`). In a terminal, when it is
+    found nowhere, the hint leads with the package that brings it. Found
+    only beside s0ma's Python and not on ``PATH``, it is registered by its
+    full path, in a terminal and in Claude with no plugin alike.
     """
     if place == UNDER_PLUGIN:
         return PLUGIN_MCP_HINT
+    server = find_server(place)
     if place == CLAUDE_WITHOUT_PLUGIN:
-        return OPTIONAL_MCP_HINT
-    if server_on_path() is None:
+        return _optional_mcp_hint(register_line(server.command))
+    if not server.found:
         return INSTALL_MCP_HINT
-    return MCP_HINT
+    return register_line(server.command)
 
 
 def _agents_md(

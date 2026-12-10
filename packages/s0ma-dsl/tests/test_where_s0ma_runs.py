@@ -101,7 +101,11 @@ def work(tmp_path: Path) -> Path:
 
 
 def _server_on_path(monkeypatch: pytest.MonkeyPatch, *, found: bool) -> None:
-    """Make the shared ``s0ma-mcp`` lookup answer *found*, whatever is installed."""
+    """Make the shared ``s0ma-mcp`` lookup answer *found*, whatever is installed.
+
+    ``PATH`` finds the server or not, and nothing is beside the running
+    Python, so ``PATH`` alone answers.
+    """
     real_which = where.shutil.which
 
     def which(command: str, *args: Any, **kwargs: Any) -> str | None:
@@ -110,6 +114,7 @@ def _server_on_path(monkeypatch: pytest.MonkeyPatch, *, found: bool) -> None:
         return "/somewhere/bin/s0ma-mcp" if found else None
 
     monkeypatch.setattr(where.shutil, "which", which)
+    monkeypatch.setattr(where, "server_beside_python", lambda: None)
 
 
 def _new_project(target: Path, template: str | None) -> list[str]:
@@ -124,12 +129,14 @@ def _step_4(out: str) -> str:
     return lines[0].split(":", 1)[1].strip()
 
 
-def _toolchain(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, *, server: bool) -> Path:
+def _toolchain(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, *, server: bool, name: str = "toolchain"
+) -> Path:
     """A toolchain folder whose Python runs doctor, with the server beside it or not.
 
     Nothing finds ``s0ma-mcp`` on the PATH, so only the folder can answer.
     """
-    folder = tmp_path / "toolchain" / "bin"
+    folder = tmp_path / name / "bin"
     folder.mkdir(parents=True)
     python = folder / ("python.exe" if sys.platform == "win32" else "python")
     python.write_text("", encoding="utf-8")
@@ -358,6 +365,7 @@ class TestClaudeWithoutThePlugin:
         self, work: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
     ) -> None:
         _in_claude(monkeypatch)
+        _server_on_path(monkeypatch, found=True)
 
         text, report = _doctor(work, capsys)
 
@@ -387,7 +395,7 @@ class TestClaudeWithoutThePlugin:
         self, work: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
     ) -> None:
         _in_claude(monkeypatch)
-        monkeypatch.setattr(where.shutil, "which", lambda *_args, **_kwargs: None)
+        _server_on_path(monkeypatch, found=False)
         _without_mcp_package(monkeypatch)
 
         text, report = _doctor(work, capsys)
@@ -429,6 +437,7 @@ class TestClaudeWithoutThePlugin:
         capsys: pytest.CaptureFixture[str],
     ) -> None:
         _in_claude(monkeypatch)
+        _server_on_path(monkeypatch, found=True)
         target = tmp_path / "app"
 
         code, out = _run(["new", "project", str(target)], capsys)
@@ -472,8 +481,10 @@ class TestClaudeWithoutThePlugin:
 
 class TestATerminal:
     def test_doctor_keeps_its_hint_and_its_shape(
-        self, work: Path, capsys: pytest.CaptureFixture[str]
+        self, work: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
     ) -> None:
+        _server_on_path(monkeypatch, found=True)
+
         text, report = _doctor(work, capsys)
 
         assert report["mcp"]["registration_hint"] == doctor.MCP_HINT
@@ -569,12 +580,171 @@ class TestATerminal:
             (CLAUDE_WITHOUT_PLUGIN, new_project.OPTIONAL_MCP_HINT),
         ],
     )
-    def test_claude_places_do_not_look_for_the_server(
+    def test_claude_places_read_the_same_whether_path_finds_the_server_or_not(
         self, found: bool, place: Place, hint: str, monkeypatch: pytest.MonkeyPatch
     ) -> None:
         _server_on_path(monkeypatch, found=found)
 
         assert new_project._mcp_hint(place) == hint
+
+
+# ---------------------------------------------------------------------------
+# The server beside s0ma's Python, and not on PATH
+# ---------------------------------------------------------------------------
+
+
+class TestTheServerBesideThePythonOnly:
+    """After ``uv tool install s0ma-lang``, before uv's tool folder is on PATH.
+
+    The server is there, beside s0ma's own Python, so nothing tells the
+    reader to install it; the registration line names it by its full path,
+    because the bare name would not resolve.
+    """
+
+    def test_doctor_in_a_terminal_finds_it_and_names_it_by_path(
+        self,
+        work: Path,
+        tmp_path: Path,
+        monkeypatch: pytest.MonkeyPatch,
+        capsys: pytest.CaptureFixture[str],
+    ) -> None:
+        program = _toolchain(tmp_path, monkeypatch, server=True)
+
+        text, report = _doctor(work, capsys)
+
+        mcp = report["mcp"]
+        assert sorted(mcp) == ["found", "registration_hint", "server_executable"]
+        assert mcp["found"] is True
+        assert mcp["server_executable"] == str(program)
+        assert mcp["registration_hint"] == f"claude mcp add s0ma -- {program}"
+        assert _remediations(report, "mcp") == []
+        assert f"  s0ma-mcp    found at {program} (not on PATH)" in text
+        assert f"  register    claude mcp add s0ma -- {program}" in text
+
+    def test_doctor_in_claude_names_it_by_path_in_the_optional_hint(
+        self,
+        work: Path,
+        tmp_path: Path,
+        monkeypatch: pytest.MonkeyPatch,
+        capsys: pytest.CaptureFixture[str],
+    ) -> None:
+        _in_claude(monkeypatch)
+        program = _toolchain(tmp_path, monkeypatch, server=True)
+
+        text, report = _doctor(work, capsys)
+
+        hint = (
+            f"Optional. In a terminal, `claude mcp add s0ma -- {program}` "
+            "connects the server; the s0ma plugin for Claude starts its own. "
+            "One or the other, never both."
+        )
+        assert report["mcp"]["found"] is True
+        assert report["mcp"]["registration_hint"] == hint
+        assert _remediations(report, "mcp") == []
+        assert f"  s0ma-mcp    found at {program} (not on PATH)" in text
+        assert f"  register    {hint}" in text
+
+    def test_a_path_with_a_space_is_quoted(
+        self,
+        work: Path,
+        tmp_path: Path,
+        monkeypatch: pytest.MonkeyPatch,
+        capsys: pytest.CaptureFixture[str],
+    ) -> None:
+        program = _toolchain(tmp_path, monkeypatch, server=True, name="tool chain")
+
+        text, report = _doctor(work, capsys)
+
+        assert report["mcp"]["server_executable"] == str(program)
+        assert report["mcp"]["registration_hint"] == (
+            f'claude mcp add s0ma -- "{program}"'
+        )
+        assert f"  s0ma-mcp    found at {program} (not on PATH)" in text
+
+    @pytest.mark.parametrize("template", [None, "service"])
+    def test_new_project_in_a_terminal_agrees_with_doctor(
+        self,
+        template: str | None,
+        tmp_path: Path,
+        monkeypatch: pytest.MonkeyPatch,
+        capsys: pytest.CaptureFixture[str],
+    ) -> None:
+        program = _toolchain(tmp_path, monkeypatch, server=True)
+
+        code, out = _run(_new_project(tmp_path / "app", template), capsys)
+
+        assert code == EXIT_SUCCESS
+        assert _step_4(out) == f"claude mcp add s0ma -- {program}"
+        code, out = _run(
+            [*_new_project(tmp_path / "two", template), "--format", "json"], capsys
+        )
+        assert code == EXIT_SUCCESS
+        assert json.loads(out)["next_steps"]["mcp_hint"] == (
+            f"claude mcp add s0ma -- {program}"
+        )
+
+    def test_new_project_in_claude_agrees_with_doctor(
+        self,
+        tmp_path: Path,
+        monkeypatch: pytest.MonkeyPatch,
+        capsys: pytest.CaptureFixture[str],
+    ) -> None:
+        _in_claude(monkeypatch)
+        program = _toolchain(tmp_path, monkeypatch, server=True)
+
+        code, out = _run(["new", "project", str(tmp_path / "app"), "--format", "json"], capsys)
+
+        assert code == EXIT_SUCCESS
+        assert json.loads(out)["next_steps"]["mcp_hint"] == (
+            "optional: the `s0ma` command does the same work here. To connect "
+            f"the server, `claude mcp add s0ma -- {program}` or the s0ma plugin "
+            "for Claude, never both"
+        )
+
+    def test_found_nowhere_in_a_terminal_reads_as_before(
+        self,
+        work: Path,
+        tmp_path: Path,
+        monkeypatch: pytest.MonkeyPatch,
+        capsys: pytest.CaptureFixture[str],
+    ) -> None:
+        _toolchain(tmp_path, monkeypatch, server=False)
+
+        text, report = _doctor(work, capsys)
+
+        assert report["mcp"] == {
+            "found": False,
+            "server_executable": None,
+            "registration_hint": doctor.MCP_HINT,
+        }
+        (finding,) = [f for f in report["findings"] if f["section"] == "mcp"]
+        assert finding["message"] == "the s0ma-mcp server executable is not on PATH"
+        assert finding["remediation"] == (
+            "Install s0ma-lang-mcp, then register it: "
+            "`claude mcp add s0ma -- s0ma-mcp`."
+        )
+        assert "  s0ma-mcp    not found on PATH" in text
+        assert f"  register    {doctor.MCP_HINT}" in text
+
+    def test_on_path_reads_as_before(
+        self,
+        work: Path,
+        tmp_path: Path,
+        monkeypatch: pytest.MonkeyPatch,
+        capsys: pytest.CaptureFixture[str],
+    ) -> None:
+        _toolchain(tmp_path, monkeypatch, server=True)
+        _server_on_path(monkeypatch, found=True)
+
+        text, report = _doctor(work, capsys)
+
+        assert report["mcp"] == {
+            "found": True,
+            "server_executable": "/somewhere/bin/s0ma-mcp",
+            "registration_hint": doctor.MCP_HINT,
+        }
+        assert "  s0ma-mcp    found at /somewhere/bin/s0ma-mcp\n" in text
+        assert f"  register    {doctor.MCP_HINT}" in text
 
 
 # ---------------------------------------------------------------------------
