@@ -4,7 +4,7 @@
     "journey": "journey:watch-an-app-being-built",
     "published_by": "doc:guide/watch-an-app-being-built",
     "release": "0.25.0 (preview)",
-    "snapshot": "sha256:91010ff9646afbd9"
+    "snapshot": "sha256:236880d827576949"
   },
   "package": {
     "audience": [
@@ -175,7 +175,7 @@
       },
       {
         "channel": "cli",
-        "expected_visible_state": "The viewer on your own project, saying nothing is built yet, with an empty list of changes.",
+        "expected_visible_state": "The viewer on your own project, saying nothing is built yet. Its list of changes is closed, and the changes button opens it, empty.",
         "ordinal": "5",
         "purpose": "Open the page on your project before the agent starts, so every build it makes arrives while you watch.",
         "side_effects": [

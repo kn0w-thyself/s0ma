@@ -352,7 +352,7 @@
     "build_channel": "preview",
     "model_schema": "s0ma-docs-model@1",
     "release_version": "0.25.0",
-    "snapshot_hash": "sha256:91010ff9646afbd9"
+    "snapshot_hash": "sha256:236880d827576949"
   },
   "topics": [
     {
@@ -4939,7 +4939,7 @@
             "A local address on your own machine, printed and opened in a browser. The viewer reads what the last build produced and never runs the app.",
             "Every part of the example in its layer band. Clicking a part shows what it is for, what it promises, what it must never do, what it needs, and what it leans on, each line under its own s0ma word with a plain phrase beside it.",
             "A second, separate project with nothing built: the same sample at step 0, with its project file and no module.",
-            "The viewer on your own project, saying nothing is built yet, with an empty list of changes.",
+            "The viewer on your own project, saying nothing is built yet. Its list of changes is closed, and the changes button opens it, empty.",
             "A fresh build of whatever the agent wrote for one request. What it contains is the agent's own work and differs from the example's.",
             "The page notices the new build within about a second. New parts arrive with a mark and stay outlined, and one entry joins the list of changes saying what the build added and changed."
           ]
