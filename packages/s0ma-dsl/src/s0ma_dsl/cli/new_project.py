@@ -103,7 +103,9 @@ from typing import TYPE_CHECKING, Any
 from s0ma_dsl.cli.migrate_grammar import current_grammar_source
 from s0ma_dsl.cli.where import (
     CLAUDE_WITHOUT_PLUGIN,
+    PLAIN_PYTHON,
     UNDER_PLUGIN,
+    python_command,
     server_on_path,
     where_s0ma_runs,
 )
@@ -469,6 +471,24 @@ def _app_map_source(nerve: str, layer: str) -> str:
         "and drift-gated, a change to a covered component that is not "
         "reflected here fails the build.\n"
     )
+
+
+def run_hint_here(hint: str, python: str | None = None) -> str:
+    """An archetype's *hint* with its command naming a Python that works here.
+
+    A hint is a label, then spaces, then what to type. When what to type
+    starts the project's own Python, ``python`` becomes *python* (default:
+    :func:`s0ma_dsl.cli.where.python_command`), and the command stays in
+    the same column. Any other hint, such as the library's import line, is
+    returned as it is.
+    """
+    label, colon, rest = hint.partition(":")
+    command = rest.lstrip(" ")
+    if not colon or not command.startswith(f"{PLAIN_PYTHON} "):
+        return hint
+    chosen = python_command() if python is None else python
+    lead = f"{label}{colon}{rest[: len(rest) - len(command)]}"
+    return f"{lead}{chosen}{command[len(PLAIN_PYTHON):]}"
 
 
 def _mcp_hint(place: Place) -> str:
@@ -1429,7 +1449,7 @@ def _print_archetype_summary(
     print(f"  1. Validate:                     {check_command}")
     print("  2. Run the tests:                s0ma test")
     if archetype.run_hint:
-        print(f"  3. {archetype.run_hint}")
+        print(f"  3. {run_hint_here(archetype.run_hint)}")
     print(f"  4. Agent authoring over MCP:     {mcp_hint}")
     print(f"     Cold journey:                 {GETTING_STARTED_URI}")
     print("     (Claude Code: approve the one-time @AGENTS.md import "
