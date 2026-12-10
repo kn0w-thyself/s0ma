@@ -638,12 +638,19 @@ fetches it, the open-source Python packages it depends on, and pytest, which
 `s0ma test` needs, from the Python package index your machine uses. Nothing
 looks for a newer s0ma on its own.
 
+`/s0ma:feedback` sends a feedback report only after you have read it and
+approved it, to the s0ma team's feedback service at account.kn0wthyself.ai.
+The first time, it also asks that service for this machine's feedback token,
+which carries nothing about you, this machine or your project. The team cannot
+reply to a report from inside s0ma yet; to get an answer, open an issue at
+https://github.com/kn0w-thyself/s0ma/issues, where an issue is public.
+
 Nothing else is sent: no analytics, no usage counts, and nothing about your
 project, your files or your conversation.
 
-This plugin's launcher and the feedback function also hold code for a hosted
-channel at account.kn0wthyself.ai that this release does not offer; nothing
-these pages describe turns it on.
+This plugin's launcher also holds code for a hosted channel at
+account.kn0wthyself.ai that this release does not offer; nothing these pages
+describe turns it on.
 
 `PRIVACY.md` in this repository sets that out in full. The policy it all sits
 under is at kn0wthyself.ai/legal/privacy.
@@ -652,10 +659,8 @@ under is at kn0wthyself.ai/legal/privacy.
 
 - `/s0ma:setup` in Claude, to install s0ma or repair an install
 - `/s0ma:doctor` in Claude, when something is not behaving
-- `/s0ma:feedback` in Claude, to tell us about it. Sending a report from s0ma
-  is not available yet. Until it is, Claude points you to the public issue
-  tracker, https://github.com/kn0w-thyself/s0ma/issues, where an issue is
-  public.
+- `/s0ma:feedback` in Claude, to tell us about it. You read the report first,
+  and it is sent only when you approve it.
 - kn0wthyself.ai for everything else
 
 ## About this repository
@@ -684,9 +689,9 @@ when you ask.
 The launcher itself opens no connection. When s0ma is installed or updated, uv
 fetches it from the Python package index, as the next section says.
 
-This plugin's launcher and the feedback function also hold code for a hosted
-channel at account.kn0wthyself.ai that this release does not offer; nothing
-these pages describe turns it on.
+This plugin's launcher also holds code for a hosted channel at
+account.kn0wthyself.ai that this release does not offer; nothing these pages
+describe turns it on.
 
 ## The one place an install reaches
 
@@ -731,9 +736,14 @@ writes the version you name without checking that it exists.
 
 ## Feedback
 
-`/s0ma:feedback` sends nothing. Sending a report from s0ma is not available
-yet. Until it is, Claude points you to the public issue tracker,
+`/s0ma:feedback` sends a feedback report only after you have read it and
+approved it, to the s0ma team's feedback service at account.kn0wthyself.ai.
+The first time, it also asks that service for this machine's feedback token,
+which carries nothing about you, this machine or your project. The team cannot
+reply to a report from inside s0ma yet; to get an answer, open an issue at
 https://github.com/kn0w-thyself/s0ma/issues, where an issue is public.
+Nothing is sent at installation or in the background, and a report you do not
+approve stays a draft on your machine.
 
 ## Questions
 

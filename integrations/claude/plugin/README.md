@@ -116,8 +116,11 @@ astral.sh serves that script from releases.astral.sh. By uv's documentation
 the installer then downloads uv from uv's releases on github.com. GitHub serves
 release files from its githubusercontent.com hosts.
 
-`/s0ma:feedback` sends nothing. Sending a report from s0ma is not available
-yet. Until it is, Claude points you to the public issue tracker,
+`/s0ma:feedback` sends a feedback report only after you have read it and
+approved it, to the s0ma team's feedback service at account.kn0wthyself.ai.
+The first time, it also asks that service for this machine's feedback token,
+which carries nothing about you, this machine or your project. The team cannot
+reply to a report from inside s0ma yet; to get an answer, open an issue at
 https://github.com/kn0w-thyself/s0ma/issues, where an issue is public.
 
 `/s0ma:studi0` starts studi0, s0ma's viewer, which serves on this machine only.
@@ -125,11 +128,12 @@ Claude checks whether one is already running at `localhost` and shows it at
 `studi0.localhost`. Both names are this machine.
 
 Nothing sends analytics, usage counts or error reports, and nothing about your
-project, your files or your conversation leaves the machine.
+project, your files or your conversation leaves the machine except in a
+feedback report you approved.
 
-This plugin's launcher and the feedback function also hold code for a hosted
-channel at account.kn0wthyself.ai that this release does not offer; nothing
-this page describes turns it on.
+This plugin's launcher also holds code for a hosted channel at
+account.kn0wthyself.ai that this release does not offer; nothing this page
+describes turns it on.
 
 ## What it writes, and where
 
@@ -208,7 +212,10 @@ has every connection s0ma can make, with the test that holds each one.
 
 Open an issue on the
 [s0ma issue tracker](https://github.com/kn0w-thyself/s0ma/issues). Issues there
-are public, so leave out anything private.
+are public, so leave out anything private. Or type `/s0ma:feedback` in Claude:
+you read the report first, and it is sent to the s0ma team only when you
+approve it. The team cannot reply to it from inside s0ma yet, so open an issue
+when you want an answer.
 
 ## License
 

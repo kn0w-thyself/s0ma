@@ -372,7 +372,7 @@ def test_the_readme_says_how_to_install(export: Export) -> None:
     assert "/plugin marketplace add kn0w-thyself/claude-plugins" in readme
     assert "/plugin install s0ma@kn0wthyself" in readme
     assert "Enable auto-update" in readme, "the marketplace toggle is not explained"
-    assert "account.kn0wthyself.ai" in readme, "the hosted channel's disclosure"
+    assert "account.kn0wthyself.ai" in readme, "where feedback goes"
     lowered = readme.lower()
     assert "monorepo" in lowered, "where changes should be proposed"
 
@@ -400,16 +400,33 @@ def test_the_readme_does_not_walk_a_stranger_through_keys(export: Export) -> Non
     assert "key" not in help_section.lower() and "license" not in help_section.lower()
 
 
+#: Where a feedback report goes, and when: the same sentences on both pages.
+FEEDBACK_DISCLOSURE = (
+    "`/s0ma:feedback` sends a feedback report only after you have read it and "
+    "approved it, to the s0ma team's feedback service at account.kn0wthyself.ai. "
+    "The first time, it also asks that service for this machine's feedback token, "
+    "which carries nothing about you, this machine or your project."
+)
+
+
 def test_both_pages_disclose_the_hosted_channel_once(export: Export) -> None:
-    """One neutral sentence on each page, and only one."""
+    """One neutral sentence on each page about the channel, and only one.
+
+    Since feedback contract r7 the host is also where an approved feedback
+    report goes, so each page names it twice: once for feedback, once for
+    the channel the launcher's code could reach and this release does not
+    offer.
+    """
     sentence = (
-        "also hold code for a hosted channel at account.kn0wthyself.ai that this "
+        "also holds code for a hosted channel at account.kn0wthyself.ai that this "
         "release does not offer; nothing these pages describe turns it on."
     )
     for relative in ("README.md", "PRIVACY.md"):
         text = " ".join(export.text(relative).split())
         assert text.count(sentence) == 1, f"{relative} does not disclose it once"
-        assert text.count("account.kn0wthyself.ai") == 1, relative
+        assert text.count(FEEDBACK_DISCLOSURE) == 1, f"{relative}: where feedback goes"
+        assert text.count("account.kn0wthyself.ai") == 2, relative
+        assert "not available yet" not in text, relative
 
 
 def test_privacy_says_what_the_launcher_does_on_the_network(export: Export) -> None:
@@ -427,7 +444,10 @@ def test_privacy_says_what_the_launcher_does_on_the_network(export: Export) -> N
     silent = privacy.split("launcher's other commands (", 1)[1].split(")", 1)[0]
     assert "`pin`" in silent, "pin asks nobody whether the version exists"
     flowing = " ".join(privacy.split())
-    assert "Sending a report from s0ma is not available yet." in flowing, "feedback"
+    feedback = flowing.split("## Feedback", 1)[1].split(" ## ", 1)[0]
+    assert FEEDBACK_DISCLOSURE in feedback, "feedback"
+    assert "Nothing is sent at installation or in the background" in feedback
+    assert "a report you do not approve stays a draft on your machine" in feedback
 
 
 # ---------------------------------------------------------------------------
