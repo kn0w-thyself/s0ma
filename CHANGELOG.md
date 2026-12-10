@@ -44,6 +44,44 @@ Historical entries describe artifacts as they were named at the time.
   `s0ma check`, `s0ma build .`, `s0ma inspect` and `s0ma docs show <topic>`.
   Under the plugin `s0ma doctor` and step 4 read as before, and in a
   terminal everything reads as before.
+- **The quick start installs s0ma with uv, with no plugin and no restart.**
+  The line to paste into Claude Code, or the Code tab of the Claude Desktop
+  app, is now "Install s0ma with uv and get me started, using the
+  instructions at" followed by the raw address of `docs/setup.md`. Claude
+  installs uv if it is missing, runs `uv tool install s0ma-lang`, and in the
+  same session asks whether to walk through the support-agent demo, sketch
+  a new s0ma project, or evaluate an existing one. Everything after that
+  goes through the `s0ma` command. The plugin is an optional extra, and the
+  quick start points at the Claude guide for it. When uv warns that its
+  tool folder is not on the PATH, Claude runs `uv tool update-shell` and
+  calls s0ma by its full path for the rest of the session.
+- **Step 3 of `s0ma new project` names a Python that works where you are.**
+  After `uv tool install s0ma-lang`, the `python` on the PATH, if there is
+  one, is not the Python s0ma lives in, so the printed
+  `python bootstrap/main.py` failed with "No module named 's0ma'". Step 3
+  now prints `uv run python bootstrap/main.py` when uv started s0ma, or when
+  the `python` on the PATH is not in the same folder as s0ma's own Python,
+  and `python bootstrap/main.py` as before when it is. The same holds for
+  the cli template and the agent sample; the library's import line is
+  unchanged. Nothing written into the project changes, including
+  `[tool.s0ma].health_command`. The run hints now start in the same column
+  as the other next steps.
+- **All five packages declare `Development Status :: 4 - Beta`.** They said
+  Pre-Alpha, while s0ma is a public beta.
+
+### Fixed
+
+- **`s0ma doctor` no longer tells you to install a server that is
+  installed.** It looked beside s0ma's own Python only under the plugin, and
+  elsewhere only on the PATH. After `uv tool install s0ma-lang`, before uv's
+  tool folder is on the PATH, it said "s0ma-mcp not found on PATH" and told
+  you to install `s0ma-lang-mcp`. It now looks in both places everywhere.
+  Found only beside the Python, the server is reported as found, raises no
+  finding, shows as "found at <path> (not on PATH)", and is registered by
+  its full path, quoted when the path holds a space, in a terminal and in
+  Claude without the plugin. Step 4 of `s0ma new project` and `mcp_hint`
+  share the lookup and say the same. With the server on the PATH, and under
+  the plugin, everything reads as before, and doctor's JSON keeps its keys.
 
 ## [0.25.0] — 2026-12-09
 
