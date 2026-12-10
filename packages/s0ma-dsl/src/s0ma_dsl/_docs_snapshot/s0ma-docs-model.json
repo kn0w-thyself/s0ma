@@ -295,7 +295,7 @@
     },
     {
       "authority_class": "declared",
-      "content_sha256": "abbc4c5b7fd041e6136a5637912fdaf8d229dfeb0173be173ccd3322933feb24",
+      "content_sha256": "a704ef66aaeb8144f5bffa76a2b0904915cb583038c91b59849862ed958f4810",
       "delegates": [],
       "id": "authority:declared/package.s0ma-lang",
       "section": "[project]",
@@ -304,7 +304,7 @@
     },
     {
       "authority_class": "declared",
-      "content_sha256": "4f626c24670bc463b19e0ba8a1bafa5025bee6942ec0cd0eed7793f4cc488d6a",
+      "content_sha256": "a51832238ac238226dbcf76d7c7e34abb590749cedba6b320d910128228a235f",
       "delegates": [],
       "id": "authority:declared/package.s0ma-lang-core",
       "section": "[project]",
@@ -313,7 +313,7 @@
     },
     {
       "authority_class": "declared",
-      "content_sha256": "1cb8c7177b2b21d67ddd072549623f465410bfc971e966cd321e3f380fb017c8",
+      "content_sha256": "70353c332b920686a11ec0b8f900ddeb23836fcccbc646b2bec3defd7c7be3e8",
       "delegates": [],
       "id": "authority:declared/package.s0ma-lang-dsl",
       "section": "[project]",
@@ -322,7 +322,7 @@
     },
     {
       "authority_class": "declared",
-      "content_sha256": "8a9b826fdb5e6b55a13fdead83cf08a7128e3a7c322be4bdec22256e6884b59e",
+      "content_sha256": "61193b19ae060ca5fbfe8cee34d2efa66a61b15a32fdd652913b398cc832e99b",
       "delegates": [],
       "id": "authority:declared/package.s0ma-lang-mcp",
       "section": "[project]",
@@ -331,7 +331,7 @@
     },
     {
       "authority_class": "declared",
-      "content_sha256": "8ee9c3f7fec9795dd53fc8bef993d4b33a7e075ee0a547134374642b6335806a",
+      "content_sha256": "5e48605b1b37d789d3165c27546d08d460b1bae19f40ccd0f3f9e7aa0a6e3fc0",
       "delegates": [],
       "id": "authority:declared/package.s0ma-lang-studi0",
       "section": "[project]",
@@ -340,7 +340,7 @@
     },
     {
       "authority_class": "declared",
-      "content_sha256": "036de8adb4533bcf63e09d13d43a8202cd6f059a9dfe392ce21a64ebba7f410e",
+      "content_sha256": "c3f35ee51ce8faa364c6a10033fb05e606eb0948d1ca0b230d0248f47f112be0",
       "delegates": [],
       "id": "authority:declared/release",
       "section": "[0.25.0] — 2026-12-09",
@@ -5645,7 +5645,7 @@
         }
       ],
       "id": "journey:s0ma-with-claude",
-      "intent": "Work with s0ma by talking to Claude: add the s0ma plugin, ask Claude what s0ma is, and watch it build the support-agent sample one step at a time in studi0, with nothing to type in a terminal.",
+      "intent": "Work with s0ma by talking to Claude: install s0ma, ask Claude what s0ma is, and watch it build the support-agent sample one step at a time in studi0, with nothing to type in a terminal.",
       "recovery_paths": [
         {
           "action": "studi0 opened before step 1, so there is no build for it to draw yet, and the page says nothing is built. That is expected. Say \"next\", and the first step builds and appears.",
@@ -5657,7 +5657,7 @@
         {
           "approval_boundary": "",
           "expected_outcome": "The sample at step 0: its project file and no module, with nothing built yet. Claude keeps what the command printed: the folder, what the sample is, and how many steps it has, which is five.",
-          "purpose": "After the introduction, say \"show me\". Claude lays down s0ma's own sample, a small support agent, in a new folder inside the one the session is in.",
+          "purpose": "Say \"show me\", or choose the demo when Claude asks what you want to do. Claude lays down s0ma's own sample, a small support agent, in a new folder inside the one the session is in.",
           "surface": "cli:s0ma/new"
         },
         {
@@ -5889,7 +5889,7 @@
     "build_channel": "preview",
     "release_version": "0.25.0",
     "schema": "s0ma-docs-model@1",
-    "snapshot_hash": "sha256:764970b6bbc8eb11"
+    "snapshot_hash": "sha256:91010ff9646afbd9"
   },
   "surfaces": [
     {
