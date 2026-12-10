@@ -11,6 +11,64 @@ Historical entries describe artifacts as they were named at the time.
 
 ## [Unreleased]
 
+### Changed
+
+- **Sending a feedback report from s0ma works, with nothing to set up.**
+  `/s0ma:feedback`, `s0ma feedback` and the `submit_feedback` tool send a
+  report once you have read it and approved it, in your client's own approval
+  form or at the terminal's question. A report still never leaves your machine
+  before you approve it. The first time a machine sends one, s0ma first asks
+  the s0ma team's feedback service for a token for this machine. That request
+  carries nothing about you, the machine or a project, and it is never made at
+  installation, in the background, or before you approve a report. If sending
+  is paused, or the service cannot be reached, the report stays a draft on
+  your machine and `s0ma feedback submit <id>` sends it later. Listing or
+  deleting reports on a machine that has sent none makes no request at all.
+- **There is no contact question any more.** Approving a report no longer
+  asks whether kn0wthyself may contact you about it, and there is no way yet
+  for the team to reply to a report from inside s0ma. After a report is sent,
+  s0ma says so and names a public issue at
+  https://github.com/kn0w-thyself/s0ma/issues as the way to get an answer.
+- **The pages say the same.** The feedback skill (the plugin's
+  `/s0ma:feedback` and the `/s0ma-feedback` skill `s0ma new project` writes)
+  no longer ends at the issue tracker: it sends after approval, and when
+  sending is paused or out of reach it keeps the draft and offers the issue
+  tracker beside it. The trust model lists the four feedback requests, the
+  token among them, with what each sends, when, and how to stop it. The
+  uninstall page and `/s0ma:uninstall` say that removing everything deletes
+  this machine's feedback token, after which the reports it sent can no longer
+  be listed or deleted from it. The Claude guide, troubleshooting, the studi0
+  feedback guide, the walkthrough, the plugin README, the public catalog's
+  README and privacy page, the root README and the contributing guide say a
+  report is sent once you approve it, and still point to issues and
+  discussions for an answer.
+- **PRD v1.25: a feedback token with no account (owner instruction
+  2026-12-10).** FR-FB-5 now says a machine obtains its feedback token with no
+  command and no account the first time its person approves a report, that
+  the token belongs to a device identifier with nothing about the person or
+  the machine behind it, and that its life extends while it is in use.
+  NFR-6's feedback exception names the three kinds of request the feedback
+  function may make (obtaining the token, sending an approved report, listing
+  or deleting one's own reports), each only inside something the person asked
+  for and none in the background or at installation. NFR-8 no longer says that
+  sending a report needs an account. No principle and no invariant changes.
+- **The feedback contract is re-frozen in place as r7, and ADR-004 gains
+  Amendment 1.** The contract adds a token minted with no credential for a
+  new device beside the earlier exchange, which stays served for released
+  clients only; a device's pseudonymous reporter id; a token whose expiry
+  slides while it is used; three daily limits on new devices and their
+  reports; a pause switch with one new error code, `FEEDBACK_PAUSED`; the
+  control plane's migration 0009, quoted; and what a client does when a token
+  is refused. It retires the contact question from clients built to it. The
+  report itself, its hash rule and test vector, the submission wrapper, the
+  receipt, the vocabulary, the context allow-list and redaction profile v1 do
+  not change. The amendment records why a device, why the token is asked for
+  only after approval, why limits and a pause switch hold off abuse, and what
+  was given up.
+- **This release needs the control plane's stage 1 deployed first.** A
+  release with this change must not ship before the control plane serves the
+  token for a new device.
+
 ## [0.25.0] — 2026-12-09
 
 ### Added
