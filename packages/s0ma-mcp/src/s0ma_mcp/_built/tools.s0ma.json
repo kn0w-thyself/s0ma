@@ -2527,7 +2527,7 @@
   },
   "integrations": [],
   "module": {
-    "content_hash": "sha256:b7f783e8001006c0a0a484e1b435cb1d15dd60a6eb82a15a1ea43e6ebd947640",
+    "content_hash": "sha256:79d2bef5c5aa30f188230fbc4b654dfb938aaba380e5eae124f051fe33a27fa9",
     "exports_helpers": {
       "state": "none"
     },
@@ -2543,6 +2543,6 @@
     "version": "0.7.0"
   },
   "schema_version": "3.0.0",
-  "source_hash": "sha256:b7f783e8001006c0",
+  "source_hash": "sha256:79d2bef5c5aa30f1",
   "transpiler_version": "1.0.0"
 }

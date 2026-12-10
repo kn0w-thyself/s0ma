@@ -3147,7 +3147,7 @@ nerve submit_feedback_tool :: PRESENTATION
                 "This coding client cannot ask the user to approve sending "
                 "feedback, so nothing was sent."
             ),
-            "remediation": "run: s0ma feedback",
+            "remediation": f"run: s0ma feedback submit {draft.draft_id}",
         }
 
 test test_read_only_tools_answer_structurally :: PRESENTATION

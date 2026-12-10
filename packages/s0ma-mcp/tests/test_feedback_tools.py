@@ -417,7 +417,9 @@ class TestApprovalOutcomes:
 
         assert result["ok"] is False
         assert result["code"] == "APPROVAL_UNAVAILABLE"
-        assert result["remediation"] == "run: s0ma feedback"
+        assert result["remediation"] == (
+            f"run: s0ma feedback submit {result['draft_id']}"
+        )
         assert sent == []
         assert len(_drafts(enrolled)) == 1
         assert _drafts(enrolled)[0]["draft_id"] == result["draft_id"]

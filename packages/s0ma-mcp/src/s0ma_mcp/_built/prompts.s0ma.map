@@ -171,17 +171,17 @@
       },
       {
         "body_output": {
-          "end_line": 289,
+          "end_line": 290,
           "start_line": 257
         },
         "body_source_file": "s0ma_src/prompts/feedback.txt",
         "body_source_lines": {
-          "end_line": 33,
+          "end_line": 34,
           "start_line": 1
         },
         "name": "FEEDBACK_TEMPLATE",
         "output": {
-          "end_line": 296,
+          "end_line": 297,
           "start_line": 257
         },
         "source": {
@@ -192,21 +192,21 @@
       },
       {
         "body_output": {
-          "end_line": 338,
-          "start_line": 312
+          "end_line": 339,
+          "start_line": 313
         },
         "body_source": {
           "end_line": 229,
           "start_line": 205
         },
         "decorator_output": {
-          "end_line": 310,
-          "start_line": 298
+          "end_line": 311,
+          "start_line": 299
         },
         "name": "author_module_prompt",
         "output": {
-          "end_line": 338,
-          "start_line": 298
+          "end_line": 339,
+          "start_line": 299
         },
         "source": {
           "end_line": 229,
@@ -216,21 +216,21 @@
       },
       {
         "body_output": {
-          "end_line": 365,
-          "start_line": 353
+          "end_line": 366,
+          "start_line": 354
         },
         "body_source": {
           "end_line": 266,
           "start_line": 256
         },
         "decorator_output": {
-          "end_line": 351,
-          "start_line": 340
+          "end_line": 352,
+          "start_line": 341
         },
         "name": "fix_check_failures_prompt",
         "output": {
-          "end_line": 365,
-          "start_line": 340
+          "end_line": 366,
+          "start_line": 341
         },
         "source": {
           "end_line": 266,
@@ -240,21 +240,21 @@
       },
       {
         "body_output": {
-          "end_line": 392,
-          "start_line": 380
+          "end_line": 393,
+          "start_line": 381
         },
         "body_source": {
           "end_line": 303,
           "start_line": 293
         },
         "decorator_output": {
-          "end_line": 378,
-          "start_line": 367
+          "end_line": 379,
+          "start_line": 368
         },
         "name": "migrate_project_prompt",
         "output": {
-          "end_line": 392,
-          "start_line": 367
+          "end_line": 393,
+          "start_line": 368
         },
         "source": {
           "end_line": 303,
@@ -264,21 +264,21 @@
       },
       {
         "body_output": {
-          "end_line": 420,
-          "start_line": 407
+          "end_line": 421,
+          "start_line": 408
         },
         "body_source": {
           "end_line": 341,
           "start_line": 330
         },
         "decorator_output": {
-          "end_line": 405,
-          "start_line": 394
+          "end_line": 406,
+          "start_line": 395
         },
         "name": "diagnose_fault_prompt",
         "output": {
-          "end_line": 420,
-          "start_line": 394
+          "end_line": 421,
+          "start_line": 395
         },
         "source": {
           "end_line": 341,
@@ -288,21 +288,21 @@
       },
       {
         "body_output": {
-          "end_line": 450,
-          "start_line": 435
+          "end_line": 451,
+          "start_line": 436
         },
         "body_source": {
           "end_line": 381,
           "start_line": 368
         },
         "decorator_output": {
-          "end_line": 433,
-          "start_line": 422
+          "end_line": 434,
+          "start_line": 423
         },
         "name": "feedback_prompt",
         "output": {
-          "end_line": 450,
-          "start_line": 422
+          "end_line": 451,
+          "start_line": 423
         },
         "source": {
           "end_line": 381,
@@ -312,8 +312,8 @@
       },
       {
         "body_output": {
-          "end_line": 479,
-          "start_line": 454
+          "end_line": 480,
+          "start_line": 455
         },
         "body_source": {
           "end_line": 443,
@@ -321,8 +321,8 @@
         },
         "name": "test_prompts_render_with_arguments_substituted",
         "output": {
-          "end_line": 515,
-          "start_line": 452
+          "end_line": 516,
+          "start_line": 453
         },
         "source": {
           "end_line": 443,
