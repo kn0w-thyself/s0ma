@@ -1962,12 +1962,12 @@
       },
       "guarantees": {
         "state": "value",
-        "value": "Sends only on an explicit accept, reports a receipt only when its payload_sha256 matches what was approved, and saves a draft on refusal, cancellation, absent approval, and transport failure alike"
+        "value": "Sends only on an explicit accept, contacts the feedback service only after it, reports a receipt only when its payload_sha256 matches what was approved, and saves a draft on refusal, cancellation, absent approval, and transport failure alike"
       },
       "id": "tools::submit_feedback_tool",
       "intent": {
         "state": "value",
-        "value": "Proves the report it was handed is the one prepare_feedback produced, obtains the user's own approval through the client's approval interaction, and only then sends it — saving a local draft on every other outcome so nothing a user wrote is ever lost and nothing they did not approve is ever sent"
+        "value": "Proves the report it was handed is the one prepare_feedback produced, obtains the user's own approval through the client's approval interaction, and only then sends it (when this machine has no feedback token, the engine obtains one at that moment, so nothing is requested before approval), saving a local draft on every other outcome so nothing a user wrote is ever lost and nothing they did not approve is ever sent"
       },
       "kind": "FUNCTION",
       "layer": "PRESENTATION",
@@ -2009,7 +2009,7 @@
       "id": "tools::test_writing_tools_refuse_invalid_targets",
       "intent": {
         "state": "value",
-        "value": "Release-gate verification (FR-DSL-6 coverage) of the FR-MCP-2 boundary on the writing/executing tools: missing roots, missing sources, and a feedback report that is not the one prepare_feedback produced all produce structured refusals without raising and without touching disk — exercised on the built module pytest imports. submit_feedback refuses on that path before it reads a token, asks anyone to approve anything, or saves a draft, so this covers its boundary without a network or a state directory."
+        "value": "Release-gate verification (FR-DSL-6 coverage) of the FR-MCP-2 boundary on the writing/executing tools: missing roots, missing sources, and a feedback report that is not the one prepare_feedback produced all produce structured refusals without raising and without touching disk — exercised on the built module pytest imports. submit_feedback refuses on that path before it asks anyone to approve anything, saves a draft, or contacts the feedback service, so this covers its boundary without a network or a state directory."
       },
       "kind": "test",
       "layer": "PRESENTATION",
@@ -2152,7 +2152,7 @@
     },
     {
       "path": "tools.s0ma.json",
-      "sha256": "sha256:c96073b090c91294d80836020b45768c4acf9c749f8287b00e8b587448c396db"
+      "sha256": "sha256:ef5ee8dbac1f573cc6f3a348a62e177b6d056dbf78440561a5ab12182b426e7b"
     }
   ]
 }

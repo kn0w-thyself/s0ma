@@ -1039,173 +1039,173 @@
       },
       {
         "body_output": {
-          "end_line": 2714,
+          "end_line": 2715,
           "start_line": 2663
         },
         "body_source": {
-          "end_line": 2807,
+          "end_line": 2808,
           "start_line": 2756
         },
         "name": "_feedback_approval_request",
         "output": {
-          "end_line": 2714,
+          "end_line": 2715,
           "start_line": 2661
         },
         "source": {
-          "end_line": 2807,
+          "end_line": 2808,
           "start_line": 2753
         },
         "type": "helper"
       },
       {
         "body_output": {
-          "end_line": 2877,
-          "start_line": 2729
+          "end_line": 2868,
+          "start_line": 2730
         },
         "body_source": {
-          "end_line": 2969,
-          "start_line": 2833
+          "end_line": 2961,
+          "start_line": 2834
         },
         "decorator_output": {
-          "end_line": 2727,
-          "start_line": 2716
+          "end_line": 2728,
+          "start_line": 2717
         },
         "name": "prepare_feedback_tool",
         "output": {
-          "end_line": 2877,
-          "start_line": 2716
+          "end_line": 2868,
+          "start_line": 2717
         },
         "source": {
-          "end_line": 2969,
-          "start_line": 2809
+          "end_line": 2961,
+          "start_line": 2810
         },
         "type": "nerve"
       },
       {
         "body_output": {
-          "end_line": 3090,
-          "start_line": 2892
+          "end_line": 3058,
+          "start_line": 2883
         },
         "body_source": {
-          "end_line": 3181,
-          "start_line": 2995
+          "end_line": 3151,
+          "start_line": 2987
         },
         "decorator_output": {
-          "end_line": 2890,
-          "start_line": 2879
+          "end_line": 2881,
+          "start_line": 2870
         },
         "name": "submit_feedback_tool",
         "output": {
-          "end_line": 3090,
-          "start_line": 2879
+          "end_line": 3058,
+          "start_line": 2870
         },
         "source": {
-          "end_line": 3181,
-          "start_line": 2971
+          "end_line": 3151,
+          "start_line": 2963
         },
         "type": "nerve"
       },
       {
         "body_output": {
-          "end_line": 3115,
-          "start_line": 3094
+          "end_line": 3083,
+          "start_line": 3062
         },
         "body_source": {
-          "end_line": 3211,
-          "start_line": 3190
+          "end_line": 3181,
+          "start_line": 3160
         },
         "name": "test_read_only_tools_answer_structurally",
         "output": {
-          "end_line": 3122,
+          "end_line": 3090,
+          "start_line": 3060
+        },
+        "source": {
+          "end_line": 3181,
+          "start_line": 3153
+        },
+        "type": "test"
+      },
+      {
+        "body_output": {
+          "end_line": 3109,
+          "start_line": 3094
+        },
+        "body_source": {
+          "end_line": 3221,
+          "start_line": 3190
+        },
+        "name": "test_learn_s0ma_answers_one_topic_within_its_budget",
+        "output": {
+          "end_line": 3132,
           "start_line": 3092
         },
         "source": {
-          "end_line": 3211,
+          "end_line": 3221,
           "start_line": 3183
         },
         "type": "test"
       },
       {
         "body_output": {
-          "end_line": 3141,
-          "start_line": 3126
+          "end_line": 3159,
+          "start_line": 3136
         },
         "body_source": {
-          "end_line": 3251,
-          "start_line": 3220
-        },
-        "name": "test_learn_s0ma_answers_one_topic_within_its_budget",
-        "output": {
-          "end_line": 3164,
-          "start_line": 3124
-        },
-        "source": {
-          "end_line": 3251,
-          "start_line": 3213
-        },
-        "type": "test"
-      },
-      {
-        "body_output": {
-          "end_line": 3191,
-          "start_line": 3168
-        },
-        "body_source": {
-          "end_line": 3283,
-          "start_line": 3260
+          "end_line": 3253,
+          "start_line": 3230
         },
         "name": "test_writing_tools_refuse_invalid_targets",
         "output": {
-          "end_line": 3198,
-          "start_line": 3166
+          "end_line": 3166,
+          "start_line": 3134
         },
         "source": {
-          "end_line": 3283,
-          "start_line": 3253
+          "end_line": 3253,
+          "start_line": 3223
         },
         "type": "test"
       },
       {
         "name": "mcp_public_surface_reference",
         "output": {
-          "end_line": 3218,
-          "start_line": 3200
+          "end_line": 3186,
+          "start_line": 3168
         },
         "source": {
-          "end_line": 3290,
-          "start_line": 3285
+          "end_line": 3260,
+          "start_line": 3255
         },
         "type": "doc-ref"
       },
       {
         "body_source": {
-          "end_line": 3302,
-          "start_line": 3297
+          "end_line": 3272,
+          "start_line": 3267
         },
         "name": "describe_the_running_server",
         "output": {
-          "end_line": 3231,
-          "start_line": 3220
+          "end_line": 3199,
+          "start_line": 3188
         },
         "source": {
-          "end_line": 3302,
-          "start_line": 3292
+          "end_line": 3272,
+          "start_line": 3262
         },
         "type": "example"
       },
       {
         "body_source": {
-          "end_line": 3320,
-          "start_line": 3312
+          "end_line": 3290,
+          "start_line": 3282
         },
         "name": "selfhost_walkthrough",
         "output": {
-          "end_line": 3254,
-          "start_line": 3233
+          "end_line": 3222,
+          "start_line": 3201
         },
         "source": {
-          "end_line": 3320,
-          "start_line": 3304
+          "end_line": 3290,
+          "start_line": 3274
         },
         "type": "doc-guide"
       }

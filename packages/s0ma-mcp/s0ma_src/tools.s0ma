@@ -3,7 +3,7 @@ module tools
     version: 0.7.0
     intent: "Tool implementations for the s0ma authoring MCP server: every tool wraps the s0ma DSL toolchain through its own command surface (the CLI invoked in-process with captured stdout/stderr and --format json, so agents receive the DSL's structured diagnostics byte-for-byte — FR-MCP-2, NFR-5) or composes the dsl's Python APIs directly; the dsl/core machinery imports are deferred to call time so the server starts even in a degraded toolchain environment and each tool call surfaces the import failure as a structured result instead of an import-time crash; every tool returns a JSON-compatible dict with an ok bool key, never raises across the MCP boundary, takes an explicit project root, and refuses writes outside the project tree (NFR-6); CLI exit codes forward as exit_code (0 success, 1 validation errors, 2 usage error, 3 internal error); the feedback pair composes the s0ma_dsl.feedback engine instead of the CLI, deferred like every other dsl import (its typed envelope is deliberately absent from every helper signature — a signature is a module-scope position, and one eager annotation would have pulled the engine to module top and cost the whole module its start-degraded property); it receives its MCP interaction facts — the calling client's identity, and the user's own approval decision — through mcp_-prefixed parameters the bootstrap's binding layer supplies and hides from the served schema, so a coding agent can never fabricate the approval a user alone can give."
     requires: [contextlib, ctypes, functools, inspect, io, json, os, sys, tomllib, collections.abc.Callable, pathlib.Path, typing.Any, typing.Literal, typing.TypeVar, typing:cast, s0ma_mcp:live_tool_map, s0ma_mcp:self_model_document, s0ma_mcp:self_model_text, s0ma_mcp:tool_journey_map]
-    deferred_requires: [s0ma.examples:ExampleRunner, s0ma.registry:ComponentRegistry, s0ma_dsl.adoption:AdoptedRecordError, s0ma_dsl.adoption:load_adopted_files, s0ma_dsl.cache:extract_module_name, s0ma_dsl.cli.main:S0maCLI, s0ma_dsl.cli.main:_discover_s0ma_files, s0ma_dsl.cli.main:_snake_case, s0ma_dsl.cli.new_project:_tool_s0ma_table, s0ma_dsl.cli.docs_commands:_parse_and_validate_project, s0ma_dsl.codegen.build_manifest:BuildManifest, s0ma_dsl.codegen.build_manifest:MANIFEST_FILENAME, s0ma_dsl.codegen.build_manifest:ManifestSchemaError, s0ma_dsl.codegen.build_manifest:compute_file_hash, s0ma_dsl.codegen.build_manifest:load_manifest, s0ma_dsl.codegen.doc_emitter:compute_doc_hashes, s0ma_dsl.codegen.doc_emitter.registrations:build_example_registration, s0ma_dsl.config:StrictnessMode, s0ma_dsl.derived_surface:DerivedSurfaceError, s0ma_dsl.derived_surface:derive_python_surface, s0ma_dsl.docs_model.render_agent:AGENT_BYTE_BUDGET, s0ma_dsl.docs_model.render_agent:check_budget, s0ma_dsl.docs_model.render_agent:render_agent, s0ma_dsl.docs_model.resolve:nearest, s0ma_dsl.docs_model.resolve:resolve, s0ma_mcp:resources, s0ma_dsl.errors:S0maProjectNotFound, s0ma_dsl.feedback:REDACTION_PROFILE, s0ma_dsl.feedback:ClientInfo, s0ma_dsl.feedback:FeedbackEnvelope, s0ma_dsl.feedback:FeedbackPrivacy, s0ma_dsl.feedback:SurfaceInfo, s0ma_dsl.feedback:append_receipt, s0ma_dsl.feedback:build_context, s0ma_dsl.feedback:build_envelope, s0ma_dsl.feedback:delete_draft, s0ma_dsl.feedback:installation_id, s0ma_dsl.feedback:new_idempotency_key, s0ma_dsl.feedback:read_installation_id, s0ma_dsl.feedback:read_token, s0ma_dsl.feedback:redact_envelope, s0ma_dsl.feedback:save_draft, s0ma_dsl.feedback:submit, s0ma_dsl.feedback:validate_envelope, s0ma_dsl.parser:parse_s0ma, s0ma_dsl.project:S0maProject]
+    deferred_requires: [s0ma.examples:ExampleRunner, s0ma.registry:ComponentRegistry, s0ma_dsl.adoption:AdoptedRecordError, s0ma_dsl.adoption:load_adopted_files, s0ma_dsl.cache:extract_module_name, s0ma_dsl.cli.main:S0maCLI, s0ma_dsl.cli.main:_discover_s0ma_files, s0ma_dsl.cli.main:_snake_case, s0ma_dsl.cli.new_project:_tool_s0ma_table, s0ma_dsl.cli.docs_commands:_parse_and_validate_project, s0ma_dsl.codegen.build_manifest:BuildManifest, s0ma_dsl.codegen.build_manifest:MANIFEST_FILENAME, s0ma_dsl.codegen.build_manifest:ManifestSchemaError, s0ma_dsl.codegen.build_manifest:compute_file_hash, s0ma_dsl.codegen.build_manifest:load_manifest, s0ma_dsl.codegen.doc_emitter:compute_doc_hashes, s0ma_dsl.codegen.doc_emitter.registrations:build_example_registration, s0ma_dsl.config:StrictnessMode, s0ma_dsl.derived_surface:DerivedSurfaceError, s0ma_dsl.derived_surface:derive_python_surface, s0ma_dsl.docs_model.render_agent:AGENT_BYTE_BUDGET, s0ma_dsl.docs_model.render_agent:check_budget, s0ma_dsl.docs_model.render_agent:render_agent, s0ma_dsl.docs_model.resolve:nearest, s0ma_dsl.docs_model.resolve:resolve, s0ma_mcp:resources, s0ma_dsl.errors:S0maProjectNotFound, s0ma_dsl.feedback:REDACTION_PROFILE, s0ma_dsl.feedback:ClientInfo, s0ma_dsl.feedback:FeedbackEnvelope, s0ma_dsl.feedback:FeedbackPrivacy, s0ma_dsl.feedback:SurfaceInfo, s0ma_dsl.feedback:append_receipt, s0ma_dsl.feedback:build_context, s0ma_dsl.feedback:build_envelope, s0ma_dsl.feedback:delete_draft, s0ma_dsl.feedback:installation_id, s0ma_dsl.feedback:new_idempotency_key, s0ma_dsl.feedback:read_installation_id, s0ma_dsl.feedback:redact_envelope, s0ma_dsl.feedback:save_draft, s0ma_dsl.feedback:submit, s0ma_dsl.feedback:validate_envelope, s0ma_dsl.parser:parse_s0ma, s0ma_dsl.project:S0maProject]
     exports: [check_tool, verify_host_tool, inspect_module_tool, describe_server_tool, learn_s0ma_tool, transpile_tool, build_project_tool, adopt_file_tool, scaffold_module_tool, init_project_tool, migrate_ext_tool, project_status_tool, run_example_tool, prepare_feedback_tool, submit_feedback_tool]
 
     uses: none
@@ -2751,12 +2751,9 @@ helper _feedback_shaped :: PRESENTATION
         )
 
 helper _feedback_approval_request :: PRESENTATION
-    intent: "Renders the exact-report approval copy that the bootstrap's binding layer shows the user through MCP elicitation: the whole report verbatim from the very object that will be hashed and sent, an honest statement of the metadata travelling with it, and how many values the local redactor replaced — so the user approves what is actually sent, never a summary of something hidden. Every word is written for an intelligent non-programmer and says 'feedback data' or 'feedback report', never 'payload'."
+    intent: "Renders the exact-report approval copy that the bootstrap's binding layer shows the user through MCP elicitation: the whole report verbatim from the very object that will be hashed and sent, an honest statement of the metadata travelling with it, how many values the local redactor replaced, and that the team cannot reply from inside s0ma — so the user approves what is actually sent, never a summary of something hidden. The form has one field, the send decision; there is no contact question. Every word is written for an intelligent non-programmer and says 'feedback data' or 'feedback report', never 'payload'."
     ---
-    def _feedback_approval_request(
-        payload: dict[str, Any],
-        contact_default: bool,
-    ) -> dict[str, Any]:
+    def _feedback_approval_request(payload: dict[str, Any]) -> dict[str, Any]:
         """The approval question, its labels, and the report it is about."""
         lines = [
             "Send exactly this feedback data to the kn0wthyself team?",
@@ -2799,11 +2796,15 @@ helper _feedback_approval_request :: PRESENTATION
                 else f"{removed} sensitive values were replaced with "
                 f"placeholders before you saw this ({detail})."
             )
+        lines.extend([
+            "",
+            "The s0ma team cannot reply to a report from inside s0ma. To get "
+            "an answer, open an issue at "
+            "https://github.com/kn0w-thyself/s0ma/issues.",
+        ])
         return {
             "message": "\n".join(lines),
             "send_label": "Yes — send this feedback data now",
-            "contact_label": "May kn0wthyself contact you about this report?",
-            "contact_default": contact_default,
         }
 
 nerve prepare_feedback_tool :: PRESENTATION
@@ -2939,15 +2940,6 @@ nerve prepare_feedback_tool :: PRESENTATION
                 + "before this report was shown to anyone. Read the report "
                 "back to the user as it now stands."
             )
-        if read_token().token is None:
-            warnings.append(
-                "This machine is not set up to send feedback yet, so "
-                "submit_feedback cannot send this report. Sending a report "
-                "from s0ma is not available yet. Until it is, point the user "
-                "to the public issue tracker, "
-                "https://github.com/kn0w-thyself/s0ma/issues, where an issue "
-                "is public."
-            )
         return {
             "ok": True,
             "envelope": payload,
@@ -2971,16 +2963,16 @@ nerve prepare_feedback_tool :: PRESENTATION
 nerve submit_feedback_tool :: PRESENTATION
     kind: FUNCTION
     visibility: PUBLIC
-    intent: "Proves the report it was handed is the one prepare_feedback produced, obtains the user's own approval through the client's approval interaction, and only then sends it — saving a local draft on every other outcome so nothing a user wrote is ever lost and nothing they did not approve is ever sent"
+    intent: "Proves the report it was handed is the one prepare_feedback produced, obtains the user's own approval through the client's approval interaction, and only then sends it (when this machine has no feedback token, the engine obtains one at that moment, so nothing is requested before approval), saving a local draft on every other outcome so nothing a user wrote is ever lost and nothing they did not approve is ever sent"
     expects: "envelope and payload_sha256 are the unmodified pair prepare_feedback returned; mcp_approval carries the user's decision and is supplied by the bootstrap binding layer, never by the caller"
-    guarantees: "Sends only on an explicit accept, reports a receipt only when its payload_sha256 matches what was approved, and saves a draft on refusal, cancellation, absent approval, and transport failure alike"
+    guarantees: "Sends only on an explicit accept, contacts the feedback service only after it, reports a receipt only when its payload_sha256 matches what was approved, and saves a draft on refusal, cancellation, absent approval, and transport failure alike"
     forbids: "Never sends a report the user has not explicitly accepted, or one it has not proved is the report prepare_feedback produced."
     evaluates_at: FUNCTION_BOUNDARY
     serves_as: submit_feedback
     metadata:
         mcp_tool_annotations: ["readOnlyHint=false", "destructiveHint=false", "idempotentHint=true", "openWorldHint=true"]
         mcp_tool_title: "Send approved feedback"
-    covered_by: ["packages/s0ma-mcp/tests/test_feedback_tools.py — accept/decline/cancel, absent elicitation capability, hash mismatch, and transport failure over an in-process client session"]
+    covered_by: ["packages/s0ma-mcp/tests/test_feedback_tools.py — accept/decline/cancel, absent elicitation capability, the token minted only after approval, hash mismatch, and transport failure over an in-process client session"]
     depends_on: none
     provides: none
     returns: none
@@ -2996,7 +2988,6 @@ nerve submit_feedback_tool :: PRESENTATION
     def submit_feedback_tool(
         envelope: dict[str, Any],
         payload_sha256: str,
-        contact_ok: bool = False,
         mcp_approval: dict[str, Any] | None = None,
     ) -> dict[str, Any]:
         """Ask the user to approve this exact feedback data, then send it.
@@ -3064,38 +3055,16 @@ nerve submit_feedback_tool :: PRESENTATION
                     "prepare_feedback again."
                 ),
             }
-        lookup = read_token()
-        if lookup.token is None:
-            return {
-                "ok": False,
-                "code": "INVALID_TOKEN",
-                "error": (
-                    "This machine is not set up to send feedback yet, so "
-                    "nothing was sent and nobody was asked to approve it."
-                ),
-                "remediation": (
-                    "Sending a report from s0ma is not available yet. Until "
-                    "it is, point the user to the public issue tracker, "
-                    "https://github.com/kn0w-thyself/s0ma/issues, where an "
-                    "issue is public."
-                ),
-            }
         action = "unavailable"
-        approved_contact = contact_ok
         if mcp_approval is not None:
             decision = mcp_approval.get("action")
             if isinstance(decision, str):
                 action = decision
-            answered = mcp_approval.get("contact_ok")
-            if isinstance(answered, bool):
-                approved_contact = answered
         if action == "preview":
             return {
                 "ok": False,
                 "code": "APPROVAL_REQUIRED",
-                "approval_request": _feedback_approval_request(
-                    envelope, contact_ok
-                ),
+                "approval_request": _feedback_approval_request(envelope),
             }
         # The installation pseudonym is the one piece of durable local
         # state prepare_feedback refuses to create — its read-only claim
@@ -3109,15 +3078,16 @@ nerve submit_feedback_tool :: PRESENTATION
                 report,
                 channel="mcp",
                 approval_method="mcp_elicitation",
-                contact_ok=approved_contact,
                 idempotency_key=key,
             )
+            # Only now, after the user's accept, does anything reach the
+            # feedback service: with no token on this machine the engine
+            # mints one first, then sends (S9).
             outcome = submit(
                 report,
                 idempotency_key=key,
                 channel="mcp",
                 approval_method="mcp_elicitation",
-                contact_ok=approved_contact,
             )
             receipt = outcome.receipt
             if not outcome.ok or receipt is None:
@@ -3139,17 +3109,17 @@ nerve submit_feedback_tool :: PRESENTATION
                 "ok": True,
                 "receipt": receipt.to_dict(),
                 "replayed": outcome.replayed,
-                "contact_ok": approved_contact,
                 "message": (
                     "Thank you — the s0ma team received this feedback as "
-                    f"{receipt.feedback_id}."
+                    f"{receipt.feedback_id}. The s0ma team cannot reply to a "
+                    "report from inside s0ma. To get an answer, open an issue "
+                    "at https://github.com/kn0w-thyself/s0ma/issues."
                 ),
             }
         draft = save_draft(
             report,
             channel="mcp",
             approval_method="mcp_elicitation",
-            contact_ok=approved_contact,
         )
         if action in {"decline", "cancel"}:
             return {
@@ -3251,7 +3221,7 @@ test test_learn_s0ma_answers_one_topic_within_its_budget :: PRESENTATION
         assert "learn_s0ma needs a topic" in empty["error"]
 
 test test_writing_tools_refuse_invalid_targets :: PRESENTATION
-    intent: "Release-gate verification (FR-DSL-6 coverage) of the FR-MCP-2 boundary on the writing/executing tools: missing roots, missing sources, and a feedback report that is not the one prepare_feedback produced all produce structured refusals without raising and without touching disk — exercised on the built module pytest imports. submit_feedback refuses on that path before it reads a token, asks anyone to approve anything, or saves a draft, so this covers its boundary without a network or a state directory."
+    intent: "Release-gate verification (FR-DSL-6 coverage) of the FR-MCP-2 boundary on the writing/executing tools: missing roots, missing sources, and a feedback report that is not the one prepare_feedback produced all produce structured refusals without raising and without touching disk — exercised on the built module pytest imports. submit_feedback refuses on that path before it asks anyone to approve anything, saves a draft, or contacts the feedback service, so this covers its boundary without a network or a state directory."
     tests: [transpile_tool, build_project_tool, adopt_file_tool, scaffold_module_tool, init_project_tool, migrate_ext_tool, run_example_tool, verify_host_tool, submit_feedback_tool]
     expects: none
     depends_on: none

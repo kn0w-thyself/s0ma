@@ -956,11 +956,6 @@
       "icons": null,
       "inputSchema": {
         "properties": {
-          "contact_ok": {
-            "default": false,
-            "title": "Contact Ok",
-            "type": "boolean"
-          },
           "envelope": {
             "additionalProperties": true,
             "title": "Envelope",
