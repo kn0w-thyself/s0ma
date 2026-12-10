@@ -80,6 +80,10 @@ too, after the sentence about reports when that is there, with {path} the
 
 > Removing everything also deletes the tool-call log at `{path}`.
 
+Then add this to the question every time, last:
+
+> Removing everything also deletes this machine's feedback token, so any reports already sent from here can no longer be listed or deleted from it.
+
 Ask it as one question with exactly three choices, and wait for the answer:
 
 - **Keep my settings**

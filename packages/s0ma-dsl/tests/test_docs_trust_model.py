@@ -159,6 +159,9 @@ POINTERS: tuple[str, ...] = (
     "packages/s0ma-dsl/tests/test_docs_journey_studi0_feedback.py",
     "packages/s0ma-dsl/tests/test_docs_trust_model.py",
     "packages/s0ma-dsl/tests/test_example_runs_in_validation.py",
+    # Keyless feedback, stage 1 (feedback contract r7): the four requests the
+    # feedback function makes to s0ma's own host, the token among them.
+    "packages/s0ma-dsl/tests/test_feedback_client.py",
     "packages/s0ma-dsl/tests/test_feedback_context.py",
     "packages/s0ma-dsl/tests/test_feedback_context.py"
     "::test_no_module_imports_anything_network_shaped",
@@ -224,12 +227,25 @@ SECTIONS: tuple[str, ...] = (
 #: here, because two tests and a fixture all have to find the same table.
 NETWORK_TABLE_HEADING = "Every connection s0ma can make"
 
-#: The one sentence that names the hosted channel, shared word for word with
-#: the other pages that carry it. ``{host}`` is the launcher's own default.
+#: The one sentence that names s0ma's own host. ``{host}`` is the launcher's
+#: own default, and the feedback function's.
+HOST_SENTENCE = "One host is s0ma's own: `{host}`, over https."
+
+#: The sentence that says the hosted channel at that host is not offered.
+#: Since feedback contract r7 the feedback function reaches the host for
+#: real, so the channel is the launcher's alone.
 DISCLOSURE = (
-    "The launcher and the feedback function also hold code for a hosted "
-    "channel at `{host}` that this release does not offer; nothing these "
-    "pages describe turns it on."
+    "The launcher also holds code for a hosted channel at that host that this "
+    "release does not offer; nothing these pages describe turns it on."
+)
+
+#: The rows of the network table that reach that host: the feedback
+#: function's four requests, and nothing else.
+FEEDBACK_REQUESTS: tuple[str, ...] = (
+    "(`POST /api/feedback/token`)",
+    "(`POST /api/feedback`)",
+    "(`GET /api/feedback`)",
+    "(`DELETE /api/feedback/<id>`)",
 )
 
 #: Words a sentence about a license key would use. None may appear on the
@@ -355,6 +371,11 @@ def _section(text: str, heading: str) -> str:
         if inside:
             taken.append(line)
     return "\n".join(taken)
+
+
+def row_direction(row: tuple[str, ...]) -> str:
+    """The "which way" cell of a network-table row, lower-cased."""
+    return row[1].strip().lower()
 
 
 def _table_under(text: str, heading: str) -> tuple[tuple[str, ...], ...]:
@@ -618,15 +639,17 @@ class TestTheNetworkTableIsComplete:
     ) -> None:
         """An anti-vacuity floor for the table itself.
 
-        Six rows is what the product offers: uv fetching s0ma, the viewer,
-        the authoring server, the optional HTTP view, the plugin, and
-        everything else. The owner's ruling of 2026-11-30 took out the rows
-        about license keys and the hosted channel, which this release does
-        not offer, so the floor came down from fifteen with them. A row
-        deleted is a connection a reader can no longer find, which is
-        exactly the failure a nearly complete table produces.
+        Ten rows is what the product offers: uv fetching s0ma, the viewer,
+        the authoring server, the optional HTTP view, the plugin, the
+        feedback function's four requests, and everything else. The owner's
+        ruling of 2026-11-30 took out the rows about license keys and the
+        hosted channel, which this release does not offer, so the floor came
+        down from fifteen to six; feedback contract r7 put the four feedback
+        rows back with no key in them. A row deleted is a connection a reader
+        can no longer find, which is exactly the failure a nearly complete
+        table produces.
         """
-        assert len(table_rows) >= 6
+        assert len(table_rows) >= 10
 
     def test_every_row_says_which_way_it_goes(
         self, table_rows: tuple[tuple[str, ...], ...]
@@ -640,18 +663,41 @@ class TestTheNetworkTableIsComplete:
     def test_the_host_is_the_launchers_own_default(
         self, guide_text: str, guide_prose: str
     ) -> None:
-        """Named once, in the one disclosure sentence, inside this section.
+        """Named once, inside this section, and the same host feedback uses.
 
-        The code still holds a hosted channel's clients, and the page says so
-        in one sentence shared with the other pages. The host in it is the
-        launcher's own default, and it appears nowhere else on the page.
+        The host is the launcher's own default and the feedback function's,
+        and it appears nowhere else on the page. The sentence beside it says
+        the launcher's hosted channel is not offered.
         """
+        from s0ma_dsl.feedback.tokens import DEFAULT_CP_HOST
+
         host = _launcher().DEFAULT_CP_HOST
+        assert host == DEFAULT_CP_HOST
         assert f"`{host}`" in guide_prose
         assert guide_prose.count(host) == 1
-        assert guide_prose.count(DISCLOSURE.format(host=host)) == 1
         section = _flowed(_section(guide_text, NETWORK_TABLE_HEADING))
-        assert DISCLOSURE.format(host=host) in section
+        assert HOST_SENTENCE.format(host=host) in section
+        assert guide_prose.count(DISCLOSURE) == 1
+        assert DISCLOSURE in section
+
+    def test_only_the_feedback_rows_reach_that_host(
+        self, table_rows: tuple[tuple[str, ...], ...]
+    ) -> None:
+        """Each of the four feedback requests has its row, and only they are ours."""
+        ours = [row for row in table_rows if row[2].startswith("**ours:**")]
+        assert len(ours) == len(FEEDBACK_REQUESTS)
+        for request in FEEDBACK_REQUESTS:
+            matching = [row for row in ours if request in row[0]]
+            assert len(matching) == 1, request
+            assert row_direction(matching[0]) == "outbound request"
+
+    def test_the_page_says_no_report_or_token_leaves_before_a_yes(
+        self, guide_prose: str
+    ) -> None:
+        """The token is asked for only after approval, and never otherwise."""
+        assert "Only after you have read a report and said yes" in guide_prose
+        assert "Never at installation and never in the background" in guide_prose
+        assert "not available yet" not in guide_prose
 
     def test_no_sentence_is_about_a_license_key(self, guide_prose: str) -> None:
         """The owner's ruling of 2026-11-30, asked of the page.
