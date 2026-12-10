@@ -34,9 +34,10 @@ asked to do.
 3. **Claude asks what you want to do**, one of three things:
    - **Walk through the support-agent demo.** Claude builds s0ma's own sample,
      a small support agent, one step at a time, and opens studi0, a live map
-     of the project, beside the chat or as a link. Say "next" for each step,
-     or "finish" for the rest. At the end, ask it a question about the agent:
-     the answer comes from what the project declares about itself.
+     of the project, beside the chat or as a link. If the pane beside the chat
+     is narrow, drag its edge to make it wider. Say "next" for each step, or
+     "finish" for the rest. At the end, ask it a question about the agent: the
+     answer comes from what the project declares about itself.
    - **Sketch a new s0ma project.** Say in one sentence what you want to
      build. Claude makes a new folder for it, writes it, checks it, builds it
      and shows it in studi0.

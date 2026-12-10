@@ -148,10 +148,15 @@ printed and stop.
    ```
 
    Read the address from the first line it prints. Where the session can show
-   a web page beside the chat, as the Claude Desktop app can, open it there.
-   Where it cannot, give the address as a link. The page says nothing is built
-   yet. That is right for now. Its warning about a missing bootstrap file is
-   expected before step 1: do not pass it on.
+   a web page beside the chat, as the Claude Desktop app can, open it there,
+   and say this once:
+
+   > studi0 is open beside the chat. If it looks cramped, drag the pane's edge to make it wider, or open the same address in your own browser.
+
+   Leave the page at the pane's own size. Do not set a phone or tablet size on
+   it. Where the session cannot show a page, give the address as a link. The
+   page says nothing is built yet. That is right for now. Its warning about a
+   missing bootstrap file is expected before step 1: do not pass it on.
 
 3. Say that you will build `called` one step at a time, and that each step
    appears in studi0 as it lands. Then, for each step `<n>` from 1:
