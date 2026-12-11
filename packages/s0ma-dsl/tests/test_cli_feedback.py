@@ -1194,6 +1194,8 @@ class _Wire:
     def __init__(self) -> None:
         self.calls: list[dict[str, Any]] = []
         self.mint_answer: FeedbackResult | None = None
+        self.answers: list[FeedbackResult] = []
+        """Answers for requests that are not a mint, used in order."""
 
     def __call__(
         self,
@@ -1220,6 +1222,8 @@ class _Wire:
                       "token_prefix": "s0ma_fb_mint", "expires_ts": NOW,
                       "scopes": ["feedback:write", "feedback:delete-own"]},
             )
+        if self.answers:
+            return self.answers.pop(0)
         assert body is not None
         return FeedbackResult(
             ok=True,
@@ -1452,7 +1456,7 @@ def test_list_does_not_pretend_an_auth_failure_is_offline(
     code, output = run(cli, ["feedback", "list"], capsys)
 
     assert code == fb.EXIT_AUTH
-    assert "recorded on this machine" not in output
+    assert "Nothing is recorded on this machine" not in output
     assert "https://github.com/kn0w-thyself/s0ma/issues" in output
     assert "enroll" not in output
 
@@ -1950,3 +1954,255 @@ def test_no_user_facing_feedback_string_says_a_forbidden_word(
     ]
     for text in module_copy:
         assert not FORBIDDEN_WORDS.search(_spoken(text)), text
+
+
+# ---------------------------------------------------------------------------
+# The client's own words, through the real engine
+# ---------------------------------------------------------------------------
+
+#: What the control plane says, word for word. Each names a step, a header,
+#: an admin or an account that a person using s0ma does not have.
+SERVER_INVALID_TOKEN = (
+    "Send your s0ma feedback token as 'Authorization: Bearer <token>'. If you have one "
+    "and it is being refused, it may have expired or been withdrawn, so run the "
+    "enrollment step again to get a fresh token."
+)
+SERVER_RATE_LIMITED = (
+    "Too many requests to the s0ma control plane. Wait the number of seconds in the "
+    "Retry-After header and try again. If a normal install keeps hitting this, contact "
+    "the s0ma admin."
+)
+SERVER_NOT_FOUND = (
+    "No feedback report of yours has that id. Check the receipt id: 's0ma feedback "
+    "list' shows the reports this account can manage."
+)
+
+#: Words from the server's texts that must never reach a person.
+SERVER_ONLY_WORDS = ("enrollment", "account", "Retry-After", "admin", "Bearer")
+
+
+def refusal(code: str, status: int, remediation: str, retry_after: int | None = None) -> Any:
+    """A refusal exactly as ``request_json`` would build it from a D-5 body."""
+    return feedback_client._server_failure(  # noqa: SLF001 - the engine's own shape
+        {"ok": False, "code": code, "remediation": remediation}, status, retry_after
+    )
+
+
+def stored_file_token() -> None:
+    """Give this machine a token in the file, as an earlier report would have."""
+    feedback_tokens.write_token(
+        token="s0ma_fb_stored_by_an_earlier_report", cp_host="http://127.0.0.1:1"
+    )
+
+
+def assert_no_server_words(output: str) -> None:
+    for word in SERVER_ONLY_WORDS:
+        assert word not in output, word
+
+
+def test_a_refused_token_on_list_asks_nothing_more_and_shows_local_receipts(
+    cli: S0maCLI, wire: _Wire, capsys: pytest.CaptureFixture[str]
+) -> None:
+    from s0ma_dsl.feedback.drafts import append_receipt
+
+    stored_file_token()
+    append_receipt(
+        feedback_id="fb_sent_from_here_earlier",
+        category="bug",
+        summary="an earlier report",
+        payload_sha256="sha256:" + "0" * 64,
+    )
+    wire.answers = [refusal("INVALID_TOKEN", 401, SERVER_INVALID_TOKEN)]
+
+    code, output = run(cli, ["feedback", "list"], capsys)
+
+    assert code == fb.EXIT_AUTH
+    assert [call["method"] for call in wire.calls] == ["GET"], "no token request"
+    assert "The s0ma feedback service no longer recognizes this machine." in output
+    assert "can no longer be listed or deleted from this" in output
+    assert "The next report you approve is sent as usual." in output
+    assert "give its report id" in output
+    assert "fb_sent_from_here_earlier" in output
+    assert "You have no feedback reports" not in output
+    assert_no_server_words(output)
+
+
+def test_a_refused_token_on_delete_asks_nothing_more(
+    cli: S0maCLI, wire: _Wire, capsys: pytest.CaptureFixture[str]
+) -> None:
+    stored_file_token()
+    wire.answers = [refusal("NOT_ENTITLED", 403, "This account is not entitled.")]
+
+    code, output = run(cli, ["feedback", "delete", "fb_0001"], capsys)
+
+    assert code == fb.EXIT_AUTH
+    assert [call["method"] for call in wire.calls] == ["DELETE"], "no token request"
+    assert "The s0ma feedback service no longer recognizes this machine." in output
+    assert "Code: NOT_ENTITLED" in output
+    assert_no_server_words(output)
+    assert feedback_tokens.read_token().token is not None
+
+
+def test_a_refused_environment_token_names_the_variable_when_sending(
+    cli: S0maCLI,
+    wire: _Wire,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    monkeypatch.setenv(feedback_tokens.TOKEN_ENV_VAR, "s0ma_fb_from_the_environment")
+    wire.answers = [refusal("INVALID_TOKEN", 401, SERVER_INVALID_TOKEN)]
+    terminal(monkeypatch, ["y"])
+
+    code, output = run(cli, ["feedback", "-m", SUMMARY], capsys)
+
+    assert code == fb.EXIT_AUTH
+    assert len(wire.calls) == 1, "an environment token is never replaced"
+    assert (
+        "The s0ma feedback service did not accept the token set in S0MA_FEEDBACK_TOKEN."
+        in output
+    )
+    assert "Unset S0MA_FEEDBACK_TOKEN, and s0ma gets its own token" in output
+    draft = list_drafts()[0]
+    assert f"Your report is kept here as draft {draft.draft_id}." in output
+    assert f"To try again, run: s0ma feedback submit {draft.draft_id}" in output
+    assert_no_server_words(output)
+
+
+def test_a_refused_environment_token_names_the_variable_when_listing(
+    cli: S0maCLI,
+    wire: _Wire,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    monkeypatch.setenv(feedback_tokens.TOKEN_ENV_VAR, "s0ma_fb_from_the_environment")
+    wire.answers = [refusal("INVALID_TOKEN", 401, SERVER_INVALID_TOKEN)]
+
+    code, output = run(cli, ["feedback", "list"], capsys)
+
+    assert code == fb.EXIT_AUTH
+    assert len(wire.calls) == 1
+    assert "S0MA_FEEDBACK_TOKEN" in output
+    assert_no_server_words(output)
+
+
+@pytest.mark.parametrize(
+    ("retry_after", "wait"), [(600, "in about 10 minutes"), (None, "later")]
+)
+def test_a_limit_on_sending_does_not_blame_this_machine(
+    cli: S0maCLI,
+    wire: _Wire,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    retry_after: int | None,
+    wait: str,
+) -> None:
+    stored_file_token()
+    wire.answers = [refusal("RATE_LIMITED", 429, SERVER_RATE_LIMITED, retry_after)]
+    terminal(monkeypatch, ["y"])
+
+    code, output = run(cli, ["feedback", "-m", SUMMARY], capsys)
+
+    assert code == fb.EXIT_FAILED
+    assert (
+        "The s0ma feedback service cannot take a new report right now, so nothing was sent."
+        in output
+    )
+    assert f"Try again {wait}. Your feedback report is kept as a draft on this machine." in output
+    assert "This machine has sent" not in output
+    assert_no_server_words(output)
+
+
+@pytest.mark.parametrize(
+    ("retry_after", "wait"), [(3600, "in about 60 minutes"), (None, "later")]
+)
+def test_a_limit_on_the_token_request_reads_the_same(
+    cli: S0maCLI,
+    wire: _Wire,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    retry_after: int | None,
+    wait: str,
+) -> None:
+    wire.mint_answer = refusal("RATE_LIMITED", 429, SERVER_RATE_LIMITED, retry_after)
+    terminal(monkeypatch, ["y"])
+
+    code, output = run(cli, ["feedback", "-m", SUMMARY], capsys)
+
+    assert code == fb.EXIT_FAILED
+    assert (
+        "The s0ma feedback service cannot take a new report right now, so nothing was sent."
+        in output
+    )
+    assert f"Try again {wait}." in output
+    assert "from this machine right now" not in output
+    assert_no_server_words(output)
+
+
+@pytest.mark.parametrize("argv", [["feedback", "list"], ["feedback", "delete", "fb_0001"]])
+@pytest.mark.parametrize(
+    ("retry_after", "wait"), [(120, "in about 2 minutes"), (None, "later")]
+)
+def test_a_limit_on_listing_or_deleting_says_the_service_is_busy(
+    cli: S0maCLI,
+    wire: _Wire,
+    capsys: pytest.CaptureFixture[str],
+    argv: list[str],
+    retry_after: int | None,
+    wait: str,
+) -> None:
+    stored_file_token()
+    wire.answers = [refusal("RATE_LIMITED", 429, SERVER_RATE_LIMITED, retry_after)]
+
+    code, output = run(cli, argv, capsys)
+
+    assert code == fb.EXIT_FAILED
+    assert "The s0ma feedback service is busy right now." in output
+    assert f"Try again {wait}." in output
+    assert "Code: RATE_LIMITED" in output
+    assert_no_server_words(output)
+
+
+def test_deleting_an_unknown_id_says_what_can_be_deleted_from_here(
+    cli: S0maCLI, wire: _Wire, capsys: pytest.CaptureFixture[str]
+) -> None:
+    stored_file_token()
+    wire.answers = [refusal("NOT_FOUND", 404, SERVER_NOT_FOUND)]
+
+    code, output = run(cli, ["feedback", "delete", "fb_0001"], capsys)
+
+    assert code == fb.EXIT_FAILED
+    assert "No feedback report with that id can be deleted from this machine." in output
+    assert "It may already be deleted, or it was not sent from here." in output
+    assert "`s0ma feedback list` shows the reports that can be deleted from here." in output
+    assert_no_server_words(output)
+
+
+def test_a_draft_saved_by_a_coding_agent_is_sent_as_approved_at_the_terminal(
+    cli: S0maCLI,
+    wire: _Wire,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """The consent record says how the approval was really given."""
+    from s0ma_dsl.feedback.drafts import save_draft
+    from s0ma_dsl.feedback.redact import redact_envelope
+
+    # prepare_feedback stores a report already redacted, so redacting it
+    # again at the terminal changes nothing.
+    envelope, _ = redact_envelope(
+        FeedbackEnvelope(category="friction", impact="minor", summary=SUMMARY)
+    )
+    draft = save_draft(envelope, channel="mcp", approval_method="mcp_elicitation")
+    assert draft.envelope.payload_sha256() == envelope.payload_sha256()
+    stored_file_token()
+    terminal(monkeypatch, ["y"])
+
+    code, output = run(cli, ["feedback", "submit", draft.draft_id], capsys)
+
+    assert code == fb.EXIT_SENT
+    sent = wire.calls[-1]
+    assert sent["body"]["channel"] == "cli"
+    assert sent["body"]["approval_method"] == "cli_tty"
+    assert sent["headers"]["Idempotency-Key"] == draft.idempotency_key
+    assert payload_sha256(sent["body"]["envelope"]) == envelope.payload_sha256()
+    assert envelope.payload_sha256() in output, "the fingerprint the person saw"

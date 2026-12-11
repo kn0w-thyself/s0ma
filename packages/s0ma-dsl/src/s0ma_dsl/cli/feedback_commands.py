@@ -60,7 +60,9 @@ Getting a token cannot fail in a way only this machine could fix: a mint
 that does not succeed (the service is busy, paused, unreachable, or
 answers something unreadable) exits ``3``, the draft is kept, and the
 one command that tries again is printed. ``4`` remains for a token the
-service refused after the one replacement the engine makes.
+service refused: after the one replacement the engine makes when sending,
+at once when listing or deleting (which never replace a token), and for a
+token set in ``S0MA_FEEDBACK_TOKEN``.
 
 Every engine import is function-local. Building the argument parser reads
 :data:`HELP_DESCRIPTION` and :data:`HELP_EPILOG` from this module on every
@@ -1029,11 +1031,15 @@ def cmd_feedback_submit(args: argparse.Namespace) -> int:
     if not _confirm(SEND_QUESTION):
         return _declined(draft)
 
+    # The approval that counts is the one just given at this terminal, so
+    # the consent record says so, whatever surface first saved the draft
+    # (a coding agent with no approval form saves one as `mcp`). The
+    # envelope, and so its fingerprint, and the draft's key are unchanged.
     return _send(
         envelope,
         idempotency_key=draft.idempotency_key,
-        channel=draft.channel,
-        approval_method=draft.approval_method,
+        channel="cli",
+        approval_method="cli_tty",
         draft_id=draft.draft_id,
     )
 
@@ -1088,6 +1094,15 @@ def cmd_feedback_list(args: argparse.Namespace) -> int:
         return EXIT_SENT
 
     _print_failure(result)
+    if result.code in AUTH_CODES:
+        # The service no longer lists what this machine sent, so this
+        # machine's own record is the only list there is.
+        from s0ma_dsl.feedback.drafts import read_receipts
+
+        if read_receipts():
+            print()
+            _print_local_receipts()
+        return _exit_for(result.code)
     if result.code not in OFFLINE_CODES:
         return _exit_for(result.code)
     print()
