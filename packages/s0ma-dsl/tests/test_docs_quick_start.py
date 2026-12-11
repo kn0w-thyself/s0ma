@@ -73,6 +73,20 @@ THREE_WAY_QUESTION = (
     "2) sketch a new s0ma project, or 3) evaluate an existing project for s0ma?"
 )
 
+#: What the setup file says before the demo's first step, word for word, with
+#: its gaps filled from the JSON of ``s0ma new project --sample --step 0``.
+DEMO_INTRODUCTION = (
+    "This demo builds an app called {name}, {about} I'll build it one step at "
+    "a time, and each step will appear in studi0 as I build it."
+)
+
+#: What it does with a s0ma released before the JSON had ``about``. The setup
+#: file is read from ``main``, and the s0ma it installs is the last release.
+WITHOUT_ABOUT = (
+    "If the JSON has no `about`, the installed s0ma is older than this page. "
+    "Then say only that you will build the JSON's `called` one step at a time"
+)
+
 #: Plugin install commands the setup file must not carry.
 PLUGIN_COMMANDS = ("claude plugin marketplace add", "claude plugin install")
 
@@ -186,6 +200,27 @@ class TestTheSetupFileInstallsWithUv:
         self, setup_page: str, command: str
     ) -> None:
         assert command not in setup_page
+
+
+class TestTheDemoSaysWhatItIs:
+    def test_the_setup_file_introduces_the_demo_before_its_first_step(
+        self, setup_page: str
+    ) -> None:
+        text = " ".join(setup_page.split())
+        assert DEMO_INTRODUCTION in text
+        assert text.index(DEMO_INTRODUCTION) < text.index("--sample --step <n>")
+
+    def test_the_words_are_the_samples_and_not_the_pages(self, setup_page: str) -> None:
+        from s0ma_dsl.cli.templates import FIRST_RUN_SAMPLE, get_archetype
+
+        about = get_archetype(FIRST_RUN_SAMPLE).about
+        assert about, "the first-run sample does not say what it is"
+        assert about not in " ".join(setup_page.split())
+
+    def test_an_older_s0ma_with_no_about_still_gets_a_sentence(
+        self, setup_page: str
+    ) -> None:
+        assert WITHOUT_ABOUT in " ".join(setup_page.split())
 
 
 def _section(text: str, heading: str) -> str:

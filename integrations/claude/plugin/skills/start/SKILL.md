@@ -207,8 +207,8 @@ folder, in step 2.
 
    It makes the sample's folder inside this one, with nothing built yet. Keep
    from its JSON: `project_root`, the folder every later command names;
-   `called`, `noun` and `example_question`, which say what the sample is; and
-   `step.of`, how many steps there are.
+   `project_name`, `about`, `noun` and `example_question`, which say what the
+   sample is; and `step.of`, how many steps there are.
 
    **If the sample is already here.** When the folder is there from an earlier
    walk and past step 0, this command refuses, and its JSON carries
@@ -232,12 +232,13 @@ folder, in step 2.
    disk". That is expected, because that file comes with step 1, so do not
    repeat it to the person and do not act on it.
 
-4. **Say what comes next**, with the JSON's `called` in place of `{called}`:
+4. **Say what the sample is and what comes next**, with the JSON's
+   `project_name` in place of `{name}` and its `about` in place of `{about}`:
 
-   > I'll build {called} one step at a time so you can watch. studi0 is open beside the chat. It's empty for now, and each step will appear there as I build it.
+   > This demo builds an app called {name}, {about} I'll build it one step at a time so you can watch. studi0 is open beside the chat. It's empty for now, and each step will appear there as I build it.
 
-   Where there is no pane beside the chat, as in the terminal, the middle
-   sentence is "studi0 is running at <address>." with the address studi0
+   Where there is no pane beside the chat, as in the terminal, the sentence
+   about studi0 is "studi0 is running at <address>." with the address studi0
    printed, and the rest is the same.
 
 5. **Lay down step 1**, with `<folder>` the `project_root` and `<n>` the

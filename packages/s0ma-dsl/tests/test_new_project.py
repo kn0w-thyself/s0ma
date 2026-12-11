@@ -1285,6 +1285,13 @@ class TestArchetypeTemplates:
 # ---------------------------------------------------------------------------
 
 #: The decided name and one-line intent of each agent step, word for word.
+#: What the agent sample says it is, as the owner decided it.
+_AGENT_ABOUT = (
+    "a customer support agent with one guardrail: it must never promise a "
+    "refund to a customer. A reply that would promise one goes to a person "
+    "instead."
+)
+
 _AGENT_STEPS: tuple[tuple[str, str], ...] = (
     (
         "What it hears",
@@ -1361,6 +1368,7 @@ class TestAgentTemplate:
         assert agent.example_question == (
             "what is this agent never allowed to do?"
         )
+        assert agent.about == _AGENT_ABOUT
 
     def test_the_run_hint_lines_up_with_the_other_templates(self) -> None:
         """Every hint's command starts in the same column of the next steps."""
@@ -1501,6 +1509,7 @@ class TestAgentTemplate:
         assert report["example_question"] == (
             "what is this agent never allowed to do?"
         )
+        assert report["about"] == _AGENT_ABOUT
         assert report["steps"] == [
             {"number": number, "name": name, "intent": intent}
             for number, (name, intent) in enumerate(_AGENT_STEPS, start=1)
@@ -1524,7 +1533,8 @@ class TestAgentTemplate:
 
         report = json.loads(capsys.readouterr().out)
         for key in (
-            "called", "noun", "example_question", "steps", "modules", "parts"
+            "called", "noun", "example_question", "about", "steps",
+            "modules", "parts",
         ):
             assert key not in report
 
@@ -1926,8 +1936,8 @@ class TestAgentSteps:
             "authoring", "feedback", "features", "pyproject", "sources",
             "bootstrap_files", "agents_file", "claude_file",
             "feedback_skill", "launch_config", "build", "teaches",
-            "next_steps", "called", "noun", "example_question", "steps",
-            "modules",
+            "next_steps", "called", "noun", "example_question", "about",
+            "steps", "modules",
             "parts", "step", "line", "finished", "unchanged",
             "files_written", "files_kept",
         }

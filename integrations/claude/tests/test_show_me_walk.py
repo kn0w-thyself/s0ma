@@ -45,9 +45,9 @@ WHAT_S0MA_IS = (
     "guessing."
 )
 BEFORE_THE_FIRST_STEP = (
-    "I'll build {called} one step at a time so you can watch. studi0 is open "
-    "beside the chat. It's empty for now, and each step will appear there as I "
-    "build it."
+    "This demo builds an app called {name}, {about} I'll build it one step at "
+    "a time so you can watch. studi0 is open beside the chat. It's empty for "
+    "now, and each step will appear there as I build it."
 )
 AFTER_A_STEP = '{line} Say "next" to go on, or "finish" and I\'ll build the rest.'
 AFTER_THE_LAST_STEP = (
@@ -75,7 +75,12 @@ DECIDED = (
 )
 
 #: The two sentences filled from the agent sample, as the owner decided them.
-FILLED_BEFORE = "I'll build a small agent one step at a time so you can watch."
+FILLED_BEFORE = (
+    "This demo builds an app called support-agent, a customer support agent "
+    "with one guardrail: it must never promise a refund to a customer. A reply "
+    "that would promise one goes to a person instead. I'll build it one step "
+    "at a time so you can watch."
+)
 FILLED_AFTER = (
     "That's the whole agent: 5 steps, 16 parts, all checks pass. Now the part "
     "s0ma is for. Ask me anything about it, for example \"what is this agent "
@@ -104,7 +109,8 @@ def _one_line(text: str) -> str:
 
 def _fill(sentence: str, report: dict[str, Any], line: str | None = None) -> str:
     return (
-        sentence.replace("{called}", report["called"])
+        sentence.replace("{name}", report["project_name"])
+        .replace("{about}", report["about"])
         .replace("{noun}", report["noun"])
         .replace("{M}", str(report["step"]["of"]))
         .replace("{N}", str(report["parts"]))
@@ -145,9 +151,15 @@ def sample() -> Archetype:
 
 
 @pytest.fixture(scope="module")
-def reports(tmp_path_factory: pytest.TempPathFactory) -> dict[str, dict[str, Any]]:
-    """The JSON of step 0 and of the last step, from a real walk."""
-    folder = tmp_path_factory.mktemp("walk") / "sample"
+def reports(
+    tmp_path_factory: pytest.TempPathFactory, sample: Archetype
+) -> dict[str, dict[str, Any]]:
+    """The JSON of step 0 and of the last step, from a real walk.
+
+    The folder has the name the walk's own command gives it, because the
+    walk says the project's name.
+    """
+    folder = tmp_path_factory.mktemp("walk") / sample.default_project_name
     first = _json_of(["new", "project", str(folder), "--sample", "--step", "0"])
     root = first["project_root"]
     last = _json_of(
@@ -172,7 +184,7 @@ class TestTheDecidedWords:
 
     def test_the_terminal_says_where_studi0_is_running(self, walk: str) -> None:
         text = _one_line(walk)
-        assert 'the middle sentence is "studi0 is running at <address>."' in text
+        assert 'the sentence about studi0 is "studi0 is running at <address>."' in text
 
     def test_the_agent_sample_fills_them_as_decided(
         self, reports: dict[str, dict[str, Any]]
@@ -193,7 +205,7 @@ class TestTheDecidedWords:
         self, reports: dict[str, dict[str, Any]]
     ) -> None:
         first, last = reports["first"], reports["last"]
-        for key in ("called", "noun", "example_question", "project_root"):
+        for key in ("project_name", "about", "noun", "example_question", "project_root"):
             assert first[key] == last[key], key
         assert first["step"]["of"] == last["step"]["number"]
 
@@ -216,7 +228,7 @@ class TestASecondWalkPicksUp:
         picked, last = reports["picked"], reports["last"]
         assert picked["unchanged"] is True
         assert picked["files_written"] == []
-        for key in ("line", "finished", "parts", "noun", "example_question", "called"):
+        for key in ("line", "finished", "parts", "noun", "example_question", "about"):
             assert picked[key] == last[key], key
         assert _fill(AFTER_THE_LAST_STEP, picked) == FILLED_AFTER
 
@@ -254,6 +266,7 @@ class TestTheSkillHoldsNoneOfTheSamplesWords:
             sample.called,
             sample.noun,
             sample.example_question,
+            sample.about,
         ]
         for step in sample.steps:
             words += [step.name, step.intent]

@@ -1859,6 +1859,7 @@ def run_show_me_walk(cli: Path, env: dict[str, str], parent: Path, results: Resu
         "called": archetype.called,
         "noun": archetype.noun,
         "example_question": archetype.example_question,
+        "about": archetype.about,
     }
     expect(all(sample.values()), f"the first-run sample leaves a word empty: {sample}")
 

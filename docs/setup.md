@@ -133,9 +133,10 @@ printed and stop.
    s0ma new project --sample --step 0 --format json
    ```
 
-   Keep from its JSON: `project_root`, `called`, `example_question` and
-   `step.of`. If it refuses because the sample is already here, its JSON
-   carries `project_root` and `at_step`. Say that the sample is already here
+   Keep from its JSON: `project_root`, `project_name`, `about`,
+   `example_question` and `step.of`. If it refuses because the sample is
+   already here, its JSON carries `project_root` and `at_step`. Say that the
+   sample is already here
    at that step, run step 3's command with `at_step` as `<n>`, which changes
    nothing and gives you the same fields, show studi0, and carry on from the
    step after it.
@@ -158,8 +159,16 @@ printed and stop.
    page says nothing is built yet. That is right for now. Its warning about a
    missing bootstrap file is expected before step 1: do not pass it on.
 
-3. Say that you will build `called` one step at a time, and that each step
-   appears in studi0 as it lands. Then, for each step `<n>` from 1:
+3. Say what the demo is and what comes next, with the JSON's `project_name`
+   in place of `{name}` and its `about` in place of `{about}`:
+
+   > This demo builds an app called {name}, {about} I'll build it one step at a time, and each step will appear in studi0 as I build it.
+
+   If the JSON has no `about`, the installed s0ma is older than this page.
+   Then say only that you will build the JSON's `called` one step at a time,
+   and that each step appears in studi0 as it lands.
+
+   For each step `<n>` from 1:
 
    ```text
    s0ma new project <project_root> --sample --step <n> --format json

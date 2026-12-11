@@ -312,6 +312,9 @@ If you say "show me", Claude first says in two sentences what s0ma is: it
 keeps what you want from your software inside the code, next to the part each
 piece belongs to, and makes that available to AI models like Claude. It lays
 down s0ma's own sample with nothing built yet and opens studi0 on it, empty.
+It says what the sample is: an app called support-agent, a customer support
+agent with one guardrail, which is that it must never promise a refund to a
+customer.
 Then it builds the sample one step at a time, says what each step adds, and
 waits for you: say "next" to go on, or "finish" to build the rest at once. Each
 step appears in studi0 as it lands. When the last step is built and checked,

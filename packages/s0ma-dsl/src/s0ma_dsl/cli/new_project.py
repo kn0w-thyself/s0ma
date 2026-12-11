@@ -1393,6 +1393,7 @@ def _print_archetype_summary(
             report["called"] = archetype.called
             report["noun"] = archetype.noun
             report["example_question"] = archetype.example_question
+            report["about"] = archetype.about
             report["steps"] = [
                 {"number": number, "name": s.name, "intent": s.intent}
                 for number, s in enumerate(archetype.steps, start=1)
