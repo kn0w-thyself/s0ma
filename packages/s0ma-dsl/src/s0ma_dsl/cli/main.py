@@ -38,6 +38,7 @@ from s0ma_dsl.discovery import (
     is_in_hidden_subtree,
     iter_visible_dirs,
     iter_visible_files,
+    path_exists,
 )
 from s0ma_dsl.errors import S0maError, S0maProjectNotFound
 from s0ma_dsl.graph_export import (
@@ -5534,10 +5535,14 @@ class S0maCLI:
             args, "s0ma_project", None,
         )
 
+        # ``path_exists`` rather than ``Path.exists``: an input under a
+        # directory the user may not search raises ``PermissionError`` on
+        # every Python, where ``Path.exists`` answers ``False`` from 3.14
+        # and the input would be passed over as if it were not there.
         start: Path | None = None
         for raw in source_args:
             candidate = Path(raw)
-            if candidate.exists():
+            if path_exists(candidate):
                 start = candidate
                 break
         if start is None:

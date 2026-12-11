@@ -83,17 +83,24 @@ def _run_cli(
 
 
 def _refuse_probe(monkeypatch: pytest.MonkeyPatch, *refused: Path) -> None:
-    """Make ``Path.is_file`` raise for *refused*, as a locked directory does."""
+    """Make ``Path.stat`` raise for *refused*, as a locked directory does.
+
+    ``stat`` and not ``is_file``: from Python 3.14 a locked directory makes
+    ``Path.is_file`` answer ``False`` rather than raise, so resolution
+    probes with ``stat``, which raises on every supported Python. The
+    comparison uses ``os.path.realpath``, because ``Path.resolve`` calls
+    ``Path.stat`` on Python 3.11.
+    """
 
     refused_paths = {path.resolve() for path in refused}
-    real_is_file = Path.is_file
+    real_stat = Path.stat
 
-    def is_file(self: Path) -> bool:
-        if self.resolve() in refused_paths:
+    def refusing_stat(self: Path, *, follow_symlinks: bool = True) -> os.stat_result:
+        if Path(os.path.realpath(self)) in refused_paths:
             raise PermissionError(13, "Permission denied", str(self))
-        return real_is_file(self)
+        return real_stat(self, follow_symlinks=follow_symlinks)
 
-    monkeypatch.setattr(Path, "is_file", is_file)
+    monkeypatch.setattr(Path, "stat", refusing_stat)
 
 
 def _locked_target(root: Path) -> Path:
@@ -149,6 +156,30 @@ def test_a_project_file_that_cannot_be_opened_ends_in_one_line_and_exit_2(
         proc = _run_s0ma(["check", "."], cwd=tmp_path)
     assert "Traceback" not in proc.stderr
     assert proc.stderr.splitlines() == [_expected_line(pyproject)]
+    assert proc.returncode == EXIT_USAGE_ERROR
+
+
+@pytest.mark.skipif(_mode_change_cannot_lock() is not None,
+                    reason=_mode_change_cannot_lock() or "")
+def test_a_declared_file_under_a_locked_folder_ends_in_one_line_and_exit_2(
+    tmp_path: Path,
+) -> None:
+    """A bootstrap file the user may not see is not reported as missing.
+
+    From Python 3.14 ``Path.exists`` answers ``False`` for it, and the run
+    went on with a warning that the file does not exist on disk.
+    """
+
+    locked = tmp_path / "locked"
+    locked.mkdir()
+    (locked / "boot.py").write_text("", encoding="utf-8")
+    (tmp_path / "pyproject.toml").write_text(
+        '[tool.s0ma]\nbootstrap_files = ["locked/boot.py"]\n', encoding="utf-8",
+    )
+    with _mode(locked, 0):
+        proc = _run_s0ma(["check", "."], cwd=tmp_path)
+    assert "Traceback" not in proc.stderr
+    assert proc.stderr.splitlines() == [_expected_line(locked / "boot.py")]
     assert proc.returncode == EXIT_USAGE_ERROR
 
 

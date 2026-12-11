@@ -49,8 +49,10 @@ __all__ = [
     "EXCLUDED_DIR_NAMES",
     "is_excluded_dir_name",
     "is_in_hidden_subtree",
+    "is_regular_file",
     "iter_visible_files",
     "iter_visible_dirs",
+    "path_exists",
 ]
 
 
@@ -148,7 +150,7 @@ def iter_visible_files(
                 if not fnmatch.fnmatch(filename, pattern):
                     continue
                 candidate = here / filename
-                if _is_regular_file(candidate):
+                if is_regular_file(candidate):
                     found.append(candidate)
         except OSError as exc:
             # A directory that can be listed but not searched: its entries
@@ -161,32 +163,57 @@ def iter_visible_files(
     return sorted(matched)
 
 
-# The errors after which ``Path.is_file`` answers ``False`` on every
-# supported Python: the entry is gone, a path component is not a
-# directory, or a link is broken or loops. The Windows codes are the ones
-# pathlib ignores there too.
+# The errors after which ``Path.is_file`` and ``Path.exists`` answer
+# ``False`` on every supported Python: the entry is gone, a path component
+# is not a directory, or a link is broken or loops. The Windows codes are
+# the ones pathlib ignores there too. Any other error, such as a
+# permission error, means the filesystem would not say: Python 3.11 to
+# 3.13 raise it from those methods, and from 3.14 they answer ``False``.
 _NOT_A_FILE_ERRNOS = frozenset({errno.ENOENT, errno.ENOTDIR, errno.EBADF, errno.ELOOP})
 _NOT_A_FILE_WINERRORS = frozenset({21, 123, 1921})
 
 
-def _is_regular_file(path: Path) -> bool:
-    """``True`` when *path* is a regular file, following links.
+def _stat_unless_absent(path: Path) -> os.stat_result | None:
+    """*path*'s status, following links, or ``None`` when nothing is there.
 
-    Unlike ``Path.is_file``, any other error, such as a permission error,
-    is raised on every supported Python. From Python 3.14
-    ``Path.is_file`` answers ``False`` on any ``OSError``, which would
-    hide a directory that can be listed but not searched.
+    Any error that does not mean "nothing is there" is raised.
     """
     try:
-        mode = path.stat().st_mode
+        return path.stat()
     except OSError as exc:
         if (
             exc.errno in _NOT_A_FILE_ERRNOS
             or getattr(exc, "winerror", None) in _NOT_A_FILE_WINERRORS
         ):
-            return False
+            return None
         raise
-    return stat.S_ISREG(mode)
+    except ValueError:
+        # A path the OS cannot take, such as one holding a NUL byte:
+        # pathlib answers ``False`` for it on every supported Python.
+        return None
+
+
+def is_regular_file(path: Path) -> bool:
+    """``True`` when *path* is a regular file, following links.
+
+    ``Path.is_file`` as Python 3.11 to 3.13 have it, on every supported
+    Python: an error that does not mean the file is absent, such as a
+    permission error, is raised. From Python 3.14 ``Path.is_file``
+    answers ``False`` on any ``OSError``, so a ``pyproject.toml`` under a
+    directory the user may not search, or a file in a directory that can
+    be listed but not searched, would read as missing.
+    """
+    found = _stat_unless_absent(path)
+    return found is not None and stat.S_ISREG(found.st_mode)
+
+
+def path_exists(path: Path) -> bool:
+    """``True`` when something is at *path*, following links.
+
+    ``Path.exists`` as Python 3.11 to 3.13 have it, on every supported
+    Python, for the reason :func:`is_regular_file` gives.
+    """
+    return _stat_unless_absent(path) is not None
 
 
 def iter_visible_dirs(root: Path, name: str) -> list[Path]:

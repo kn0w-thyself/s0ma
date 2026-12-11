@@ -25,6 +25,7 @@ from s0ma.decorators import component
 from s0ma.types import ComponentKind, Layer
 
 from s0ma_dsl.adoption_policy import AdoptionException, parse_exceptions
+from s0ma_dsl.discovery import is_regular_file, path_exists
 
 __all__ = [
     "S0maProject",
@@ -538,13 +539,18 @@ class S0maProject:
         # transitive imports through codegen.
         from s0ma_dsl.errors import S0maProjectNotFound
 
+        # ``is_regular_file`` rather than ``Path.is_file``: a path the user
+        # may not search raises ``PermissionError`` here on every Python,
+        # where ``Path.is_file`` answers ``False`` from 3.14 and discovery
+        # would walk past an unreadable ``pyproject.toml`` as if absent.
+        # The CLI turns the error into one line naming the path.
         start_path = Path(start).resolve()
-        if start_path.is_file():
+        if is_regular_file(start_path):
             start_path = start_path.parent
 
         for candidate in (start_path, *start_path.parents):
             pyproject = candidate / "pyproject.toml"
-            if not pyproject.is_file():
+            if not is_regular_file(pyproject):
                 continue
             data = _read_pyproject(pyproject)
             tool_s0ma = data.get("tool", {}).get("s0ma")
@@ -592,11 +598,12 @@ class S0maProject:
         (that behaviour change is deferred per plan §1.5).
         """
         start_path = Path(positional).resolve()
-        if start_path.is_file():
+        # ``is_regular_file`` for the reason :meth:`discover` gives.
+        if is_regular_file(start_path):
             start_path = start_path.parent
         for candidate in (start_path, *start_path.parents):
             pyproject = candidate / "pyproject.toml"
-            if not pyproject.is_file():
+            if not is_regular_file(pyproject):
                 continue
             try:
                 data = _read_pyproject(pyproject)
@@ -785,9 +792,11 @@ class S0maProject:
 
         # Surface (but do not error on) bootstrap files that do not yet
         # exist. A fresh consumer project can declare them ahead of
-        # scaffolding.
+        # scaffolding. ``path_exists`` rather than ``Path.exists``, for
+        # the reason :meth:`discover` gives: a file the user may not see
+        # is not reported as missing.
         for bf in bootstrap_files:
-            if not bf.exists():
+            if not path_exists(bf):
                 warnings.append(
                     f"Declared bootstrap_file does not exist on disk: {bf}"
                 )
@@ -798,7 +807,7 @@ class S0maProject:
         # can declare them ahead of scaffolding (mirroring
         # ``bootstrap_files``).
         for pm in package_markers:
-            if not pm.exists():
+            if not path_exists(pm):
                 warnings.append(
                     f"Declared package_marker does not exist on disk: {pm}"
                 )
