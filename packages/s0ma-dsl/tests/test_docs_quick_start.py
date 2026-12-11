@@ -1,10 +1,12 @@
 """Gates for the quick start and the setup file it sends an agent to.
 
 ``docs/quick-start.md`` is the page for a person. It holds one line to paste
-into Claude Code, and that line sends Claude to ``docs/setup.md`` by its raw
-address on GitHub. ``docs/setup.md`` is the page for the agent: the steps that
-install uv if it is missing and s0ma with ``uv tool install s0ma-lang``, then
-ask the person, in the same session, which of three things to do.
+into a coding agent, and that line sends the agent to ``docs/setup.md`` by its
+raw address on GitHub. ``docs/setup.md`` is the page for the agent, written for
+any coding agent that can run shell commands and run with Claude Code and with
+Codex: the steps that install uv if it is missing and s0ma with
+``uv tool install s0ma-lang``, then ask the person, in the same session, which
+of three things to do.
 
 Both pages restate facts that live elsewhere, so this suite holds each one to
 its home, the way :mod:`test_docs_guide_bindings` holds the guides:
@@ -21,6 +23,9 @@ its home, the way :mod:`test_docs_guide_bindings` holds the guides:
   catalog repository and plugin id are the ones the marketplace file declares;
 * the uv installer lines are the Claude guide's, byte for byte;
 * the skill both pages name is the launcher's ``START_SKILL``;
+* the setup file is for any coding agent: its title does not say "in Claude",
+  its where-are-you-running section names both Claude Code and Codex, and it
+  tells an agent that its own sandbox refusing a command is not a failed step;
 * neither page says "license" or "key": nobody needs either to follow them;
 * both pages are in the document catalog and the classification ledger, so the
   documentation build reads them and nothing points at a page it does not know.
@@ -75,6 +80,19 @@ THREE_WAY_QUESTION = (
 
 #: Plugin install commands the setup file must not carry.
 PLUGIN_COMMANDS = ("claude plugin marketplace add", "claude plugin install")
+
+#: The setup file's section on where the agent is running.
+WHERE_SECTION = "## Before you start: where are you running?"
+
+#: The agents the setup file has been run with, named in that section.
+TESTED_AGENTS = ("Claude Code", "Codex")
+
+#: The setup file's rule that a sandbox refusal is the harness, not a failure,
+#: with its lines joined.
+SANDBOX_RULE = (
+    "If your sandbox or approval prompt refuses or holds one of these "
+    "commands, that is your harness, not a failed step."
+)
 
 #: The heading of the quick start's section about the optional plugin.
 PLUGIN_SECTION = "## If you also want the plugin"
@@ -233,6 +251,22 @@ class TestTheSkillNamed:
         assert skill == "/s0ma:start"
         assert f"`{skill}`" in quick_start
         assert f"`{skill}`" in setup_page
+
+
+class TestTheSetupFileIsForAnyCodingAgent:
+    def test_the_title_does_not_say_in_claude(self, setup_page: str) -> None:
+        title = setup_page.splitlines()[0]
+        assert title.startswith("# ")
+        assert "in Claude" not in title
+
+    @pytest.mark.parametrize("agent", TESTED_AGENTS)
+    def test_where_you_are_running_names_the_agent(self, setup_page: str, agent: str) -> None:
+        assert agent in _section(setup_page, WHERE_SECTION)
+
+    def test_a_sandbox_refusal_is_not_a_failed_step(self, setup_page: str) -> None:
+        rules = " ".join(_section(setup_page, "## Rules you keep").split())
+        assert SANDBOX_RULE in rules
+        assert "Never get round a refusal by installing somewhere else" in rules
 
 
 class TestNoKeyIsMentioned:

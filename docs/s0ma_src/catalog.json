@@ -2035,7 +2035,7 @@
       "kind": "guide",
       "prose_locator": "docs/setup.md",
       "status": "living",
-      "title": "Set up s0ma in Claude: steps for the agent"
+      "title": "Set up s0ma with a coding agent: steps for the agent"
     },
     {
       "audiences": [
