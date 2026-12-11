@@ -11,6 +11,22 @@ Historical entries describe artifacts as they were named at the time.
 
 ## [Unreleased]
 
+### Changed
+
+- **The setup page is for any coding agent, not only Claude.**
+  `docs/setup.md`, the page the quick start's line sends an agent to, is now
+  titled "Set up s0ma with a coding agent" and says it has been run with
+  Claude Code and with Codex, and that other agents follow the same steps
+  untested. A new rule says that when the agent's own sandbox or approval
+  prompt holds back a command that needs the network or writes to the home
+  folder, the agent asks the person to approve it and runs the same command
+  again, never installs somewhere else instead, and stops if the person says
+  no. The page also says how to start studi0 when the agent cannot keep a
+  command running, that the plugin is for Claude Code only, that `s0ma-mcp`
+  is a stdio MCP server another agent registers its own way, and that an
+  agent other than Claude skips the `claude mcp add` lines s0ma prints.
+  All of the page's Claude instructions stay.
+
 ## [0.26.0] — 2026-12-10
 
 ### Added
