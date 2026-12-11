@@ -261,6 +261,21 @@ class TestPrepareIsPure:
             (enrolled / ".s0ma" / "installation_id").read_text(encoding="utf-8").strip()
         )
 
+    def test_the_form_names_an_installation_id_only_when_the_report_carries_one(
+        self, state_home: Path
+    ) -> None:
+        """A first report from an MCP-only machine carries none, so says none."""
+        envelope = tools.prepare_feedback_tool(**REPORT)["envelope"]
+        assert "pseudonym" not in envelope["context"]
+        without = tools._feedback_approval_request(envelope)["message"]
+        assert "installation id" not in without
+        assert "your coding client's name. No source code" in without
+
+        with_id = json.loads(json.dumps(envelope))
+        with_id["context"]["pseudonym"] = "inst_" + "0" * 32
+        message = tools._feedback_approval_request(with_id)["message"]
+        assert "a random installation id that is not tied to you" in message
+
     def test_it_redacts_before_anything_is_shown_and_reports_what_it_removed(
         self, state_home: Path
     ) -> None:

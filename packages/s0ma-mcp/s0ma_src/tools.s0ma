@@ -2751,7 +2751,7 @@ helper _feedback_shaped :: PRESENTATION
         )
 
 helper _feedback_approval_request :: PRESENTATION
-    intent: "Renders the exact-report approval copy that the bootstrap's binding layer shows the user through MCP elicitation: the whole report verbatim from the very object that will be hashed and sent, an honest statement of the metadata travelling with it, how many values the local redactor replaced, and that the team cannot reply from inside s0ma — so the user approves what is actually sent, never a summary of something hidden. The form has one field, the send decision; there is no contact question. Every word is written for an intelligent non-programmer and says 'feedback data' or 'feedback report', never 'payload'."
+    intent: "Renders the exact-report approval copy that the bootstrap's binding layer shows the user through MCP elicitation: the whole report verbatim from the very object that will be hashed and sent, an honest statement of the metadata travelling with it (the installation id named only when this report carries one), how many values the local redactor replaced, and that the team cannot reply from inside s0ma — so the user approves what is actually sent, never a summary of something hidden. The form has one field, the send decision; there is no contact question. Every word is written for an intelligent non-programmer and says 'feedback data' or 'feedback report', never 'payload'."
     ---
     def _feedback_approval_request(payload: dict[str, Any]) -> dict[str, Any]:
         """The approval question, its labels, and the report it is about."""
@@ -2774,12 +2774,18 @@ helper _feedback_approval_request :: PRESENTATION
             lines.extend(
                 f"  {number}. {step}" for number, step in enumerate(steps, 1)
             )
+        carries_id = bool((payload.get("context") or {}).get("pseudonym"))
         lines.extend([
             "",
             "Sent with it, and nothing else: the s0ma, Python and "
-            "operating-system versions, your coding client's name, and a "
-            "random installation id that is not tied to you or to this "
-            "machine. No source code, no file contents, none of this "
+            "operating-system versions, your coding client's name"
+            + (
+                ", and a random installation id that is not tied to you or "
+                "to this machine."
+                if carries_id
+                else "."
+            )
+            + " No source code, no file contents, none of this "
             "conversation.",
         ])
         block = payload.get("privacy") or {}
