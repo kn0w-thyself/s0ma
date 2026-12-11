@@ -340,7 +340,7 @@
     },
     {
       "authority_class": "declared",
-      "content_sha256": "630be2f6d0b7112e7c30d6706bd1f33812aee826655116b8ad5bdc7f11053dc4",
+      "content_sha256": "70617605038c97a3afc513a4ffd735dbe1bc746401fa2902eb85fb86c15c37f0",
       "delegates": [],
       "id": "authority:declared/release",
       "section": "[0.25.0] — 2026-12-09",
@@ -5889,7 +5889,7 @@
     "build_channel": "preview",
     "release_version": "0.25.0",
     "schema": "s0ma-docs-model@1",
-    "snapshot_hash": "sha256:809a958d8915d8ad"
+    "snapshot_hash": "sha256:6980c9c97c99a67e"
   },
   "surfaces": [
     {
@@ -6829,7 +6829,7 @@
         "adapter_id": "config",
         "schema_version": "s0ma-docs-model@1",
         "source": "packages/s0ma-dsl/src/s0ma_dsl/project.py",
-        "source_sha256": "3b26de74b3b99133ddcaf04c08980d5fb39a4f66e849a751030a7ff6fc2bcac4"
+        "source_sha256": "2985503dcf70418980cac2d2a5f955ea0f3baa7ffdb22082b741c4916347d9d1"
       },
       "public_name": "[tool.s0ma].adoption_exempt",
       "side_effects": [
@@ -6852,7 +6852,7 @@
         "adapter_id": "config",
         "schema_version": "s0ma-docs-model@1",
         "source": "packages/s0ma-dsl/src/s0ma_dsl/project.py",
-        "source_sha256": "3b26de74b3b99133ddcaf04c08980d5fb39a4f66e849a751030a7ff6fc2bcac4"
+        "source_sha256": "2985503dcf70418980cac2d2a5f955ea0f3baa7ffdb22082b741c4916347d9d1"
       },
       "public_name": "[tool.s0ma].attribute_budgets",
       "side_effects": [
@@ -6875,7 +6875,7 @@
         "adapter_id": "config",
         "schema_version": "s0ma-docs-model@1",
         "source": "packages/s0ma-dsl/src/s0ma_dsl/project.py",
-        "source_sha256": "3b26de74b3b99133ddcaf04c08980d5fb39a4f66e849a751030a7ff6fc2bcac4"
+        "source_sha256": "2985503dcf70418980cac2d2a5f955ea0f3baa7ffdb22082b741c4916347d9d1"
       },
       "public_name": "[tool.s0ma].authoring",
       "side_effects": [
@@ -6898,7 +6898,7 @@
         "adapter_id": "config",
         "schema_version": "s0ma-docs-model@1",
         "source": "packages/s0ma-dsl/src/s0ma_dsl/project.py",
-        "source_sha256": "3b26de74b3b99133ddcaf04c08980d5fb39a4f66e849a751030a7ff6fc2bcac4"
+        "source_sha256": "2985503dcf70418980cac2d2a5f955ea0f3baa7ffdb22082b741c4916347d9d1"
       },
       "public_name": "[tool.s0ma].bootstrap_files",
       "side_effects": [
@@ -6921,7 +6921,7 @@
         "adapter_id": "config",
         "schema_version": "s0ma-docs-model@1",
         "source": "packages/s0ma-dsl/src/s0ma_dsl/project.py",
-        "source_sha256": "3b26de74b3b99133ddcaf04c08980d5fb39a4f66e849a751030a7ff6fc2bcac4"
+        "source_sha256": "2985503dcf70418980cac2d2a5f955ea0f3baa7ffdb22082b741c4916347d9d1"
       },
       "public_name": "[tool.s0ma].build_dir",
       "side_effects": [
@@ -6944,7 +6944,7 @@
         "adapter_id": "config",
         "schema_version": "s0ma-docs-model@1",
         "source": "packages/s0ma-dsl/src/s0ma_dsl/project.py",
-        "source_sha256": "3b26de74b3b99133ddcaf04c08980d5fb39a4f66e849a751030a7ff6fc2bcac4"
+        "source_sha256": "2985503dcf70418980cac2d2a5f955ea0f3baa7ffdb22082b741c4916347d9d1"
       },
       "public_name": "[tool.s0ma].env",
       "side_effects": [
@@ -6967,7 +6967,7 @@
         "adapter_id": "config",
         "schema_version": "s0ma-docs-model@1",
         "source": "packages/s0ma-dsl/src/s0ma_dsl/project.py",
-        "source_sha256": "3b26de74b3b99133ddcaf04c08980d5fb39a4f66e849a751030a7ff6fc2bcac4"
+        "source_sha256": "2985503dcf70418980cac2d2a5f955ea0f3baa7ffdb22082b741c4916347d9d1"
       },
       "public_name": "[tool.s0ma].fixtures_format",
       "side_effects": [
@@ -6989,7 +6989,7 @@
         "adapter_id": "config",
         "schema_version": "s0ma-docs-model@1",
         "source": "packages/s0ma-dsl/src/s0ma_dsl/project.py",
-        "source_sha256": "3b26de74b3b99133ddcaf04c08980d5fb39a4f66e849a751030a7ff6fc2bcac4"
+        "source_sha256": "2985503dcf70418980cac2d2a5f955ea0f3baa7ffdb22082b741c4916347d9d1"
       },
       "public_name": "[tool.s0ma].health_command",
       "side_effects": [
@@ -7012,7 +7012,7 @@
         "adapter_id": "config",
         "schema_version": "s0ma-docs-model@1",
         "source": "packages/s0ma-dsl/src/s0ma_dsl/project.py",
-        "source_sha256": "3b26de74b3b99133ddcaf04c08980d5fb39a4f66e849a751030a7ff6fc2bcac4"
+        "source_sha256": "2985503dcf70418980cac2d2a5f955ea0f3baa7ffdb22082b741c4916347d9d1"
       },
       "public_name": "[tool.s0ma].mode",
       "side_effects": [
@@ -7035,7 +7035,7 @@
         "adapter_id": "config",
         "schema_version": "s0ma-docs-model@1",
         "source": "packages/s0ma-dsl/src/s0ma_dsl/project.py",
-        "source_sha256": "3b26de74b3b99133ddcaf04c08980d5fb39a4f66e849a751030a7ff6fc2bcac4"
+        "source_sha256": "2985503dcf70418980cac2d2a5f955ea0f3baa7ffdb22082b741c4916347d9d1"
       },
       "public_name": "[tool.s0ma].package_markers",
       "side_effects": [
@@ -7057,7 +7057,7 @@
         "adapter_id": "config",
         "schema_version": "s0ma-docs-model@1",
         "source": "packages/s0ma-dsl/src/s0ma_dsl/project.py",
-        "source_sha256": "3b26de74b3b99133ddcaf04c08980d5fb39a4f66e849a751030a7ff6fc2bcac4"
+        "source_sha256": "2985503dcf70418980cac2d2a5f955ea0f3baa7ffdb22082b741c4916347d9d1"
       },
       "public_name": "[tool.s0ma].run_command",
       "side_effects": [
@@ -7079,7 +7079,7 @@
         "adapter_id": "config",
         "schema_version": "s0ma-docs-model@1",
         "source": "packages/s0ma-dsl/src/s0ma_dsl/project.py",
-        "source_sha256": "3b26de74b3b99133ddcaf04c08980d5fb39a4f66e849a751030a7ff6fc2bcac4"
+        "source_sha256": "2985503dcf70418980cac2d2a5f955ea0f3baa7ffdb22082b741c4916347d9d1"
       },
       "public_name": "[tool.s0ma].runbook_notes",
       "side_effects": [
@@ -7102,7 +7102,7 @@
         "adapter_id": "config",
         "schema_version": "s0ma-docs-model@1",
         "source": "packages/s0ma-dsl/src/s0ma_dsl/project.py",
-        "source_sha256": "3b26de74b3b99133ddcaf04c08980d5fb39a4f66e849a751030a7ff6fc2bcac4"
+        "source_sha256": "2985503dcf70418980cac2d2a5f955ea0f3baa7ffdb22082b741c4916347d9d1"
       },
       "public_name": "[tool.s0ma].source_roots",
       "side_effects": [
@@ -7124,7 +7124,7 @@
         "adapter_id": "config",
         "schema_version": "s0ma-docs-model@1",
         "source": "packages/s0ma-dsl/src/s0ma_dsl/project.py",
-        "source_sha256": "3b26de74b3b99133ddcaf04c08980d5fb39a4f66e849a751030a7ff6fc2bcac4"
+        "source_sha256": "2985503dcf70418980cac2d2a5f955ea0f3baa7ffdb22082b741c4916347d9d1"
       },
       "public_name": "[tool.s0ma].state_paths",
       "side_effects": [
@@ -7147,7 +7147,7 @@
         "adapter_id": "config",
         "schema_version": "s0ma-docs-model@1",
         "source": "packages/s0ma-dsl/src/s0ma_dsl/project.py",
-        "source_sha256": "3b26de74b3b99133ddcaf04c08980d5fb39a4f66e849a751030a7ff6fc2bcac4"
+        "source_sha256": "2985503dcf70418980cac2d2a5f955ea0f3baa7ffdb22082b741c4916347d9d1"
       },
       "public_name": "[tool.s0ma].test_layering",
       "side_effects": [
@@ -7169,7 +7169,7 @@
         "adapter_id": "config",
         "schema_version": "s0ma-docs-model@1",
         "source": "packages/s0ma-dsl/src/s0ma_dsl/project.py",
-        "source_sha256": "3b26de74b3b99133ddcaf04c08980d5fb39a4f66e849a751030a7ff6fc2bcac4"
+        "source_sha256": "2985503dcf70418980cac2d2a5f955ea0f3baa7ffdb22082b741c4916347d9d1"
       },
       "public_name": "[tool.s0ma].test_module_name_prefix_by_dir",
       "side_effects": [
@@ -7192,7 +7192,7 @@
         "adapter_id": "config",
         "schema_version": "s0ma-docs-model@1",
         "source": "packages/s0ma-dsl/src/s0ma_dsl/project.py",
-        "source_sha256": "3b26de74b3b99133ddcaf04c08980d5fb39a4f66e849a751030a7ff6fc2bcac4"
+        "source_sha256": "2985503dcf70418980cac2d2a5f955ea0f3baa7ffdb22082b741c4916347d9d1"
       },
       "public_name": "[tool.s0ma].test_roots",
       "side_effects": [
@@ -7215,7 +7215,7 @@
         "adapter_id": "config",
         "schema_version": "s0ma-docs-model@1",
         "source": "packages/s0ma-dsl/src/s0ma_dsl/project.py",
-        "source_sha256": "3b26de74b3b99133ddcaf04c08980d5fb39a4f66e849a751030a7ff6fc2bcac4"
+        "source_sha256": "2985503dcf70418980cac2d2a5f955ea0f3baa7ffdb22082b741c4916347d9d1"
       },
       "public_name": "[tool.s0ma].test_runner",
       "side_effects": [
@@ -7237,7 +7237,7 @@
         "adapter_id": "config",
         "schema_version": "s0ma-docs-model@1",
         "source": "packages/s0ma-dsl/src/s0ma_dsl/project.py",
-        "source_sha256": "3b26de74b3b99133ddcaf04c08980d5fb39a4f66e849a751030a7ff6fc2bcac4"
+        "source_sha256": "2985503dcf70418980cac2d2a5f955ea0f3baa7ffdb22082b741c4916347d9d1"
       },
       "public_name": "[tool.s0ma].venv_path",
       "side_effects": [

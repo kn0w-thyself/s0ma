@@ -159,6 +159,21 @@ Historical entries describe artifacts as they were named at the time.
   Claude without the plugin. Step 4 of `s0ma new project` and `mcp_hint`
   share the lookup and say the same. With the server on the PATH, and under
   the plugin, everything reads as before, and doctor's JSON keeps its keys.
+- **On Python 3.14, s0ma names a path you may not read, as it does on 3.11
+  to 3.13.** From 3.14, Python answers "not there" for a file in a folder
+  you may not search, where earlier versions raised a permission error. So
+  on 3.14 `s0ma check`, `build`, `migrate grammar`, `transpile` and
+  `deferred-surface`, given such a folder or a `--project-root` naming one,
+  went on with the "Operating without project discovery" warning instead of
+  stopping with "Cannot read <path> (Permission denied) while resolving the
+  project; nothing ran." and exit 2, and a declared `bootstrap_files` or
+  `package_markers` entry in such a folder was reported as missing. Project
+  resolution now asks the filesystem itself and answers the same on every
+  supported version. A bare `s0ma check` whose source or test root lies in
+  such a folder now skips that root with the warning a locked folder under
+  a root already gets, and keeps its exit code; before, it ended in
+  `Internal error` and exit 3 on 3.11 to 3.13, and on 3.14 it passed the
+  root over without a word.
 
 ## [0.25.0] — 2026-12-09
 
