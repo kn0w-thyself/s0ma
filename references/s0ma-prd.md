@@ -698,8 +698,8 @@ commercial settings rather than requirements, and this document does not state t
   obtaining this machine's feedback token, which sends nothing about the person, the machine or a
   project; transmitting a user-approved, locally-redacted feedback envelope; and listing or
   deleting the person's own reports. Each request is made only inside something the person asked
-  for, the token only once they have approved a report, and none in the background or at
-  installation. Preparation is always local and network-free; submission always requires the per-item approval
+  for, the token only once they have approved a report or asked for one outright, and none in
+  the background or at installation. Preparation is always local and network-free; submission always requires the per-item approval
   interaction (or, later, an explicit standing policy per FR-FB-1); feedback failures never alter
   any authoring, build, check, import, or runtime result; `s0ma-lang-core` gains no feedback,
   credential, or network code (INV-9, INV-6). The frozen contract is
