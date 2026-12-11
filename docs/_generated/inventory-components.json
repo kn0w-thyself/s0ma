@@ -1022,7 +1022,7 @@
     {
       "distribution": "s0ma-lang-mcp",
       "id": "component:s0ma_mcp.tools.submit_feedback_tool",
-      "intent": "Proves the report it was handed is the one prepare_feedback produced, obtains the user's own approval through the client's approval interaction, and only then sends it — saving a local draft on every other outcome so nothing a user wrote is ever lost and nothing they did not approve is ever sent",
+      "intent": "Proves the report it was handed is the one prepare_feedback produced, obtains the user's own approval through the client's approval interaction, and only then sends it (when this machine has no feedback token, the engine obtains one at that moment, so nothing is requested before approval), saving a local draft on every other outcome so nothing a user wrote is ever lost and nothing they did not approve is ever sent",
       "kind": "FUNCTION",
       "layer": "PRESENTATION",
       "read_from": "packages/s0ma-mcp/src/s0ma_mcp/_built/*.s0ma.json",
@@ -1834,7 +1834,7 @@
   "readings": [
     {
       "components": 38,
-      "content_sha256": "91880bf2b655f1fb2d9fa9fb30bb49eaaac66f10eac4a143073595982b4d7a07",
+      "content_sha256": "cf924f32e22781e3db751ad3a88223dc0ce0860fe82b15b9d239630ba89f9fc3",
       "source": "packages/s0ma-mcp/src/s0ma_mcp/_built/*.s0ma.json"
     },
     {
@@ -1857,6 +1857,6 @@
   "source": {
     "model_schema": "s0ma-docs-model@1",
     "release_version": "0.25.0",
-    "snapshot_hash": "sha256:764970b6bbc8eb11"
+    "snapshot_hash": "sha256:42fe3559679298e4"
   }
 }

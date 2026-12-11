@@ -21,7 +21,7 @@
       "none": 153,
       "read": 84,
       "subprocess": 6,
-      "write": 28
+      "write": 30
     },
     "surfaces": 275,
     "undeclared_side_effects": 29
@@ -410,7 +410,8 @@
       "side_effects": [
         "approval",
         "network",
-        "read"
+        "read",
+        "write"
       ]
     },
     {
@@ -438,7 +439,8 @@
       "public_name": "s0ma feedback list",
       "side_effects": [
         "network",
-        "read"
+        "read",
+        "write"
       ]
     },
     {
@@ -4592,6 +4594,6 @@
   "source": {
     "model_schema": "s0ma-docs-model@1",
     "release_version": "0.25.0",
-    "snapshot_hash": "sha256:764970b6bbc8eb11"
+    "snapshot_hash": "sha256:42fe3559679298e4"
   }
 }

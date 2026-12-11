@@ -36,9 +36,9 @@ Effects are read from the thing itself wherever the thing declares them: `none`,
 | s0ma examples | `cli:s0ma/examples` | Run registered .s0ma example declarations | read | bound |
 | s0ma examples run | `cli:s0ma/examples/run` | Run every example, or one named example | read, subprocess, write | bound |
 | s0ma feedback | `cli:s0ma/feedback` | Send feedback about s0ma, and manage the reports you have sent | approval, network, read, write | bound |
-| s0ma feedback delete | `cli:s0ma/feedback/delete` | Delete one of your feedback reports, or all of them | approval, network, read | exception |
+| s0ma feedback delete | `cli:s0ma/feedback/delete` | Delete one of your feedback reports, or all of them | approval, network, read, write | exception |
 | s0ma feedback drafts | `cli:s0ma/feedback/drafts` | List the reports written here but not yet sent | read, write | exception |
-| s0ma feedback list | `cli:s0ma/feedback/list` | List the feedback reports you have sent | network, read | exception |
+| s0ma feedback list | `cli:s0ma/feedback/list` | List the feedback reports you have sent | network, read, write | exception |
 | s0ma feedback submit | `cli:s0ma/feedback/submit` | Show a saved draft again and send it if you approve | approval, network, read, write | exception |
 | s0ma graph | `cli:s0ma/graph` | Emit dependency graph data for a module or project | read | bound |
 | s0ma inspect | `cli:s0ma/inspect` | Query the self-model of a compiled module or project | read | bound |

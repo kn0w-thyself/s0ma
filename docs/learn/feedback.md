@@ -8,7 +8,7 @@ A report to the people who make s0ma, shown to you in full and sent only after y
 
 ## What it is
 
-Feedback is the path for telling the people who make s0ma what happened: a report prepared on your own machine, shown to you whole, and sent only after you have approved that exact report. Preparation is local and needs no network. The feedback data is redacted by a fixed rule and limited to an agreed list of context, so no transcripts, prompts, source, raw logs, or hardware identifiers travel by default. What you approved is what is transmitted, what is stored, and what the receipt refers back to.
+Feedback is the path for telling the people who make s0ma what happened: a report prepared on your own machine, shown to you whole, and sent only after you have approved that exact report. Preparation is local and needs no network, and sending needs nothing set up: the first time you approve a report, s0ma asks the s0ma team's feedback service for this machine's token, which carries nothing about you, the machine or a project. The feedback data is redacted by a fixed rule and limited to an agreed list of context, so no transcripts, prompts, source, raw logs, or hardware identifiers travel by default. What you approved is what is transmitted, what is stored, and what the receipt refers back to.
 
 ## Why it exists
 
@@ -65,4 +65,4 @@ Do not describe a feedback report as anonymous; it is pseudonymous and locally r
 
 - Topic id: `concept:feedback`
 - Release: `0.25.0 (preview)`
-- Documentation snapshot: `sha256:764970b6bbc8eb11`
+- Documentation snapshot: `sha256:42fe3559679298e4`

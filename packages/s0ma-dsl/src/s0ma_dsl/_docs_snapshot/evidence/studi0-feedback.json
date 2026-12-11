@@ -9,7 +9,7 @@
     "journey": "journey:studi0-feedback",
     "not_covered": [
       {
-        "reason": "Sending is the one thing this transcript must never do, and the product makes that easy to honour: a report is composed, shown, and sent only with a person at the keyboard answering two questions, so there is no replay of the whole step. What the transcript runs instead is the same command with no terminal behind it, and records the refusal — nothing composed, nothing saved, nothing sent, exit code 5. The step's own approval boundary is the fact being evidenced here.",
+        "reason": "Sending is the one thing this transcript must never do, and the product makes that easy to honour: a report is composed, shown, and sent only with a person at the keyboard answering one question, so there is no replay of the whole step. What the transcript runs instead is the same command with no terminal behind it, and records the refusal: nothing composed, nothing saved, nothing sent, exit code 5. The step's own approval boundary is the fact being evidenced here.",
         "surface": "cli:s0ma/feedback"
       },
       {

@@ -60,7 +60,7 @@ The tables below are generated from the served-surface snapshot. Do not edit the
 | `project_status` | `project_root` (required) | When landing in a tree or diagnosing it, orient in one call. |
 | `run_example` | `example_name`, `project_root` (required), `source_path`, `timeout_seconds` | When documentation claims behavior, run its executable example. |
 | `scaffold_module` | `kind`, `layer`, `module_name` (required), `output_dir`, `project_root` (required) | When starting new behavior, create a valid intent-first component. |
-| `submit_feedback` | `contact_ok`, `envelope` (required), `payload_sha256` (required) | Ask the user to approve this exact feedback data, then send it. |
+| `submit_feedback` | `envelope` (required), `payload_sha256` (required) | Ask the user to approve this exact feedback data, then send it. |
 | `transpile` | `mode`, `output_dir`, `project_root`, `source_path` (required) | When iterating on one source, emit its Python, IR, and source map. |
 | `verify_host` | `gate_mode`, `module_timeout_seconds`, `project_root` (required), `python`, `timeout_seconds` | After static checks pass, prove imports in the app's real Python. |
 
