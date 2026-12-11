@@ -71,5 +71,5 @@ test test_<name> :: <LAYER>
 ## Identity
 
 - Topic id: `concept:test`
-- Release: `0.26.0`
+- Release: `0.26.0 (preview)`
 - Documentation snapshot: `sha256:2336503a2e8de0d5`
