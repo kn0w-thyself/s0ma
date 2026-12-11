@@ -59,5 +59,5 @@ Do not use self-knowledge where one faculty is meant; the specific words exist a
 ## Identity
 
 - Topic id: `concept:self-knowledge`
-- Release: `0.25.0 (preview)`
-- Documentation snapshot: `sha256:6980c9c97c99a67e`
+- Release: `0.26.0 (preview)`
+- Documentation snapshot: `sha256:2336503a2e8de0d5`

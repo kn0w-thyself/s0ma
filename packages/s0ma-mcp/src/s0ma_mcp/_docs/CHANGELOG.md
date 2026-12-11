@@ -11,6 +11,8 @@ Historical entries describe artifacts as they were named at the time.
 
 ## [Unreleased]
 
+## [0.26.0] — 2026-12-10
+
 ### Added
 
 - **`uv tool install s0ma-lang` installs the `s0ma` and `s0ma-mcp`
@@ -56,6 +58,15 @@ Historical entries describe artifacts as they were named at the time.
   team has no way to reply to a report from inside s0ma. After a report is
   sent, s0ma says so and names a public issue at
   https://github.com/kn0w-thyself/s0ma/issues as the way to get an answer.
+- **A 0.25.0 `s0ma-lang-mcp` cannot send feedback beside a 0.26.0
+  `s0ma-lang-dsl`.** `s0ma_dsl.feedback.client.submit` no longer takes a
+  `contact_ok` argument, and the 0.25.0 server passes one, so its send
+  fails once a report is approved; on a machine with no feedback token it
+  says the machine is not set up and asks for nothing. `s0ma-lang-mcp`
+  0.26.0 requires `s0ma-lang-dsl` 0.26.0 or later, because it leaves
+  getting the token to the 0.26.0 engine, but a newer `s0ma-lang-dsl` can
+  still be installed under an older `s0ma-lang-mcp`. Installing
+  `s0ma-lang`, which pins all four parts at one version, never mixes them.
 - **The pages say the same.** The feedback skill (the plugin's
   `/s0ma:feedback` and the `/s0ma-feedback` skill `s0ma new project` writes)
   no longer ends at the issue tracker: it sends after approval, and when

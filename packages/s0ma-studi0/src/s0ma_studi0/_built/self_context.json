@@ -2183,27 +2183,27 @@
   "source_ir": [
     {
       "path": "studi0_assets.s0ma.json",
-      "sha256": "sha256:1238dca09faf1ca876cf49db0158ca7ad3b11cb190f59b0e3bbc22a5e88a3dfc"
+      "sha256": "sha256:a8b179a3bf624d209aae29bedaaf012c2ff86e267ec07683c1a2bfa0cbd9648f"
     },
     {
       "path": "studi0_narration.s0ma.json",
-      "sha256": "sha256:350090b7f236bcfbe4dbb928fdb9e46d002efe239150c3a06ec6622931ef6957"
+      "sha256": "sha256:81df5eb80007b42ab5408e5b965de960177a260ad149c3fc6f6f56599792ec04"
     },
     {
       "path": "studi0_server.s0ma.json",
-      "sha256": "sha256:bcd703d477c76368f23796a5a7689a2b09a4a6dcb601376ba2a0d45d73131a4e"
+      "sha256": "sha256:c336a4a975571bb29da9fd15cec7a65c80a354d84361fefaa5a91cb5a7d74a5a"
     },
     {
       "path": "studi0_state.s0ma.json",
-      "sha256": "sha256:d1a2f78cb33b0894a52be38f56282c0cd7d9b11520ea18f46ec0a4c27394c048"
+      "sha256": "sha256:b45abd352aebf7e5544222d4bfc91b0395081b22ac0466f163fe853256b035d5"
     },
     {
       "path": "studi0_views.s0ma.json",
-      "sha256": "sha256:d423771bed9a50bcb7658f9c4280258acb7338e01d5f605c8cbae0d9b899c8c8"
+      "sha256": "sha256:1ce98bddc3e952a2fae1c512d944541b109428468d6df4e84cbc04600fcb8d63"
     },
     {
       "path": "studi0_watch.s0ma.json",
-      "sha256": "sha256:aa2ff8e7cad576e8b8dc4a65ce70263d3a615b472dd1fe45db0d1765fccf08e0"
+      "sha256": "sha256:ff1625f554f2a432d10af83838d870823e56f1dc4f5e05d26dc46cdb33381d56"
     }
   ]
 }
