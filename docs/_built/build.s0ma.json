@@ -29,5 +29,5 @@
   "topological_import_order": [
     "application"
   ],
-  "transpiler_version": "0.25.0"
+  "transpiler_version": "0.26.0"
 }

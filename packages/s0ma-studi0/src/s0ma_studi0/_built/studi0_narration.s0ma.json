@@ -773,7 +773,7 @@
   },
   "integrations": [],
   "module": {
-    "content_hash": "sha256:cae4ceabae6607290dee7aa545352721ee52f08267222d804ff6e46dbbe611e2",
+    "content_hash": "sha256:be7b5a16412362fac57a13bca95fd6994d8b13ed178253972e2f98eba7c3ef33",
     "exports_helpers": {
       "state": "none"
     },
@@ -786,9 +786,9 @@
     "source_file": "s0ma_src/studi0_narration.s0ma",
     "tags": [],
     "transpiled_file": "studi0_narration.py",
-    "version": "0.25.0"
+    "version": "0.26.0"
   },
   "schema_version": "3.0.0",
-  "source_hash": "sha256:cae4ceabae660729",
+  "source_hash": "sha256:be7b5a16412362fa",
   "transpiler_version": "1.0.0"
 }

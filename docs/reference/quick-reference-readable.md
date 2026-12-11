@@ -6,10 +6,10 @@ One page to find your way around s0ma: what the parts of a `.s0ma` file are, wha
 
 |  |  |
 | --- | --- |
-| **Describes** | s0ma 0.25.0 (preview) |
+| **Describes** | s0ma 0.26.0 (preview) |
 | **Packages** | `s0ma-lang`, `s0ma-lang-core`, `s0ma-lang-dsl`, `s0ma-lang-mcp`, `s0ma-lang-studi0`, which all share that version |
 | **Language specification** | [s0ma DSL — Language Specification & Coding Agent Rulebook](../../packages/s0ma-dsl/docs/s0ma-dsl-spec-v0.17.0.md) |
-| **Documentation snapshot** | `sha256:6980c9c97c99a67e` |
+| **Documentation snapshot** | `sha256:2336503a2e8de0d5` |
 | **This page** | edition 3, last revised 2026-12-08 — [what has changed](#what-has-changed) |
 
 A version marked `(preview)` is the latest release together with the changes made since, which are not released yet.

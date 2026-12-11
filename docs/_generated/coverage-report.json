@@ -1264,7 +1264,7 @@
     {
       "ceilings": {},
       "complete": true,
-      "covered": 198,
+      "covered": 199,
       "enforced_by": [
         "providers_catalog.check_completeness"
       ],
@@ -1296,7 +1296,7 @@
       "reports": [
         "DOC_DOCUMENT_UNCATALOGED"
       ],
-      "required": 198,
+      "required": 199,
       "set": "catalog",
       "uncovered": []
     }
@@ -1304,13 +1304,13 @@
   "source": {
     "build_channel": "preview",
     "model_schema": "s0ma-docs-model@1",
-    "release_version": "0.25.0",
-    "snapshot_hash": "sha256:6980c9c97c99a67e"
+    "release_version": "0.26.0",
+    "snapshot_hash": "sha256:2336503a2e8de0d5"
   },
   "totals": {
-    "covered": 365,
+    "covered": 366,
     "exceptions": 217,
-    "required": 545,
+    "required": 546,
     "sets": 5,
     "uncovered": 0
   }

@@ -491,7 +491,7 @@ working.
 
 ## Packages
 
-One repository, one lockstep version (**0.25.0**), four independently
+One repository, one lockstep version (**0.26.0**), four independently
 installable packages, all Apache-2.0:
 
 | Distribution | Module | What it is |
