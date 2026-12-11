@@ -1562,15 +1562,18 @@ def test_the_counts_are_said_in_words() -> None:
     assert 'phrases.join(", ")' in counts
 
 
-def test_the_changes_toggle_is_a_real_pressed_button_beside_terms() -> None:
+def test_the_changes_toggle_is_a_real_button_beside_terms_not_pressed_on_load() -> None:
+    """The list of changes is closed when the page opens; `changes` opens it."""
     app_js = read(APP_JS)
     shell = _between(app_js, "function buildShell(", "\n}\n")
     assert 'ui.changesButton = toolbarButton("changes", toggleChanges);' in shell
-    assert 'ui.changesButton.setAttribute("aria-pressed", "true");' in shell
+    assert 'ui.changesButton.setAttribute("aria-pressed", "false");' in shell
+    assert 'ui.changesButton.setAttribute("aria-pressed", "true");' not in app_js
     assert shell.index("toolbar.appendChild(ui.changesButton);") < shell.index(
         "toolbar.appendChild(ui.termsButton);"
     )
-    assert "  changes: { entries: [], made: 0, dropped: 0, shown: true },\n" in app_js
+    assert "  changes: { entries: [], made: 0, dropped: 0, shown: false },\n" in app_js
+    assert "shown: true" not in app_js
     toggle = _between(app_js, "function toggleChanges(", "\n}\n")
     assert "state.changes.shown = !state.changes.shown;" in toggle
     render_changes = _between(app_js, "function renderChanges(", "\n}\n")
@@ -1578,6 +1581,47 @@ def test_the_changes_toggle_is_a_real_pressed_button_beside_terms() -> None:
         render_changes
     )
     assert "ui.changes.hidden = !state.changes.shown;" in render_changes
+
+
+def test_a_build_is_announced_once_whether_the_list_is_open_or_closed() -> None:
+    """A closed list announces nothing, so a hidden polite line says the heading.
+
+    The line sits in the top bar, which is never hidden, and says the
+    entry's heading words only while the list is closed; while it is open
+    the list's own live region says the build and the line is emptied.
+    """
+    app_js = read(APP_JS)
+    shell = _between(app_js, "function buildShell(", "\n}\n")
+    assert 'ui.changesAnnounce = el("p", "visually-hidden");' in shell
+    assert 'ui.changesAnnounce.setAttribute("aria-live", "polite");' in shell
+    assert "topbar.appendChild(ui.changesAnnounce);" in shell
+    assert shell.index("topbar.appendChild(ui.changesAnnounce);") < shell.index(
+        "root.appendChild(topbar);"
+    )
+    # Said for each new entry, and only there.
+    record = _between(app_js, "function recordChange(", "\n}\n")
+    assert record.rstrip().endswith("announceChange(record);")
+    assert app_js.count("announceChange(") == 2
+    assert app_js.count("ui.changesAnnounce.textContent =") == 1
+    announce = _between(app_js, "function announceChange(", "\n}\n")
+    assert (
+        'ui.changesAnnounce.textContent = state.changes.shown ? "" : changeHeadline(entry);'
+        in announce
+    )
+    # In the words of the entry's heading, without the reveal's count.
+    headline = _between(app_js, "function changeHeadline(", "\n}\n")
+    assert '"Build " +' in headline
+    assert '" · " +' in headline
+    assert '(entry.firstBuild ? "the first build, " : "") +' in headline
+    assert "changeCounts(" in headline
+    for kind in ("added", "changed", "removed"):
+        assert "changePartsInView(entry." + kind + ", hidden).length" in headline, kind
+    assert "showing" not in headline
+    item = _between(app_js, "function changeEntryItem(", "\n}\n")
+    assert 'el("strong", null, "Build " + entry.number)' in item
+    assert '(entry.firstBuild ? "the first build, " : "") +' in item
+    # The comment by the view marker still tells the truth.
+    assert "the list of changes already announces the build" not in app_js
 
 
 def test_the_page_stores_nothing_and_reads_no_clock() -> None:

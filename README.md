@@ -145,12 +145,13 @@ left out of it. More languages are on the roadmap. Hardware starts at
 
 ## Install
 
-For Claude: in Claude Code and the Code mode of the Claude Desktop app, install
-the s0ma plugin. In the chat of the Claude Desktop app, install the s0ma
-extension.
+For Claude: paste one line into Claude Code, or into the Code tab of the Claude
+Desktop app, and Claude installs s0ma with uv and starts you on it in the same
+conversation. [The quick start](docs/quick-start.md) has the line. The s0ma
+plugin and the Desktop extension are there for what they add:
 [Which one to install](docs/guides/claude-integration.md#which-one-to-install)
-says what each one brings, and the guide around it says how to install it. The
-rest of this section installs s0ma from the command line.
+says what each one brings. The rest of this section installs s0ma from the
+command line.
 
 s0ma is on [PyPI](https://pypi.org/project/s0ma-lang/), as four packages that
 share one version and an umbrella, `s0ma-lang`, that installs all four. It runs
@@ -179,6 +180,13 @@ All of it under one name, the authoring server and the viewer included:
 pip install s0ma-lang
 ```
 
+Or, with uv, as a tool of its own, which puts the `s0ma` and `s0ma-mcp`
+commands on this machine in one command, outside any project:
+
+```bash
+uv tool install s0ma-lang
+```
+
 `s0ma-lang` carries no code. It requires each of the four at exactly its own
 version, so one name installs the toolchain as it was released together.
 
@@ -191,8 +199,7 @@ compiler and the `s0ma` command, `s0ma-lang-mcp` adds the authoring server, and
 server, and `[all]`.
 
 To have Claude install s0ma for you from one line pasted into Claude Code, see
-[the quick start](docs/quick-start.md). That route needs the public plugin
-catalog, which is not open yet.
+[the quick start](docs/quick-start.md).
 
 <details>
 <summary><b>Or work from a checkout of this repository</b></summary>
@@ -515,12 +522,13 @@ Agents meet s0ma in two ways.
 - **Building a s0ma application.** A coding agent reads what each part
   declares instead of reconstructing the system from source, and the
   guardrails refuse an undeclared or drifted change before a person sees it.
-  It works with the `s0ma` command line, or through the authoring MCP server.
-  In Claude Code and the Code mode of the Claude Desktop app,
-  [the s0ma plugin](docs/guides/claude-integration.md#install-in-claude-code)
-  starts that server, so there is nothing to register. Without the plugin,
-  where `s0ma-lang-mcp` is installed, register it yourself:
-  `claude mcp add s0ma -- s0ma-mcp`.
+  With s0ma installed, an agent works through the `s0ma` command, and there
+  is nothing to register. The authoring MCP server is optional. In Claude
+  Code and the Code mode of the Claude Desktop app it comes with
+  [the s0ma plugin](docs/guides/claude-integration.md#install-in-claude-code),
+  which starts it for you, or you register it yourself where
+  `s0ma-lang-mcp` is installed: `claude mcp add s0ma -- s0ma-mcp`. One or the
+  other, never both: both gives two s0ma servers.
 - **Operating a s0ma application.** Every build emits a self-context. The
   running application loads it with `s0ma.runtime.self_context()` and hands
   it to the agent that operates it, as quoted project data and never as an

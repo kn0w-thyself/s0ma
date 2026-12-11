@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import argparse
 import base64
+import configparser
 import csv
 import email
 import hashlib
@@ -83,9 +84,10 @@ EXPECTED = (
         "License :: OSI Approved :: Apache Software License",
         "Apache License",
     ),
-    # The umbrella: no code, four exact pins. It is built and inspected here
-    # with the four it requires, and the cold install installs it alone, so
-    # its pins have to resolve to the wheels this commit builds.
+    # The umbrella: no code, four exact pins and the two commands. It is
+    # built and inspected here with the four it requires, and the cold
+    # install installs it alone, so its pins have to resolve to the wheels
+    # this commit builds.
     PackageLicense(
         "s0ma-lang",
         "Apache-2.0",
@@ -146,11 +148,12 @@ versions = {name: metadata.version(name) for name in ("s0ma-lang-core", "s0ma-la
 assert len(set(versions.values())) == 1, versions
 print("cold: versions/imports", versions)
 
-# The umbrella is what was installed, and it is nothing but four exact pins on
-# its own version: what `pip install s0ma-lang==X` promises is that the parts
+# The umbrella is what was installed: four exact pins on its own version, and
+# the two commands. What `pip install s0ma-lang==X` promises is that the parts
 # it brings are the ones released as X, and a floor here would not promise it.
 # The DSL pin asks for its `test` extra, which brings the pytest `s0ma test`
-# runs.
+# runs. The commands are declared by the umbrella as well as by the parts
+# that own them, because `uv tool install s0ma-lang` links only those.
 umbrella_version = metadata.version("s0ma-lang")
 assert {umbrella_version} == set(versions.values()), (umbrella_version, versions)
 umbrella_requires = sorted(re.sub(r"\s+", "", item) for item in metadata.requires("s0ma-lang") or [])
@@ -159,7 +162,13 @@ assert umbrella_requires == [
     for name in ("s0ma-lang-core", "s0ma-lang-dsl[test]", "s0ma-lang-mcp", "s0ma-lang-studi0")
 ], umbrella_requires
 assert metadata.version("s0ma-lang-studi0") == umbrella_version
-print("cold: umbrella", umbrella_version, umbrella_requires)
+umbrella_commands = sorted(
+    entry.name
+    for entry in metadata.distribution("s0ma-lang").entry_points
+    if entry.group == "console_scripts"
+)
+assert umbrella_commands == ["s0ma", "s0ma-mcp"], umbrella_commands
+print("cold: umbrella", umbrella_version, umbrella_requires, umbrella_commands)
 
 BIN = Path(sys.executable).absolute().parent
 EXE = ".exe" if sys.platform == "win32" else ""
@@ -584,6 +593,58 @@ def _assert_no_stale_mit_claims() -> None:
             "stale MIT marker in current s0ma-lang-dsl/s0ma-lang-mcp metadata/docs:\n"
             + "\n".join(violations)
         )
+
+
+#: The commands the umbrella declares, each with the part whose manifest
+#: declares the same one. A tool installer such as `uv tool install` links
+#: only the commands the named package itself declares, so these are what
+#: `uv tool install s0ma-lang` gives a person to run.
+UMBRELLA_COMMANDS = {
+    "s0ma": "packages/s0ma-dsl/pyproject.toml",
+    "s0ma-mcp": "packages/s0ma-mcp/pyproject.toml",
+}
+
+
+def _console_scripts(entry_points: str) -> dict[str, str]:
+    """The ``[console_scripts]`` table of an ``entry_points.txt``."""
+    parser = configparser.ConfigParser(delimiters=("=",), interpolation=None)
+    parser.read_string(entry_points)
+    if not parser.has_section("console_scripts"):
+        return {}
+    return dict(parser.items("console_scripts"))
+
+
+def _assert_umbrella_wheel(wheel: Path) -> None:
+    """The umbrella wheel is metadata, a license and the two commands.
+
+    No module and no other file: the code is in the four parts. Its
+    ``entry_points.txt`` declares exactly the commands in
+    :data:`UMBRELLA_COMMANDS`, each pointing where the part that owns it
+    points.
+    """
+    with zipfile.ZipFile(wheel) as archive:
+        names = archive.namelist()
+        outside = sorted(name for name in names if ".dist-info/" not in name)
+        assert not outside, f"the s0ma-lang wheel carries code: {outside}"
+        entry_points = [name for name in names if name.endswith(".dist-info/entry_points.txt")]
+        assert len(entry_points) == 1, (
+            f"the s0ma-lang wheel declares no commands, so `uv tool install "
+            f"s0ma-lang` has nothing to install: {names}. Check [project.scripts] "
+            f"in packages/s0ma-lang/pyproject.toml"
+        )
+        declared = _console_scripts(archive.read(entry_points[0]).decode("utf-8"))
+    expected = {
+        command: tomllib.loads((ROOT / source).read_text(encoding="utf-8"))["project"][
+            "scripts"
+        ][command]
+        for command, source in UMBRELLA_COMMANDS.items()
+    }
+    assert declared == expected, (
+        f"the s0ma-lang wheel declares {declared}; it must declare exactly "
+        f"{expected}, the entry points the parts that own them declare. Check "
+        f"[project.scripts] in packages/s0ma-lang/pyproject.toml"
+    )
+    print(f"wheel payload: s0ma-lang declares {sorted(declared)} and carries no code")
 
 
 def _assert_studi0_payload(wheel: Path) -> None:
@@ -1144,6 +1205,7 @@ def _inspect_wheels(dist: Path, *, head_tag: str = "") -> list[Path]:
         )
     assert set(by_name) == {item.distribution for item in EXPECTED}
     _assert_studi0_payload(by_name["s0ma-lang-studi0"])
+    _assert_umbrella_wheel(by_name["s0ma-lang"])
     _assert_docs_identity(by_name, head_tag=head_tag)
     _assert_dsl_evidence(by_name["s0ma-lang-dsl"])
     return [by_name[item.distribution] for item in EXPECTED]

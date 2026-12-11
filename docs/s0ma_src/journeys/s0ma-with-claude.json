@@ -16,7 +16,7 @@
       }
     ],
     "id": "journey:s0ma-with-claude",
-    "intent": "Work with s0ma by talking to Claude: add the s0ma plugin, ask Claude what s0ma is, and watch it build the support-agent sample one step at a time in studi0, with nothing to type in a terminal.",
+    "intent": "Work with s0ma by talking to Claude: install s0ma, ask Claude what s0ma is, and watch it build the support-agent sample one step at a time in studi0, with nothing to type in a terminal.",
     "recovery_paths": [
       {
         "action": "studi0 opened before step 1, so there is no build for it to draw yet, and the page says nothing is built. That is expected. Say \"next\", and the first step builds and appears.",
@@ -28,7 +28,7 @@
       {
         "approval_boundary": "",
         "expected_outcome": "The sample at step 0: its project file and no module, with nothing built yet. Claude keeps what the command printed: the folder, what the sample is, and how many steps it has, which is five.",
-        "purpose": "After the introduction, say \"show me\". Claude lays down s0ma's own sample, a small support agent, in a new folder inside the one the session is in.",
+        "purpose": "Say \"show me\", or choose the demo when Claude asks what you want to do. Claude lays down s0ma's own sample, a small support agent, in a new folder inside the one the session is in.",
         "surface": "cli:s0ma/new"
       },
       {

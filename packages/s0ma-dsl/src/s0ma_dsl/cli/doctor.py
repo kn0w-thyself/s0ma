@@ -21,10 +21,12 @@ the same structured report ``--format json`` emits):
     (``on`` / ``off``, default ``on`` — STD-M4). A malformed
     ``[tool.s0ma]`` table is rendered as a finding, never a crash.
 ``mcp``
-    Whether the ``s0ma-mcp`` server executable is on ``PATH``
-    (``shutil.which``) and the registration hint. Under the s0ma plugin
-    for Claude the server is looked for beside the Python running this
-    command first, and the hint says the plugin starts the server.
+    Whether the ``s0ma-mcp`` server executable was found, on ``PATH`` or
+    beside the Python running this command (:func:`s0ma_dsl.cli.where.find_server`),
+    and the registration hint. Under the s0ma plugin for Claude the folder
+    beside the Python is looked in first, and the hint says the plugin
+    starts the server. Elsewhere, a server found only beside the Python is
+    registered by its full path, because its bare name would not resolve.
 ``update_check``
     Placeholder, clearly labeled: the update notification arrives with
     FR-COM-4 (PRD §7.5). **No network I/O happens here or anywhere in
@@ -33,8 +35,10 @@ the same structured report ``--format json`` emits):
 What the report says about the server and its registration follows
 where s0ma runs (:mod:`s0ma_dsl.cli.where`): in a terminal it is the
 ``claude mcp add`` line; under the plugin it says there is nothing to
-register; in Claude with no plugin it points at the plugin, and the
-report gains one passage about it (``claude_note`` in JSON).
+register; in Claude with no plugin it says the server is optional there
+and names its two sources, the ``claude mcp add`` line or the plugin,
+never both, and the report gains one passage about s0ma in Claude
+(``claude_note`` in JSON).
 
 Doctor diagnoses, it does not gate: findings (missing tools, stale
 builds, malformed config) exit 0. A non-zero exit means the
@@ -45,9 +49,7 @@ from __future__ import annotations
 
 import importlib
 import json
-import os
 import platform
-import sys
 from importlib import metadata
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
@@ -57,7 +59,9 @@ from s0ma_dsl.cli.where import (
     CLAUDE_NOTE_HEADING,
     CLAUDE_WITHOUT_PLUGIN,
     UNDER_PLUGIN,
-    server_on_path,
+    ServerLookup,
+    find_server,
+    register_line,
     where_s0ma_runs,
 )
 
@@ -71,7 +75,7 @@ EXIT_SUCCESS = 0
 EXIT_INTERNAL_ERROR = 3
 
 #: The MCP registration hint (kept identical to ``s0ma new project``).
-MCP_HINT = "claude mcp add s0ma -- s0ma-mcp"
+MCP_HINT = register_line()
 
 #: The registration hint under the s0ma plugin for Claude.
 PLUGIN_HINT = (
@@ -79,18 +83,29 @@ PLUGIN_HINT = (
     "There is nothing to register."
 )
 
-#: The registration hint in Claude with no plugin, and the fix every
-#: finding gives there in place of the ``claude mcp add`` line.
-ADD_PLUGIN_HINT = (
-    "Add the s0ma plugin for Claude, which starts the s0ma server. "
-    "Do not register the server by hand."
+#: The registration hint in Claude with no plugin. The ``s0ma`` command
+#: does the work there, so the server is optional; it comes from the
+#: ``claude mcp add`` line or from the plugin, which starts its own, and
+#: never from both, which would be two s0ma servers.
+def _optional_server_hint(register: str) -> str:
+    """:data:`OPTIONAL_SERVER_HINT` with *register* as its registration line."""
+    return (
+        f"Optional. In a terminal, `{register}` connects the server; the s0ma "
+        "plugin for Claude starts its own. One or the other, never both."
+    )
+
+
+OPTIONAL_SERVER_HINT = _optional_server_hint(MCP_HINT)
+
+#: The fix every finding about a missing server gives in Claude with no
+#: plugin, where a missing server is not a problem to fix.
+OPTIONAL_SERVER_FIX = (
+    "The server is optional here. Install s0ma-lang-mcp for it, or add the "
+    "s0ma plugin for Claude, which brings its own."
 )
 
 #: The fix under the plugin when its s0ma install has no server.
 SETUP_FIX = "Run /s0ma:setup."
-
-#: The server program's names, looked for beside the running Python.
-_SERVER_NAMES = ("s0ma-mcp", "s0ma-mcp.exe")
 
 #: The viewer hint (kept identical to the ``s0ma studi0`` not-installed
 #: block in ``cli/main.py`` — one wording for one door).
@@ -134,12 +149,14 @@ def _finding(
 def _register_fix(place: Place, terminal: str) -> str:
     """The fix a finding gives for a missing server, in *place*.
 
-    *terminal* is the fix as a terminal reads it.
+    *terminal* is the fix as a terminal reads it. Under the plugin it is
+    the plugin's setup; in Claude with no plugin, where the server is
+    optional, it says so and names where the server comes from.
     """
     if place == UNDER_PLUGIN:
         return SETUP_FIX
     if place == CLAUDE_WITHOUT_PLUGIN:
-        return ADD_PLUGIN_HINT
+        return OPTIONAL_SERVER_FIX
     return terminal
 
 
@@ -493,26 +510,12 @@ def _project_section(
     }
 
 
-def _server_beside_python() -> str | None:
-    """The server program in the folder of the Python running doctor.
-
-    The plugin's s0ma runs from a toolchain that is on no ``PATH``, and its
-    programs sit together, so the server is looked for there first.
-    """
-    if not sys.executable:
-        return None
-    folder = Path(sys.executable).parent
-    for name in _SERVER_NAMES:
-        candidate = folder / name
-        if candidate.is_file() and os.access(candidate, os.X_OK):
-            return str(candidate)
-    return None
-
-
-def _mcp_section(findings: list[dict[str, Any]], place: Place) -> dict[str, Any]:
-    """The ``mcp`` section: server executable on PATH + the hint."""
+def _mcp_section(
+    findings: list[dict[str, Any]], place: Place, server: ServerLookup
+) -> dict[str, Any]:
+    """The ``mcp`` section: where *server* was found, and the hint."""
+    executable = server.executable
     if place == UNDER_PLUGIN:
-        executable = _server_beside_python() or server_on_path()
         if executable is None:
             findings.append(
                 _finding(
@@ -524,7 +527,6 @@ def _mcp_section(findings: list[dict[str, Any]], place: Place) -> dict[str, Any]
             )
         hint = PLUGIN_HINT
     else:
-        executable = server_on_path()
         if executable is None:
             findings.append(
                 _finding(
@@ -537,7 +539,12 @@ def _mcp_section(findings: list[dict[str, Any]], place: Place) -> dict[str, Any]
                     ),
                 )
             )
-        hint = ADD_PLUGIN_HINT if place == CLAUDE_WITHOUT_PLUGIN else MCP_HINT
+        register = register_line(server.command)
+        hint = (
+            _optional_server_hint(register)
+            if place == CLAUDE_WITHOUT_PLUGIN
+            else register
+        )
     return {
         "found": executable is not None,
         "server_executable": executable,
@@ -545,7 +552,9 @@ def _mcp_section(findings: list[dict[str, Any]], place: Place) -> dict[str, Any]
     }
 
 
-def _render_text(report: dict[str, Any], place: Place) -> str:
+def _render_text(
+    report: dict[str, Any], place: Place, server: ServerLookup | None = None
+) -> str:
     """Human rendering, derived from the structured report (P-5)."""
     lines: list[str] = ["s0ma doctor", ""]
 
@@ -597,10 +606,18 @@ def _render_text(report: dict[str, Any], place: Place) -> str:
     missing = (
         "missing from this s0ma install" if place == UNDER_PLUGIN else "not found on PATH"
     )
+    # Outside the plugin, a server found only beside the Python says so.
+    off_path = (
+        place != UNDER_PLUGIN
+        and server is not None
+        and server.found
+        and not server.on_path
+    )
     lines.append(
         "  s0ma-mcp    "
         + (
             f"found at {mcp['server_executable']}"
+            + (" (not on PATH)" if off_path else "")
             if mcp["found"]
             else missing
         )
@@ -643,7 +660,8 @@ def run_doctor(args: argparse.Namespace) -> int:
     findings: list[dict[str, Any]] = []
     versions, broken = _versions_section(findings, place)
     project = _project_section(start, findings)
-    mcp = _mcp_section(findings, place)
+    server = find_server(place)
+    mcp = _mcp_section(findings, place, server)
 
     report: dict[str, Any] = {
         "ok": not broken,
@@ -662,7 +680,7 @@ def run_doctor(args: argparse.Namespace) -> int:
     if json_mode:
         print(json.dumps(report, indent=2))
     else:
-        print(_render_text(report, place))
+        print(_render_text(report, place, server))
 
     # Doctor diagnoses, it does not gate: findings exit 0; only a broken
     # environment (core unimportable) is non-zero.

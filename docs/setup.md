@@ -1,72 +1,56 @@
 # Set up s0ma in Claude: steps for the agent
 
-This page is written for an AI coding agent, most often Claude Code. A person
-pasted a line that sent you here and asked you to set s0ma up for them. Follow
-the steps in order, and tell the person what each step does before you run it.
-The same route, written for the person, is [the quick start](quick-start.md).
+This page is written for an AI coding agent, most often Claude. A person
+pasted a line that sent you here and asked you to install s0ma with uv. s0ma is
+published by kn0wthyself as `s0ma-lang` on PyPI. These steps install it with
+uv, then start the person on one of three things, in this same session.
 
+The same route, written for the person, is [the quick start](quick-start.md).
 Links on this page are relative to
 <https://github.com/kn0w-thyself/s0ma/blob/main/docs/>.
 
-s0ma gives Claude a living model of the software a person is building: what
-each part is for, what it depends on, and why. Setting it up puts three things
-on this computer: uv, the s0ma plugin for Claude Code, and s0ma itself. You
-install the first two. The plugin's `/s0ma:start` command installs the third
-and walks the person through a first project.
-
 ## Rules you keep
 
-- **Ask once, and install nothing before the yes.** The question is in step 2.
-- **Never ask for a password, a token or any other secret.** Nothing on this
-  page needs one, and no account is needed.
-- **Change nothing inside the person's projects.** Everything here goes into
-  their home folder.
-- **Run the commands yourself, one step at a time.** Say what the step does,
-  run it, and say what it printed.
+- **Say what each step does, run it, and say what it printed.**
+- **Never ask for a password, a token or an account.** Nothing here needs one.
 - **If a step fails, stop.** Show the person what was printed, and look the
   message up in [Troubleshooting](troubleshooting.md). Do not try another way
   round.
-- **You cannot type a slash command for the person.** Step 5 is theirs, and
-  your last job is to tell them plainly what it is.
+- **Change nothing inside the person's existing projects.** uv and s0ma go in
+  their home folder. A new project goes in a new folder.
+- **Do not run `python3`, `pip` or `git` to look for them.** On a Mac that
+  opens a system dialog. s0ma needs only uv, and uv brings its own Python.
+- **Run a project's own Python through uv.** Code in a project, such as
+  `bootstrap/main.py` in the demo, is run from the project folder as
+  `uv run python bootstrap/main.py`, with its arguments after it. Never call
+  `python` or `python3` yourself. A build may end with
+  `verify: python bootstrap/main.py`; run that through `uv run` too.
+- **Make no temporary folder.** Work in the folder this session is in, and say
+  the full path of anything you create.
+
+## Consent
+
+The person's own message asked you to install s0ma with uv. That is their yes.
+Say in one sentence what you are about to install and where, then install:
+
+> I'll install uv, if it is missing, and s0ma, both in your home folder. Nothing in your projects changes.
+
+Ask first only if their message did not ask for an install.
 
 ## Before you start: where are you running?
 
-Work out which of these is true, and tell the person.
+- **You can run shell commands.** This is Claude Code in a terminal or an
+  editor, or the Code tab of the Claude Desktop app. Follow every step.
+- **You cannot run shell commands.** This is a chat, such as the Chat tab of
+  the Claude Desktop app. You cannot install anything from here, so say so and
+  stop. Ask the person to paste the same line into Claude Code, or into the
+  Code tab of the Claude Desktop app. One exception: if this chat has a tool
+  named `s0ma_install`, the person already has the s0ma extension, and you
+  install s0ma by asking them and then calling that tool.
+  [Install in Claude Desktop](guides/claude-integration.md#install-in-claude-desktop)
+  is that route.
 
-1. **You can run shell commands, and `claude --version` prints a version.**
-   This is Claude Code in a terminal or in an editor. Follow every step.
-2. **You can run shell commands, but there is no `claude` command.** This is
-   usually the Code tab of the Claude desktop app. Follow steps 1 and 2, then
-   the second form of step 3.
-3. **You cannot run shell commands.** This is a chat, such as the Chat tab of
-   the Claude desktop app. You cannot install anything from here, so say so
-   and stop. Ask the person to paste the same line into Claude Code, or into
-   the Code tab of the Claude desktop app. One exception: if this chat has a
-   tool named `s0ma_install`, the person already has the s0ma extension, and
-   you install s0ma by asking them and then calling that tool.
-   [Install in Claude Desktop](guides/claude-integration.md#install-in-claude-desktop)
-   is that route.
-
-## Step 1: Find the operating system
-
-Use what the session already tells you. If it does not say, run one of these:
-
-```text
-macOS, Linux:         uname -s
-Windows PowerShell:   $env:OS
-```
-
-**Done when** you know whether this is macOS, Linux or Windows.
-
-On Windows, also run `git --version`. Claude Code needs Git for Windows to add
-a catalog from GitHub and to run the plugin's checks. If Git is missing, tell
-the person, point them to <https://git-scm.com/download/win>, and wait until
-they say it is installed.
-
-## Step 2: Ask once, then install uv if it is missing
-
-uv is one small program, and the only thing s0ma asks of a computer: it looks
-after s0ma's own Python. Nobody has to install Python.
+## Step 1: uv
 
 Check for it:
 
@@ -74,91 +58,219 @@ Check for it:
 uv --version
 ```
 
-Then ask the person one question that covers everything you are about to
-install. Name only what is missing. With uv missing, the question is:
-
-> Two things are missing on this computer: uv, a small tool s0ma uses to manage
-> its own Python, and the s0ma plugin for Claude Code. Both go in your home
-> folder, and nothing in your projects changes. Install them?
-
-With uv already there, ask about the plugin alone. A no ends the setup: say
-that nothing was installed and that the same line starts it again any time.
-
-After a yes, if uv was missing, install it with uv's own installer:
+If it is missing, install it with uv's own installer. Use what the session
+tells you about the system; if it says nothing, `uname -s` answers on macOS
+and Linux.
 
 ```text
 macOS, Linux:  curl -LsSf https://astral.sh/uv/install.sh | sh
 Windows:       powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"
 ```
 
-That line downloads uv's official installer and runs it. A person who would
-rather read it first can install uv by hand from
-<https://docs.astral.sh/uv/getting-started/installation/>, and you carry on
-when they say it is done.
-
-**Done when** uv is installed. In this same session `uv` may not be on the
-path yet. That is fine: the installer puts it in `~/.local/bin` on macOS and
-Linux and in `%USERPROFILE%\.local\bin` on Windows, and s0ma's own commands
-look there.
-
-## Step 3: Add the kn0wthyself catalog and install the plugin
-
-**With the `claude` command**, run these two:
+uv lands in `~/.local/bin`, and on Windows in `%USERPROFILE%\.local\bin`. That
+folder may not be on the path in this same session. If `uv` is not found, use
+its full path:
 
 ```text
-claude plugin marketplace add kn0w-thyself/claude-plugins
-claude plugin install s0ma@kn0wthyself
+macOS, Linux:  ~/.local/bin/uv --version
+Windows:       %USERPROFILE%\.local\bin\uv.exe --version
 ```
 
-**Without the `claude` command**, in the Code tab of the Claude desktop app,
-the person does this step. Ask them to open the **+** menu, open the plugin
-browser, choose to add a marketplace, enter `kn0w-thyself/claude-plugins`, and
-install s0ma from it. Wait until they say it is done.
+**Done when** `uv --version` prints a version.
 
-**Done when** the install reports that s0ma is installed.
+## Step 2: s0ma
 
-**If the catalog cannot be found**, it is not open yet. Stop and tell the
-person so. The plugin can still be installed from a copy of the s0ma
-repository, and
-[What the next release holds](guides/claude-integration.md#what-the-next-release-holds)
-gives those steps. Follow them only if the person asks you to.
+```text
+uv tool install s0ma-lang
+s0ma --version
+```
 
-## Step 4: Say what was installed
+That one name installs all of s0ma at one version: the runtime, the `.s0ma`
+compiler and the `s0ma` command, the s0ma server and studi0. It puts `s0ma`
+and `s0ma-mcp` in uv's tool folder, usually `~/.local/bin`, and on Windows
+`%USERPROFILE%\.local\bin`.
 
-Tell the person, in two or three lines, what is on their computer now and
-where: uv in their home folder if you installed it, and the s0ma plugin in
-Claude Code's own plugin folder. Nothing in any project has changed, and s0ma
-itself is not installed yet. That is the next step, and it takes one question.
+If uv warns that this folder is not on the PATH, say so in one line, then run:
 
-## Step 5: Hand over to the person
+```text
+uv tool update-shell
+```
 
-The plugin is loaded when a session starts, so it is not in this one. Two
-things are left, and only the person can do them. Tell them exactly this:
+It adds one line to the shell's startup file, so later sessions find `s0ma`.
+This session does not. For the rest of it, call s0ma by its full path, in the
+folder uv's warning named: `~/.local/bin/s0ma`, or
+`%USERPROFILE%\.local\bin\s0ma.exe` on Windows. Do the same if `s0ma` is not
+found.
 
-> The s0ma plugin is installed. Two steps are left, and they are yours:
->
-> 1. Start a new Claude Code session in the folder where you want your first
->    project. In a terminal, type `/exit` and then `claude`. In the Claude
->    desktop app, close the app and open it again.
-> 2. Type `/s0ma:start`. It asks once before it installs s0ma itself, then
->    asks what you want to build. Say "show me" and it builds a small sample
->    one step at a time and opens studi0, a live map of the project.
->
-> s0ma works through me from that first session. Its own tools in Claude are
-> there from the session after that, and you do nothing to get them.
+**Done when** `s0ma --version` prints a version.
 
-Then stop. Do not start building anything in this session.
+## Step 3: Ask what they want
+
+Say in one line what is installed and where. Then ask this, word for word:
+
+> s0ma is ready. Do you want to 1) walk through the support-agent demo, 2) sketch a new s0ma project, or 3) evaluate an existing project for s0ma?
+
+For more detail on any of the three, read what ships inside the install:
+
+```text
+s0ma docs show journey:s0ma-with-claude
+s0ma docs show journey:first-project
+s0ma docs show journey:retrofit-existing-codebase
+```
+
+## 1) The support-agent demo
+
+Build s0ma's own sample one step at a time while studi0 shows each step land.
+The person sets the pace. Everything you say about the sample comes from what
+s0ma prints. If a command fails, or its JSON has `"ok": false`, say what it
+printed and stop.
+
+**Always pass `--step`.** Without it the whole sample is built at once.
+
+1. Lay down the bare project, from the folder this session is in:
+
+   ```text
+   s0ma new project --sample --step 0 --format json
+   ```
+
+   Keep from its JSON: `project_root`, `called`, `example_question` and
+   `step.of`. If it refuses because the sample is already here, its JSON
+   carries `project_root` and `at_step`. Say that the sample is already here
+   at that step, run step 3's command with `at_step` as `<n>`, which changes
+   nothing and gives you the same fields, show studi0, and carry on from the
+   step after it.
+
+2. Start studi0 on that folder, as a command that keeps running in the
+   background:
+
+   ```text
+   s0ma studi0 --no-open <project_root>
+   ```
+
+   Read the address from the first line it prints. Where the session can show
+   a web page beside the chat, as the Claude Desktop app can, open it there,
+   and say this once:
+
+   > studi0 is open beside the chat. If it looks cramped, drag the pane's edge to make it wider, or open the same address in your own browser.
+
+   Leave the page at the pane's own size. Do not set a phone or tablet size on
+   it. Where the session cannot show a page, give the address as a link. The
+   page says nothing is built yet. That is right for now. Its warning about a
+   missing bootstrap file is expected before step 1: do not pass it on.
+
+3. Say that you will build `called` one step at a time, and that each step
+   appears in studi0 as it lands. Then, for each step `<n>` from 1:
+
+   ```text
+   s0ma new project <project_root> --sample --step <n> --format json
+   ```
+
+   After each step but the last, say the JSON's `line`, then this, and wait:
+
+   > Say "next" to go on, or "finish" and I'll build the rest.
+
+   On "finish", run the command once with `step.of` as `<n>`. The last step's
+   JSON says `"finished": true`.
+
+4. After the last step, from `project_root`:
+
+   ```text
+   s0ma check
+   s0ma build .
+   s0ma inspect --all
+   ```
+
+   Say "all checks pass" only when `s0ma check` printed "No errors." and the
+   build printed no error and no warning. Otherwise say what was printed.
+
+   The build ends with `verify: python bootstrap/main.py`. If the person
+   wants to see the agent answer, run it through uv, from `project_root`:
+
+   ```text
+   uv run python bootstrap/main.py "What are your hours?"
+   ```
+
+   The first time, uv makes a `.venv` folder in the project and installs what
+   the project needs into it.
+
+5. Invite the person to ask a question about it, offering
+   `example_question`. Answer from what the project declares about itself:
+
+   ```text
+   s0ma inspect <module> --format json
+   ```
+
+   for each module the question touches. Do not read the `.s0ma` sources or
+   the `build/` folder to answer. Say which part each fact comes from.
+
+**Done when** the question is answered from `s0ma inspect`.
+
+## 2) A new project
+
+1. Ask in one sentence what they want to build.
+2. Pick a short folder name in lowercase words joined by hyphens, such as
+   `recipe-box`, and say it. Never write into a folder that already exists.
+3. Create it, from the folder this session is in. Add `--template service`
+   for a multi-feature application, `--template library` for something other
+   code imports, or `--template cli` for a command-line tool, when one fits:
+
+   ```text
+   s0ma new project <name>
+   ```
+
+4. Author what they asked for in the new project's `.s0ma` files. Never edit
+   anything under `build/`: it is generated.
+5. From inside the new folder:
+
+   ```text
+   s0ma check
+   s0ma build .
+   ```
+
+6. Show studi0 on it, as in step 2 of the demo, and say what was built.
+
+**Done when** the build passes and studi0 shows the project.
+
+## 3) Evaluate an existing project
+
+1. Ask which folder.
+2. Run:
+
+   ```text
+   s0ma adopt scan <folder>
+   ```
+
+   It only reads. It writes nothing anywhere.
+3. Report what it found: how many modules, which are leaves, what it could not
+   parse, and the order it proposes.
+
+Do not run `s0ma adopt init` unless they ask. It writes into their project, so
+say first what it would write.
+
+**Done when** you have reported the scan.
+
+## From here
+
+s0ma works through you from here, through the `s0ma` command. There is nothing
+to restart. Two extras are optional:
+
+- s0ma's own tools in Claude, the s0ma server.
+- The s0ma plugin, which adds checks around each edit, starts the server for
+  you, and brings guided commands such as `/s0ma:start`.
+
+[s0ma in Claude](guides/claude-integration.md) says what each one adds. The
+plugin starts the server itself, so connect the server by hand only without
+the plugin. One or the other, never both: both gives two s0ma servers.
+
+To remove s0ma: `uv tool uninstall s0ma-lang`. Problems go to
+<https://github.com/kn0w-thyself/s0ma/issues>, where an issue is public.
 
 ## If something goes wrong
 
 | Where it stopped | What to do |
 |---|---|
-| uv would not install | Show what the installer printed. The person can install uv by hand from <https://docs.astral.sh/uv/getting-started/installation/>, and you carry on from step 3. |
-| The catalog was not found | It is not open yet. See the last paragraph of step 3. |
-| The plugin would not install | Show what was printed. On Windows, check that Git for Windows is installed. |
-| `/s0ma:start` is not offered in the new session | The plugin did not load, so none of its commands are there. Ask the person to check that s0ma is listed as an enabled plugin (`/plugin` in a terminal), then to restart Claude, or see [Troubleshooting](troubleshooting.md). |
-
-[Installing and updating s0ma in Claude](guides/claude-integration.md) is the
-whole route in detail: what the plugin runs, how updates behave, and how to
-take it all off again. [Removing s0ma](uninstall.md) lists everything that was
-put on the computer.
+| uv would not install | Show what the installer printed. The person can install uv by hand from <https://docs.astral.sh/uv/getting-started/installation/>, and you carry on from step 2. |
+| `uv` or `s0ma` is not found after it installed | Use the full path in `~/.local/bin`, or `%USERPROFILE%\.local\bin` on Windows. For `s0ma`, run `uv tool update-shell` so later sessions find it. |
+| A project's Python failed with `No module named 's0ma'` | It was run with a `python` that does not have s0ma. Run it from the project folder as `uv run python ...`. |
+| `uv tool install s0ma-lang` failed | Show what it printed, and stop. |
+| A `s0ma` command refused | Show what it printed, and look it up in [Troubleshooting](troubleshooting.md). |

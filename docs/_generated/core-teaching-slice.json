@@ -352,7 +352,7 @@
     "build_channel": "preview",
     "model_schema": "s0ma-docs-model@1",
     "release_version": "0.25.0",
-    "snapshot_hash": "sha256:ce281933370d9985"
+    "snapshot_hash": "sha256:809a958d8915d8ad"
   },
   "topics": [
     {
@@ -4626,7 +4626,7 @@
         {
           "fact": "intent",
           "heading": "What this path is for",
-          "text": "Work with s0ma by talking to Claude: add the s0ma plugin, ask Claude what s0ma is, and watch it build the support-agent sample one step at a time in studi0, with nothing to type in a terminal."
+          "text": "Work with s0ma by talking to Claude: install s0ma, ask Claude what s0ma is, and watch it build the support-agent sample one step at a time in studi0, with nothing to type in a terminal."
         },
         {
           "fact": "concepts_required",
@@ -4653,7 +4653,7 @@
           "fact": "step_purposes",
           "heading": "Why each step",
           "items": [
-            "After the introduction, say \"show me\". Claude lays down s0ma's own sample, a small support agent, in a new folder inside the one the session is in.",
+            "Say \"show me\", or choose the demo when Claude asks what you want to do. Claude lays down s0ma's own sample, a small support agent, in a new folder inside the one the session is in.",
             "Claude starts studi0 on the new folder, so you can watch each step arrive.",
             "The page asks for the graph of the last build, which is what it draws.",
             "Claude lays down step 1 and builds it, says what the step added, and waits. Say \"next\" for each step after it, or \"finish\" for all the rest in one command.",
@@ -4702,7 +4702,7 @@
           ]
         }
       ],
-      "summary": "Work with s0ma by talking to Claude: add the s0ma plugin, ask Claude what s0ma is, and watch it build the support-agent sample one step at a time in studi0, with nothing to type in a terminal.",
+      "summary": "Work with s0ma by talking to Claude: install s0ma, ask Claude what s0ma is, and watch it build the support-agent sample one step at a time in studi0, with nothing to type in a terminal.",
       "title": "journey:s0ma-with-claude"
     },
     {
@@ -4939,7 +4939,7 @@
             "A local address on your own machine, printed and opened in a browser. The viewer reads what the last build produced and never runs the app.",
             "Every part of the example in its layer band. Clicking a part shows what it is for, what it promises, what it must never do, what it needs, and what it leans on, each line under its own s0ma word with a plain phrase beside it.",
             "A second, separate project with nothing built: the same sample at step 0, with its project file and no module.",
-            "The viewer on your own project, saying nothing is built yet, with an empty list of changes.",
+            "The viewer on your own project, saying nothing is built yet. Its list of changes is closed, and the changes button opens it, empty.",
             "A fresh build of whatever the agent wrote for one request. What it contains is the agent's own work and differs from the example's.",
             "The page notices the new build within about a second. New parts arrive with a mark and stay outlined, and one entry joins the list of changes saying what the build added and changed."
           ]
