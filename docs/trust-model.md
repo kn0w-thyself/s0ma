@@ -447,10 +447,14 @@ somebody else's machine, so it is the most tightly bounded path in the product.
   your conversation, raw command output, stack traces, repository names and your
   email are excluded by construction and cannot be added without changing the
   frozen contract.
-- **Pseudonymous, never anonymous.** Reports are tied to a random identifier for
-  this installation, which you can reset by deleting one file. The service
-  knows this machine only by its feedback token, and keeps nothing else about
-  it. s0ma does not claim anonymity it cannot prove.
+- **Pseudonymous, never anonymous.** A report carries a random identifier for
+  this installation inside the feedback data you approve, so you see it in the
+  preview before you say yes, and the service stores it with the report. A
+  report from the terminal always carries it; one prepared by your coding
+  agent carries it once this machine has one. You can reset it by deleting one
+  file. The token request is separate and carries nothing: beside the reports
+  you approved, the service knows this machine only by its feedback token. s0ma
+  does not claim anonymity it cannot prove.
 - **What you approved is what arrives.** The fingerprint you saw covers the
   report and only the report; a receipt whose fingerprint does not match is
   reported to you as a failure, never as "sent".
