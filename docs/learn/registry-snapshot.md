@@ -63,4 +63,4 @@ Do not read presence in the index as permission to call something. The index ans
 
 - Topic id: `concept:registry-snapshot`
 - Release: `0.25.0 (preview)`
-- Documentation snapshot: `sha256:809a958d8915d8ad`
+- Documentation snapshot: `sha256:6980c9c97c99a67e`
