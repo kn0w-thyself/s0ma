@@ -559,7 +559,7 @@ If something here did not behave as described,
 [Troubleshooting](../troubleshooting.md) translates what s0ma printed into what
 to do about it. Telling us is the point of a beta. `/s0ma:feedback` in Claude,
 or `s0ma feedback` in a terminal, writes a report up, shows it to you, and sends
-it once you approve it. The team cannot reply to a report from inside s0ma yet,
+it once you approve it. The team cannot reply to a report from inside s0ma,
 so if you want an answer, open an issue at
 https://github.com/kn0w-thyself/s0ma/issues, where an issue is public. A
 [discussion](https://github.com/kn0w-thyself/s0ma/discussions) on the

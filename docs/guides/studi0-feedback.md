@@ -107,7 +107,7 @@ Send exactly this feedback data? [y/N]
 Anything but `y` sends nothing. A `y` sends the report, after asking the
 feedback service for this machine's token if this is the first report from
 here; that request carries nothing about you, this machine or the project. The
-team cannot reply to a report from inside s0ma yet, so if you want an answer,
+team cannot reply to a report from inside s0ma, so if you want an answer,
 open an issue at https://github.com/kn0w-thyself/s0ma/issues as well, where an
 issue is public.
 

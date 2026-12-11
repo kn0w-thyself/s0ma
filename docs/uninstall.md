@@ -19,7 +19,7 @@ one row each, in
 run `uv run s0ma feedback` in a terminal: you read the report, and it is sent
 only when you say yes. Once this machine's feedback files are deleted, the
 reports it sent can no longer be listed or deleted from it. The s0ma team
-cannot reply to a report from inside s0ma yet, so if you want an answer, open
+cannot reply to a report from inside s0ma, so if you want an answer, open
 an issue at https://github.com/kn0w-thyself/s0ma/issues instead or as well,
 where an issue is public. An issue needs nothing from this machine.
 

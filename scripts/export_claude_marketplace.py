@@ -642,7 +642,7 @@ looks for a newer s0ma on its own.
 approved it, to the s0ma team's feedback service at account.kn0wthyself.ai.
 The first time, it also asks that service for this machine's feedback token,
 which carries nothing about you, this machine or your project. The team cannot
-reply to a report from inside s0ma yet; to get an answer, open an issue at
+reply to a report from inside s0ma; to get an answer, open an issue at
 https://github.com/kn0w-thyself/s0ma/issues, where an issue is public.
 
 Nothing else is sent: no analytics, no usage counts, and nothing about your
@@ -740,7 +740,7 @@ writes the version you name without checking that it exists.
 approved it, to the s0ma team's feedback service at account.kn0wthyself.ai.
 The first time, it also asks that service for this machine's feedback token,
 which carries nothing about you, this machine or your project. The team cannot
-reply to a report from inside s0ma yet; to get an answer, open an issue at
+reply to a report from inside s0ma; to get an answer, open an issue at
 https://github.com/kn0w-thyself/s0ma/issues, where an issue is public.
 Nothing is sent at installation or in the background, and a report you do not
 approve stays a draft on your machine.

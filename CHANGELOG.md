@@ -20,14 +20,22 @@ Historical entries describe artifacts as they were named at the time.
   before you approve it. The first time a machine sends one, s0ma first asks
   the s0ma team's feedback service for a token for this machine. That request
   carries nothing about you, the machine or a project, and it is never made at
-  installation, in the background, or before you approve a report. If sending
-  is paused, or the service cannot be reached, the report stays a draft on
-  your machine and `s0ma feedback submit <id>` sends it later. Listing or
-  deleting reports on a machine that has sent none makes no request at all.
+  installation, in the background, or before you approve a report. If the
+  service refuses the token this machine keeps, s0ma asks for a new one once
+  and tries the same request once more, for sending, listing and deleting
+  alike; a token you set in `S0MA_FEEDBACK_TOKEN` is never replaced. If
+  sending is paused, has reached a limit, or the service cannot be reached,
+  the report stays a draft on your machine and `s0ma feedback submit <id>`
+  sends it later. Listing or deleting reports on a machine with no feedback
+  token makes no request at all and asks for no token. When `submit_feedback`
+  runs in a client with no approval form, it saves a draft and its remediation
+  names it: `run: s0ma feedback submit <draft-id>`.
 - **There is no contact question any more.** Approving a report no longer
-  asks whether kn0wthyself may contact you about it, and there is no way yet
-  for the team to reply to a report from inside s0ma. After a report is sent,
-  s0ma says so and names a public issue at
+  asks whether kn0wthyself may contact you about it, `s0ma feedback --help`
+  says it asks one question, and the `submit_feedback` tool no longer takes a
+  `contact_ok` argument or shows a contact field in its approval form. The
+  team has no way to reply to a report from inside s0ma. After a report is
+  sent, s0ma says so and names a public issue at
   https://github.com/kn0w-thyself/s0ma/issues as the way to get an answer.
 - **The pages say the same.** The feedback skill (the plugin's
   `/s0ma:feedback` and the `/s0ma-feedback` skill `s0ma new project` writes)
@@ -42,7 +50,7 @@ Historical entries describe artifacts as they were named at the time.
   README and privacy page, the root README and the contributing guide say a
   report is sent once you approve it, and still point to issues and
   discussions for an answer.
-- **PRD v1.25: a feedback token with no account (owner instruction
+- **PRD v1.25: a feedback token with no account (owner ruling
   2026-12-10).** FR-FB-5 now says a machine obtains its feedback token with no
   command and no account the first time its person approves a report, that
   the token belongs to a device identifier with nothing about the person or

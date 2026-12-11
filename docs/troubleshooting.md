@@ -540,11 +540,11 @@ page showed instead of the graph.
 
 Telling us is the point of the beta. `uv run s0ma feedback` in a terminal, or
 `/s0ma:feedback` in Claude, writes a report up, shows it to you, and sends it
-once you approve it. If it says sending is paused or could not reach the
-service, the report stays a draft and `uv run s0ma feedback submit <id>` sends
-it later. The team cannot reply to a report from inside s0ma yet, so if you
-want an answer, open an issue at https://github.com/kn0w-thyself/s0ma/issues,
-where an issue is public. A
+once you approve it. If it says sending is paused, has reached a limit, or
+could not reach the service, the report stays a draft and
+`uv run s0ma feedback submit <id>` sends it later. The team cannot reply to a
+report from inside s0ma, so if you want an answer, open an issue at
+https://github.com/kn0w-thyself/s0ma/issues, where an issue is public. A
 [discussion](https://github.com/kn0w-thyself/s0ma/discussions) works for a
 question or an account of how it went.
 

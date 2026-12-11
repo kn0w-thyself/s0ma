@@ -120,7 +120,7 @@ release files from its githubusercontent.com hosts.
 approved it, to the s0ma team's feedback service at account.kn0wthyself.ai.
 The first time, it also asks that service for this machine's feedback token,
 which carries nothing about you, this machine or your project. The team cannot
-reply to a report from inside s0ma yet; to get an answer, open an issue at
+reply to a report from inside s0ma; to get an answer, open an issue at
 https://github.com/kn0w-thyself/s0ma/issues, where an issue is public.
 
 `/s0ma:studi0` starts studi0, s0ma's viewer, which serves on this machine only.
@@ -214,7 +214,7 @@ Open an issue on the
 [s0ma issue tracker](https://github.com/kn0w-thyself/s0ma/issues). Issues there
 are public, so leave out anything private. Or type `/s0ma:feedback` in Claude:
 you read the report first, and it is sent to the s0ma team only when you
-approve it. The team cannot reply to it from inside s0ma yet, so open an issue
+approve it. The team cannot reply to it from inside s0ma, so open an issue
 when you want an answer.
 
 ## License

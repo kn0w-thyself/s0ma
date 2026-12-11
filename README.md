@@ -561,7 +561,7 @@ should have been, open a
 [discussion](https://github.com/kn0w-thyself/s0ma/discussions). You can also
 send a report from inside s0ma, with `/s0ma:feedback` in Claude or
 `uv run s0ma feedback` in a terminal: you read it first, and it is sent only
-when you approve it. The team cannot reply to it from inside s0ma yet, so open
+when you approve it. The team cannot reply to it from inside s0ma, so open
 an issue when you want an answer.
 
 ## Documentation
