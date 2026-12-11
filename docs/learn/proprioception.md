@@ -62,5 +62,5 @@ Do not use proprioception for how a system is behaving while it runs — that is
 ## Identity
 
 - Topic id: `concept:proprioception`
-- Release: `0.25.0 (preview)`
-- Documentation snapshot: `sha256:e8fe00f7762a3734`
+- Release: `0.26.0 (preview)`
+- Documentation snapshot: `sha256:2336503a2e8de0d5`

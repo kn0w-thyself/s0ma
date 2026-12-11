@@ -11,6 +11,24 @@ Historical entries describe artifacts as they were named at the time.
 
 ## [Unreleased]
 
+### Changed
+
+- **The setup page is for any coding agent, not only Claude.**
+  `docs/setup.md`, the page the quick start's line sends an agent to, is now
+  titled "Set up s0ma with a coding agent" and says it has been run with
+  Claude Code and with Codex, and that other agents follow the same steps
+  untested. A new rule says that when the agent's own sandbox or approval
+  prompt holds back a command that needs the network or writes to the home
+  folder, the agent asks the person to approve it and runs the same command
+  again, never installs somewhere else instead, and stops if the person says
+  no. The page also says how to start studi0 when the agent cannot keep a
+  command running, that the plugin is for Claude Code only, that `s0ma-mcp`
+  is a stdio MCP server another agent registers its own way, and that an
+  agent other than Claude skips the `claude mcp add` lines s0ma prints.
+  All of the page's Claude instructions stay.
+
+## [0.26.0] — 2026-12-10
+
 ### Added
 
 - **`uv tool install s0ma-lang` installs the `s0ma` and `s0ma-mcp`
@@ -56,6 +74,15 @@ Historical entries describe artifacts as they were named at the time.
   team has no way to reply to a report from inside s0ma. After a report is
   sent, s0ma says so and names a public issue at
   https://github.com/kn0w-thyself/s0ma/issues as the way to get an answer.
+- **A 0.25.0 `s0ma-lang-mcp` cannot send feedback beside a 0.26.0
+  `s0ma-lang-dsl`.** `s0ma_dsl.feedback.client.submit` no longer takes a
+  `contact_ok` argument, and the 0.25.0 server passes one, so its send
+  fails once a report is approved; on a machine with no feedback token it
+  says the machine is not set up and asks for nothing. `s0ma-lang-mcp`
+  0.26.0 requires `s0ma-lang-dsl` 0.26.0 or later, because it leaves
+  getting the token to the 0.26.0 engine, but a newer `s0ma-lang-dsl` can
+  still be installed under an older `s0ma-lang-mcp`. Installing
+  `s0ma-lang`, which pins all four parts at one version, never mixes them.
 - **The pages say the same.** The feedback skill (the plugin's
   `/s0ma:feedback` and the `/s0ma-feedback` skill `s0ma new project` writes)
   no longer ends at the issue tracker: it sends after approval, and when
@@ -123,19 +150,6 @@ Historical entries describe artifacts as they were named at the time.
   quick start points at the Claude guide for it. When uv warns that its
   tool folder is not on the PATH, Claude runs `uv tool update-shell` and
   calls s0ma by its full path for the rest of the session.
-- **The setup page is for any coding agent, not only Claude.**
-  `docs/setup.md`, the page the quick start's line sends an agent to, is now
-  titled "Set up s0ma with a coding agent" and says it has been run with
-  Claude Code and with Codex, and that other agents follow the same steps
-  untested. A new rule says that when the agent's own sandbox or approval
-  prompt holds back a command that needs the network or writes to the home
-  folder, the agent asks the person to approve it and runs the same command
-  again, never installs somewhere else instead, and stops if the person says
-  no. The page also says how to start studi0 when the agent cannot keep a
-  command running, that the plugin is for Claude Code only, that `s0ma-mcp`
-  is a stdio MCP server another agent registers its own way, and that an
-  agent other than Claude skips the `claude mcp add` lines s0ma prints.
-  All of the page's Claude instructions stay.
 - **Step 3 of `s0ma new project` names a Python that works where you are.**
   After `uv tool install s0ma-lang`, the `python` on the PATH, if there is
   one, is not the Python s0ma lives in, so the printed
@@ -172,6 +186,21 @@ Historical entries describe artifacts as they were named at the time.
   Claude without the plugin. Step 4 of `s0ma new project` and `mcp_hint`
   share the lookup and say the same. With the server on the PATH, and under
   the plugin, everything reads as before, and doctor's JSON keeps its keys.
+- **On Python 3.14, s0ma names a path you may not read, as it does on 3.11
+  to 3.13.** From 3.14, Python answers "not there" for a file in a folder
+  you may not search, where earlier versions raised a permission error. So
+  on 3.14 `s0ma check`, `build`, `migrate grammar`, `transpile` and
+  `deferred-surface`, given such a folder or a `--project-root` naming one,
+  went on with the "Operating without project discovery" warning instead of
+  stopping with "Cannot read <path> (Permission denied) while resolving the
+  project; nothing ran." and exit 2, and a declared `bootstrap_files` or
+  `package_markers` entry in such a folder was reported as missing. Project
+  resolution now asks the filesystem itself and answers the same on every
+  supported version. A bare `s0ma check` whose source or test root lies in
+  such a folder now skips that root with the warning a locked folder under
+  a root already gets, and keeps its exit code; before, it ended in
+  `Internal error` and exit 3 on 3.11 to 3.13, and on 3.14 it passed the
+  root over without a word.
 
 ## [0.25.0] — 2026-12-09
 

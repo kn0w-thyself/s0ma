@@ -132,6 +132,22 @@ def _add_locked_folder(project: Path) -> Path:
     return locked
 
 
+def _add_root_under_a_locked_folder(project: Path) -> Path:
+    """A second source root, ``vendor/mods``; returns ``vendor`` to lock."""
+
+    parent = project / "vendor"
+    (parent / "mods").mkdir(parents=True)
+    (parent / "mods" / "other.s0ma").write_text("", encoding="utf-8")
+    pyproject = project / "pyproject.toml"
+    pyproject.write_text(
+        pyproject.read_text(encoding="utf-8").replace(
+            'source_roots = ["src"]', 'source_roots = ["src", "vendor/mods"]',
+        ),
+        encoding="utf-8",
+    )
+    return parent
+
+
 def _error_line(pyproject: Path) -> str:
     return (
         f"Cannot read {pyproject.resolve().as_posix()} (Permission denied) "
@@ -248,6 +264,28 @@ def test_a_bare_check_with_json_warns_on_stderr_and_keeps_its_json(
         proc = _run_s0ma(["check", "--format", "json"], cwd=project)
     assert proc.stderr.splitlines() == [_warning_line("src/locked")]
     assert json.loads(proc.stdout) == json.loads(expected.stdout)
+    assert proc.returncode == expected.returncode
+
+
+@_needs_lock
+def test_a_bare_check_warns_about_a_root_under_a_locked_folder_and_keeps_its_exit_code(
+    tmp_path: Path,
+) -> None:
+    """A configured root that cannot be looked at is skipped with the same warning.
+
+    Before, Python 3.11 to 3.13 left as ``Internal error`` and exit 3, and
+    from 3.14 the root was passed over without a word.
+    """
+
+    plain = _project(tmp_path / "plain")
+    project = _project(tmp_path / "proj")
+    locked = _add_root_under_a_locked_folder(project)
+    expected = _run_s0ma(["check"], cwd=plain)
+    with _mode(locked, 0):
+        proc = _run_s0ma(["check"], cwd=project)
+    assert proc.stderr.splitlines() == [_warning_line("vendor/mods")]
+    assert "Internal error" not in proc.stdout
+    assert proc.stdout == expected.stdout
     assert proc.returncode == expected.returncode
 
 

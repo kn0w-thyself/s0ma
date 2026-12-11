@@ -20,10 +20,10 @@
       "logical_path": "studi0_assets.s0ma",
       "name": "studi0_assets",
       "output": "studi0_assets.py",
-      "output_hash": "sha256:fed662613cec761c8ebd6d568f739470d1c1a26b8fd049ab3f4163391d1ded92",
+      "output_hash": "sha256:d879716e434986d25aa44ddff7f3ff7c8136ab45b86075d6693965cb3394d675",
       "role": "source",
       "source": "s0ma_src/studi0_assets.s0ma",
-      "source_hash": "sha256:644ff9e12e4ea8a29542c9758162abc9bfdf2428d7c5cdcc19305808f14d96df",
+      "source_hash": "sha256:bd445c6ed6e21270fa6cc00b135fd951959e951553f1aa18064d00775de32297",
       "source_map": "studi0_assets.s0ma.map",
       "source_root": "s0ma_src"
     },
@@ -32,10 +32,10 @@
       "logical_path": "studi0_narration.s0ma",
       "name": "studi0_narration",
       "output": "studi0_narration.py",
-      "output_hash": "sha256:8f4c3c660ba3c2b5d32922d1582f7bdd8d41c6df54ac9a52baf148c4b50bffdb",
+      "output_hash": "sha256:fc53905843184cfd57ed9443532d4f31fb91caf594d537627d73182b682f1a5b",
       "role": "source",
       "source": "s0ma_src/studi0_narration.s0ma",
-      "source_hash": "sha256:cae4ceabae6607290dee7aa545352721ee52f08267222d804ff6e46dbbe611e2",
+      "source_hash": "sha256:be7b5a16412362fac57a13bca95fd6994d8b13ed178253972e2f98eba7c3ef33",
       "source_map": "studi0_narration.s0ma.map",
       "source_root": "s0ma_src"
     },
@@ -44,10 +44,10 @@
       "logical_path": "studi0_server.s0ma",
       "name": "studi0_server",
       "output": "studi0_server.py",
-      "output_hash": "sha256:bc9ce33dcdb73bd42c4565840585be901481a356c87d2fbce71f8d465638c6a9",
+      "output_hash": "sha256:b33aae696c3ad3db61df92168eefa0e4753aa068d9cbb36beb9e4146c86d136c",
       "role": "source",
       "source": "s0ma_src/studi0_server.s0ma",
-      "source_hash": "sha256:455aeadf072b9c72ea7b84b131de79a3de049f1c24e06fceac636cdff487baef",
+      "source_hash": "sha256:13c31a119ba33be572b6a4d2e258c278bdf2babb4cbe7738d13c904756e4f1e1",
       "source_map": "studi0_server.s0ma.map",
       "source_root": "s0ma_src"
     },
@@ -56,10 +56,10 @@
       "logical_path": "studi0_state.s0ma",
       "name": "studi0_state",
       "output": "studi0_state.py",
-      "output_hash": "sha256:357f908f305c207ef8599b0d593fbd4c60a33cf052fc59540fa1a32314f16e4b",
+      "output_hash": "sha256:6133bd0c4b6bc064b951ac03e1b9f7c77a17f7993845085c1cee4fa8786588b3",
       "role": "source",
       "source": "s0ma_src/studi0_state.s0ma",
-      "source_hash": "sha256:2479e33d533dfc1c318c3e3f050c74f2d2ca2677175700d796ae1267081a67aa",
+      "source_hash": "sha256:dcb17dd7a060e396da981456360cced3d6b1f6d9b218292ac8805817aac78e44",
       "source_map": "studi0_state.s0ma.map",
       "source_root": "s0ma_src"
     },
@@ -68,10 +68,10 @@
       "logical_path": "studi0_views.s0ma",
       "name": "studi0_views",
       "output": "studi0_views.py",
-      "output_hash": "sha256:9de6acf328174e58e53157ff9751916739c74db2d5f2cfb1aa0e2302411079e5",
+      "output_hash": "sha256:59df781349394ef9c0966e26a43f08137c75e07df424bb7482ac5b37c900aa5a",
       "role": "source",
       "source": "s0ma_src/studi0_views.s0ma",
-      "source_hash": "sha256:5532c98f35c9f2307cc72fc2d78125b38768bd02191002324decd547d8d8e148",
+      "source_hash": "sha256:e310e5a6ec9a46cb5ad10f79854e35558834c0698f8edb00e81f1fe066f7aa84",
       "source_map": "studi0_views.s0ma.map",
       "source_root": "s0ma_src"
     },
@@ -80,10 +80,10 @@
       "logical_path": "studi0_watch.s0ma",
       "name": "studi0_watch",
       "output": "studi0_watch.py",
-      "output_hash": "sha256:f9a717879eb86b308e3f4cd8fa6925413c6e9f2c626ce071ef0786bd8faf9aca",
+      "output_hash": "sha256:385a912f199aa793b0b07d3e17c5fc77e2d2733f568f72efd938d949105ac381",
       "role": "source",
       "source": "s0ma_src/studi0_watch.s0ma",
-      "source_hash": "sha256:bda6ec2b94423ed362957c6d0ab78571d2c0b685fc5fba8a6395e6f026c6816e",
+      "source_hash": "sha256:07b2140713ced6e0b9852e5b22c2d9460ef6e976b8dbef54114e1e639ffba4cc",
       "source_map": "studi0_watch.s0ma.map",
       "source_root": "s0ma_src"
     }
@@ -93,7 +93,7 @@
   "self_context": {
     "json": {
       "path": "self_context.json",
-      "sha256": "sha256:48ae29ec39626ae2d93ab96a1d07dfdec54f5fcfe638b3611fea3c2a853fba2d"
+      "sha256": "sha256:583244ac1ed59810f8f663f2295896b2e4a32d8ac60e388f16419bd34ad750dd"
     },
     "prompt_card": {
       "path": "self_prompt_card.md",
@@ -108,5 +108,5 @@
     "studi0_watch",
     "studi0_views"
   ],
-  "transpiler_version": "0.25.0"
+  "transpiler_version": "0.26.0"
 }

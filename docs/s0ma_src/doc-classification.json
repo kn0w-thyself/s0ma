@@ -815,9 +815,15 @@
     },
     {
       "audience": "agent",
-      "disposition": "normative-current",
-      "note": "The current core specification, cut at 0.25.0 from 0.24.0. Section 13 records how a prohibition is held (the prohibition decorator, register_prohibition and the contract engine's prohibitions block) and the new public module s0ma.ganglia, which calls a ganglion at each call of a part observed_by wraps; Section 4 gains a Ganglion dispatch subsection and INV-CORE-3 a paragraph on observed_by. Retains the invariant and generated-inventory discipline. Pinned to the package version by test_doc_consistency.py.",
+      "disposition": "historical",
+      "note": "The core specification cut at 0.25.0, retained with a historical banner after the 0.26.0 cut.",
       "path": "packages/s0ma-core/docs/s0ma-core-spec-v0.25.0.md"
+    },
+    {
+      "audience": "agent",
+      "disposition": "normative-current",
+      "note": "The current core specification, cut at 0.26.0 from 0.25.0. Section 13 records that nothing core promises changed: the teaching content it carries and the development status its package declares moved, and no runtime code, contract or served surface did. Retains the invariant and generated-inventory discipline. Pinned to the package version by test_doc_consistency.py.",
+      "path": "packages/s0ma-core/docs/s0ma-core-spec-v0.26.0.md"
     },
     {
       "audience": "contributor",
