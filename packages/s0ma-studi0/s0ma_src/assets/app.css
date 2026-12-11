@@ -870,7 +870,8 @@ body {
   transform: translateY(-50%);
 }
 
-/* Read by a screen reader, not drawn: the reveal's announcement. */
+/* Read by a screen reader, not drawn: the reveal's announcement, and
+ * a build's while the list of changes is closed. */
 .visually-hidden {
   position: absolute;
   width: 1px;

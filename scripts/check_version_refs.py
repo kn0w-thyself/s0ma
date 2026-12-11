@@ -86,12 +86,12 @@ ROOT = Path(__file__).resolve().parent.parent
 #: at the bottom of the dependency stack.
 VERSION_SOURCE = "packages/s0ma-core/pyproject.toml"
 
-#: The umbrella distribution's manifest. ``s0ma-lang`` is no code and four
-#: requirements, each an exact pin on its own version, so that installing it
-#: at a version can only resolve to the parts released together as that
-#: version. A release therefore moves five things in this one file, the
-#: version line and four pins, and ``check_umbrella_pins`` is what notices a
-#: pin left behind.
+#: The umbrella distribution's manifest. ``s0ma-lang`` carries no code: it is
+#: four requirements and the two commands the parts declare. Each requirement
+#: is an exact pin on its own version, so that installing it at a version can
+#: only resolve to the parts released together as that version. A release
+#: therefore moves five things in this one file, the version line and four
+#: pins, and ``check_umbrella_pins`` is what notices a pin left behind.
 UMBRELLA_SOURCE = "packages/s0ma-lang/pyproject.toml"
 
 

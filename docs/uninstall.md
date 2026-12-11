@@ -2,9 +2,10 @@
 
 This page takes s0ma off your machine completely: the installed software, the
 small amount of state it keeps, and every place it registered itself. s0ma can
-have arrived more than one way: installed from PyPI or built from a clone of the
-repository, which are the routes the public repository offers, or through
-Claude. The steps below cover all of them. Take the ones that apply to you; the
+have arrived more than one way: installed from PyPI, as a project's package
+or as a tool of its own with `uv tool install`, built from a clone of the
+repository, or through the Claude plugin or extension. The line the quick
+start has you paste into Claude is the `uv tool install` route. The steps below cover all of them. Take the ones that apply to you; the
 first thing each step says is how to tell.
 
 Three things worth knowing before you start.
@@ -34,7 +35,7 @@ while *files* ending in `.s0ma` are the source you wrote and are not.
 | [1](#1-stop-anything-that-is-still-running) | Running viewer and server processes | Nothing s0ma-related is running |
 | [2](#2-take-s0ma-out-of-claude) | The Claude Code plugin, or the Claude Desktop extension | You never installed either |
 | [3](#3-take-the-s0ma-server-out-of-any-other-coding-agent) | The s0ma server's registration in some other agent | You never registered it |
-| [4](#4-remove-the-installed-software) | The s0ma packages installed into a project or an environment | s0ma only ever arrived through Claude |
+| [4](#4-remove-the-installed-software) | The s0ma packages installed into a project, an environment, or as a uv tool | s0ma only ever arrived through the Claude plugin or extension |
 | [5](#5-remove-what-s0ma-left-in-a-project) | Scratch state, generated code, and the project's own s0ma settings | You deleted the whole project in step 4 |
 | [6](#6-remove-the-folder-in-your-home-directory) | The toolchain, your settings, and feedback drafts | You want to keep your settings |
 
@@ -125,7 +126,8 @@ Claude Desktop and nobody else's.
 
 ## 3. Take the s0ma server out of any other coding agent
 
-Skip this if Claude was the only agent you used s0ma with.
+Skip this if you never registered the s0ma server by hand, in Claude Code or
+in any other agent.
 
 Removing the software without removing the registration leaves your agent
 trying to start a server that is no longer there. In **Claude Code**, from the
@@ -156,8 +158,9 @@ Deleting the whole project directory in step 4 takes it with it.
 
 ## 4. Remove the installed software
 
-Skip this if s0ma only ever arrived through Claude: nothing was installed into
-any project of yours, and step 6 is where that copy lives.
+Skip this if s0ma only ever arrived through the Claude plugin or extension:
+nothing was installed into any project of yours, and step 6 is where that copy
+lives. s0ma installed from the line pasted into Claude is route C below.
 
 Otherwise, take the route that matches how s0ma got onto this machine. If you
 are not sure, run `uv run s0ma doctor` in the directory you have been working
@@ -206,6 +209,22 @@ is simpler and more complete than uninstalling package by package:
 ```bash
 rm -rf .venv
 ```
+
+### C. A tool installed with `uv tool install`
+
+If you or Claude ran `uv tool install s0ma-lang`, as the
+[quick start](quick-start.md) does, s0ma is a uv tool of its own, outside any
+project. `uv tool list` shows it. Remove it with:
+
+```bash
+uv tool uninstall s0ma-lang
+```
+
+That removes the `s0ma` and `s0ma-mcp` commands and the environment uv kept
+for them. Your projects are not touched, and neither is uv itself: it stays
+until you remove it, as uv's own documentation describes. If you registered
+the server by hand with `claude mcp add`, take that registration out too, as
+[step 3](#3-take-the-s0ma-server-out-of-any-other-coding-agent) says.
 
 ### Optional: the shared download cache
 
@@ -300,7 +319,8 @@ One folder sits outside every project:
 It is never inside a repository, and it is where everything that is not tied to
 one project lives: the toolchain s0ma installed for itself, your settings, and
 the feedback function's state. What is in it depends on how s0ma arrived. A
-machine where s0ma arrived through Claude has the launcher's rows. A machine
+machine where s0ma arrived through the Claude plugin or extension has the
+launcher's rows. A machine
 where s0ma was installed from PyPI or a clone has only the feedback rows, and
 only once `s0ma feedback` has been run there.
 
@@ -372,9 +392,10 @@ repository and build from it, with the commands in the root `README.md`
 "Install" section. Build into a **new, empty directory** even if you kept an
 old project, and move your `.s0ma` sources across afterwards.
 
-If s0ma arrived through Claude, which the public repository's first release
-does not offer, [s0ma in Claude](guides/claude-integration.md) is the whole
-route.
+If s0ma arrived through the line pasted into Claude, the same line in
+[the quick start](quick-start.md) installs it again. If it arrived through the
+plugin or the extension, [s0ma in Claude](guides/claude-integration.md) is the
+whole route.
 
 ---
 

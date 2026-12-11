@@ -220,6 +220,25 @@ Those two commands are for the terminal. The Desktop app's Code tab has no `/plu
 
 Write down the host, the system, the Claude version and the s0ma version for each pass, and stop the publication at the first step that does not look as described.
 
+## ☐ OWNER — the first run from the pasted line, by hand
+
+The [quick start](quick-start.md) has a person paste one line into Claude, and Claude follows [`docs/setup.md`](setup.md): it installs uv and s0ma with `uv tool install s0ma-lang`, then asks what the person wants to do, in the same session and with no plugin. No workflow runs a model, so nothing but this checklist proves that route. Run it after the release is on PyPI, once per host, the Desktop app's Code tab and the terminal, each on macOS and on Windows. Start each pass from a clean account as the section above defines it. No plugin is installed at any point.
+
+**The steps**, and what to look for at each:
+
+1. **Paste the quick start's line**, word for word, into a new session in an empty folder. No system dialog appears, such as the one macOS opens for its command line developer tools, and Claude does not ask how to get Python.
+2. **Consent and install.** Claude says in one sentence what it will install and where, then installs uv and s0ma with no second question.
+3. **The version.** `s0ma --version` answers with this release's version.
+4. **The question.** Claude asks, word for word: "s0ma is ready. Do you want to 1) walk through the support-agent demo, 2) sketch a new s0ma project, or 3) evaluate an existing project for s0ma?"
+5. **Each of the three choices** behaves as `docs/setup.md` says. Take a pass for each, or answer the question again in the same session.
+   - **The demo**: the same observable checks as the bullets under the plugin section's step 4, "Say "show me"", apart from the two sentences about what s0ma is and the run of `/s0ma:start` again. The checks on hooks and on edits under the build folder are the plugin's and do not apply. Claude passes `--step` from the first command: the sample is never built in one go before you say "finish".
+   - **A new project**: Claude asks one question, names a new folder inside the session's folder, and `s0ma check` and `s0ma build .` pass there. studi0 shows it.
+   - **Evaluating**: Claude asks which folder and runs `s0ma adopt scan` there. `git status` in that folder shows no change afterwards. Claude does not run `s0ma adopt init` unasked.
+6. **A second session.** Quit Claude, start a new session, and ask it to run `s0ma --version`: `s0ma` is still found. The sample folder is where Claude said it was, not in a temporary folder.
+7. **Remove it** with `uv tool uninstall s0ma-lang`. Afterwards the clean-account conditions hold again, except that uv stays.
+
+Write down the host, the system, the Claude version and the s0ma version for each pass. The pasted line is not published anywhere until this passes.
+
 ## ☐ OWNER: publish the plugin to the catalog
 
 Once the hand run above passes on the release's tag, publish that release's plugin to the public catalog, `kn0w-thyself/claude-plugins`, with the `publish-catalog` workflow ([`.github/workflows/publish-catalog.yml`](../.github/workflows/publish-catalog.yml)). Start it from `main`, with the tag as its input: older tags do not hold the workflow, and it checks out the tag itself. On the repository's **Actions** tab, choose **publish-catalog** in the list of workflows, then **Run workflow** on the right: leave `main` under "Use workflow from", type `vX.Y.Z` as the tag, and run it. From a terminal it is one line:

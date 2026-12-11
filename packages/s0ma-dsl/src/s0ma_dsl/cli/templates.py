@@ -443,7 +443,7 @@ def _service() -> Archetype:
             "and the layer reachability matrix"
         ),
         bootstrap_files=("bootstrap/main.py",),
-        run_hint="Run the wired service:           python bootstrap/main.py",
+        run_hint="Run the wired service:        python bootstrap/main.py",
         files=(
             ArchetypeFile("src/catalog/catalog_domain.s0ma", _SERVICE_CATALOG_DOMAIN),
             ArchetypeFile(
@@ -619,7 +619,7 @@ def _library() -> Archetype:
         teaches="exports: and covered_by: (external pytest-suite test credit)",
         bootstrap_files=(),
         run_hint=(
-            "Import the facade:               "
+            "Import the facade:            "
             'from build.toolkit_api import normalize_title'
         ),
         files=(
@@ -874,7 +874,7 @@ def _cli() -> Archetype:
             "nerve handoff"
         ),
         bootstrap_files=("bootstrap/cli.py",),
-        run_hint="Run the CLI:                     python bootstrap/cli.py greet Ada",
+        run_hint="Run the CLI:                  python bootstrap/cli.py greet Ada",
         files=(
             ArchetypeFile(
                 "src/greeting/greeting_domain.s0ma", _CLI_GREETING_DOMAIN
@@ -1360,7 +1360,7 @@ def _agent() -> Archetype:
         bootstrap_files=("bootstrap/main.py",),
         health_command="python bootstrap/main.py",
         run_hint=(
-            'Ask the agent something:         python bootstrap/main.py '
+            'Ask the agent something:      python bootstrap/main.py '
             '"What are your hours?"'
         ),
         steps=(

@@ -15,6 +15,7 @@ from typing import Any
 
 import pytest
 
+from s0ma_dsl.cli import where
 from s0ma_dsl.cli.doctor import (
     MCP_HINT,
     STUDI0_HINT,
@@ -101,8 +102,23 @@ class TestDoctorOnTheMonorepo:
         assert "license" not in out.lower()
 
     def test_mcp_section_is_consistent_and_carries_the_hint(
-        self, cli: S0maCLI, capsys: pytest.CaptureFixture[str]
+        self,
+        cli: S0maCLI,
+        capsys: pytest.CaptureFixture[str],
+        monkeypatch: pytest.MonkeyPatch,
     ) -> None:
+        # The server is on PATH here, whatever this machine has installed;
+        # test_where_s0ma_runs.py holds what doctor says when it is not.
+        real_which = where.shutil.which
+        monkeypatch.setattr(
+            where.shutil,
+            "which",
+            lambda command, *args, **kwargs: (
+                "/somewhere/bin/s0ma-mcp"
+                if command == where.SERVER_COMMAND
+                else real_which(command, *args, **kwargs)
+            ),
+        )
         _, report = _doctor_json(cli, capsys, REPO_ROOT)
 
         mcp = report["mcp"]
@@ -449,8 +465,15 @@ class TestDoctorOnABareDir:
 
 class TestDoctorTextRendering:
     def test_sections_and_placeholders_render(
-        self, cli: S0maCLI, capsys: pytest.CaptureFixture[str], tmp_path: Path
+        self,
+        cli: S0maCLI,
+        capsys: pytest.CaptureFixture[str],
+        tmp_path: Path,
+        monkeypatch: pytest.MonkeyPatch,
     ) -> None:
+        # Only PATH answers where the server is: found beside the Python
+        # alone, it is registered by its full path (test_where_s0ma_runs.py).
+        monkeypatch.setattr(where, "server_beside_python", lambda: None)
         rc = cli.run(["--project-root", str(tmp_path), "doctor"])
 
         assert rc == EXIT_SUCCESS

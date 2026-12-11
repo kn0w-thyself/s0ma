@@ -103,8 +103,11 @@ from typing import TYPE_CHECKING, Any
 from s0ma_dsl.cli.migrate_grammar import current_grammar_source
 from s0ma_dsl.cli.where import (
     CLAUDE_WITHOUT_PLUGIN,
+    PLAIN_PYTHON,
     UNDER_PLUGIN,
-    server_on_path,
+    find_server,
+    python_command,
+    register_line,
     where_s0ma_runs,
 )
 
@@ -136,7 +139,7 @@ DEFAULT_FEATURE = "core"
 STARTER_NERVE = "describe_self"
 
 #: The MCP registration hint (FR-DSL-5 / FR-MCP); quoted verbatim in docs.
-MCP_HINT = "claude mcp add s0ma -- s0ma-mcp"
+MCP_HINT = register_line()
 GETTING_STARTED_URI = "s0ma://guide/getting-started"
 
 #: Step 4 and ``mcp_hint`` under the s0ma plugin for Claude.
@@ -144,8 +147,18 @@ PLUGIN_MCP_HINT = (
     "the s0ma plugin for Claude starts the s0ma server; nothing to register"
 )
 
-#: Step 4 and ``mcp_hint`` in Claude with no plugin.
-ADD_PLUGIN_MCP_HINT = "add the s0ma plugin for Claude, which starts the s0ma server"
+#: Step 4 and ``mcp_hint`` in Claude with no plugin, where the ``s0ma``
+#: command does the work and the server is optional. It comes from the
+#: ``claude mcp add`` line or from the plugin, never both.
+def _optional_mcp_hint(register: str) -> str:
+    """:data:`OPTIONAL_MCP_HINT` with *register* as its registration line."""
+    return (
+        "optional: the `s0ma` command does the same work here. To connect the "
+        f"server, `{register}` or the s0ma plugin for Claude, never both"
+    )
+
+
+OPTIONAL_MCP_HINT = _optional_mcp_hint(MCP_HINT)
 
 #: Step 4 and ``mcp_hint`` in a terminal where ``s0ma-mcp`` is not on PATH.
 INSTALL_MCP_HINT = f"install s0ma-lang-mcp, then {MCP_HINT}"
@@ -159,12 +172,16 @@ AGENTS_REGISTER_LINE = (
     "install that first if the command is missing."
 )
 
-#: The same sentence in Claude, with the plugin or without it.
-AGENTS_PLUGIN_LINE = (
-    "In Claude Code and in the Code mode of the Claude Desktop app, the "
-    "s0ma plugin brings this server and the `s0ma` command. If the "
-    "server's tools are missing, make sure the s0ma plugin is added, then "
-    "start a new session. Do not register the server by hand."
+#: The same sentence in Claude, with the plugin or without it. The server
+#: comes from the plugin or from ``s0ma-mcp`` connected by hand, never
+#: both, and where its tools are missing the ``s0ma`` command does the
+#: same work.
+AGENTS_CLAUDE_LINE = (
+    "In Claude Code and in the Code mode of the Claude Desktop app, this "
+    "server comes with the s0ma plugin, or from `s0ma-mcp` connected by "
+    "hand: one or the other, never both. If the server's tools are missing, "
+    "do the same work with the `s0ma` command in a terminal: `s0ma check`, "
+    "`s0ma build .`, `s0ma inspect` and `s0ma docs show <topic>`."
 )
 
 #: The human documentation route this command names when it finishes
@@ -462,19 +479,41 @@ def _app_map_source(nerve: str, layer: str) -> str:
     )
 
 
+def run_hint_here(hint: str, python: str | None = None) -> str:
+    """An archetype's *hint* with its command naming a Python that works here.
+
+    A hint is a label, then spaces, then what to type. When what to type
+    starts the project's own Python, ``python`` becomes *python* (default:
+    :func:`s0ma_dsl.cli.where.python_command`), and the command stays in
+    the same column. Any other hint, such as the library's import line, is
+    returned as it is.
+    """
+    label, colon, rest = hint.partition(":")
+    command = rest.lstrip(" ")
+    if not colon or not command.startswith(f"{PLAIN_PYTHON} "):
+        return hint
+    chosen = python_command() if python is None else python
+    lead = f"{label}{colon}{rest[: len(rest) - len(command)]}"
+    return f"{lead}{chosen}{command[len(PLAIN_PYTHON):]}"
+
+
 def _mcp_hint(place: Place) -> str:
     """Step 4 of the next steps, and ``mcp_hint``, for *place*.
 
-    In a terminal, when ``s0ma-mcp`` is not on PATH (looked for the way
-    ``s0ma doctor`` looks), the hint leads with the package that brings it.
+    The server is looked for the way ``s0ma doctor`` looks
+    (:func:`s0ma_dsl.cli.where.find_server`). In a terminal, when it is
+    found nowhere, the hint leads with the package that brings it. Found
+    only beside s0ma's Python and not on ``PATH``, it is registered by its
+    full path, in a terminal and in Claude with no plugin alike.
     """
     if place == UNDER_PLUGIN:
         return PLUGIN_MCP_HINT
+    server = find_server(place)
     if place == CLAUDE_WITHOUT_PLUGIN:
-        return ADD_PLUGIN_MCP_HINT
-    if server_on_path() is None:
+        return _optional_mcp_hint(register_line(server.command))
+    if not server.found:
         return INSTALL_MCP_HINT
-    return MCP_HINT
+    return register_line(server.command)
 
 
 def _agents_md(
@@ -498,13 +537,14 @@ def _agents_md(
 
     *place* is where s0ma runs (read from the environment when not given).
     In Claude, with the plugin or without it, the sentence about
-    connecting the server sends the reader to the plugin instead of the
-    ``claude mcp add`` line.
+    connecting the server says it comes from the plugin or from
+    ``s0ma-mcp`` connected by hand, never both, and that the ``s0ma``
+    command does the same work where the server's tools are missing.
     """
     if place is None:
         place = where_s0ma_runs()
     register_line = (
-        AGENTS_PLUGIN_LINE
+        AGENTS_CLAUDE_LINE
         if place in (UNDER_PLUGIN, CLAUDE_WITHOUT_PLUGIN)
         else AGENTS_REGISTER_LINE
     )
@@ -1419,7 +1459,7 @@ def _print_archetype_summary(
     print(f"  1. Validate:                     {check_command}")
     print("  2. Run the tests:                s0ma test")
     if archetype.run_hint:
-        print(f"  3. {archetype.run_hint}")
+        print(f"  3. {run_hint_here(archetype.run_hint)}")
     print(f"  4. Agent authoring over MCP:     {mcp_hint}")
     print(f"     Cold journey:                 {GETTING_STARTED_URI}")
     print("     (Claude Code: approve the one-time @AGENTS.md import "

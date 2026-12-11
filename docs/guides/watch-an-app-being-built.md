@@ -127,10 +127,12 @@ s0ma studi0 helpdesk
 Before it serves, studi0 warns that `bootstrap/main.py` does not exist. The
 project's settings name that file as the agent's entry point, and nothing has
 written it yet. The page says "Nothing is built yet. Parts appear here when
-the first build lands." The page also has a list headed "What changed since
-you opened this page" that says "Nothing yet." It numbers the builds it sees from
-the moment you open the page, so the first build your agent makes is
-"Build 1". A reload clears the list.
+the first build lands." The page also keeps a list of changes, closed when
+the page opens. Press `changes` in the toolbar to open it on the left. It is
+headed "What changed since you opened this page" and says "Nothing yet." Keep
+it open to read the entries below. It numbers the builds it sees from the
+moment you open the page, so the first build your agent makes is "Build 1". A
+reload clears the list and closes it again.
 
 **Start your agent in the `helpdesk` folder,** so the project it works on is
 the one studi0 is showing. Then give it the six requests below, one at a time.
@@ -222,15 +224,15 @@ example the entry reads "Build 6 · changed 1 part", with the changed part named
 and then the lines that changed: "changed keep_the_rules: forbids". That is a
 line you read in its panel in section 2. Click `keep_the_rules` and read it
 again. In the example it now says "Never lets out a reply that promises a
-refund or a delivery date." The `changes` button in the toolbar hides the list
-and shows it again.
+refund or a delivery date." The `changes` button in the toolbar closes the list
+and opens it again.
 
 ### The agent's own account, if it gives one
 
 While studi0 is open on a project, s0ma's authoring server asks the agent
 working there to write one short line about each main step it takes. If your
-agent does, a pane headed "agent narration" appears under the list of changes,
-with the line "self-reported by the agent working here". studi0 checks none of
+agent does, a pane headed "agent narration" appears on the left, under the
+list of changes when that is open, with the line "self-reported by the agent working here". studi0 checks none of
 it. The parts on the page come from the build. The narration is only what the
 agent says it is doing.
 

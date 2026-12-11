@@ -11,6 +11,87 @@ Historical entries describe artifacts as they were named at the time.
 
 ## [Unreleased]
 
+### Added
+
+- **`uv tool install s0ma-lang` installs the `s0ma` and `s0ma-mcp`
+  commands.** Before, it stopped with "No executables are provided by
+  package `s0ma-lang`", because a tool installer links only the commands the
+  package it is given declares, and the umbrella declared none. The umbrella
+  now declares both, with the same entry points as `s0ma-lang-dsl` and
+  `s0ma-lang-mcp`, and still carries no code; the tool's environment holds
+  all four parts at one version. `pip install s0ma-lang` installs the same
+  two commands as before. In a plain virtual environment, uninstalling only
+  `s0ma-lang` now removes the two command files although the parts that own
+  them stay; reinstalling `s0ma-lang-dsl` or `s0ma-lang-mcp` puts them back.
+  The release check fails when the umbrella wheel carries any code or
+  declares any other commands.
+
+### Changed
+
+- **In Claude Code without the plugin, s0ma no longer sends you to install
+  the plugin.** There, the `s0ma` command is all s0ma needs. The passage
+  `s0ma doctor` and `s0ma --help` end with now says so, and says the s0ma
+  server is optional: it comes with the s0ma plugin or from `s0ma-mcp`
+  connected by hand, one or the other, never both. `s0ma doctor`'s
+  registration hint names `claude mcp add s0ma -- s0ma-mcp` and the plugin
+  as the two ways to the server, and a missing server is reported as
+  optional rather than as something to fix. Step 4 of `s0ma new project`,
+  and `mcp_hint` in its `--format json` answer, say the `s0ma` command does
+  the same work and name the same two ways. The `AGENTS.md` a new project
+  gets in Claude, with the plugin or without it, says the server comes from
+  the plugin or from `s0ma-mcp` connected by hand, never both, and that
+  where the server's tools are missing the `s0ma` command does the same work:
+  `s0ma check`, `s0ma build .`, `s0ma inspect` and `s0ma docs show <topic>`.
+  Under the plugin `s0ma doctor` and step 4 read as before, and in a
+  terminal everything reads as before.
+- **The quick start installs s0ma with uv, with no plugin and no restart.**
+  The line to paste into Claude Code, or the Code tab of the Claude Desktop
+  app, is now "Install s0ma with uv and get me started, using the
+  instructions at" followed by the raw address of `docs/setup.md`. Claude
+  installs uv if it is missing, runs `uv tool install s0ma-lang`, and in the
+  same session asks whether to walk through the support-agent demo, sketch
+  a new s0ma project, or evaluate an existing one. Everything after that
+  goes through the `s0ma` command. The plugin is an optional extra, and the
+  quick start points at the Claude guide for it. When uv warns that its
+  tool folder is not on the PATH, Claude runs `uv tool update-shell` and
+  calls s0ma by its full path for the rest of the session.
+- **Step 3 of `s0ma new project` names a Python that works where you are.**
+  After `uv tool install s0ma-lang`, the `python` on the PATH, if there is
+  one, is not the Python s0ma lives in, so the printed
+  `python bootstrap/main.py` failed with "No module named 's0ma'". Step 3
+  now prints `uv run python bootstrap/main.py` when uv started s0ma, or when
+  the `python` on the PATH is not in the same folder as s0ma's own Python,
+  and `python bootstrap/main.py` as before when it is. The same holds for
+  the cli template and the agent sample; the library's import line is
+  unchanged. Nothing written into the project changes, including
+  `[tool.s0ma].health_command`. The run hints now start in the same column
+  as the other next steps.
+- **All five packages declare `Development Status :: 4 - Beta`.** They said
+  Pre-Alpha, while s0ma is a public beta.
+- **studi0 opens with the list of changes closed.** In a narrow pane beside
+  the chat, the list took most of the canvas before you had seen the graph.
+  The `changes` button in the toolbar opens it, and it collects every build
+  while it is closed. While it is closed, a screen reader still hears each
+  new build once, in the words of its entry's heading, such as "Build 2 ·
+  added 2 parts, changed 1"; while it is open, the list says it, as before.
+  In the demo, Claude now says once that studi0 is open beside the chat and
+  that dragging the pane's edge makes it wider, and leaves the page at the
+  pane's own size. The quick start says the same to the reader.
+
+### Fixed
+
+- **`s0ma doctor` no longer tells you to install a server that is
+  installed.** It looked beside s0ma's own Python only under the plugin, and
+  elsewhere only on the PATH. After `uv tool install s0ma-lang`, before uv's
+  tool folder is on the PATH, it said "s0ma-mcp not found on PATH" and told
+  you to install `s0ma-lang-mcp`. It now looks in both places everywhere.
+  Found only beside the Python, the server is reported as found, raises no
+  finding, shows as "found at <path> (not on PATH)", and is registered by
+  its full path, quoted when the path holds a space, in a terminal and in
+  Claude without the plugin. Step 4 of `s0ma new project` and `mcp_hint`
+  share the lookup and say the same. With the server on the PATH, and under
+  the plugin, everything reads as before, and doctor's JSON keeps its keys.
+
 ## [0.25.0] — 2026-12-09
 
 ### Added

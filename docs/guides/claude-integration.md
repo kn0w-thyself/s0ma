@@ -5,14 +5,20 @@ queryable account of what each part is for, what it depends on, and why — so
 answers about your project come from the project itself. Installed through
 Claude it is one plugin (Claude Code, and the Code mode of the Claude Desktop
 app) or one extension (the chat in the Claude Desktop app), and after that it
-tells you when a newer s0ma arrives.
+tells you when a newer s0ma arrives. Neither is needed to start: s0ma from PyPI
+works through the `s0ma` command in Claude Code with nothing else installed.
 
 This page is the whole route: what to install, how updates behave, how to hold
 a project still, and how to take it all off again.
 
 **The short version.**
 
-- **Claude Code, and the Code mode of the Claude Desktop app**: add the
+- **s0ma from PyPI, in Claude Code and the Code mode of the Claude Desktop
+  app**: paste the line in [the quick start](../quick-start.md). Claude
+  installs uv and s0ma, then works through the `s0ma` command in the same
+  session, with nothing else to install.
+  [Without the plugin](#without-the-plugin) says what you have that way.
+- **The plugin, in Claude Code and the Code mode of the Claude Desktop app**: add the
   kn0wthyself marketplace (from a checkout today, from the public catalog once
   it opens), install `s0ma@kn0wthyself`, run `/s0ma:start`. The plugin asks
   nothing at install.
@@ -26,20 +32,69 @@ a project still, and how to take it all off again.
   `s0ma-launch unpin` lets it follow along again.
 - **A project that already carries its own s0ma** is never moved by any of this.
 
-[The quick start](../quick-start.md) is the same route with Claude doing the
-installing: you paste one line into Claude Code, and Claude installs uv and the
-plugin after one question.
+[The quick start](../quick-start.md) is the PyPI route with Claude doing the
+installing: you paste one line into Claude Code, and Claude installs uv and
+s0ma, then asks what you want to do.
 
 ## Which one to install
 
-- **Claude Code**, in a terminal or an editor, and **the Code mode of the
-  Claude Desktop app**: [the s0ma plugin](#install-in-claude-code). It brings
-  `/s0ma:start`, the `s0ma` command, and the s0ma server.
+- **To start, in Claude Code**, in a terminal or an editor, and **the Code
+  mode of the Claude Desktop app**: s0ma from PyPI, set up by the line in
+  [the quick start](../quick-start.md). Claude works through the `s0ma`
+  command, with nothing else to install.
+- **For more, in the same places**: [the s0ma plugin](#install-in-claude-code).
+  It adds `/s0ma:start` and the other commands, checks around each of
+  Claude's edits, the s0ma server started for you, and a version held per
+  project.
 - **The chat in the Claude Desktop app**:
   [the s0ma extension](#install-in-claude-desktop). It brings the s0ma server.
 
 The extension brings nothing to Code mode: no commands and no guided start. If
 you use both parts of the Desktop app, install both.
+
+## Without the plugin
+
+s0ma installed from PyPI, with `uv tool install s0ma-lang` as the quick start
+does, puts two commands on your machine, `s0ma` and `s0ma-mcp`. Claude works
+through the first one.
+
+**What you have.** Everything the `s0ma` command does: making, checking,
+building and inspecting a project, and bringing existing code onto
+s0ma. studi0, which `s0ma studi0` starts. The support-agent sample, walked one
+step at a time with `s0ma new project --sample --step`. The same documentation
+the server serves, through `s0ma docs`.
+
+**What you do not have.**
+
+- No check refuses an edit under the build folder at the moment it is made.
+  A hand edit there is caught at the next build instead, which stops at it.
+- No `/s0ma:*` commands.
+- No `s0ma-launch`, so no version held per project and no saved preferences.
+- The s0ma server is not started for you.
+
+**Connecting the server by hand.** In a terminal:
+
+```text
+claude mcp add s0ma -- s0ma-mcp
+```
+
+Then start a new session: the server's tools are there from it. Whether a
+server registered this way reaches the Code tab of the Claude Desktop app has
+not been checked in this release.
+
+Never have both the plugin and a server registered by hand. The plugin starts
+its own s0ma server, so both gives Claude two s0ma servers. If you add the
+plugin later, first remove the one you registered: `claude mcp remove s0ma`.
+
+**Updating and removing.**
+
+```text
+uv tool upgrade s0ma-lang      # move to the newest s0ma
+uv tool uninstall s0ma-lang    # take both commands off this machine
+```
+
+Your projects are not touched by either. [Removing s0ma](../uninstall.md) is
+the complete account.
 
 ## What the next release holds
 

@@ -81,8 +81,16 @@ def _snapshot(root: Path) -> dict[str, str]:
 
 class TestEndToEnd:
     def test_fresh_dir_initializes_builds_and_prints_next_steps(
-        self, cli: S0maCLI, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+        self,
+        cli: S0maCLI,
+        tmp_path: Path,
+        capsys: pytest.CaptureFixture[str],
+        monkeypatch: pytest.MonkeyPatch,
     ) -> None:
+        # Only PATH answers where the server is: a server found beside the
+        # Python alone is registered by its full path, which
+        # test_where_s0ma_runs.py holds.
+        monkeypatch.setattr(where, "server_beside_python", lambda: None)
         target = tmp_path / "demo-app"
 
         rc = cli.run(["new", "project", str(target)])
