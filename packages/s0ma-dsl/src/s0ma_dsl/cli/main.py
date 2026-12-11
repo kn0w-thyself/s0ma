@@ -5629,7 +5629,11 @@ class S0maCLI:
             s0ma_project.build_dir,
         )
         for root in roots:
-            if not root.is_dir():
+            # ``path_exists`` first: a root that cannot be searched raises
+            # on every Python, so no baseline is recorded without it, where
+            # ``Path.is_dir`` answers ``False`` from 3.14 and the root would
+            # be left out of the anchor.
+            if not path_exists(root) or not root.is_dir():
                 continue
             for path in iter_visible_files(root, "*.py"):
                 try:
@@ -5846,9 +5850,18 @@ class S0maCLI:
                     file=sys.stderr,
                 )
 
+            # A root under a directory that cannot be searched is skipped
+            # with the same warning. ``path_exists`` raises for it on every
+            # Python; ``Path.exists`` answers ``False`` from 3.14, and the
+            # root was passed over without a word.
             any_root_existed = False
             for root in configured_roots:
-                if not root.exists():
+                try:
+                    if not path_exists(root):
+                        continue
+                except OSError as exc:
+                    any_root_existed = True
+                    _warn_unreadable(root, exc)
                     continue
                 any_root_existed = True
                 _extend_with(_discover_s0ma_files(
