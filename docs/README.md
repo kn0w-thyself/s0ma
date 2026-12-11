@@ -103,7 +103,7 @@ Getting a project running and writing your first declarations, then checking, bu
 | [Migrating from s0ma Python to .s0ma DSL](../packages/s0ma-dsl/docs/migration_guide.md) | `packages/s0ma-dsl/docs/migration_guide.md` | agents | maintained | links checked |
 | [Quick start: ask Claude to set s0ma up](quick-start.md) | `docs/quick-start.md` | users | maintained | links checked |
 | [s0ma User Guide](../packages/s0ma-core/docs/s0ma_user_guide.md) | `packages/s0ma-core/docs/s0ma_user_guide.md` | agents | maintained | links checked |
-| [Set up s0ma in Claude: steps for the agent](setup.md) | `docs/setup.md` | agents | maintained | links checked |
+| [Set up s0ma with a coding agent: steps for the agent](setup.md) | `docs/setup.md` | agents | maintained | links checked |
 | [The /s0ma:build skill - work on a s0ma project](../integrations/claude/plugin/skills/build/SKILL.md) | `integrations/claude/plugin/skills/build/SKILL.md` | agents | maintained | version checked |
 | [The /s0ma:doctor skill — diagnose s0ma](../integrations/claude/plugin/skills/doctor/SKILL.md) | `integrations/claude/plugin/skills/doctor/SKILL.md` | agents | maintained | version checked |
 | [The /s0ma:feedback skill — send feedback about s0ma](../integrations/claude/plugin/skills/feedback/SKILL.md) | `integrations/claude/plugin/skills/feedback/SKILL.md` | agents | maintained | version checked |

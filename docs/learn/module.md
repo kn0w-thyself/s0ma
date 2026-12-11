@@ -78,4 +78,4 @@ module <name>
 
 - Topic id: `concept:module`
 - Release: `0.25.0 (preview)`
-- Documentation snapshot: `sha256:809a958d8915d8ad`
+- Documentation snapshot: `sha256:e8fe00f7762a3734`

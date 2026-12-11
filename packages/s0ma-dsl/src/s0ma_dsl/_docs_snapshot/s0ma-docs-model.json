@@ -340,7 +340,7 @@
     },
     {
       "authority_class": "declared",
-      "content_sha256": "630be2f6d0b7112e7c30d6706bd1f33812aee826655116b8ad5bdc7f11053dc4",
+      "content_sha256": "38686ff747f22f0bd2a02fa6c1a1e87cdd31028ed363eaeb49bfcaf89a9d0711",
       "delegates": [],
       "id": "authority:declared/release",
       "section": "[0.25.0] — 2026-12-09",
@@ -4421,7 +4421,7 @@
       "governed_by": [],
       "id": "doc:guide/setup",
       "prose_locator": "docs/setup.md",
-      "title": "Set up s0ma in Claude: steps for the agent"
+      "title": "Set up s0ma with a coding agent: steps for the agent"
     },
     {
       "authority": "",
@@ -5889,7 +5889,7 @@
     "build_channel": "preview",
     "release_version": "0.25.0",
     "schema": "s0ma-docs-model@1",
-    "snapshot_hash": "sha256:809a958d8915d8ad"
+    "snapshot_hash": "sha256:e8fe00f7762a3734"
   },
   "surfaces": [
     {
