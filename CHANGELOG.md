@@ -123,6 +123,19 @@ Historical entries describe artifacts as they were named at the time.
   quick start points at the Claude guide for it. When uv warns that its
   tool folder is not on the PATH, Claude runs `uv tool update-shell` and
   calls s0ma by its full path for the rest of the session.
+- **The setup page is for any coding agent, not only Claude.**
+  `docs/setup.md`, the page the quick start's line sends an agent to, is now
+  titled "Set up s0ma with a coding agent" and says it has been run with
+  Claude Code and with Codex, and that other agents follow the same steps
+  untested. A new rule says that when the agent's own sandbox or approval
+  prompt holds back a command that needs the network or writes to the home
+  folder, the agent asks the person to approve it and runs the same command
+  again, never installs somewhere else instead, and stops if the person says
+  no. The page also says how to start studi0 when the agent cannot keep a
+  command running, that the plugin is for Claude Code only, that `s0ma-mcp`
+  is a stdio MCP server another agent registers its own way, and that an
+  agent other than Claude skips the `claude mcp add` lines s0ma prints.
+  All of the page's Claude instructions stay.
 - **Step 3 of `s0ma new project` names a Python that works where you are.**
   After `uv tool install s0ma-lang`, the `python` on the PATH, if there is
   one, is not the Python s0ma lives in, so the printed
