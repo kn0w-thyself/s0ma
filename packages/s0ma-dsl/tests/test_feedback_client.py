@@ -13,12 +13,17 @@ The rules held here as executable facts:
   receipt that confirms a different hash is a failure, never a success;
 * a failure returns a structured result and the draft survives; retrying
   with the same key replays rather than files a second report;
-* the server's ``code`` and ``remediation`` are surfaced verbatim, while
-  transport failures speak in contract §12's voice;
+* the server's ``code`` is always surfaced; its ``remediation`` is shown
+  verbatim for the codes that carry specifics, unless it names a license,
+  an account, an entitlement or enrollment, while a refused token, a limit
+  and an unknown report are said in the client's own words; transport
+  failures speak in contract §12's voice;
 * a token is minted with no credential and no body, only when an approved
-  report needs one; a refused file token is replaced once and the request
-  made once more under the same ``Idempotency-Key``; an environment token
-  is never replaced; listing and deleting with no token ask nothing;
+  report needs one; a file token refused while sending is replaced once
+  and the report sent once more under the same ``Idempotency-Key``; a
+  refused token while listing or deleting gets no further request; an
+  environment token is never replaced; listing and deleting with no token
+  ask nothing;
 * the token is stored owner-only, and the plaintext never appears in a
   result's ``repr`` or a stored log;
 * importing the engine and working locally opens no socket at all — only
@@ -719,8 +724,14 @@ def test_a_result_serializes_for_a_json_surface(enrolled: Plane) -> None:
     assert refused == {
         "ok": False,
         "code": "RATE_LIMITED",
-        "message": "This machine has sent as much feedback as it can for now.",
-        "remediation": "Try later.",
+        "message": (
+            "The s0ma feedback service cannot take a new report right now, "
+            "so nothing was sent."
+        ),
+        "remediation": (
+            "Try again in about 1 minute. Your feedback report is kept as a draft "
+            "on this machine."
+        ),
         "status_code": 429,
         "retry_after": 60,
     }
@@ -1251,6 +1262,8 @@ def test_a_fresh_token_that_is_refused_too_is_not_replaced_again(
 
     assert result.ok is False
     assert result.code == "INVALID_TOKEN"
+    assert result.message == "The s0ma feedback service did not accept this machine's access."
+    assert result.remediation == f"Try again later, or open an issue at {ISSUE_TRACKER_URL}."
     assert enrolled.mints == 1
     assert len(enrolled.feedback_requests()) == 2
 
@@ -1262,6 +1275,7 @@ def test_a_first_minted_token_that_is_refused_is_not_replaced(plane: Plane) -> N
 
     assert result.ok is False
     assert result.code == "INVALID_TOKEN"
+    assert result.remediation == f"Try again later, or open an issue at {ISSUE_TRACKER_URL}."
     assert plane.mints == 1
     assert len(plane.feedback_requests()) == 1
 
@@ -1284,10 +1298,34 @@ def test_an_environment_token_is_never_replaced(
     assert result.ok is False
     assert result.code == "INVALID_TOKEN"
     assert result.status_code == 401
-    assert result.remediation == "The service did not take this token."
+    assert result.message == (
+        "The s0ma feedback service did not accept the token set in S0MA_FEEDBACK_TOKEN."
+    )
+    assert result.remediation == (
+        "Unset S0MA_FEEDBACK_TOKEN, and s0ma gets its own token when you next send a report."
+    )
     assert plane.mints == 0
     assert len(plane.requests) == 1
     assert not token_path().exists()
+
+
+@pytest.mark.parametrize("operation", ["list", "delete"])
+def test_an_environment_token_refused_while_listing_or_deleting_names_the_variable(
+    plane: Plane, monkeypatch: pytest.MonkeyPatch, operation: str
+) -> None:
+    from_environment = "s0ma_fb_from_the_environment_0002"
+    monkeypatch.setenv(TOKEN_ENV_VAR, from_environment)
+    monkeypatch.setenv("S0MA_CP_HOST", plane.base)
+    plane.refused.add(from_environment)
+
+    result = list_reports() if operation == "list" else delete_report("fb_0000000000000000")
+
+    assert result.code == "INVALID_TOKEN"
+    assert "S0MA_FEEDBACK_TOKEN" in result.message
+    assert result.remediation is not None
+    assert result.remediation.startswith("Unset S0MA_FEEDBACK_TOKEN")
+    assert plane.mints == 0
+    assert len(plane.requests) == 1
 
 
 def test_a_report_that_most_likely_arrived_already_is_said_so(enrolled: Plane) -> None:
@@ -1443,15 +1481,154 @@ def test_deleting_with_no_token_asks_nothing_and_mints_nothing(plane: Plane) -> 
     assert not token_path().exists()
 
 
-def test_listing_with_a_refused_file_token_replaces_it_once(enrolled: Plane) -> None:
-    enrolled.refused.add(TEST_TOKEN)
+@pytest.mark.parametrize("refusal", ["INVALID_TOKEN", "NOT_ENTITLED"])
+@pytest.mark.parametrize("operation", ["list", "delete"])
+def test_a_refused_file_token_while_listing_or_deleting_is_not_replaced(
+    enrolled: Plane, refusal: str, operation: str
+) -> None:
+    """A token is requested only once a person has approved a report."""
+    if refusal == "INVALID_TOKEN":
+        enrolled.refused.add(TEST_TOKEN)
+    else:
+        enrolled.queue(
+            403, _error("NOT_ENTITLED", "This account is not entitled to send feedback.")
+        )
 
-    result = list_reports(cp_host=enrolled.base)
+    if operation == "list":
+        result = list_reports(cp_host=enrolled.base)
+    else:
+        result = delete_report("fb_0000000000000000", cp_host=enrolled.base)
 
-    assert result.ok is True
-    assert result.reports == ()
-    assert enrolled.mints == 1
-    assert [r.method for r in enrolled.feedback_requests()] == ["GET", "GET"]
+    assert result.ok is False
+    assert result.code == refusal
+    assert result.message == "The s0ma feedback service no longer recognizes this machine."
+    assert result.remediation == (
+        "Reports sent from here earlier can no longer be listed or deleted from this "
+        "machine. The next report you approve is sent as usual. To have an earlier "
+        f"report removed, open an issue at {ISSUE_TRACKER_URL} and give its report id."
+    )
+    assert len(enrolled.requests) == 1, "exactly one request, and no token request"
+    assert enrolled.mints == 0
+    stored = read_token().token
+    assert stored is not None
+    assert stored.token == TEST_TOKEN, "the stored token is left alone"
+
+
+# ---------------------------------------------------------------------------
+# A limit, an unknown report, and the server's kept words
+# ---------------------------------------------------------------------------
+
+#: What the control plane says with a 429, word for word: it names headers
+#: and an admin, and some of its limits are for everyone together.
+SERVER_RATE_LIMITED = (
+    "Too many requests to the s0ma control plane. Wait the number of seconds in the "
+    "Retry-After header and try again. If a normal install keeps hitting this, contact "
+    "the s0ma admin."
+)
+
+
+@pytest.mark.parametrize(
+    ("headers", "wait"),
+    [({"Retry-After": "300"}, "in about 5 minutes"), ({}, "later")],
+)
+def test_a_limit_on_sending_says_the_service_cannot_take_a_report(
+    enrolled: Plane, headers: dict[str, str], wait: str
+) -> None:
+    enrolled.queue(429, _error("RATE_LIMITED", SERVER_RATE_LIMITED), headers=headers)
+
+    result = send(enrolled)
+
+    assert result.code == "RATE_LIMITED"
+    assert result.message == (
+        "The s0ma feedback service cannot take a new report right now, so nothing was sent."
+    )
+    assert result.remediation == (
+        f"Try again {wait}. Your feedback report is kept as a draft on this machine."
+    )
+    assert "machine has sent" not in result.message
+
+
+@pytest.mark.parametrize(
+    ("headers", "wait"),
+    [({"Retry-After": "3600"}, "in about 60 minutes"), ({}, "later")],
+)
+def test_a_limit_on_the_token_request_reads_as_one_on_sending(
+    plane: Plane, headers: dict[str, str], wait: str
+) -> None:
+    plane.queue(429, _error("RATE_LIMITED", SERVER_RATE_LIMITED), headers=headers)
+
+    result = send(plane)
+
+    assert result.code == "RATE_LIMITED"
+    assert result.message == (
+        "The s0ma feedback service cannot take a new report right now, so nothing was sent."
+    )
+    assert result.remediation == (
+        f"Try again {wait}. Your feedback report is kept as a draft on this machine."
+    )
+    assert plane.feedback_requests() == []
+
+
+@pytest.mark.parametrize("operation", ["list", "delete"])
+@pytest.mark.parametrize(
+    ("headers", "wait"),
+    [({"Retry-After": "120"}, "in about 2 minutes"), ({}, "later")],
+)
+def test_a_limit_on_listing_or_deleting_says_the_service_is_busy(
+    enrolled: Plane, operation: str, headers: dict[str, str], wait: str
+) -> None:
+    enrolled.queue(429, _error("RATE_LIMITED", SERVER_RATE_LIMITED), headers=headers)
+
+    if operation == "list":
+        result = list_reports(cp_host=enrolled.base)
+    else:
+        result = delete_report("fb_0000000000000000", cp_host=enrolled.base)
+
+    assert result.code == "RATE_LIMITED"
+    assert result.message == "The s0ma feedback service is busy right now."
+    assert result.remediation == f"Try again {wait}."
+    assert len(enrolled.requests) == 1
+
+
+def test_deleting_an_unknown_report_says_so_in_the_clients_words(enrolled: Plane) -> None:
+    result = delete_report("fb_0000000000000000", cp_host=enrolled.base)
+
+    assert result.code == "NOT_FOUND"
+    assert result.message == "No feedback report with that id can be deleted from this machine."
+    assert result.remediation == (
+        "It may already be deleted, or it was not sent from here. "
+        "`s0ma feedback list` shows the reports that can be deleted from here."
+    )
+
+
+@pytest.mark.parametrize(
+    ("status", "code", "remediation"),
+    [
+        (400, "SCHEMA_INVALID", "Ask the account owner to upgrade."),
+        (422, "SENSITIVE_CONTENT", "Your LICENSE was found in the description."),
+        (413, "PAYLOAD_TOO_LARGE", "This entitlement allows 32 KB."),
+        (400, "BAD_REQUEST", "Run the enrollment step again."),
+        (503, "FEEDBACK_PAUSED", "Accounts are paused."),
+    ],
+)
+def test_a_kept_server_text_that_names_a_guarded_word_is_replaced(
+    enrolled: Plane, status: int, code: str, remediation: str
+) -> None:
+    enrolled.queue(status, _error(code, remediation))
+
+    result = send(enrolled)
+
+    assert result.code == code
+    assert result.remediation is not None
+    assert result.remediation != remediation
+    assert result.remediation == client_module._FALLBACK_REMEDIATION[code]  # noqa: SLF001
+
+
+def test_the_word_guard_leaves_the_idempotency_header_alone(enrolled: Plane) -> None:
+    remediation = "Send a fresh Idempotency-Key header."
+    enrolled.queue(400, _error("BAD_REQUEST", remediation))
+
+    assert send(enrolled).remediation == remediation
 
 
 # ---------------------------------------------------------------------------
@@ -1472,7 +1649,11 @@ def test_no_message_this_module_can_show_says_a_forbidden_word() -> None:
         *client_module._FALLBACK_REMEDIATION.values(),  # noqa: SLF001
         client_module._GENERIC_MESSAGE,  # noqa: SLF001
         client_module._GENERIC_REMEDIATION,  # noqa: SLF001
-        client_module._MINT_RATE_LIMITED_MESSAGE,  # noqa: SLF001
+        client_module._SEND_RATE_LIMITED_MESSAGE,  # noqa: SLF001
+        client_module._UNRECOGNIZED_MESSAGE,  # noqa: SLF001
+        client_module._UNRECOGNIZED_REMEDIATION,  # noqa: SLF001
+        client_module._ENVIRONMENT_MESSAGE,  # noqa: SLF001
+        client_module._ENVIRONMENT_REMEDIATION,  # noqa: SLF001
     ]
     for text in shown:
         assert not FORBIDDEN_WORDS.search(text), text
