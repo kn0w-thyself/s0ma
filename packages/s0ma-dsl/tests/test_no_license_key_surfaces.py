@@ -102,7 +102,7 @@ SURFACE_FILES: dict[str, str] = {
     "docs/walkthrough.md": "the MCP walkthrough",
     "docs/getting-started.md": "the front door",
     "docs/quick-start.md": "the quick start",
-    "docs/setup.md": "what Claude reads to set s0ma up",
+    "docs/setup.md": "what a coding agent reads to set s0ma up",
     "docs/README.md": "the documentation index",
     "docs/reference/cli.md": "the generated CLI reference",
     "docs/reference/surfaces-index.md": "the generated surfaces index",

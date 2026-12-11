@@ -1,9 +1,13 @@
-# Set up s0ma in Claude: steps for the agent
+# Set up s0ma with a coding agent: steps for the agent
 
-This page is written for an AI coding agent, most often Claude. A person
-pasted a line that sent you here and asked you to install s0ma with uv. s0ma is
-published by kn0wthyself as `s0ma-lang` on PyPI. These steps install it with
-uv, then start the person on one of three things, in this same session.
+This page is written for an AI coding agent that can run shell commands. It
+has been run with Claude Code and with Codex. With any other agent the same
+steps apply, but they have not been tested there.
+
+A person pasted a line that sent you here and asked you to install s0ma with
+uv. s0ma is published by kn0wthyself as `s0ma-lang` on PyPI. These steps
+install it with uv, then start the person on one of three things, in this
+same session.
 
 The same route, written for the person, is [the quick start](quick-start.md).
 Links on this page are relative to
@@ -15,7 +19,19 @@ Links on this page are relative to
 - **Never ask for a password, a token or an account.** Nothing here needs one.
 - **If a step fails, stop.** Show the person what was printed, and look the
   message up in [Troubleshooting](troubleshooting.md). Do not try another way
-  round.
+  round. A command your own sandbox or approval prompt holds back has not
+  failed: the next rule says what to do.
+- **Your sandbox is not a failed step.** Several steps need the network or
+  write to the person's home folder: uv's installer,
+  `uv tool install s0ma-lang`, `uv tool update-shell`, and the first `uv run`
+  in a project, which installs what the project needs and may download a
+  Python. studi0 keeps running and listens on a local port. Codex's default
+  sandbox, for one, keeps the network off and blocks writes outside the
+  project. If your sandbox or approval prompt refuses or holds one of these
+  commands, that is your harness, not a failed step. Ask the person to
+  approve it the way your harness does, then run the same command again.
+  Never get round a refusal by installing somewhere else, such as inside the
+  project folder. If the person says no, stop and say what is not installed.
 - **Change nothing inside the person's existing projects.** uv and s0ma go in
   their home folder. A new project goes in a new folder.
 - **Do not run `python3`, `pip` or `git` to look for them.** On a Mac that
@@ -35,16 +51,20 @@ Say in one sentence what you are about to install and where, then install:
 
 > I'll install uv, if it is missing, and s0ma, both in your home folder. Nothing in your projects changes.
 
-Ask first only if their message did not ask for an install.
+Ask first only if their message did not ask for an install. Their yes covers
+what this page installs. It does not stand in for an approval your own harness
+asks them for.
 
 ## Before you start: where are you running?
 
 - **You can run shell commands.** This is Claude Code in a terminal or an
-  editor, or the Code tab of the Claude Desktop app. Follow every step.
+  editor, the Code tab of the Claude Desktop app, Codex, or any other coding
+  agent with a shell. Follow every step.
 - **You cannot run shell commands.** This is a chat, such as the Chat tab of
   the Claude Desktop app. You cannot install anything from here, so say so and
-  stop. Ask the person to paste the same line into Claude Code, or into the
-  Code tab of the Claude Desktop app. One exception: if this chat has a tool
+  stop. Ask the person to paste the same line into a coding agent that can run
+  commands: Claude Code, the Code tab of the Claude Desktop app, or Codex. One
+  exception: if this chat has a tool
   named `s0ma_install`, the person already has the s0ma extension, and you
   install s0ma by asking them and then calling that tool.
   [Install in Claude Desktop](guides/claude-integration.md#install-in-claude-desktop)
@@ -118,6 +138,8 @@ s0ma docs show journey:first-project
 s0ma docs show journey:retrofit-existing-codebase
 ```
 
+The first is written for Claude. Its `s0ma` commands are the same in any agent.
+
 ## 1) The support-agent demo
 
 Build s0ma's own sample one step at a time while studi0 shows each step land.
@@ -157,6 +179,11 @@ printed and stop.
    it. Where the session cannot show a page, give the address as a link. The
    page says nothing is built yet. That is right for now. Its warning about a
    missing bootstrap file is expected before step 1: do not pass it on.
+
+   If you cannot keep a command running in the background, give the person
+   the command to run in a terminal of their own, with s0ma's full path if
+   `s0ma` was not found in this session. Carry on when they give you the
+   address it printed.
 
 3. Say that you will build `called` one step at a time, and that each step
    appears in studi0 as it lands. Then, for each step `<n>` from 1:
@@ -252,15 +279,22 @@ say first what it would write.
 ## From here
 
 s0ma works through you from here, through the `s0ma` command. There is nothing
-to restart. Two extras are optional:
+to restart. In Claude, two extras are optional:
 
 - s0ma's own tools in Claude, the s0ma server.
-- The s0ma plugin, which adds checks around each edit, starts the server for
-  you, and brings guided commands such as `/s0ma:start`.
+- The s0ma plugin, for Claude Code only, which adds checks around each edit,
+  starts the server for you, and brings guided commands such as `/s0ma:start`.
 
 [s0ma in Claude](guides/claude-integration.md) says what each one adds. The
 plugin starts the server itself, so connect the server by hand only without
 the plugin. One or the other, never both: both gives two s0ma servers.
+
+In another agent, the server is optional too. `s0ma-mcp` is an MCP server on
+stdio that takes no arguments, so an agent that speaks MCP registers it its
+own way. s0ma's own output can name Claude's commands, such as a
+`claude mcp add s0ma -- ...` line from `s0ma doctor` or `s0ma new project`, or
+the plugin. An agent other than Claude skips those lines rather than running
+them.
 
 To remove s0ma: `uv tool uninstall s0ma-lang`. Problems go to
 <https://github.com/kn0w-thyself/s0ma/issues>, where an issue is public.
@@ -273,4 +307,5 @@ To remove s0ma: `uv tool uninstall s0ma-lang`. Problems go to
 | `uv` or `s0ma` is not found after it installed | Use the full path in `~/.local/bin`, or `%USERPROFILE%\.local\bin` on Windows. For `s0ma`, run `uv tool update-shell` so later sessions find it. |
 | A project's Python failed with `No module named 's0ma'` | It was run with a `python` that does not have s0ma. Run it from the project folder as `uv run python ...`. |
 | `uv tool install s0ma-lang` failed | Show what it printed, and stop. |
+| Your sandbox or approval prompt refused a command | That is your harness, not a failed step. Ask the person to approve it the way your harness does, then run the same command again. Never install somewhere else instead. If they say no, stop and say what is not installed. |
 | A `s0ma` command refused | Show what it printed, and look it up in [Troubleshooting](troubleshooting.md). |
