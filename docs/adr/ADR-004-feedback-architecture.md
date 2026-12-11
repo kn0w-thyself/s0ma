@@ -379,11 +379,15 @@ untouched by either.
 once every 15 minutes) moves it to 180 days ahead, so a device in use keeps
 its identity and its report list, and one left unused lapses on its own.
 Account tokens keep the fixed expiry FD-3 set. A client no longer judges a
-token by its local expiry. When a token from the token file is refused, the
-client mints a device token once, retries the same request once, and never
-tells the person why the old token was refused: those reasons are about
-accounts and entitlement, which the ruling keeps out of every interface. A
-token the person set in the environment is never replaced.
+token by its local expiry. When a token from the token file is refused while
+an approved report is being sent, the client mints a device token once, sends
+the same report once more, and never tells the person why the old token was
+refused: those reasons are about accounts and entitlement, which the ruling
+keeps out of every interface. A list or a delete refused that way mints
+nothing and is not retried: the client says the service no longer recognizes
+this machine, that earlier reports can no longer be listed or deleted from
+here, and that the next report the person approves is sent as usual. A token
+the person set in the environment is never replaced.
 
 The keyed exchange stays served, unchanged, for released clients only. No
 client built to this amendment sends it, asks for a key, or behaves

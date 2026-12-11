@@ -487,12 +487,11 @@ _SIDE_EFFECTS: Mapping[str, tuple[tuple[str, ...], str]] = {
         "this machine's feedback token when it has none.",
     ),
     "feedback/delete": (
-        ("approval", "network", "read", "write"),
+        ("approval", "network", "read"),
         "It asks the service what you have on file and deletes; a report "
         "id is its own confirmation, and --all previews the whole list "
         "and asks before deleting any of it. With no feedback token it "
-        "asks nothing; when the service refuses the stored token, it "
-        "stores a new one, which is the write.",
+        "asks nothing, and it never asks for a token.",
     ),
     "feedback/drafts": (
         ("read", "write"),
@@ -501,11 +500,10 @@ _SIDE_EFFECTS: Mapping[str, tuple[tuple[str, ...], str]] = {
         "write.",
     ),
     "feedback/list": (
-        ("network", "read", "write"),
+        ("network", "read"),
         "It reads the machine's stored feedback token and asks the service "
-        "for the reports you have sent. With no token it asks nothing; "
-        "when the service refuses the stored token, it stores a new one, "
-        "which is the write.",
+        "for the reports you have sent. With no token it asks nothing, "
+        "and it never asks for a token.",
     ),
     "feedback/submit": (
         ("approval", "network", "read", "write"),

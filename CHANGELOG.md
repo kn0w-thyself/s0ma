@@ -21,9 +21,13 @@ Historical entries describe artifacts as they were named at the time.
   the s0ma team's feedback service for a token for this machine. That request
   carries nothing about you, the machine or a project, and it is never made at
   installation, in the background, or before you approve a report. If the
-  service refuses the token this machine keeps, s0ma asks for a new one once
-  and tries the same request once more, for sending, listing and deleting
-  alike; a token you set in `S0MA_FEEDBACK_TOKEN` is never replaced. If
+  service refuses the token this machine keeps while sending an approved
+  report, s0ma asks for a new one once and sends the same report once more; a
+  token you set in `S0MA_FEEDBACK_TOKEN` is never replaced. Listing or
+  deleting never asks for a token: when the service no longer recognizes this
+  machine, they say so, say that earlier reports can no longer be listed or
+  deleted from here, and say that the next report you approve is sent as
+  usual. If
   sending is paused, has reached a limit, or the service cannot be reached,
   the report stays a draft on your machine and `s0ma feedback submit <id>`
   sends it later. Listing or deleting reports on a machine with no feedback
