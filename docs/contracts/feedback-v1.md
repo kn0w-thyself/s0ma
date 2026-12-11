@@ -228,7 +228,7 @@ Every limit above stands. Added, for keyless mints and device tokens only:
 
 | Limit | Value | Window | Counted |
 |---|---:|---|---|
-| Keyless mints per IP address | 10 | 24 h, fixed, aligned to the UTC day | by the shared rate limiter, the address hashed as it already is |
+| Keyless mints per IP address | 10, approximate | 24 h, fixed, aligned to the UTC day | by the shared rate limiter, the address hashed as it already is |
 | Keyless mints, everyone together | 500 | 24 h, rolling | exactly, from the tokens table (`FEEDBACK_KEYLESS_DAILY_MINTS`) |
 | Reports sent with device tokens, everyone together | 300 | 24 h, rolling | exactly, from the reports table, checked after validation and the sensitive screen, just before the insert (`FEEDBACK_KEYLESS_DAILY_REPORTS`) |
 
@@ -236,7 +236,11 @@ The two global numbers are owner settings that move without a code change. A
 cap that is reached answers `RATE_LIMITED` 429 with a true `Retry-After`; for
 the per-address cap that is the rest of the current UTC day, because the
 shared limiter counts in fixed windows, while the two caps for everyone
-together count the last 24 hours exactly and so roll. The report cap is
+together count the last 24 hours exactly and so roll. The per-address cap is
+approximate: the shared limiter counts in memory first and writes to the
+database in batches, so across restarts and instances somewhat more than 10
+mints from one address can pass. The two caps for everyone together are exact
+counts, and they are the bound that holds. The report cap is
 checked after validation so that a flood of invalid bodies cannot spend the
 day's allowance for real reports.
 

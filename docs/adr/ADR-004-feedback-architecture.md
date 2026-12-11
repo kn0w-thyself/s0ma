@@ -362,10 +362,11 @@ hardware identifiers.
 
 **What holds off abuse.** An account token proved that the sender was an
 entitled tester; a device token proves only that some machine asked. So the
-controls move from the gate to the flow. A daily cap on keyless mints per IP
-address, a global daily cap on keyless mints, and a global daily cap on
-reports sent with device tokens (both global numbers are owner settings that
-move without a code change) sit beside the existing per-token and
+controls move from the gate to the flow. An approximate daily cap on keyless
+mints per IP address, a global daily cap on keyless mints, and a global daily
+cap on reports sent with device tokens (both global numbers are owner
+settings that move without a code change, and as exact counts they are the
+bound that holds) sit beside the existing per-token and
 per-reporter limits, the 32 KB cap and the sensitive-content screen. A pause
 switch the operator turns on stops keyless mints and reports from devices
 with `FEEDBACK_PAUSED`, whose remediation keeps the report as a draft and
