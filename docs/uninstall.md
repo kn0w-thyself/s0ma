@@ -16,10 +16,13 @@ and no farewell message is sent anywhere. Every request s0ma can make is listed,
 one row each, in
 [what s0ma trusts](trust-model.md#every-connection-s0ma-can-make).
 
-**If you have feedback, send it first.** Sending a report from s0ma is not
-available yet. Until it is, Claude points you to the public issue tracker,
-https://github.com/kn0w-thyself/s0ma/issues, where an issue is public. An issue
-needs nothing from this machine.
+**If you have feedback, send it first.** Type `/s0ma:feedback` in Claude, or
+run `uv run s0ma feedback` in a terminal: you read the report, and it is sent
+only when you say yes. Once this machine's feedback files are deleted, the
+reports it sent can no longer be listed or deleted from it. The s0ma team
+cannot reply to a report from inside s0ma, so if you want an answer, open
+an issue at https://github.com/kn0w-thyself/s0ma/issues instead or as well,
+where an issue is public. An issue needs nothing from this machine.
 
 **Your own work is never touched by any step here.** The one thing to be careful
 about is a name collision explained in [step 5](#5-remove-what-s0ma-left-in-a-project):
@@ -79,7 +82,9 @@ your home directory, the folder of
 [step 6](#6-remove-the-folder-in-your-home-directory). With "remove everything"
 it also deletes your feedback files there, and the
 [tool-call log](trust-model.md#the-one-record-you-can-switch-on-and-what-it-holds)
-s0ma's server keeps in `~/.cache/s0ma-mcp` if you switched it on. Your projects
+s0ma's server keeps in `~/.cache/s0ma-mcp` if you switched it on. Among the
+feedback files is this machine's feedback token, so after that the reports this
+machine sent can no longer be listed or deleted from it. Your projects
 and your `.s0ma` files are not touched. It ends by telling you the one step it
 leaves to you: taking the plugin itself off, as below.
 
@@ -331,6 +336,8 @@ only once `s0ma feedback` has been run there.
 | `launcher/update.lock` | The file two updates use so that only one of them runs | Nothing, unless an update is running as you read this |
 | `toolchains/<version>/` | One private Python environment per version of s0ma, each finished with a `.complete` marker so a half-built one is never used | **The installed software itself.** Every version has to be downloaded and built again |
 | `python/` | The Python uv downloaded for s0ma, on a machine that had none s0ma supports. It is kept here, not in uv's own Python folder, and only s0ma uses it | Every installed version built on it stops working until it is installed again, and uv downloads the Python again the next time s0ma runs. Nothing else on the machine used it |
+| `feedback-token` | This machine's feedback token, asked for the first time a report was sent from here. It is what lets this machine list and delete the reports it sent | The reports this machine sent can no longer be listed or deleted from it. They stay with the s0ma team. The next report you send asks for a new token, which starts a new list |
+| `feedback-receipts.jsonl` | One line per report you did send: its receipt id, when it went, and enough of the summary to recognise it | Your own record of what you sent from here |
 | `installation_id` | The random identifier that stands in for your name on a feedback report | Nothing you can lose. A new one is made when it is next needed, so reports sent afterwards no longer look like the same machine as the ones before |
 | `feedback-drafts/` | One file per report you wrote and have not sent | Anything unsent. Check first — the command is below |
 
@@ -405,10 +412,11 @@ A file that will not delete, a registration that keeps coming back, a command
 that fails halfway — those are worth telling us about, and they are exactly the
 kind of thing that never gets reported because the person is on their way out.
 
-Sending a report from s0ma is not available yet. Until it is, Claude points
-you to the public issue tracker, https://github.com/kn0w-thyself/s0ma/issues,
-where an issue is public. An issue needs nothing from the machine you are
-clearing.
+If s0ma is still installed, `/s0ma:feedback` in Claude or
+`uv run s0ma feedback` in a terminal sends a report once you have read it and
+said yes. If it is already gone, or you want an answer, open an issue at
+https://github.com/kn0w-thyself/s0ma/issues, where an issue is public. An issue
+needs nothing from the machine you are clearing.
 
 Useful to include: which step you were on, the exact command, and what it
 printed back.

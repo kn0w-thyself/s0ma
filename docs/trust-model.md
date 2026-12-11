@@ -233,15 +233,18 @@ table like this is only worth anything if it is complete, so the rows that
 answer "nothing happens here" are in it too, because those are the ones people
 ask about.
 
-The launcher and the feedback function also hold code for a hosted channel at
-`account.kn0wthyself.ai` that this release does not offer; nothing these pages
-describe turns it on.
+One host is s0ma's own: `account.kn0wthyself.ai`, over https. The feedback
+function reaches it in the four rows below that say so, and only inside
+something you asked for: a report you have read and approved, or a listing or
+a deletion you ran. The launcher also holds code for a hosted channel at that
+host that this release does not offer; nothing these pages describe turns it
+on.
 
 Two things hold across all of it.
 
 **Nothing about your project is ever sent.** Not a file, not a name, not a
-count, and not your words: sending a feedback report from s0ma is not available
-yet.
+count. The one thing that ever carries your words is a feedback report, and you
+read it and approve it first.
 
 **Every listener below is on your own machine**, or is not a listener at all.
 
@@ -252,6 +255,10 @@ yet.
 | The authoring server, `s0ma-lang-mcp` — the one a coding agent talks to | **no socket at all** | none: there is no port and no address | It speaks over the standard input and output of a program your agent starts, so there is nothing for anyone to connect to, on this machine or any other. The stand-in server the launcher answers with when s0ma is not installed yet works the same way | Whenever your agent is running it | — | Your coding agent | Quit the agent, or take the registration out of it | `packages/s0ma-mcp/tests/test_stdio_smoke.py::TestStdioTransport` |
 | The optional HTTP view of a project's self-model, from the `api` extra | **a listener only if you make one** | whatever you bind it to. s0ma binds nothing: it builds the application object and hands it to you | Your project's whole self-model, over 14 read-only routes with no authentication of any kind. Thirteen answer `GET`; one, `/self/query`, takes a question as a `POST` and changes nothing | Only if you installed the extra *and* handed the object to a server yourself | — | You | Do not run one. If you do, bind `127.0.0.1` — see [what listens, and to whom](#what-listens-and-to-whom) | `packages/s0ma-core/src/s0ma/api/rest.py` |
 | The Claude plugin: what a session is told at its start, the checks around Claude's edits, and the thirteen commands you can ask for by name | **neither: no request, no listener** | none | Nothing. What a session is told is computed from files on this machine: the launcher's own, in its folder, and in the project its version pin, its own preferences file and the nearest `pyproject.toml`. It writes nothing, not even the tidying-up the launcher's ordinary reader does; on a machine where uv cannot run the launcher, it is one fixed sentence read from the plugin's own folder, or nothing at all when the project's preferences file turns s0ma off, and the server is a stand-in that reads the same sentence and speaks only over standard input and output. Before an edit, the plugin reads the nearest `pyproject.toml` and the project's preferences file; after an edit to a `.s0ma` file, the copy of s0ma already installed for the project runs `s0ma check` on that file, and nothing is installed or fetched for it. The twelve commands are instructions; what they run is `s0ma-launch` and `s0ma`, which is the rest of this table, and uv's own installer when uv is missing and you say yes to installing it, which fetches uv from uv's makers and not from s0ma. Four of them have Claude write that one preferences file in the project when you ask, or when you answer studi0's offer. `s0ma-launch remove` sends nothing either: with `--yes` it deletes, by name, what s0ma put in its own folder, and keeps your settings and feedback files unless you add `--all`. A file still in use is deleted the next time the server starts or you run `install`. It refuses a folder that is not s0ma's, and nothing outside s0ma's folders is deleted | At the start of a session: a line for you when there is something to say, and a note for Claude whenever s0ma can be used there. Before and after each of Claude's edits, in a s0ma project | — | Claude | Remove the plugin | `integrations/launcher/tests/test_session_hint.py::test_no_socket_is_opened` |
+| This machine's feedback token, asked for the first time you send a report (`POST /api/feedback/token`) | outbound request | **ours:** the host named above | No body and no credential, and nothing about you, this machine or a project. What comes back is a token that s0ma keeps in `~/.s0ma/feedback-token` and sends with the three requests below; the service keeps nothing about this machine beside it | Only after you have read a report and said yes, when this machine has no token yet, or once when the service refuses the token in that file while sending that report; or when you ask for a token outright. Never at installation and never in the background, and never for a list or a delete. A token you set in `S0MA_FEEDBACK_TOKEN` is never replaced | Once per machine, as a rule | You | Say anything that is not yes to a report | `packages/s0ma-dsl/tests/test_feedback_client.py` |
+| Sending one feedback report you have approved (`POST /api/feedback`) | outbound request | **ours:** the host named above | The report you read, and nothing else, at most 32 KB of it, with this machine's feedback token and the draft's own id, so sending twice cannot file a second report | Only after you have read the report and said yes | Once per approval, and once more only if the token is refused and a new one is fetched. It is never retried on its own after that | You | Say anything that is not yes. A report that is not sent stays a draft on this machine | `packages/s0ma-dsl/tests/test_feedback_client.py` |
+| `s0ma feedback list` asking what this machine has sent (`GET /api/feedback`) | outbound request | **ours:** the host named above | This machine's feedback token. No body | Only when you run it, and only when this machine has a token. With none it sends nothing and says nothing has been sent from here | Once per run. If the service no longer recognizes this machine's token, it says so and asks for no new one | You | Do not run it | `packages/s0ma-dsl/tests/test_feedback_client.py` |
+| `s0ma feedback delete` removing a report this machine sent (`DELETE /api/feedback/<id>`) | outbound request | **ours:** the host named above | This machine's feedback token, with the report's id in the address. No body | Only when you run it, and only when this machine has a token. With none it sends nothing | Once per report; deleting all of them asks you first. If the service no longer recognizes this machine's token, it says so and asks for no new one | You | Do not run it | `packages/s0ma-dsl/tests/test_feedback_client.py` |
 | Every other `s0ma` command: `check`, `build`, `doctor`, `docs`, `graph`, `new`, `score`, `adopt` and the rest | **neither** | none | Nothing. They read and write your own files. `doctor`'s `update check` line is a deliberate placeholder that contacts nobody and says so on screen | — | — | You | Nothing to stop | `packages/s0ma-dsl/src/s0ma_dsl/cli/doctor.py` |
 
 Three commands are the exception to that last row, and they are exceptions you
@@ -414,10 +421,6 @@ and
 
 ## Feedback: nothing leaves without you
 
-Sending a report from s0ma is not available yet. Until it is, Claude points you
-to the public issue tracker, https://github.com/kn0w-thyself/s0ma/issues, where
-an issue is public.
-
 The feedback function is the only part of s0ma written to put your words on
 somebody else's machine, so it is the most tightly bounded path in the product.
 
@@ -426,6 +429,10 @@ somebody else's machine, so it is the most tightly bounded path in the product.
   are asked, in as many words, whether to send that.
 - **Silence is no.** Anything that is not a yes — including walking away — sends
   nothing.
+- **Nothing to set up first.** The first time you say yes, s0ma asks the
+  feedback service for this machine's token, then sends the report. That
+  request carries nothing about you, this machine or a project, and it is never
+  made at installation, in the background, or before you approve.
 - **It cannot happen without you at the keyboard.** With no terminal attached,
   the composing command, the sending command and the delete-everything command
   all refuse and say so. No flag skips the approval step; that is what the step
@@ -440,12 +447,26 @@ somebody else's machine, so it is the most tightly bounded path in the product.
   your conversation, raw command output, stack traces, repository names and your
   email are excluded by construction and cannot be added without changing the
   frozen contract.
-- **Pseudonymous, never anonymous.** Reports are tied to a random identifier for
-  this installation, which you can reset by deleting one file. s0ma does not
-  claim anonymity it cannot prove.
+- **Pseudonymous, never anonymous.** A report carries a random identifier for
+  this installation inside the feedback data you approve, so you see it in the
+  preview before you say yes, and the service stores it with the report. A
+  report from the terminal always carries it; one prepared by your coding
+  agent carries it once this machine has one. You can reset it by deleting one
+  file. The token request is separate and carries nothing: beside the reports
+  you approved, the service knows this machine only by its feedback token. s0ma
+  does not claim anonymity it cannot prove.
 - **What you approved is what arrives.** The fingerprint you saw covers the
   report and only the report; a receipt whose fingerprint does not match is
   reported to you as a failure, never as "sent".
+- **Paused, busy or out of reach, the report waits.** If the feedback service
+  is paused, has reached a limit, or cannot be reached, the report stays a
+  draft on this machine, and one command, `s0ma feedback submit <draft-id>`,
+  sends it later. Nothing is lost and nothing is retried behind
+  your back.
+
+The team cannot reply to a report from inside s0ma. To get an answer, open an
+issue at https://github.com/kn0w-thyself/s0ma/issues as well, where an issue is
+public.
 
 All of that is frozen in [the feedback contract](contracts/feedback-v1.md) —
 `s0ma-feedback@1`, redaction profile `v1`, the context allow-list, and the

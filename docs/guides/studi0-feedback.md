@@ -13,10 +13,9 @@ command that stopped working cannot keep sitting in this guide looking correct.
 **Before you start.** You have a s0ma project you have built at least once, and
 you have met the words *module*, *intent*, *self-model* and *registry snapshot*
 — the first-project guide is where those are taught. Reading the picture needs
-nothing but the project. Sending a report from s0ma is not available yet. Until
-it is, Claude points you to the public issue tracker,
-https://github.com/kn0w-thyself/s0ma/issues, where an issue is public. The
-sending step below refuses and says so.
+nothing but the project. Sending a report needs nothing set up first: the first
+time you approve one, s0ma asks the s0ma team's feedback service for this
+machine's token, then sends it.
 
 ---
 
@@ -79,8 +78,8 @@ s0ma feedback -m "the graph view did not say which reading it was showing"
 ```
 
 One line is a whole report. s0ma writes it up, shows it back to you, and asks
-you two questions. Nothing else is asked, and nothing is sent before both
-answers.
+you one question. Nothing else is asked, and nothing is sent before you answer
+it.
 
 **What you see first.** One heading, and then the whole report:
 
@@ -99,15 +98,18 @@ fingerprint of that exact report:
   back can be checked against exactly what you approved.
 ```
 
-**Then the two questions.** First, whether kn0wthyself may contact you about the
-report: answering yes links it to your account email so the team can reply, and
-answering no keeps it pseudonymous. Then the one that sends anything:
+**Then the one question**, the one that sends anything:
 
 ```text
 Send exactly this feedback data? [y/N]
 ```
 
-Anything but `y` sends nothing.
+Anything but `y` sends nothing. A `y` sends the report, after asking the
+feedback service for this machine's token if this is the first report from
+here; that request carries nothing about you, this machine or the project. The
+team cannot reply to a report from inside s0ma, so if you want an answer,
+open an issue at https://github.com/kn0w-thyself/s0ma/issues as well, where an
+issue is public.
 
 **There is no way around this step, and that is deliberate.** No flag skips the
 approval. Run the command where there is no terminal to approve in — in a
@@ -196,8 +198,8 @@ To finish sending one, name it:
 s0ma feedback submit fbd_1a2b3c4d
 ```
 
-The saved report is shown again in full, the contact answer you already gave is
-repeated back to you, and the same send question is asked again. The review is
+The saved report is shown again in full, and the same send question is asked
+again. The review is
 not a formality you cleared once: nothing goes anywhere without a second look at
 exactly what would travel.
 
@@ -206,11 +208,11 @@ exactly what would travel.
 - **The viewer draws nothing.** Nothing has been built yet. Build once, reload.
 - **`s0ma studi0` says the viewer is not installed.** The viewer ships as its
   own optional package, `s0ma-lang-studi0`.
-- **A feedback command says sending is not available.** Sending a report from
-  s0ma is not available yet. Until it is, Claude points you to the public issue
-  tracker, https://github.com/kn0w-thyself/s0ma/issues, where an issue is
-  public. Nothing you wrote is lost: unsent reports stay in
-  `s0ma feedback drafts`.
+- **A feedback command says sending is paused, or could not reach the
+  service.** Nothing you wrote is lost: the report stays in
+  `s0ma feedback drafts`, and `s0ma feedback submit <id>` sends it later. The
+  public issue tracker, https://github.com/kn0w-thyself/s0ma/issues, is the
+  other way to reach the team; an issue there is public.
 - **Everything after the install** — check failures, stale builds, the viewer —
   is in [`docs/troubleshooting.md`](../troubleshooting.md).
 

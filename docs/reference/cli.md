@@ -501,7 +501,7 @@ Send feedback about s0ma, and manage the reports you have sent
 - **Implemented by** — `component:s0ma_dsl.cli.main.S0maCLI`
 - **Has subcommands** — the commands under it are the next headings below.
 
-The handler this command reaches was transcribed from the dispatch — argparse records none — and is s0ma_dsl.cli.main.S0maCLI._cmd_feedback, a method of a registered component; the binding names the class because a method is not separately registered. Bare `s0ma feedback` is the interactive compose: it reads the machine's stored access token, saves the report as a local draft, shows it, and sends it to the s0ma service only after you approve it.
+The handler this command reaches was transcribed from the dispatch — argparse records none — and is s0ma_dsl.cli.main.S0maCLI._cmd_feedback, a method of a registered component; the binding names the class because a method is not separately registered. Bare `s0ma feedback` is the interactive compose: it saves the report as a local draft, shows it, and sends it to the s0ma service only after you approve it, first asking the service for this machine's feedback token when it has none.
 
 | Option | Takes | Default | Accepted values |
 | --- | --- | --- | --- |
@@ -517,7 +517,7 @@ Delete one of your feedback reports, or all of them
 - **Running it touches** — `approval`, `network`, `read`
 - **Implemented by** — nothing the model can address
 
-The handler this command reaches was transcribed from the dispatch — argparse records none — and is s0ma_dsl.cli.feedback_commands.cmd_feedback_delete, which nothing registers, so this command reaches no component the model can address. It asks the service what you have on file and deletes; a report id is its own confirmation, and --all previews the whole list and asks before deleting any of it.
+The handler this command reaches was transcribed from the dispatch — argparse records none — and is s0ma_dsl.cli.feedback_commands.cmd_feedback_delete, which nothing registers, so this command reaches no component the model can address. It asks the service what you have on file and deletes; a report id is its own confirmation, and --all previews the whole list and asks before deleting any of it. With no feedback token it asks nothing, and it never asks for a token.
 
 | Argument | How many | Default | Accepted values |
 | --- | --- | --- | --- |
@@ -547,7 +547,7 @@ List the feedback reports you have sent
 - **Running it touches** — `network`, `read`
 - **Implemented by** — nothing the model can address
 
-The handler this command reaches was transcribed from the dispatch — argparse records none — and is s0ma_dsl.cli.feedback_commands.cmd_feedback_list, which nothing registers, so this command reaches no component the model can address. It reads the machine's stored access token and asks the service for the reports you have sent.
+The handler this command reaches was transcribed from the dispatch — argparse records none — and is s0ma_dsl.cli.feedback_commands.cmd_feedback_list, which nothing registers, so this command reaches no component the model can address. It reads the machine's stored feedback token and asks the service for the reports you have sent. With no token it asks nothing, and it never asks for a token.
 
 It takes no arguments and no options of its own.
 

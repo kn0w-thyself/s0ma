@@ -5,7 +5,7 @@ module: "tools"
 format: "markdown"
 intent: "Generated reference of every PUBLIC nerve the s0ma authoring MCP server registers — served tools, resource providers, and prompt renderers with their contracts — rendered from the registry so it cannot drift from the served surface."
 schema_version: "3.0.0"
-content_hash: "1:2920f29e6dad259a785b91c0f177d9ea62606dfd57c164f50eaa91604d3cded8"
+content_hash: "1:f21af569bcd28d60e7c21a92aeb769a1fdc6e861d392cb5ca712637922a4ce47"
 ---
 
 # mcp_public_surface_reference
@@ -172,7 +172,7 @@ Serves the current normative s0ma DSL language specification — the authority w
 
 ### nerve::submit_feedback_tool
 
-Proves the report it was handed is the one prepare_feedback produced, obtains the user's own approval through the client's approval interaction, and only then sends it — saving a local draft on every other outcome so nothing a user wrote is ever lost and nothing they did not approve is ever sent
+Proves the report it was handed is the one prepare_feedback produced, obtains the user's own approval through the client's approval interaction, and only then sends it (when this machine has no feedback token, the engine obtains one at that moment, so nothing is requested before approval), saving a local draft on every other outcome so nothing a user wrote is ever lost and nothing they did not approve is ever sent
 
 ### nerve::survival_card_resource
 
@@ -544,7 +544,7 @@ Returns the full specification text
 
 ### nerve::submit_feedback_tool
 
-Sends only on an explicit accept, reports a receipt only when its payload_sha256 matches what was approved, and saves a draft on refusal, cancellation, absent approval, and transport failure alike
+Sends only on an explicit accept, contacts the feedback service only after it, reports a receipt only when its payload_sha256 matches what was approved, and saves a draft on refusal, cancellation, absent approval, and transport failure alike
 
 ### nerve::survival_card_resource
 

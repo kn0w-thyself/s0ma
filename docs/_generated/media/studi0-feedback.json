@@ -4,7 +4,7 @@
     "journey": "journey:studi0-feedback",
     "published_by": "doc:guide/studi0-feedback",
     "release": "0.25.0 (preview)",
-    "snapshot": "sha256:236880d827576949"
+    "snapshot": "sha256:809a958d8915d8ad"
   },
   "package": {
     "audience": [
@@ -165,7 +165,7 @@
       },
       {
         "channel": "cli",
-        "expected_visible_state": "The report on screen field by field, in the words you wrote, ending in the fingerprint that ties it to what you approve; then two questions — whether kn0wthyself may contact you, and whether to send exactly this.",
+        "expected_visible_state": "The report on screen field by field, in the words you wrote, ending in the fingerprint that ties it to what you approve; then one question, whether to send exactly this.",
         "ordinal": "3",
         "purpose": "Write up what the picture showed you in one line, and read back the report s0ma composed from it before deciding anything.",
         "side_effects": [
@@ -191,7 +191,7 @@
       },
       {
         "channel": "cli",
-        "expected_visible_state": "The saved report shown again in full, the contact answer you already gave repeated back to you, and the same send question — a second look at exactly what would travel.",
+        "expected_visible_state": "The saved report shown again in full, and the same send question: a second look at exactly what would travel.",
         "ordinal": "5",
         "purpose": "Read the saved report once more and finish sending it, or decide again not to.",
         "side_effects": [

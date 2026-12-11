@@ -37,9 +37,11 @@ history in ``CHANGELOG.md`` (its ``[Unreleased]`` block, the next release's
 notes, is read).
 
 One name is allowed: ``account.kn0wthyself.ai``. A network or privacy page
-must still say which host the code can reach, and it does so in one neutral
-sentence about a hosted channel this release does not offer, without a word
-about what would turn it on.
+must still say which host the code can reach. Since feedback contract r7 an
+approved feedback report goes there, with a token that needs no key to get;
+the launcher's hosted channel at the same host is named in one neutral
+sentence about a channel this release does not offer, without a word about
+what would turn it on.
 """
 
 from __future__ import annotations

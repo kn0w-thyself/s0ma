@@ -1,4 +1,4 @@
-"""The feedback transport: submit, list, delete (contract §2, §3, r3).
+"""The feedback transport: mint, submit, list, delete (contract §2, §3, r3).
 
 This is the one module in :mod:`s0ma_dsl.feedback` that opens a socket.
 Everything else — composing, redacting, hashing, previewing, drafting,
@@ -16,24 +16,52 @@ are closed schemas, the whole body is capped at 32 KB, and
 ``payload_sha256`` covers **the canonical envelope alone**: hash continuity
 binds exactly what the user approved, never the transport metadata.
 
-What does not happen here: **retries**. A failed submission returns a
-structured result and the caller keeps its draft. That is not timidity —
-after a timeout the client cannot know whether the server filed the report,
-so retrying is the *caller's* decision, made explicitly, reusing the
-draft's original ``Idempotency-Key`` so the server replays the first
-receipt instead of filing a second report.
+Getting a token is part of sending. When a person has approved a report
+and this machine holds no token, :func:`submit` mints one first (one
+``POST`` with no ``Authorization`` header and no body, through
+:func:`s0ma_dsl.feedback.tokens.mint`) and then sends. When the service
+refuses a token that came from the file (401 ``INVALID_TOKEN`` or 403
+``NOT_ENTITLED``) while sending a report, the report is sent exactly once
+more under one freshly minted token, keeping its ``Idempotency-Key``; the
+person is never told why the old token was refused. Only sending replaces
+a token, because a token is requested only once a person has approved a
+report: a listing or a deletion that meets a refused token makes no
+further request and says that the service no longer recognizes this
+machine. A token from ``S0MA_FEEDBACK_TOKEN`` is never replaced, and its
+refusal names that variable. Listing and deleting with no token at all
+make no request and mint nothing: nothing can have been sent from a
+machine with no token.
 
-Every call returns a :class:`FeedbackResult`. On failure the server's own
-``code`` and ``remediation`` are surfaced verbatim (contract §2.1, the D-5
-error shape) so a refusal reads the same wherever it is shown; failures
-that never reached the server — timeout, unreachable host, unreadable
-reply — carry client-side codes and copy written to contract §12's voice.
+What does not happen here, beyond that one retry: **retries**. A failed
+submission returns a structured result and the caller keeps its draft. That
+is not timidity — after a timeout the client cannot know whether the server
+filed the report, so retrying is the *caller's* decision, made explicitly,
+reusing the draft's original ``Idempotency-Key`` so the server replays the
+first receipt instead of filing a second report.
+
+Every call returns a :class:`FeedbackResult`, and the ``code`` is always the
+one the server (or the transport) gave. The words are not always the
+server's. For a refused token (``INVALID_TOKEN``, ``NOT_ENTITLED``), a
+limit (``RATE_LIMITED``) and an unknown report (``NOT_FOUND``) the client
+says its own words and never shows the server's remediation, because those
+texts were written for a credential and an account this client does not
+have, and some name steps that do not exist here. For ``SCHEMA_INVALID``,
+``SENSITIVE_CONTENT``, ``PAYLOAD_TOO_LARGE``, ``BAD_REQUEST`` and
+``FEEDBACK_PAUSED``, and any code this version does not know, the server's
+remediation is shown as it arrived (contract §2.1), since it carries
+specifics the client does not have; but a remediation that names a
+license, an account, an entitlement or enrollment is replaced by the
+client's own text for that code. Failures that never reached the server
+(timeout, unreachable host, unreadable reply) carry client-side codes and
+copy written to contract §12's voice.
 """
 
 from __future__ import annotations
 
 import http.client
 import json
+import math
+import re
 import time
 import urllib.error
 import urllib.parse
@@ -53,7 +81,7 @@ from s0ma_dsl.feedback.model import (
 )
 
 if TYPE_CHECKING:
-    from collections.abc import Mapping
+    from collections.abc import Callable, Mapping
     from email.message import Message
     from pathlib import Path
 
@@ -64,6 +92,9 @@ __all__ = [
     "CODE_HASH_MISMATCH",
     "CODE_INVALID_RESPONSE",
     "CODE_INVALID_TOKEN",
+    "CODE_LIKELY_RECEIVED",
+    "CODE_NOTHING_SENT",
+    "CODE_PAUSED",
     "CODE_SERVER_ERROR",
     "CODE_TIMEOUT",
     "CODE_TOO_LARGE",
@@ -72,6 +103,7 @@ __all__ = [
     "FEEDBACK_PATH",
     "SUBMISSION_SCHEMA",
     "SUBMIT_CHANNELS",
+    "TOKEN_REFUSAL_CODES",
     "WRAPPER_FIELDS",
     "FeedbackReceipt",
     "FeedbackReportRow",
@@ -79,6 +111,7 @@ __all__ = [
     "build_submission",
     "delete_report",
     "list_reports",
+    "mint_token",
     "request_json",
     "submit",
     "user_agent",
@@ -88,6 +121,8 @@ __all__ = [
 SUBMISSION_SCHEMA = "s0ma-feedback-submission@1"
 
 #: The wrapper's closed key set. An unknown key is ``SCHEMA_INVALID``.
+#: ``contact_ok`` is always sent as ``false``: no client surface asks the
+#: contact question any more.
 WRAPPER_FIELDS: tuple[str, ...] = (
     "schema",
     "envelope",
@@ -131,12 +166,23 @@ CODE_SERVER_ERROR = "SERVER_ERROR"
 #: The receipt's hash is not the hash of the report the user approved.
 CODE_HASH_MISMATCH = "HASH_MISMATCH"
 
+#: A request under a freshly minted token met the cross-reporter refusal
+#: for its ``Idempotency-Key``: an earlier attempt under the old token was
+#: filed and its answer lost, so the report most likely arrived already.
+CODE_LIKELY_RECEIVED = "LIKELY_RECEIVED"
+
+#: Listing or deleting on a machine with no token: nothing was asked of the
+#: service, because nothing can have been sent from here.
+CODE_NOTHING_SENT = "NOTHING_SENT"
+
 CLIENT_CODES: tuple[str, ...] = (
     CODE_TIMEOUT,
     CODE_UNREACHABLE,
     CODE_INVALID_RESPONSE,
     CODE_SERVER_ERROR,
     CODE_HASH_MISMATCH,
+    CODE_LIKELY_RECEIVED,
+    CODE_NOTHING_SENT,
 )
 
 # --- §2.1 codes this client also raises on its own -------------------------
@@ -149,8 +195,16 @@ CLIENT_CODES: tuple[str, ...] = (
 #: A request this client will not make as asked.
 CODE_BAD_REQUEST = "BAD_REQUEST"
 
-#: No usable token on this machine, or one the service rejected.
+#: A token the service rejected.
 CODE_INVALID_TOKEN = "INVALID_TOKEN"
+
+#: Sending is paused at the service (503). The draft is kept, the service's
+#: remediation is shown, and nothing is minted or retried.
+CODE_PAUSED = "FEEDBACK_PAUSED"
+
+#: Codes that mean the service did not accept the token it was shown. A
+#: file token refused with one of these is replaced once (module docstring).
+TOKEN_REFUSAL_CODES = frozenset({"INVALID_TOKEN", "NOT_ENTITLED"})
 
 #: The whole body exceeds the 32 KB cap (contract §3.1, r3).
 CODE_TOO_LARGE = "PAYLOAD_TOO_LARGE"
@@ -166,6 +220,12 @@ _MESSAGES = {
         "The s0ma feedback service confirmed something other than the feedback report "
         "you approved, so this is not counted as sent."
     ),
+    CODE_LIKELY_RECEIVED: (
+        "The s0ma feedback service most likely received this feedback report already, "
+        "on an earlier try whose answer did not arrive."
+    ),
+    CODE_NOTHING_SENT: "Nothing has been sent from this machine, so there are no reports to show.",
+    CODE_PAUSED: "The s0ma feedback service is not taking new reports at the moment.",
     "INVALID_TOKEN": "The s0ma feedback service did not accept this machine's access.",
     "NOT_ENTITLED": "The s0ma feedback service cannot take a report from this machine.",
     "SCHEMA_INVALID": "The s0ma feedback service could not accept this feedback report as written.",
@@ -174,15 +234,16 @@ _MESSAGES = {
         "The s0ma feedback service found something sensitive in this feedback report "
         "and did not store it."
     ),
-    "RATE_LIMITED": "This machine has sent as much feedback as it can for now.",
-    "NOT_FOUND": "You have no feedback report with that id.",
+    "RATE_LIMITED": "The s0ma feedback service is busy right now.",
+    "NOT_FOUND": "No feedback report with that id can be deleted from this machine.",
     "BAD_REQUEST": "The s0ma feedback service could not accept this request.",
 }
 
 _GENERIC_MESSAGE = "The s0ma feedback service could not complete this request."
 
-# Used only when a response omits its own remediation — the server's copy
-# always wins (contract §2.1).
+# Used when a response omits its own remediation, for a code whose words are
+# always the client's own, and in place of a kept server text that fails the
+# word guard (module docstring).
 _RETRY_SAFELY = (
     "Your feedback report is kept as a draft. Sending the same draft again is safe: "
     "the service files it only once."
@@ -198,14 +259,72 @@ _FALLBACK_REMEDIATION = {
         "Nothing you wrote was lost. Try sending the report again, and tell the s0ma "
         "team if it happens a second time."
     ),
-    "INVALID_TOKEN": tokens.SENDING_UNAVAILABLE,
-    "NOT_ENTITLED": tokens.SENDING_UNAVAILABLE,
+    CODE_LIKELY_RECEIVED: (
+        "You do not need to send it again. Your feedback report is kept as a draft "
+        "on this machine all the same."
+    ),
+    CODE_NOTHING_SENT: (
+        "A report you approve with `s0ma feedback` is sent from here, and shows up "
+        "here after that."
+    ),
+    CODE_PAUSED: (
+        "Your feedback report is kept as a draft on this machine. You can also open "
+        f"an issue on the public issue tracker, {tokens.ISSUE_TRACKER_URL}."
+    ),
+    "INVALID_TOKEN": f"Try again later, or open an issue at {tokens.ISSUE_TRACKER_URL}.",
+    "NOT_ENTITLED": f"Try again later, or open an issue at {tokens.ISSUE_TRACKER_URL}.",
     "PAYLOAD_TOO_LARGE": (
         "Shorten the description, or remove a few reproduction steps, then try again."
     ),
-    "RATE_LIMITED": "Wait until the limit resets, then try again.",
+    "SCHEMA_INVALID": (
+        "Update s0ma to the latest version, then send the report again. Your feedback "
+        "report is kept as a draft on this machine."
+    ),
+    "SENSITIVE_CONTENT": (
+        "Remove the sensitive part from what you wrote, then send the report again."
+    ),
+    "BAD_REQUEST": (
+        "Update s0ma to the latest version, then try again. If it keeps happening, "
+        f"open an issue at {tokens.ISSUE_TRACKER_URL}."
+    ),
+    "RATE_LIMITED": "Try again later.",
+    "NOT_FOUND": (
+        "It may already be deleted, or it was not sent from here. "
+        "`s0ma feedback list` shows the reports that can be deleted from here."
+    ),
 }
 _GENERIC_REMEDIATION = "Try again in a few minutes."
+
+#: Codes whose words are always the client's own: the server's remediation
+#: for them is never shown (module docstring).
+_OWN_WORDS_CODES = frozenset({"INVALID_TOKEN", "NOT_ENTITLED", "RATE_LIMITED", "NOT_FOUND"})
+
+#: Words a kept server remediation may not carry to a person. ``key`` is not
+#: here: the server's texts name the ``Idempotency-Key`` header.
+_GUARDED_WORDS = re.compile(
+    r"\b(?:licen[cs]es?|accounts?|entitlements?|enroll?ments?)\b", re.IGNORECASE
+)
+
+# What a refused token says, in the client's own words (module docstring).
+_UNRECOGNIZED_MESSAGE = "The s0ma feedback service no longer recognizes this machine."
+_UNRECOGNIZED_REMEDIATION = (
+    "Reports sent from here earlier can no longer be listed or deleted from this "
+    "machine. The next report you approve is sent as usual. To have an earlier report "
+    f"removed, open an issue at {tokens.ISSUE_TRACKER_URL} and give its report id."
+)
+_ENVIRONMENT_MESSAGE = (
+    f"The s0ma feedback service did not accept the token set in {tokens.TOKEN_ENV_VAR}."
+)
+_ENVIRONMENT_REMEDIATION = (
+    f"Unset {tokens.TOKEN_ENV_VAR}, and s0ma gets its own token when you next send "
+    "a report."
+)
+
+# A limit, in the client's own words. Some limits are for everyone together,
+# so none of these says this machine sent too much.
+_SEND_RATE_LIMITED_MESSAGE = (
+    "The s0ma feedback service cannot take a new report right now, so nothing was sent."
+)
 
 # A response with no readable body still has a status. These are the §2.1
 # rows a bare status determines on its own.
@@ -431,14 +550,14 @@ def build_submission(
     *,
     channel: str,
     approval_method: str,
-    contact_ok: bool = False,
     created_ts: int | None = None,
 ) -> dict[str, Any]:
     """Build the ``s0ma-feedback-submission@1`` body around *envelope*.
 
     The envelope goes in untouched — it is a closed schema and its bytes are
-    what the hash covers. The four other keys are the per-request facts the
-    server needs and the envelope deliberately does not carry.
+    what the hash covers. The other keys are the per-request facts the
+    server needs and the envelope deliberately does not carry. ``contact_ok``
+    is always ``false``: no surface asks the contact question.
 
     Raises :class:`ValueError` for a channel or approval method outside the
     frozen vocabulary. Those values come from s0ma's own surfaces, never
@@ -460,7 +579,7 @@ def build_submission(
         "channel": channel,
         "created_ts": _now_ms() if created_ts is None else created_ts,
         "approval_method": approval_method,
-        "contact_ok": bool(contact_ok),
+        "contact_ok": False,
     }
 
 
@@ -512,9 +631,16 @@ def _server_failure(
         if code is None:
             code = CODE_SERVER_ERROR if status >= 500 else CODE_INVALID_RESPONSE
     remediation = document.get("remediation")
+    if (
+        not isinstance(remediation, str)
+        or not remediation
+        or code in _OWN_WORDS_CODES
+        or _GUARDED_WORDS.search(remediation)
+    ):
+        remediation = None
     return _failure(
         code,
-        remediation=remediation if isinstance(remediation, str) and remediation else None,
+        remediation=remediation,
         status_code=status,
         retry_after=retry_after,
         data=document,
@@ -525,7 +651,7 @@ def request_json(
     method: str,
     url: str,
     *,
-    bearer: str,
+    bearer: str | None,
     body: Mapping[str, Any] | None = None,
     extra_headers: Mapping[str, str] | None = None,
     timeout: float = DEFAULT_TIMEOUT_SECONDS,
@@ -537,15 +663,18 @@ def request_json(
     structured failure. There are no retries at any level: see the module
     docstring.
 
-    *bearer* is a secret (a feedback token, or a license key at enrollment).
-    It is placed in the ``Authorization`` header and nowhere else; no
-    message, result, or exception built here contains it.
+    *bearer* is a secret (a feedback token). It is placed in the
+    ``Authorization`` header and nowhere else; no message, result, or
+    exception built here contains it. ``None`` sends no ``Authorization``
+    header at all, which is how the token endpoint is asked for a new
+    device's token.
     """
     headers: dict[str, str] = {
         "Accept": "application/json",
-        "Authorization": f"Bearer {bearer}",
         "User-Agent": user_agent(),
     }
+    if bearer is not None:
+        headers["Authorization"] = f"Bearer {bearer}"
     data: bytes | None = None
     if body is not None:
         data = canonical_bytes(body)
@@ -582,25 +711,161 @@ def request_json(
     )
 
 
-def _authorize(
-    cp_host: str | None, home: Path | None
-) -> tuple[tokens.StoredToken, str] | FeedbackResult:
-    """Resolve the token and base URL, or the failure to report instead.
+#: What a failed mint keeps as it arrived. The token endpoint has no other
+#: answer for a request that carries no credential, and the words of any
+#: other refusal may be about a credential this client never sent, so
+#: anything else is reported as a problem at the service's end.
+_MINT_KEPT_CODES = frozenset(
+    {
+        CODE_PAUSED,
+        "RATE_LIMITED",
+        CODE_TIMEOUT,
+        CODE_UNREACHABLE,
+        CODE_INVALID_RESPONSE,
+        CODE_SERVER_ERROR,
+    }
+)
 
-    A missing local token is reported with the server's own
-    ``INVALID_TOKEN`` code, so "this machine is not set up" and "the service
-    refused this token" reach the caller as one case to handle, each with
-    its own remediation.
+def _wait_phrase(seconds: int | None) -> str:
+    """When to try again, in words, from a ``Retry-After`` count."""
+    if seconds is None or seconds <= 0:
+        return "later"
+    minutes = max(1, math.ceil(seconds / 60))
+    if minutes >= 120:
+        return f"in about {math.ceil(minutes / 60)} hours"
+    return f"in about {minutes} minute{'' if minutes == 1 else 's'}"
+
+
+def _mint_failure(result: FeedbackResult) -> FeedbackResult:
+    """Say why this machine could not get a token, in the client's words.
+
+    A pause is the service's own news, so its remediation is shown as it
+    arrived. Everything else is said here: what a person needs is that
+    nothing was sent, that the report is kept, and when to try again.
     """
-    lookup = tokens.read_token(home=home)
-    if lookup.token is None:
-        return _failure(CODE_INVALID_TOKEN, remediation=lookup.remediation)
-    return lookup.token, tokens.base_url(cp_host or lookup.token.cp_host)
+    code = result.code if result.code in _MINT_KEPT_CODES else CODE_SERVER_ERROR
+    if code == CODE_PAUSED:
+        return _failure(
+            code,
+            remediation=result.remediation,
+            status_code=result.status_code,
+            data=result.data,
+        )
+    if code == "RATE_LIMITED":
+        return _rate_limited(result, sending=True)
+    return _failure(code, status_code=result.status_code, retry_after=result.retry_after)
+
+
+def _rate_limited(result: FeedbackResult, *, sending: bool) -> FeedbackResult:
+    """Say that a limit was reached, and when to try again, in the client's words."""
+    wait = _wait_phrase(result.retry_after)
+    if sending:
+        message = _SEND_RATE_LIMITED_MESSAGE
+        remediation = f"Try again {wait}. Your feedback report is kept as a draft on this machine."
+    else:
+        message = _MESSAGES["RATE_LIMITED"]
+        remediation = f"Try again {wait}."
+    return _failure(
+        "RATE_LIMITED",
+        message=message,
+        remediation=remediation,
+        status_code=result.status_code,
+        retry_after=result.retry_after,
+        data=result.data,
+    )
+
+
+def _token_refused(result: FeedbackResult, *, source: str, sending: bool) -> FeedbackResult:
+    """Say that a token was refused, in the client's words, keeping the code."""
+    code = result.code or CODE_INVALID_TOKEN
+    if source != "file":
+        message, remediation = _ENVIRONMENT_MESSAGE, _ENVIRONMENT_REMEDIATION
+    elif not sending:
+        message, remediation = _UNRECOGNIZED_MESSAGE, _UNRECOGNIZED_REMEDIATION
+    else:
+        message = _MESSAGES.get(code, _GENERIC_MESSAGE)
+        remediation = _FALLBACK_REMEDIATION.get(code, _GENERIC_REMEDIATION)
+    return _failure(
+        code,
+        message=message,
+        remediation=remediation,
+        status_code=result.status_code,
+        data=result.data,
+    )
+
+
+def _mint(
+    cp_host: str | None, home: Path | None, timeout: float
+) -> tokens.StoredToken | FeedbackResult:
+    """Mint and store a token for this device, or say why it could not be."""
+    minted = tokens.mint(cp_host=cp_host, home=home, timeout=timeout)
+    if minted.ok and minted.token is not None:
+        return minted.token
+    return _mint_failure(minted)
+
+
+def _authorized_call(
+    call: Callable[[tokens.StoredToken, str], FeedbackResult],
+    *,
+    cp_host: str | None,
+    home: Path | None,
+    timeout: float,
+    sending: bool,
+) -> tuple[FeedbackResult, bool]:
+    """Run *call* under this machine's token, minting one only when sending.
+
+    *call* receives the token and the base URL. The answer is the result
+    plus whether the request that produced it carried a token minted
+    during this call. The rules are the module docstring's: with no token,
+    a submission mints one and a listing or a deletion asks nothing; a file
+    token refused while sending is replaced once and the report is sent
+    once more; a refused token while listing or deleting gets no further
+    request; an environment token is never replaced. A refusal that comes
+    back is always in the client's own words.
+    """
+    token = tokens.read_token(home=home).token
+    fresh = False
+    if token is None:
+        if not sending:
+            return _failure(CODE_NOTHING_SENT), False
+        minted = _mint(cp_host, home, timeout)
+        if isinstance(minted, FeedbackResult):
+            return minted, False
+        token, fresh = minted, True
+    result = call(token, tokens.base_url(cp_host or token.cp_host))
+    if result.ok or result.code not in TOKEN_REFUSAL_CODES:
+        return result, fresh
+    if fresh or not sending or token.source != "file":
+        return _token_refused(result, source=token.source, sending=sending), fresh
+    minted = _mint(cp_host or token.cp_host, home, timeout)
+    if isinstance(minted, FeedbackResult):
+        return minted, False
+    retried = call(minted, tokens.base_url(cp_host or minted.cp_host))
+    if not retried.ok and retried.code in TOKEN_REFUSAL_CODES:
+        return _token_refused(retried, source=minted.source, sending=True), True
+    return retried, True
 
 
 # ---------------------------------------------------------------------------
-# The three calls
+# The calls
 # ---------------------------------------------------------------------------
+
+
+def mint_token(
+    *,
+    cp_host: str | None = None,
+    home: Path | None = None,
+    timeout: float = DEFAULT_TIMEOUT_SECONDS,
+) -> FeedbackResult:
+    """Mint and store a token for this device now (``s0ma feedback enroll``).
+
+    Sending never needs this: :func:`submit` mints on its own. It is here
+    for the unlisted ``enroll`` command, and replaces any stored token.
+    """
+    minted = _mint(cp_host, home, timeout)
+    if isinstance(minted, FeedbackResult):
+        return minted
+    return FeedbackResult(ok=True, token=minted)
 
 
 def submit(
@@ -609,7 +874,6 @@ def submit(
     idempotency_key: str,
     channel: str,
     approval_method: str,
-    contact_ok: bool = False,
     created_ts: int | None = None,
     cp_host: str | None = None,
     home: Path | None = None,
@@ -617,25 +881,21 @@ def submit(
 ) -> FeedbackResult:
     """Send one approved feedback report and return its receipt.
 
-    *idempotency_key* is the draft's key, reused by every retry of this
-    report: the server replays the original receipt rather than filing a
-    second report (contract §2). This function never retries by itself.
+    Call this only after the person approved the report: with no token on
+    this machine it mints one first (module docstring). *idempotency_key*
+    is the draft's key, reused by every retry of this report, including the
+    one retry under a replacement token: the server replays the original
+    receipt rather than filing a second report (contract §2).
 
     The returned receipt is checked against the hash of the report that was
     sent. A receipt that confirms a different hash is a failure, not a
     success — contract §3.4 forbids telling a user their feedback was
     received on a receipt that does not match.
     """
-    authorized = _authorize(cp_host, home)
-    if isinstance(authorized, FeedbackResult):
-        return authorized
-    token, base = authorized
-
     wrapper = build_submission(
         envelope,
         channel=channel,
         approval_method=approval_method,
-        contact_ok=contact_ok,
         created_ts=created_ts,
     )
     size = len(canonical_bytes(wrapper))
@@ -649,15 +909,27 @@ def submit(
         )
     expected = payload_sha256(wrapper["envelope"])
 
-    result = request_json(
-        "POST",
-        f"{base}{FEEDBACK_PATH}",
-        bearer=token.token,
-        body=wrapper,
-        extra_headers={"Idempotency-Key": idempotency_key},
-        timeout=timeout,
+    def post(token: tokens.StoredToken, base: str) -> FeedbackResult:
+        return request_json(
+            "POST",
+            f"{base}{FEEDBACK_PATH}",
+            bearer=token.token,
+            body=wrapper,
+            extra_headers={"Idempotency-Key": idempotency_key},
+            timeout=timeout,
+        )
+
+    result, fresh = _authorized_call(
+        post, cp_host=cp_host, home=home, timeout=timeout, sending=True
     )
     if not result.ok:
+        if result.code == "RATE_LIMITED":
+            return _rate_limited(result, sending=True)
+        if fresh and result.code == CODE_BAD_REQUEST and result.status_code == 400:
+            # A new device has filed nothing, so a 400 for this key is the
+            # contract's cross-reporter refusal: an earlier attempt under
+            # the old token was filed and its answer was lost.
+            return _failure(CODE_LIKELY_RECEIVED, status_code=400, data=result.data)
         return result
     try:
         receipt = FeedbackReceipt.from_dict(result.data or {})
@@ -691,16 +963,21 @@ def list_reports(
 
     The service answers ``{ok, count, reports}`` and omits deleted reports
     entirely (contract r4 item 3), so an absent report is a deleted one.
+    With no token on this machine nothing is asked and ``NOTHING_SENT``
+    comes back.
     """
-    authorized = _authorize(cp_host, home)
-    if isinstance(authorized, FeedbackResult):
-        return authorized
-    token, base = authorized
 
-    result = request_json(
-        "GET", f"{base}{FEEDBACK_PATH}", bearer=token.token, timeout=timeout
+    def get(token: tokens.StoredToken, base: str) -> FeedbackResult:
+        return request_json(
+            "GET", f"{base}{FEEDBACK_PATH}", bearer=token.token, timeout=timeout
+        )
+
+    result, _ = _authorized_call(
+        get, cp_host=cp_host, home=home, timeout=timeout, sending=False
     )
     if not result.ok:
+        if result.code == "RATE_LIMITED":
+            return _rate_limited(result, sending=False)
         return result
     listed = (result.data or {}).get("reports")
     if not isinstance(listed, list):
@@ -735,7 +1012,8 @@ def delete_report(
 
     An id that belongs to someone else is answered ``NOT_FOUND``, exactly
     as an unknown id is: ownership failure and non-existence are
-    indistinguishable by design (contract §2.1).
+    indistinguishable by design (contract §2.1). With no token on this
+    machine nothing is asked and ``NOTHING_SENT`` comes back.
     """
     identifier = feedback_id.strip()
     if not identifier:
@@ -747,16 +1025,19 @@ def delete_report(
                 "one to delete."
             ),
         )
-    authorized = _authorize(cp_host, home)
-    if isinstance(authorized, FeedbackResult):
-        return authorized
-    token, base = authorized
-
     quoted = urllib.parse.quote(identifier, safe="")
-    result = request_json(
-        "DELETE", f"{base}{FEEDBACK_PATH}/{quoted}", bearer=token.token, timeout=timeout
+
+    def delete(token: tokens.StoredToken, base: str) -> FeedbackResult:
+        return request_json(
+            "DELETE", f"{base}{FEEDBACK_PATH}/{quoted}", bearer=token.token, timeout=timeout
+        )
+
+    result, _ = _authorized_call(
+        delete, cp_host=cp_host, home=home, timeout=timeout, sending=False
     )
     if not result.ok:
+        if result.code == "RATE_LIMITED":
+            return _rate_limited(result, sending=False)
         return result
     return FeedbackResult(
         ok=True,

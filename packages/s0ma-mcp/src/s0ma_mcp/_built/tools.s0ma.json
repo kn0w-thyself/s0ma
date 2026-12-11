@@ -1303,8 +1303,8 @@
       },
       "kind": "FUNCTION",
       "location": {
-        "end_line": 2969,
-        "start_line": 2809
+        "end_line": 2967,
+        "start_line": 2816
       },
       "visibility": "PUBLIC"
     },
@@ -1318,7 +1318,7 @@
         "covered_by": {
           "state": "value",
           "value": [
-            "packages/s0ma-mcp/tests/test_feedback_tools.py — accept/decline/cancel, absent elicitation capability, hash mismatch, and transport failure over an in-process client session"
+            "packages/s0ma-mcp/tests/test_feedback_tools.py — accept/decline/cancel, absent elicitation capability, the token minted only after approval, hash mismatch, and transport failure over an in-process client session"
           ]
         },
         "declares_attributes": {
@@ -1341,7 +1341,7 @@
         },
         "guarantees": {
           "state": "value",
-          "value": "Sends only on an explicit accept, reports a receipt only when its payload_sha256 matches what was approved, and saves a draft on refusal, cancellation, absent approval, and transport failure alike"
+          "value": "Sends only on an explicit accept, contacts the feedback service only after it, reports a receipt only when its payload_sha256 matches what was approved, and saves a draft on refusal, cancellation, absent approval, and transport failure alike"
         },
         "interface": {
           "state": "none"
@@ -1374,12 +1374,12 @@
       },
       "intent": {
         "state": "value",
-        "value": "Proves the report it was handed is the one prepare_feedback produced, obtains the user's own approval through the client's approval interaction, and only then sends it — saving a local draft on every other outcome so nothing a user wrote is ever lost and nothing they did not approve is ever sent"
+        "value": "Proves the report it was handed is the one prepare_feedback produced, obtains the user's own approval through the client's approval interaction, and only then sends it (when this machine has no feedback token, the engine obtains one at that moment, so nothing is requested before approval), saving a local draft on every other outcome so nothing a user wrote is ever lost and nothing they did not approve is ever sent"
       },
       "kind": "FUNCTION",
       "location": {
-        "end_line": 3181,
-        "start_line": 2971
+        "end_line": 3157,
+        "start_line": 2969
       },
       "visibility": "PUBLIC"
     },
@@ -1413,8 +1413,8 @@
       },
       "kind": null,
       "location": {
-        "end_line": 3211,
-        "start_line": 3183
+        "end_line": 3187,
+        "start_line": 3159
       },
       "visibility": null
     },
@@ -1444,8 +1444,8 @@
       },
       "kind": null,
       "location": {
-        "end_line": 3251,
-        "start_line": 3213
+        "end_line": 3227,
+        "start_line": 3189
       },
       "visibility": null
     },
@@ -1479,12 +1479,12 @@
       },
       "intent": {
         "state": "value",
-        "value": "Release-gate verification (FR-DSL-6 coverage) of the FR-MCP-2 boundary on the writing/executing tools: missing roots, missing sources, and a feedback report that is not the one prepare_feedback produced all produce structured refusals without raising and without touching disk — exercised on the built module pytest imports. submit_feedback refuses on that path before it reads a token, asks anyone to approve anything, or saves a draft, so this covers its boundary without a network or a state directory."
+        "value": "Release-gate verification (FR-DSL-6 coverage) of the FR-MCP-2 boundary on the writing/executing tools: missing roots, missing sources, and a feedback report that is not the one prepare_feedback produced all produce structured refusals without raising and without touching disk — exercised on the built module pytest imports. submit_feedback refuses on that path before it asks anyone to approve anything, saves a draft, or contacts the feedback service, so this covers its boundary without a network or a state directory."
       },
       "kind": null,
       "location": {
-        "end_line": 3283,
-        "start_line": 3253
+        "end_line": 3259,
+        "start_line": 3229
       },
       "visibility": null
     }
@@ -1556,8 +1556,8 @@
         "value": "How the s0ma authoring MCP server hosts itself: its tools, resources, and prompts are authored as s0ma modules, registered at bootstrap, served from the self-model registry — and the running server will tell you so."
       },
       "location": {
-        "end_line": 3320,
-        "start_line": 3304
+        "end_line": 3296,
+        "start_line": 3280
       },
       "module": "tools",
       "name": "selfhost_walkthrough",
@@ -1593,8 +1593,8 @@
         "value": "Generated reference of every PUBLIC nerve the s0ma authoring MCP server registers — served tools, resource providers, and prompt renderers with their contracts — rendered from the registry so it cannot drift from the served surface."
       },
       "location": {
-        "end_line": 3290,
-        "start_line": 3285
+        "end_line": 3266,
+        "start_line": 3261
       },
       "module": "tools",
       "name": "mcp_public_surface_reference",
@@ -1820,8 +1820,8 @@
         "value": "Asks the self-hosted authoring server what it is: the describe_server tool answers from the live self-model registry that the package's own built modules populate at import."
       },
       "location": {
-        "end_line": 3302,
-        "start_line": 3292
+        "end_line": 3278,
+        "start_line": 3268
       },
       "module": "tools",
       "name": "describe_the_running_server",
@@ -2420,18 +2420,18 @@
     {
       "body": {
         "state": "value",
-        "value": "def _feedback_approval_request(\n    payload: dict[str, Any],\n    contact_default: bool,\n) -> dict[str, Any]:\n    \"\"\"The approval question, its labels, and the report it is about.\"\"\"\n    lines = [\n        \"Send exactly this feedback data to the kn0wthyself team?\",\n        \"\",\n        f\"Category: {payload['category']} — impact: {payload['impact']}\",\n        f\"Summary: {payload['summary']}\",\n    ]\n    for label, key in (\n        (\"What you expected\", \"expected\"),\n        (\"What happened instead\", \"actual\"),\n        (\"More detail\", \"details\"),\n    ):\n        if payload.get(key):\n            lines.append(f\"{label}: {payload[key]}\")\n    steps = payload.get(\"reproduction\") or []\n    if steps:\n        lines.append(\"Steps to reproduce:\")\n        lines.extend(\n            f\"  {number}. {step}\" for number, step in enumerate(steps, 1)\n        )\n    lines.extend([\n        \"\",\n        \"Sent with it, and nothing else: the s0ma, Python and \"\n        \"operating-system versions, your coding client's name, and a \"\n        \"random installation id that is not tied to you or to this \"\n        \"machine. No source code, no file contents, none of this \"\n        \"conversation.\",\n    ])\n    block = payload.get(\"privacy\") or {}\n    counts = block.get(\"redacted\") or {}\n    removed = sum(int(number) for number in counts.values())\n    if removed:\n        detail = \", \".join(\n            f\"{kind}: {number}\" for kind, number in sorted(counts.items())\n        )\n        lines.append(\n            f\"{removed} sensitive value was replaced with a placeholder \"\n            f\"before you saw this ({detail}).\"\n            if removed == 1\n            else f\"{removed} sensitive values were replaced with \"\n            f\"placeholders before you saw this ({detail}).\"\n        )\n    return {\n        \"message\": \"\\n\".join(lines),\n        \"send_label\": \"Yes — send this feedback data now\",\n        \"contact_label\": \"May kn0wthyself contact you about this report?\",\n        \"contact_default\": contact_default,\n    }"
+        "value": "def _feedback_approval_request(payload: dict[str, Any]) -> dict[str, Any]:\n    \"\"\"The approval question, its labels, and the report it is about.\"\"\"\n    lines = [\n        \"Send exactly this feedback data to the kn0wthyself team?\",\n        \"\",\n        f\"Category: {payload['category']} — impact: {payload['impact']}\",\n        f\"Summary: {payload['summary']}\",\n    ]\n    for label, key in (\n        (\"What you expected\", \"expected\"),\n        (\"What happened instead\", \"actual\"),\n        (\"More detail\", \"details\"),\n    ):\n        if payload.get(key):\n            lines.append(f\"{label}: {payload[key]}\")\n    steps = payload.get(\"reproduction\") or []\n    if steps:\n        lines.append(\"Steps to reproduce:\")\n        lines.extend(\n            f\"  {number}. {step}\" for number, step in enumerate(steps, 1)\n        )\n    carries_id = bool((payload.get(\"context\") or {}).get(\"pseudonym\"))\n    lines.extend([\n        \"\",\n        \"Sent with it, and nothing else: the s0ma, Python and \"\n        \"operating-system versions, your coding client's name\"\n        + (\n            \", and a random installation id that is not tied to you or \"\n            \"to this machine.\"\n            if carries_id\n            else \".\"\n        )\n        + \" No source code, no file contents, none of this \"\n        \"conversation.\",\n    ])\n    block = payload.get(\"privacy\") or {}\n    counts = block.get(\"redacted\") or {}\n    removed = sum(int(number) for number in counts.values())\n    if removed:\n        detail = \", \".join(\n            f\"{kind}: {number}\" for kind, number in sorted(counts.items())\n        )\n        lines.append(\n            f\"{removed} sensitive value was replaced with a placeholder \"\n            f\"before you saw this ({detail}).\"\n            if removed == 1\n            else f\"{removed} sensitive values were replaced with \"\n            f\"placeholders before you saw this ({detail}).\"\n        )\n    lines.extend([\n        \"\",\n        \"The s0ma team cannot reply to a report from inside s0ma. To get \"\n        \"an answer, open an issue at \"\n        \"https://github.com/kn0w-thyself/s0ma/issues.\",\n    ])\n    return {\n        \"message\": \"\\n\".join(lines),\n        \"send_label\": \"Yes — send this feedback data now\",\n    }"
       },
       "body_kind": "function",
       "canonical_id": "tools::_feedback_approval_request",
       "inline": false,
       "intent": {
         "state": "value",
-        "value": "Renders the exact-report approval copy that the bootstrap's binding layer shows the user through MCP elicitation: the whole report verbatim from the very object that will be hashed and sent, an honest statement of the metadata travelling with it, and how many values the local redactor replaced — so the user approves what is actually sent, never a summary of something hidden. Every word is written for an intelligent non-programmer and says 'feedback data' or 'feedback report', never 'payload'."
+        "value": "Renders the exact-report approval copy that the bootstrap's binding layer shows the user through MCP elicitation: the whole report verbatim from the very object that will be hashed and sent, an honest statement of the metadata travelling with it (the installation id named only when this report carries one), how many values the local redactor replaced, and that the team cannot reply from inside s0ma — so the user approves what is actually sent, never a summary of something hidden. The form has one field, the send decision; there is no contact question. Every word is written for an intelligent non-programmer and says 'feedback data' or 'feedback report', never 'payload'."
       },
       "layer": "PRESENTATION",
       "location": {
-        "end_line": 2807,
+        "end_line": 2814,
         "start_line": 2753
       },
       "module": "tools",
@@ -2482,7 +2482,6 @@
         "s0ma_dsl.feedback.installation_id",
         "s0ma_dsl.feedback.new_idempotency_key",
         "s0ma_dsl.feedback.read_installation_id",
-        "s0ma_dsl.feedback.read_token",
         "s0ma_dsl.feedback.redact_envelope",
         "s0ma_dsl.feedback.save_draft",
         "s0ma_dsl.feedback.submit",
@@ -2528,7 +2527,7 @@
   },
   "integrations": [],
   "module": {
-    "content_hash": "sha256:658c88c74b2d4e2159c4f188ac5d0a578e7e8c65c46f43aeb6d2380828b586d1",
+    "content_hash": "sha256:e3edca577150459668f8fbe0aaada24afd008a3a4ad719de02000e4eac875d10",
     "exports_helpers": {
       "state": "none"
     },
@@ -2544,6 +2543,6 @@
     "version": "0.7.0"
   },
   "schema_version": "3.0.0",
-  "source_hash": "sha256:658c88c74b2d4e21",
+  "source_hash": "sha256:e3edca5771504596",
   "transpiler_version": "1.0.0"
 }

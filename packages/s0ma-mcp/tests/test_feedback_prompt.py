@@ -148,7 +148,7 @@ class TestFeedbackPrompt:
             "prepare_feedback",
             "redaction report",
             "submit_feedback",
-            "s0ma feedback",
+            "s0ma feedback submit <draft-id>",
         ]
         positions = [text.index(anchor) for anchor in anchors]
 

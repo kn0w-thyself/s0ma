@@ -548,12 +548,18 @@ page showed instead of the graph.
 
 ## Still stuck? What to put in a feedback report
 
-Telling us is the point of the beta. Sending a report from s0ma is not
-available yet. Until it is, Claude points you to the public issue tracker,
+Telling us is the point of the beta. `uv run s0ma feedback` in a terminal, or
+`/s0ma:feedback` in Claude, writes a report up, shows it to you, and sends it
+once you approve it. If it says sending is paused, has reached a limit, or
+could not reach the service, the report stays a draft and
+`uv run s0ma feedback submit <id>` sends it later. If `s0ma feedback list` or
+`s0ma feedback delete` says the service no longer recognizes this machine, the
+reports sent from it earlier can no longer be listed or deleted from here, and
+the next report you approve is sent as usual. The team cannot reply to a
+report from inside s0ma, so if you want an answer, open an issue at
 https://github.com/kn0w-thyself/s0ma/issues, where an issue is public. A
 [discussion](https://github.com/kn0w-thyself/s0ma/discussions) works for a
-question or an account of how it went. `uv run s0ma feedback` still writes a
-report up and shows it to you, which can help you word the issue.
+question or an account of how it went.
 
 The five things that make a report immediately actionable:
 

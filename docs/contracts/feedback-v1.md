@@ -1,6 +1,12 @@
 # s0ma feedback contract — `s0ma-feedback@1` (feedback-v1)
 
 **Status:** Frozen contract — owner-ratified 2026-08-27
+**Re-frozen:** in place as revision r7 on 2026-12-10, on the owner's
+instruction: a machine gets its feedback token with no key and no account
+(keyless feedback, stage 1). Every passage r7 changed is marked *(r7)*, and
+§13's r7 row lists them. Governing PRD clauses from r7: `references/s0ma-prd.md`
+v1.25, FR-FB-5 and the NFR-6 feedback exception as amended; ADR-004 with its
+Amendment 1.
 **Date:** 2026-08-27
 **Applies to:** the beta feedback function shipping in 0.19.0 across
 `s0ma-dsl` (engine + CLI), `s0ma-mcp` (tools + prompt), and the kn0wthyself
@@ -75,11 +81,18 @@ established D-5 structured-error contract.
 
 | Endpoint | Auth | Purpose |
 |---|---|---|
+| `POST /api/feedback/token` *(r7)* | **none:** no `Authorization` header at all | The keyless mint. Body empty or `{}` (a `pseudonym` key is accepted as on the keyed path; a client built to r7 sends no body). Creates a device (§2.2) and mints its token. 200: `{ok, token, token_prefix, expires_ts, scopes}`, the keyed path's shape exactly, with no key saying how the token was minted; plaintext shown once; hash-at-rest. A header that is present but unusable (`Bearer` with nothing after it, a bad key) stays on the keyed path below and answers `INVALID_KEY` 401 as before, so a broken released client never becomes a device by accident. Limits and order of checks: §2.4. Logs one `entitlement_events` row of kind `feedback_token` with `account_id` NULL and detail `issued_device:<token_prefix>`, and nothing about the address or the device id. |
 | `POST /api/feedback/token` | `Bearer <license-key>` (entitled: `free_tester`/`active`) | Exchange for a scoped feedback token. Body `{"pseudonym": "<opaque-id>"}` optional. 200: `{ok, token, token_prefix, expires_ts, scopes}` — plaintext shown once; hash-at-rest. Rate: 5/hr/key. Logs `feedback_token` event. |
-| `POST /api/feedback` | `Bearer <feedback-token>` (scope `feedback:write`) | Submit one envelope. Headers: `Idempotency-Key: <client-uuid>` (required), `Content-Type: application/json`. Body: `s0ma-feedback@1` envelope. 200: receipt (§5.3). Same key replays the original receipt with `"replayed": true`. Rate: 10/hr/token, 30/day/account (+ existing IP limits). |
-| `GET /api/feedback` | `Bearer <feedback-token>` (scope `feedback:write`) | List the caller's own reports (matched by recomputing `reporter_id` from the token's account): newest-first, ≤ 100 rows of `{feedback_id, received_ts, category, impact, summary, status}`. Rate: 30/hr/token. |
-| `DELETE /api/feedback/<id>` | `Bearer <feedback-token>` (scope `feedback:delete-own`) | Deletes exactly ONE own report (ownership = `reporter_id` recompute match; 404 otherwise, non-enumerating) per FD-1 semantics. 200 `{ok, feedback_id, status:"deleted"}`. Rate: 30/hr/token. |
+| `POST /api/feedback` | `Bearer <feedback-token>` (scope `feedback:write`), either kind *(r7)* | Submit one envelope. Headers: `Idempotency-Key: <client-uuid>` (required), `Content-Type: application/json`. Body: `s0ma-feedback@1` envelope. 200: receipt (§5.3). Same key replays the original receipt with `"replayed": true`. Rate: 10/hr/token, 30/day/account (+ existing IP limits). *(r7)* The daily limit is per reporter, an account or a device (§2.3); a device token also meets the pause switch and the global report cap of §2.4. |
+| `GET /api/feedback` | `Bearer <feedback-token>` (scope `feedback:write`), either kind *(r7)* | List the caller's own reports (matched by recomputing `reporter_id` from the token's account): newest-first, ≤ 100 rows of `{feedback_id, received_ts, category, impact, summary, status}`. Rate: 30/hr/token. *(r7)* For a device token, `reporter_id` is recomputed from the device (§2.3). |
+| `DELETE /api/feedback/<id>` | `Bearer <feedback-token>` (scope `feedback:delete-own`), either kind *(r7)* | Deletes exactly ONE own report (ownership = `reporter_id` recompute match; 404 otherwise, non-enumerating) per FD-1 semantics. 200 `{ok, feedback_id, status:"deleted"}`. Rate: 30/hr/token. |
 | `GET /admin/feedback` (+ `POST /admin/feedback/update`) | Cloudflare Access (like `/admin/`) | Inbox: list/filter/detail/status transitions/notes-as-events/deletion honoring. |
+
+*(r7)* The keyed exchange in the second row is unchanged line for line. It is
+served for released clients only: no client built to r7 sends it, and none
+asks for, reads, sends or names a license key, or behaves differently by how
+its token was minted. The three content endpoints take a token of either kind
+(§2.2) and answer as before, apart from what §2.4 adds for device tokens.
 
 ### 2.1 Error codes
 
@@ -88,19 +101,21 @@ Error codes (all `{ok:false, code, remediation}` + correct HTTP status):
 `PAYLOAD_TOO_LARGE` 413 · `SENSITIVE_CONTENT` 422 · `RATE_LIMITED` 429
 (+ `Retry-After`) · `NOT_FOUND` 404 · `BAD_REQUEST` 400. New codes join the
 D-5 matrix; the installer/docs troubleshooting tables gain rows at FB-M10.
+*(r7)* One code is added, `FEEDBACK_PAUSED` 503, and it is the only one.
 
 Tabulated for implementers:
 
 | Code | HTTP | Raised when |
 |---|---:|---|
 | `INVALID_TOKEN` | 401 | Missing/malformed/unknown/expired/revoked bearer token, or a token lacking the required scope |
-| `NOT_ENTITLED` | 403 | Token-exchange caller's account is not `free_tester`/`active` |
+| `NOT_ENTITLED` | 403 | Token-exchange caller's account is not `free_tester`/`active` *(r7: also an account token's account on any feedback endpoint, as r2 item 2 already said; never for a device token, which has no account)* |
 | `SCHEMA_INVALID` | 400 | Envelope fails schema tag, enum, cap, or context-allow-list validation |
 | `PAYLOAD_TOO_LARGE` | 413 | Serialized body exceeds 32 KB |
 | `SENSITIVE_CONTENT` | 422 | Server-side sensitive screen matched; response names the offending **type**, never the value |
-| `RATE_LIMITED` | 429 | Any limit in the table above; response carries `Retry-After` |
+| `RATE_LIMITED` | 429 | Any limit in the table above, or a keyless limit of §2.4 *(r7)*; response carries `Retry-After` |
 | `NOT_FOUND` | 404 | Unknown feedback id, or an id owned by another reporter (non-enumerating) |
 | `BAD_REQUEST` | 400 | Missing `Idempotency-Key`, wrong content type, malformed JSON |
+| `FEEDBACK_PAUSED` *(r7)* | 503 | The pause switch of §2.4 is on and the request is a keyless mint or a `POST /api/feedback` with a device token. No `Retry-After`: a pause has no known end. The remediation says the report is kept as a draft on the person's machine and names the public issue tracker, `https://github.com/kn0w-thyself/s0ma/issues`. A client that receives it keeps the draft, shows the remediation, and neither mints nor retries. |
 
 Deletion never returns 403 for a wrong owner: ownership failure and
 non-existence are indistinguishable by design.
@@ -114,6 +129,51 @@ account-level revocation revokes its feedback tokens too.
 
 Expiry is 180 days (FD-3). The license key is exchanged for this token once and
 **never** accompanies an envelope (FD-4, FR-FB-5).
+
+*(r7)* **A token belongs to an account or to a device.** The format, the
+display prefix, hash-at-rest and the scopes are the same for both.
+
+- An **account** token is minted by the keyed exchange, which only released
+  clients use. It keeps the fixed 180-day expiry above and the entitlement
+  check on every request (r2 item 2).
+- A **device** token is minted by the keyless mint (§2). A device is its
+  identifier, `dv_` followed by 32 random lowercase hex characters, made at
+  mint and held only on its token row. Nothing else is stored about it: no IP
+  address, no user agent, no installation pseudonym, no account. A device
+  token has no entitlement check, because there is no account. Its expiry
+  slides: when the token's `last_used_ts` stamp is written (at most once every
+  15 minutes), `expires_ts` is also set to 180 days from then. A device in use
+  keeps its identity, and with it its report list; one unused for 180 days
+  expires.
+
+**When a client mints.** A client built to r7 mints only inside something the
+person asked for: when the person has approved a report and the machine has
+no usable token, when a stored token is refused while that approved report is
+being sent (next paragraph), or when the person asks for a token outright. It
+sends the keyless mint with no `Authorization` header and no body, never
+sends the installation pseudonym there (r6 item 2 still applies), stores the
+token as §8 says, and then sends. Nothing is requested at installation, in the
+background, or before approval, and `prepare_feedback` stays pure (§1.2).
+Listing or deleting never mints: with no token it makes no request at all.
+
+**When a token is refused.** A client does not judge a token by its local
+`expires_ts`; the control plane is the authority. When the sending of an
+approved report with a token that came from the token file is refused with
+`INVALID_TOKEN` (401) or `NOT_ENTITLED` (403), whichever kind the token is,
+the client mints a device token once, stores it, and sends the same report
+once more, keeping its `Idempotency-Key`. It never tells the person why the
+old token was refused. The replacement and the one retry apply to a report
+being sent, never to a list or a delete: a list or a delete refused that way
+makes no token request and no retry, and the client says that the service no
+longer recognizes this machine, that reports sent from it earlier can no
+longer be listed or deleted from here, and that the next report the person
+approves is sent as usual.
+A request refused at authentication stores nothing, so the retry cannot meet
+the cross-reporter refusal of r4 item 5, with one exception: an earlier
+attempt under the old token was stored but its answer was lost. If the retry
+meets that 400, the client says the report was most likely received and keeps
+the draft. A token from `S0MA_FEEDBACK_TOKEN` is never replaced: its refusal
+is reported as it arrived. `FEEDBACK_PAUSED` is never a reason to mint (§2.1).
 
 ### 2.3 Identity at rest (FD-9)
 
@@ -139,6 +199,62 @@ Binding implementation notes:
 - Rotating `FEEDBACK_REPORTER_SECRET` resets reporter continuity: reports
   written before the rotation stop matching the same reporter afterwards. That
   is an accepted, documented consequence (ADR-004).
+
+*(r7)* **A device's `reporter_id`.** The same secret and the same 16
+characters, with the message chosen by the kind of token:
+
+| Token | HMAC message (UTF-8 bytes) | Example |
+|---|---|---|
+| account | the decimal account id, no padding, prefix or separator (unchanged) | account `41` is `b"41"` |
+| device | `device:` followed by the device identifier | `b"device:dv_0f1e2d3c4b5a69788796a5b4c3d2e1f0"` |
+
+An account's message is digits only, and a device's always begins with
+`device:`, so the two can never be the same bytes, and an account's
+`reporter_id` and a device's can be equal only by 64-bit chance. Nothing new is
+configured. Ownership checks recompute `reporter_id` from the authenticated
+token's account or device, as before, and still never read an identity off a
+content row. Content rows never carry the device identifier; they gain
+`reporter_kind` (`account` or `device`, §6.2), which tells the team a report
+came from a device and lets §2.4's report cap count exactly. `contact_ok: true`
+sent with a device token (possible only from a released client reading the
+same token file) is stored as `0` with `account_id` NULL, not refused: there is
+no account to link. Rotating the secret resets continuity for devices exactly
+as for accounts. The tokens table now links each token to its account or its
+device, and is still the auth layer.
+
+### 2.4 Keyless limits and the pause switch *(r7)*
+
+Every limit above stands. Added, for keyless mints and device tokens only:
+
+| Limit | Value | Window | Counted |
+|---|---:|---|---|
+| Keyless mints per IP address | 10, approximate | 24 h, fixed, aligned to the UTC day | by the shared rate limiter, the address hashed as it already is |
+| Keyless mints, everyone together | 500 | 24 h, rolling | exactly, from the tokens table (`FEEDBACK_KEYLESS_DAILY_MINTS`) |
+| Reports sent with device tokens, everyone together | 300 | 24 h, rolling | exactly, from the reports table, checked after validation and the sensitive screen, just before the insert (`FEEDBACK_KEYLESS_DAILY_REPORTS`) |
+
+The two global numbers are owner settings that move without a code change. A
+cap that is reached answers `RATE_LIMITED` 429 with a true `Retry-After`; for
+the per-address cap that is the rest of the current UTC day, because the
+shared limiter counts in fixed windows, while the two caps for everyone
+together count the last 24 hours exactly and so roll. The per-address cap is
+approximate: the shared limiter counts in memory first and writes to the
+database in batches, so across restarts and instances somewhat more than 10
+mints from one address can pass. The two caps for everyone together are exact
+counts, and they are the bound that holds. The report cap is
+checked after validation so that a flood of invalid bodies cannot spend the
+day's allowance for real reports.
+
+**The pause switch.** `FEEDBACK_KEYLESS_PAUSED`, an owner setting, off
+(`"false"`) by default. While it is `"true"`, a keyless mint and a
+`POST /api/feedback` with a device token answer `FEEDBACK_PAUSED` 503 (§2.1).
+Listing and deleting with a device token keep working: pausing intake never
+stops anyone withdrawing a report. Account tokens are untouched. Turning it on
+loses nothing: drafts stay on people's machines and can be sent once it is
+off.
+
+**Order at the mint.** The per-IP burst guard (the existing 30 per 60 seconds),
+then the pause switch, then the per-IP daily cap, then the global daily cap,
+then the mint.
 
 ---
 
@@ -425,6 +541,55 @@ CREATE INDEX idx_feedback_tokens_account ON feedback_tokens(account_id);
   `expires_ts`, `revoked_ts`) so FD-10 lands post-MVP without migration churn.
   MVP writes only `mode='per_submission'`.
 
+### 6.2 Devices *(r7)*, quoted from `kts-website-3/migrations/0009_feedback_devices.sql`
+
+SQLite cannot make `feedback_tokens.account_id` nullable in place, so the
+migration rebuilds the table by copy and rename. Ids, hashes, expiry and
+revocation are copied as they are, so every live token keeps working. Exactly
+one of `account_id` and `device_id` is set on every row. There is no devices
+table. On content rows, `reporter_id` is now the keyed HMAC of an account or a
+device (§2.3), never the raw id of either.
+
+```sql
+CREATE TABLE feedback_tokens_new (
+  id           INTEGER PRIMARY KEY AUTOINCREMENT,
+  account_id   INTEGER REFERENCES accounts(id),   -- set for an account token
+  device_id    TEXT,                              -- set for a device token: "dv_" + 32 hex
+  token_hash   TEXT NOT NULL UNIQUE,
+  token_prefix TEXT NOT NULL,
+  scopes       TEXT NOT NULL,
+  created_ts   INTEGER NOT NULL,
+  expires_ts   INTEGER NOT NULL,
+  revoked_ts   INTEGER,
+  last_used_ts INTEGER,
+  install_pseudonym TEXT,
+  CHECK ((account_id IS NULL) <> (device_id IS NULL))   -- exactly one owner
+);
+INSERT INTO feedback_tokens_new
+  (id, account_id, device_id, token_hash, token_prefix, scopes,
+   created_ts, expires_ts, revoked_ts, last_used_ts, install_pseudonym)
+SELECT id, account_id, NULL, token_hash, token_prefix, scopes,
+       created_ts, expires_ts, revoked_ts, last_used_ts, install_pseudonym
+  FROM feedback_tokens;
+DROP TABLE feedback_tokens;
+ALTER TABLE feedback_tokens_new RENAME TO feedback_tokens;
+CREATE INDEX idx_feedback_tokens_account ON feedback_tokens(account_id);
+CREATE INDEX idx_feedback_tokens_device  ON feedback_tokens(device_id);
+CREATE INDEX idx_feedback_tokens_device_created
+  ON feedback_tokens(created_ts) WHERE device_id IS NOT NULL;
+
+-- Which kind of principal sent a report: tells the team a report came from a
+-- keyless device, and lets the global daily cap count exactly.
+ALTER TABLE feedback_submissions
+  ADD COLUMN reporter_kind TEXT NOT NULL DEFAULT 'account'
+  CHECK (reporter_kind IN ('account','device'));
+CREATE INDEX idx_feedback_device_received
+  ON feedback_submissions(received_ts) WHERE reporter_kind = 'device';
+```
+
+`install_pseudonym` is carried over as it was, and is never written for a
+device.
+
 ---
 
 ## 7. Redaction profile v1 (plan §5.7) — deterministic, ordered, idempotent
@@ -504,6 +669,13 @@ deferred. This directory is user-scoped runtime state, deliberately outside
 every project tree — it is the only write the NFR-6 narrow feedback exception
 permits.
 
+*(r7)* `feedback-token` keeps its four keys. A client writes it after a keyless
+mint exactly as it did after an exchange. It does not refuse to use a stored
+token because the file's `expires_ts` has passed: a device token's expiry
+slides on the control plane, so the local value goes stale, and the control
+plane is the authority (§2.2). A token from `S0MA_FEEDBACK_TOKEN` is never
+replaced; a refusal of it is reported as it arrived.
+
 ---
 
 ## 9. CLI surface — NOT frozen here
@@ -561,9 +733,24 @@ Two further product rules bind every surface that renders copy:
 - **Contact permission (FD-2).** `contact_ok` defaults to `false` and is asked
   during approval with exactly:
   `May kn0wthyself contact you about this report? [y/N]`
+  *(r7)* Retired from clients built to r7. They never ask this question, on
+  any machine, and always send `contact_ok: false`: the question offered to
+  link a report to the email behind an account, a device has none, and a
+  client that asked it only on account tokens would be acting on how its
+  token was minted. Released clients keep their question, and the control
+  plane keeps honoring their answer on account tokens (§2.3 says what happens
+  on a device token). The `s0ma-feedback-submission@1` wrapper keeps its
+  optional `contact_ok` key unchanged.
 - **Pseudonymous, never anonymous (FR-FB-11).** Product language says
   *pseudonymous*, *locally redacted*, or *content-minimized*. No surface claims
   anonymity, and no `--anonymous` flag exists (§1.3).
+
+*(r7)* A third rule binds the same surfaces:
+
+- **No key, account or entitlement in feedback copy.** Feedback copy on every
+  surface never says license, key, account or entitlement. A machine that
+  cannot send is told so in plain words, with the public issue tracker as the
+  other way to reach the team.
 
 ---
 
@@ -587,6 +774,7 @@ Two further product rules bind every surface that renders copy:
 | Revision | Date | Change |
 |---|---|---|
 | feedback-v1 | 2026-08-27 | Initial freeze. Copies `plans/s0ma-release-pipeline-feedback-1.md` §5.1–§5.8 and §5.12 verbatim; adds the §3.2 cross-language serialization notes, the §3.3 normative test vector, the §2.1/§2.3/§6.1/§7.1 implementer tables and notes, and §9–§11 not-frozen-here markers. Owner-ratified with FD-1..FD-13 and PRD v1.9. |
+| feedback-v1 r7 | 2026-12-10 | Keyless feedback, stage 1, re-frozen in place on the owner's instruction of 2026-12-10 ("let the service issues a feedback token with no key and no account"), with PRD v1.25 and ADR-004 Amendment 1. **Changed:** (1) §2: a keyless mint, `POST /api/feedback/token` with no `Authorization` header, beside the keyed exchange, which is unchanged and served for released clients only; the content endpoints take a token of either kind. (2) §2.1: one new code, `FEEDBACK_PAUSED` 503; `NOT_ENTITLED` is never raised for a device token. (3) §2.2: a token belongs to an account or a device; a device is `dv_` + 32 hex with nothing else stored; a device token has no entitlement check and its expiry slides; when a client mints, and what it does when a token is refused (while sending an approved report: mint once, send once more, never say why; for a list or a delete: no mint and no retry; never replace `S0MA_FEEDBACK_TOKEN`). (4) §2.3: a device's `reporter_id` message is `device:` + the device id, which cannot be an account's message; `contact_ok: true` with a device token is stored as `0`. (5) New §2.4: three keyless limits and the pause switch `FEEDBACK_KEYLESS_PAUSED`, and the order of checks at the mint. (6) New §6.2: migration 0009, quoted. (7) §8: the token file is written after a keyless mint as after an exchange, and its `expires_ts` is not a reason to refuse a stored token. (8) §12: FD-2's contact question is retired from clients built to r7, which always send `contact_ok: false`, while released clients keep it and the server keeps honoring it; feedback copy names no license key, account or entitlement. **Unchanged:** the envelope `s0ma-feedback@1` and §3.1 to §3.3 (its fields, caps, canonical serialization, hash rule and test vector), hash continuity, the `s0ma-feedback-submission@1` wrapper of r3, the `s0ma-feedback-receipt@1` receipt of §3.4, the §4 vocabulary, the §5 context allow-list, redaction profile v1 (§7), every existing limit, and the token format and scopes. |
 | feedback-v1 r6 | 2026-08-28 | Wave-4 gate clarifications (both sides verified in agreement; no wire change): (1) every `*_ts` in this contract is **epoch-milliseconds** — `expires_ts` included (CP emits `Date.now()+180d·ms`; the client reads ms). (2) Enrollment sends an empty body by default — the installation pseudonym is NOT sent at token exchange (sending it would let the CP join pseudonym→account, weakening exactly what FD-9 protects); the pseudonym travels only inside approved envelopes. (3) Client duty on receipt-hash mismatch: a 200 receipt whose `payload_sha256` differs from the approved envelope's is reported as a failure (`HASH_MISMATCH`), never as "received" (§3.4's MUST). (4) Client-side transport codes (`TIMEOUT`, `NETWORK_UNREACHABLE`, `INVALID_RESPONSE`, `SERVER_ERROR`, `HASH_MISMATCH`) are client-local and never originate from the server. |
 | feedback-v1 r5 | 2026-08-28 | Wave-3 gate (defect re-freezes + admin rulings): (1) **§7 rule 3 is re-frozen** — the original pattern's leading `[A-Z]` consumed the keyword's first letter, so a variable named exactly the keyword (`PASSWORD=hunter2`, `TOKEN=abc`) was never caught. Rule 3 is now `\b(?:[A-Z][A-Z0-9_]*)?(KEY|TOKEN|SECRET|PASSWORD|CREDENTIAL)[A-Z0-9_]*\s*=\s*\S+` (name kept, value → `<SECRET_REDACTED>`), binding on the dsl redactor AND the CP sensitive screen. (2) **FD-1 deletion also blanks the denormalized `summary` to `''`** on both delete paths (the DDL's NOT NULL survives; free text does not) — deletion now leaves id/timestamps/hash/status/events only. (3) The CP screen's placeholder neutralization must SUBSTITUTE (never delete) placeholders — deleting `<SECRET_REDACTED>` would let rule 3's `\S+` bind the next word and refuse correctly-redacted text — and must recognize the `<PATH_n:basename>` form. (4) Admin triage is `POST /admin/feedback` (Pages one-file-one-path routing); `functions/admin/feedback/update.ts` re-exports it so the §2 path also answers. (5) An admin identity reveal appends a `contact_requested` audit event. (6) Redaction numbering policy pinned as implemented: per-type first-appearance order, same value → same placeholder, pre-existing placeholders seed the counters; counts are occurrences by type. |
 | feedback-v1 r4 | 2026-08-27 | Wave-2 gate close-out (FB-M2 rulings ratified): (1) `s0ma_version` STAYS in the context allow-list (r3's spelling list accidentally omitted it; §5 prose and the §3.3 vector carry it; it resolves to the s0ma-dsl lockstep version). (2) `contact_ok` is the only optional wrapper key (absent → `false`, FD-2); the other five are required. (3) `GET /api/feedback` responds `{ok, count, reports:[…]}` and omits `status='deleted'` rows — deletion is visible as absence; clients (FB-M6/M7) must match. (4) An idempotent replay reports the row's CURRENT status (a deleted report is never re-announced as "received"). (5) A cross-reporter `Idempotency-Key` is 400, never another reporter's receipt. (6) Correctly redacted text can never be refused: the server's sensitive screen neutralizes the §7 placeholders. (7) The 30/hr delete ceiling stands; a bulk `delete --all` beyond it must degrade gracefully (report progress + when to retry), never bypass. (8) Prod prerequisite: `FEEDBACK_REPORTER_SECRET` must be set (Wrangler secret) before the endpoints go live; a missing secret is a hard 500, never an unkeyed-digest fallback. |

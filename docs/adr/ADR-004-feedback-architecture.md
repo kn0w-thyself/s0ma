@@ -9,6 +9,10 @@ walkthrough adjustments A-1..A-3)
 [`../contracts/feedback-v1.md`](../contracts/feedback-v1.md)
 **PRD authority:** `references/s0ma-prd.md` v1.9 — §7.7 FR-FB-1..12, the NFR-6
 narrow feedback exception, NFR-8, INV-5, INV-6, INV-9
+**Amended:** 2026-12-10, on the owner's instruction, by Amendment 1 (keyless
+feedback, stage 1), before Consequences: sections 3 and 4 are restated there,
+and their text below is kept as decided. The contract is re-frozen in place as
+feedback-v1 r7, and PRD v1.25 amends FR-FB-5 and NFR-6's feedback exception.
 
 ---
 
@@ -100,6 +104,8 @@ instead.
 
 ### 3. Authentication: a scoped token exchanged once from the license key
 
+*Superseded by [Amendment 1](#amendment-1-2026-12-10-keyless-feedback-stage-1), section 3 as amended: a machine now gets its token with no key and no account. The text below is kept as decided.*
+
 The beta license key already exists and already authorizes wheel downloads and
 entitlement checks. Sending it alongside feedback would put a
 distribution-grade credential into the same code path as user-authored prose,
@@ -118,6 +124,8 @@ Revocation composes: revoking an account's license keys revokes its feedback
 tokens in the same operation.
 
 ### 4. Identity at rest: keyed pseudonymization (FD-9)
+
+*Extended to devices by [Amendment 1](#amendment-1-2026-12-10-keyless-feedback-stage-1), section 4 as amended. The text below is kept as decided.*
 
 Feedback content rows carry `reporter_id` — the first 16 hex characters of
 `HMAC-SHA256(FEEDBACK_REPORTER_SECRET, account_id)` — and carry `account_id`
@@ -302,6 +310,141 @@ records are never uploaded wholesale; only the §5-allow-listed extracts may
 enter an envelope, and remote telemetry — if it is ever wanted — is a separate
 PRD amendment with its own schema and consent policy, not something smuggled
 through a free-form feedback field (FR-FB-12).
+
+---
+
+## Amendment 1 (2026-12-10): keyless feedback, stage 1
+
+The owner ruled on 2026-11-30 that license keys stay in the infrastructure
+and that no part of the product's interface or internal process concerns
+them. Under section 3 only a license key could buy a feedback token, so from
+that ruling on nobody could send a report from s0ma: every feedback surface
+drafted the report and pointed to the public issue tracker. On 2026-12-10,
+with s0ma about to open to the public through PyPI, he asked for the service
+to issue a feedback token with no key and no account, in the next release.
+This amendment records the decisions that needed. The wire formats are
+re-frozen in place as `docs/contracts/feedback-v1.md` revision r7; PRD v1.25
+amends FR-FB-5 and NFR-6's feedback exception to match. Sections 3 and 4
+above are kept as they were decided, and are restated here.
+
+### 3. Authentication, as amended: a token minted for the machine with no key and no account
+
+A machine gets its feedback token the first time its person approves a
+report. The client sends `POST /api/feedback/token` with no `Authorization`
+header and no body, stores the token where an exchanged token was stored, and
+sends the report, with nothing for the person to run and no credential to
+give. Everything section 3 said about the token itself still holds: random,
+opaque, stored only as a hash, revocable, scoped to `feedback:write` and
+`feedback:delete-own`, and unable to download a wheel, read an account or
+change a subscription. What changed is what it belongs to.
+
+**A device principal.** A keyless token belongs to a **device**: an
+identifier, `dv_` followed by 32 random hex characters, made at mint and held
+only on the token's row. Nothing else is stored about it: no IP address, no
+user agent, no installation pseudonym, no account. A device is needed at all
+because three things the design already relies on need an identity to
+recompute: the per-reporter limits, listing one's own reports, and deleting
+them (section 4). A token with no principal behind it would lose all three,
+and accepting reports with no token at all would lose them too. A device is
+the smallest identity that keeps them, and it carries nothing to reveal.
+
+**The mint happens only after approval.** Minting at the first approved send,
+rather than at installation or on first use, means a machine whose person
+never sends feedback never contacts the feedback service and leaves no record
+anywhere, and the request happens inside something the person has just asked
+for. Installation carries no network step the feedback function owns, nothing
+runs in the background, and `prepare_feedback` stays pure. Two alternatives
+were rejected: a challenge before minting (a proof of work, a captcha, an
+email to confirm), which adds friction at exactly the moment the ruling is
+about and which an agent cannot honestly pass on a person's behalf; and a
+token bound to the hardware, rejected for the reason FR-FB-2 excludes
+hardware identifiers.
+
+**What holds off abuse.** An account token proved that the sender was an
+entitled tester; a device token proves only that some machine asked. So the
+controls move from the gate to the flow. An approximate daily cap on keyless
+mints per IP address, a global daily cap on keyless mints, and a global daily
+cap on reports sent with device tokens (both global numbers are owner
+settings that move without a code change, and as exact counts they are the
+bound that holds) sit beside the existing per-token and
+per-reporter limits, the 32 KB cap and the sensitive-content screen. A pause
+switch the operator turns on stops keyless mints and reports from devices
+with `FEEDBACK_PAUSED`, whose remediation keeps the report as a draft and
+names the public issue tracker; listing and deleting keep working, because
+pausing intake must never stop anyone withdrawing a report. Revocation is not
+the control: a revoked device can mint again as a new one, so the caps and
+the switch are what bound abuse now. Account tokens of released clients are
+untouched by either.
+
+**Expiry and refusal.** A device token's expiry slides: each use (at most
+once every 15 minutes) moves it to 180 days ahead, so a device in use keeps
+its identity and its report list, and one left unused lapses on its own.
+Account tokens keep the fixed expiry FD-3 set. A client no longer judges a
+token by its local expiry. When a token from the token file is refused while
+an approved report is being sent, the client mints a device token once, sends
+the same report once more, and never tells the person why the old token was
+refused: those reasons are about accounts and entitlement, which the ruling
+keeps out of every interface. A list or a delete refused that way mints
+nothing and is not retried: the client says the service no longer recognizes
+this machine, that earlier reports can no longer be listed or deleted from
+here, and that the next report the person approves is sent as usual. A token
+the person set in the environment is never replaced.
+
+The keyed exchange stays served, unchanged, for released clients only. No
+client built to this amendment sends it, asks for a key, or behaves
+differently by how its token was minted.
+
+### 4. Identity at rest, as amended: devices are pseudonymized the same way
+
+A device's `reporter_id` is the first 16 hex characters of
+`HMAC-SHA256(FEEDBACK_REPORTER_SECRET, "device:" + <device id>)`. The keyed
+HMAC is kept for the reason section 4 gives. The `device:` prefix keeps device
+messages apart from account messages, which are bare decimals and never
+contain a colon, so the two kinds of `reporter_id` can meet only by chance.
+Ownership checks recompute from the token's account or device, which is what
+makes listing and deletion work for a device with no account behind it.
+Content rows never carry the device identifier; they gain only
+`reporter_kind` (account or device), which the global report cap counts. A
+device is therefore a pseudonym with nothing behind it to reveal.
+
+FD-9 is otherwise unchanged. The contact question of FD-2 linked a report to
+the email behind an account. A device has none, and a client that asked it
+only on account tokens would be acting on how its token was minted, which the
+ruling forbids. So clients built to this amendment never ask it and always
+send `contact_ok: false`. Released clients keep asking it on account tokens,
+and the control plane keeps honoring their answer; `contact_ok: true` with a
+device token is stored as no.
+
+The rotation caveat applies to devices exactly as to accounts.
+
+### What was given up
+
+- **No way for the team to reply from inside s0ma yet.** With the contact
+  question gone and no other channel built, the team cannot answer a report
+  sent from s0ma. After a report is sent, s0ma says so and names a public
+  issue as the way to get an answer.
+- **Reports filed under an account token drop out of that machine's list.**
+  When a released client's account token expires or is refused, a new client
+  continues as a device, which is a different reporter. Reports filed under
+  the account stay stored, but can no longer be listed or deleted from that
+  machine. The same is true of a person who deletes the token file or moves
+  to a new machine. Keeping them would take an identity that survives the
+  machine, which is an account.
+- **The gate.** Anyone can now mint a token. The caps and the switch bound
+  what that costs, and the operator watches the global caps.
+
+### Consequences of this amendment
+
+- Anyone can send feedback from s0ma with nothing to run and nothing to give,
+  and still only after approving the exact report.
+- The first send from a machine makes one extra request, the mint; NFR-6's
+  feedback exception now names every kind of request the feedback function
+  makes, and when.
+- The envelope, its hash rule, the test vector, the submission wrapper, the
+  receipt and redaction profile v1 are unchanged, so FR-FB-2 and FR-FB-3 hold
+  exactly as before.
+- The control plane deploys this first; a client release that mints must not
+  ship before it.
 
 ---
 

@@ -1112,7 +1112,7 @@ def _telemetry_wrap(surface: str, name: str, provider: _T) -> _T:
 #: * ``mcp_client`` — ``{name, version?, protocol_version?}`` of the
 #:   coding client on the other end of the session, or ``None``.
 #: * ``mcp_approval`` — the user's decision from the client's
-#:   elicitation interaction: ``{"action": "accept", "contact_ok": bool}``
+#:   elicitation interaction: ``{"action": "accept"}``
 #:   / ``{"action": "decline" | "cancel" | "unavailable"}``. The body is
 #:   first called with ``{"action": "preview"}`` to obtain the copy the
 #:   user will read; see :func:`_mcp_binding`.
@@ -1167,9 +1167,9 @@ def _mcp_client_identity(ctx: Any) -> dict[str, Any] | None:
 async def _elicit_approval(ctx: Any, request: dict[str, Any]) -> dict[str, Any]:
     """Put one approval question to the user and report their answer.
 
-    Protocol plumbing only: every word the user reads — the report
-    itself, the two labels, the contact question — is authored copy this
-    function was handed by the tool body (``approval_request``), and the
+    Protocol plumbing only: every word the user reads, the report itself
+    and the one label on the form, is authored copy this function was
+    handed by the tool body (``approval_request``), and the
     only thing it returns is the decision. A client that declared no
     elicitation capability, an in-process call with no live session, and
     an elicitation the SDK could not complete are one answer:
@@ -1192,13 +1192,6 @@ async def _elicit_approval(ctx: Any, request: dict[str, Any]) -> dict[str, Any]:
     form = create_model(
         "FeedbackApproval",
         send=(bool, Field(description=str(request.get("send_label", "")))),
-        contact_ok=(
-            bool,
-            Field(
-                default=bool(request.get("contact_default", False)),
-                description=str(request.get("contact_label", "")),
-            ),
-        ),
     )
     try:
         outcome = await ctx.elicit(
@@ -1210,10 +1203,7 @@ async def _elicit_approval(ctx: Any, request: dict[str, Any]) -> dict[str, Any]:
         return {"action": str(outcome.action)}
     if not bool(getattr(outcome.data, "send", False)):
         return {"action": "decline"}
-    return {
-        "action": "accept",
-        "contact_ok": bool(getattr(outcome.data, "contact_ok", False)),
-    }
+    return {"action": "accept"}
 
 
 def _mcp_binding(provider: Any) -> Any:
@@ -1230,9 +1220,9 @@ def _mcp_binding(provider: Any) -> Any:
     two-call handshake so that all of it stays authored in ``.s0ma``:
 
     1. the body is called with ``mcp_approval={"action": "preview"}``
-       and answers either a refusal (a hash mismatch, an unenrolled
-       machine — nobody should be asked to approve something that
-       cannot be sent) or an ``approval_request`` carrying the exact
+       and answers either a refusal (a hash mismatch, or a report no
+       service could accept: nobody should be asked to approve something
+       that cannot be sent) or an ``approval_request`` carrying the exact
        report and the labels the user will read;
     2. that request goes to :func:`_elicit_approval`, and the body is
        called again with the decision, which is what actually sends,

@@ -316,7 +316,7 @@ class TestCommandInventory:
         assert ("feedback", "enroll") not in _live_command_paths()
         assert "feedback/enroll" not in _HANDLERS
         assert "feedback/enroll" not in _SIDE_EFFECTS
-        parsed = _live_parser().parse_args(["feedback", "enroll", "--key", "x"])
+        parsed = _live_parser().parse_args(["feedback", "enroll"])
         assert parsed.feedback_command == "enroll"
 
     def test_a_parser_with_no_commands_is_a_failed_reading(self) -> None:

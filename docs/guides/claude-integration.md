@@ -568,7 +568,7 @@ The plugin adds thirteen commands. Type the name, or just say what you want.
 | `/s0ma:setup` | Gets s0ma working here: checks uv, installs the toolchain, ends with a health check. The recovery path when anything is wrong. |
 | `/s0ma:new` | Starts a new s0ma project with `s0ma new project`, and proves it works. |
 | `/s0ma:retrofit` | Brings an existing codebase onto s0ma one module at a time, starting from the Python in it. The long version is [Retrofitting an existing codebase](retrofit-existing-codebase.md). |
-| `/s0ma:feedback` | Helps you tell the team about s0ma. Sending a report from s0ma is not available yet. Until it is, Claude points you to the public issue tracker, where an issue is public. |
+| `/s0ma:feedback` | Helps you tell the team about s0ma. Claude writes the report up and shows it to you, and it is sent only when you approve it. |
 | `/s0ma:update` | Checks for a newer s0ma, moves to it, or explains pinning. |
 | `/s0ma:doctor` | Works out why s0ma is not doing what it should, and says what each finding means. |
 | `/s0ma:preferences` | Sets or reads how s0ma and studi0 are used, on this machine or in one project. |
@@ -587,8 +587,9 @@ keep your settings, or remove everything. Only after your answer does it run
 the toolchain, everything s0ma downloaded, and the Python uv downloaded for it
 if it needed one, all in one folder in your home directory, `~/.s0ma` on macOS
 and Linux and `%USERPROFILE%\.s0ma` on Windows, which is never inside a
-project. "Remove everything" also takes your settings and feedback files, and
-the tool-call log s0ma's server writes to `~/.cache/s0ma-mcp` when you switch
+project. "Remove everything" also takes your settings and feedback files, this
+machine's feedback token among them, so the reports it sent can no longer be
+listed or deleted from here, and the tool-call log s0ma's server writes to `~/.cache/s0ma-mcp` when you switch
 that log on. Your projects and your `.s0ma` files are not touched.
 
 That leaves one step, and it is Claude's: the plugin is still on. Remove it
@@ -611,9 +612,10 @@ offers — the source route — is stated once in
 commands in the root `README.md` "Install" section.
 If something here did not behave as described,
 [Troubleshooting](../troubleshooting.md) translates what s0ma printed into what
-to do about it. Telling us is the point of a beta. Sending a report from s0ma
-is not available yet. Until it is, Claude points you to the public issue
-tracker, https://github.com/kn0w-thyself/s0ma/issues, where an issue is public.
-A [discussion](https://github.com/kn0w-thyself/s0ma/discussions) on the
-repository works too. In a terminal, `s0ma feedback` still writes a report up
-and shows it to you, which can help you word the issue.
+to do about it. Telling us is the point of a beta. `/s0ma:feedback` in Claude,
+or `s0ma feedback` in a terminal, writes a report up, shows it to you, and sends
+it once you approve it. The team cannot reply to a report from inside s0ma,
+so if you want an answer, open an issue at
+https://github.com/kn0w-thyself/s0ma/issues, where an issue is public. A
+[discussion](https://github.com/kn0w-thyself/s0ma/discussions) on the
+repository works too.

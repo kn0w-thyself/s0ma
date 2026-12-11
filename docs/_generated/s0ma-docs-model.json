@@ -115,7 +115,7 @@
     },
     {
       "authority_class": "adr",
-      "content_sha256": "97134f1d7364ff443996484f97af18458758d3b25277001d3d91f4fd1e86364a",
+      "content_sha256": "155791caea9953aff4200030d317b020bd13ce937aa6a82400ead1853ce169f9",
       "delegates": [],
       "id": "authority:adr/repo.ADR-004",
       "section": "ADR-004: Feedback architecture — placement, consent authority, identity, and the data boundary",
@@ -340,7 +340,7 @@
     },
     {
       "authority_class": "declared",
-      "content_sha256": "249bf03ace3c1487e9a641797be347d06833b7567942f781abcf3eb78db3f83b",
+      "content_sha256": "630be2f6d0b7112e7c30d6706bd1f33812aee826655116b8ad5bdc7f11053dc4",
       "delegates": [],
       "id": "authority:declared/release",
       "section": "[0.25.0] — 2026-12-09",
@@ -421,7 +421,7 @@
     },
     {
       "authority_class": "frozen_contract",
-      "content_sha256": "3396c44ad9779b8c4e36d2c2c717dcbc7a07193f98fa2cc804bcdf4993d9fcf8",
+      "content_sha256": "0cc3ec889bf60afc4e2742fe281928c9cbd81a003255822b1efc02a32408068e",
       "delegates": [],
       "id": "authority:frozen_contract/feedback-v1",
       "section": "s0ma feedback contract — `s0ma-feedback@1` (feedback-v1)",
@@ -430,7 +430,7 @@
     },
     {
       "authority_class": "prd",
-      "content_sha256": "52141665f0e157c6f8061b7b4ce93ab81304858875505242699d21d1d4160ecf",
+      "content_sha256": "1e25975ebce0ef7bde81d8f111baae573ee161cef335d3a1248f3a2d36a66db2",
       "delegates": [],
       "id": "authority:prd/FR-COM-1",
       "section": "7.5 Commercial access (FR-COM) **[NEW v1.1; restated v1.12]**",
@@ -439,7 +439,7 @@
     },
     {
       "authority_class": "prd",
-      "content_sha256": "52141665f0e157c6f8061b7b4ce93ab81304858875505242699d21d1d4160ecf",
+      "content_sha256": "1e25975ebce0ef7bde81d8f111baae573ee161cef335d3a1248f3a2d36a66db2",
       "delegates": [],
       "id": "authority:prd/FR-COM-2",
       "section": "7.5 Commercial access (FR-COM) **[NEW v1.1; restated v1.12]**",
@@ -448,7 +448,7 @@
     },
     {
       "authority_class": "prd",
-      "content_sha256": "52141665f0e157c6f8061b7b4ce93ab81304858875505242699d21d1d4160ecf",
+      "content_sha256": "1e25975ebce0ef7bde81d8f111baae573ee161cef335d3a1248f3a2d36a66db2",
       "delegates": [],
       "id": "authority:prd/FR-COM-3",
       "section": "7.5 Commercial access (FR-COM) **[NEW v1.1; restated v1.12]**",
@@ -457,7 +457,7 @@
     },
     {
       "authority_class": "prd",
-      "content_sha256": "52141665f0e157c6f8061b7b4ce93ab81304858875505242699d21d1d4160ecf",
+      "content_sha256": "1e25975ebce0ef7bde81d8f111baae573ee161cef335d3a1248f3a2d36a66db2",
       "delegates": [],
       "id": "authority:prd/FR-COM-4",
       "section": "7.5 Commercial access (FR-COM) **[NEW v1.1; restated v1.12]**",
@@ -466,7 +466,7 @@
     },
     {
       "authority_class": "prd",
-      "content_sha256": "52141665f0e157c6f8061b7b4ce93ab81304858875505242699d21d1d4160ecf",
+      "content_sha256": "1e25975ebce0ef7bde81d8f111baae573ee161cef335d3a1248f3a2d36a66db2",
       "delegates": [],
       "id": "authority:prd/FR-COM-5",
       "section": "7.5 Commercial access (FR-COM) **[NEW v1.1; restated v1.12]**",
@@ -475,7 +475,7 @@
     },
     {
       "authority_class": "prd",
-      "content_sha256": "52141665f0e157c6f8061b7b4ce93ab81304858875505242699d21d1d4160ecf",
+      "content_sha256": "1e25975ebce0ef7bde81d8f111baae573ee161cef335d3a1248f3a2d36a66db2",
       "delegates": [],
       "id": "authority:prd/FR-COM-6",
       "section": "7.5 Commercial access (FR-COM) **[NEW v1.1; restated v1.12]**",
@@ -484,7 +484,7 @@
     },
     {
       "authority_class": "prd",
-      "content_sha256": "52141665f0e157c6f8061b7b4ce93ab81304858875505242699d21d1d4160ecf",
+      "content_sha256": "1e25975ebce0ef7bde81d8f111baae573ee161cef335d3a1248f3a2d36a66db2",
       "delegates": [],
       "id": "authority:prd/FR-CORE-1",
       "section": "7.1 `s0ma-lang-core` — the runtime (FR-CORE)",
@@ -493,7 +493,7 @@
     },
     {
       "authority_class": "prd",
-      "content_sha256": "52141665f0e157c6f8061b7b4ce93ab81304858875505242699d21d1d4160ecf",
+      "content_sha256": "1e25975ebce0ef7bde81d8f111baae573ee161cef335d3a1248f3a2d36a66db2",
       "delegates": [],
       "id": "authority:prd/FR-CORE-2",
       "section": "7.1 `s0ma-lang-core` — the runtime (FR-CORE)",
@@ -502,7 +502,7 @@
     },
     {
       "authority_class": "prd",
-      "content_sha256": "52141665f0e157c6f8061b7b4ce93ab81304858875505242699d21d1d4160ecf",
+      "content_sha256": "1e25975ebce0ef7bde81d8f111baae573ee161cef335d3a1248f3a2d36a66db2",
       "delegates": [],
       "id": "authority:prd/FR-CORE-3",
       "section": "7.1 `s0ma-lang-core` — the runtime (FR-CORE)",
@@ -511,7 +511,7 @@
     },
     {
       "authority_class": "prd",
-      "content_sha256": "52141665f0e157c6f8061b7b4ce93ab81304858875505242699d21d1d4160ecf",
+      "content_sha256": "1e25975ebce0ef7bde81d8f111baae573ee161cef335d3a1248f3a2d36a66db2",
       "delegates": [],
       "id": "authority:prd/FR-CORE-4",
       "section": "7.1 `s0ma-lang-core` — the runtime (FR-CORE)",
@@ -520,7 +520,7 @@
     },
     {
       "authority_class": "prd",
-      "content_sha256": "52141665f0e157c6f8061b7b4ce93ab81304858875505242699d21d1d4160ecf",
+      "content_sha256": "1e25975ebce0ef7bde81d8f111baae573ee161cef335d3a1248f3a2d36a66db2",
       "delegates": [],
       "id": "authority:prd/FR-CORE-5",
       "section": "7.1 `s0ma-lang-core` — the runtime (FR-CORE)",
@@ -529,7 +529,7 @@
     },
     {
       "authority_class": "prd",
-      "content_sha256": "52141665f0e157c6f8061b7b4ce93ab81304858875505242699d21d1d4160ecf",
+      "content_sha256": "1e25975ebce0ef7bde81d8f111baae573ee161cef335d3a1248f3a2d36a66db2",
       "delegates": [],
       "id": "authority:prd/FR-CORE-6",
       "section": "7.1 `s0ma-lang-core` — the runtime (FR-CORE)",
@@ -538,7 +538,7 @@
     },
     {
       "authority_class": "prd",
-      "content_sha256": "52141665f0e157c6f8061b7b4ce93ab81304858875505242699d21d1d4160ecf",
+      "content_sha256": "1e25975ebce0ef7bde81d8f111baae573ee161cef335d3a1248f3a2d36a66db2",
       "delegates": [],
       "id": "authority:prd/FR-CORE-7",
       "section": "7.1 `s0ma-lang-core` — the runtime (FR-CORE)",
@@ -547,7 +547,7 @@
     },
     {
       "authority_class": "prd",
-      "content_sha256": "52141665f0e157c6f8061b7b4ce93ab81304858875505242699d21d1d4160ecf",
+      "content_sha256": "1e25975ebce0ef7bde81d8f111baae573ee161cef335d3a1248f3a2d36a66db2",
       "delegates": [],
       "id": "authority:prd/FR-CORE-8",
       "section": "7.1 `s0ma-lang-core` — the runtime (FR-CORE)",
@@ -556,7 +556,7 @@
     },
     {
       "authority_class": "prd",
-      "content_sha256": "52141665f0e157c6f8061b7b4ce93ab81304858875505242699d21d1d4160ecf",
+      "content_sha256": "1e25975ebce0ef7bde81d8f111baae573ee161cef335d3a1248f3a2d36a66db2",
       "delegates": [],
       "id": "authority:prd/FR-CORE-9",
       "section": "7.1 `s0ma-lang-core` — the runtime (FR-CORE)",
@@ -565,7 +565,7 @@
     },
     {
       "authority_class": "prd",
-      "content_sha256": "52141665f0e157c6f8061b7b4ce93ab81304858875505242699d21d1d4160ecf",
+      "content_sha256": "1e25975ebce0ef7bde81d8f111baae573ee161cef335d3a1248f3a2d36a66db2",
       "delegates": [
         {
           "domain": "language",
@@ -580,7 +580,7 @@
     },
     {
       "authority_class": "prd",
-      "content_sha256": "52141665f0e157c6f8061b7b4ce93ab81304858875505242699d21d1d4160ecf",
+      "content_sha256": "1e25975ebce0ef7bde81d8f111baae573ee161cef335d3a1248f3a2d36a66db2",
       "delegates": [],
       "id": "authority:prd/FR-DSL-2",
       "section": "7.2 `s0ma-lang-dsl` — the language and compiler (FR-DSL)",
@@ -589,7 +589,7 @@
     },
     {
       "authority_class": "prd",
-      "content_sha256": "52141665f0e157c6f8061b7b4ce93ab81304858875505242699d21d1d4160ecf",
+      "content_sha256": "1e25975ebce0ef7bde81d8f111baae573ee161cef335d3a1248f3a2d36a66db2",
       "delegates": [],
       "id": "authority:prd/FR-DSL-3",
       "section": "7.2 `s0ma-lang-dsl` — the language and compiler (FR-DSL)",
@@ -598,7 +598,7 @@
     },
     {
       "authority_class": "prd",
-      "content_sha256": "52141665f0e157c6f8061b7b4ce93ab81304858875505242699d21d1d4160ecf",
+      "content_sha256": "1e25975ebce0ef7bde81d8f111baae573ee161cef335d3a1248f3a2d36a66db2",
       "delegates": [],
       "id": "authority:prd/FR-DSL-4",
       "section": "7.2 `s0ma-lang-dsl` — the language and compiler (FR-DSL)",
@@ -607,7 +607,7 @@
     },
     {
       "authority_class": "prd",
-      "content_sha256": "52141665f0e157c6f8061b7b4ce93ab81304858875505242699d21d1d4160ecf",
+      "content_sha256": "1e25975ebce0ef7bde81d8f111baae573ee161cef335d3a1248f3a2d36a66db2",
       "delegates": [],
       "id": "authority:prd/FR-DSL-5",
       "section": "7.2 `s0ma-lang-dsl` — the language and compiler (FR-DSL)",
@@ -616,7 +616,7 @@
     },
     {
       "authority_class": "prd",
-      "content_sha256": "52141665f0e157c6f8061b7b4ce93ab81304858875505242699d21d1d4160ecf",
+      "content_sha256": "1e25975ebce0ef7bde81d8f111baae573ee161cef335d3a1248f3a2d36a66db2",
       "delegates": [],
       "id": "authority:prd/FR-DSL-6",
       "section": "7.2 `s0ma-lang-dsl` — the language and compiler (FR-DSL)",
@@ -625,7 +625,7 @@
     },
     {
       "authority_class": "prd",
-      "content_sha256": "52141665f0e157c6f8061b7b4ce93ab81304858875505242699d21d1d4160ecf",
+      "content_sha256": "1e25975ebce0ef7bde81d8f111baae573ee161cef335d3a1248f3a2d36a66db2",
       "delegates": [],
       "id": "authority:prd/FR-DSL-7",
       "section": "7.2 `s0ma-lang-dsl` — the language and compiler (FR-DSL)",
@@ -634,7 +634,7 @@
     },
     {
       "authority_class": "prd",
-      "content_sha256": "52141665f0e157c6f8061b7b4ce93ab81304858875505242699d21d1d4160ecf",
+      "content_sha256": "1e25975ebce0ef7bde81d8f111baae573ee161cef335d3a1248f3a2d36a66db2",
       "delegates": [],
       "id": "authority:prd/FR-DSL-8",
       "section": "7.2 `s0ma-lang-dsl` — the language and compiler (FR-DSL)",
@@ -643,7 +643,7 @@
     },
     {
       "authority_class": "prd",
-      "content_sha256": "52141665f0e157c6f8061b7b4ce93ab81304858875505242699d21d1d4160ecf",
+      "content_sha256": "1e25975ebce0ef7bde81d8f111baae573ee161cef335d3a1248f3a2d36a66db2",
       "delegates": [],
       "id": "authority:prd/FR-FB-1",
       "section": "7.7 Feedback (FR-FB) **[NEW v1.9]**",
@@ -652,7 +652,7 @@
     },
     {
       "authority_class": "prd",
-      "content_sha256": "52141665f0e157c6f8061b7b4ce93ab81304858875505242699d21d1d4160ecf",
+      "content_sha256": "1e25975ebce0ef7bde81d8f111baae573ee161cef335d3a1248f3a2d36a66db2",
       "delegates": [],
       "id": "authority:prd/FR-FB-10",
       "section": "7.7 Feedback (FR-FB) **[NEW v1.9]**",
@@ -661,7 +661,7 @@
     },
     {
       "authority_class": "prd",
-      "content_sha256": "52141665f0e157c6f8061b7b4ce93ab81304858875505242699d21d1d4160ecf",
+      "content_sha256": "1e25975ebce0ef7bde81d8f111baae573ee161cef335d3a1248f3a2d36a66db2",
       "delegates": [],
       "id": "authority:prd/FR-FB-11",
       "section": "7.7 Feedback (FR-FB) **[NEW v1.9]**",
@@ -670,7 +670,7 @@
     },
     {
       "authority_class": "prd",
-      "content_sha256": "52141665f0e157c6f8061b7b4ce93ab81304858875505242699d21d1d4160ecf",
+      "content_sha256": "1e25975ebce0ef7bde81d8f111baae573ee161cef335d3a1248f3a2d36a66db2",
       "delegates": [],
       "id": "authority:prd/FR-FB-12",
       "section": "7.7 Feedback (FR-FB) **[NEW v1.9]**",
@@ -679,7 +679,7 @@
     },
     {
       "authority_class": "prd",
-      "content_sha256": "52141665f0e157c6f8061b7b4ce93ab81304858875505242699d21d1d4160ecf",
+      "content_sha256": "1e25975ebce0ef7bde81d8f111baae573ee161cef335d3a1248f3a2d36a66db2",
       "delegates": [],
       "id": "authority:prd/FR-FB-2",
       "section": "7.7 Feedback (FR-FB) **[NEW v1.9]**",
@@ -688,7 +688,7 @@
     },
     {
       "authority_class": "prd",
-      "content_sha256": "52141665f0e157c6f8061b7b4ce93ab81304858875505242699d21d1d4160ecf",
+      "content_sha256": "1e25975ebce0ef7bde81d8f111baae573ee161cef335d3a1248f3a2d36a66db2",
       "delegates": [],
       "id": "authority:prd/FR-FB-3",
       "section": "7.7 Feedback (FR-FB) **[NEW v1.9]**",
@@ -697,7 +697,7 @@
     },
     {
       "authority_class": "prd",
-      "content_sha256": "52141665f0e157c6f8061b7b4ce93ab81304858875505242699d21d1d4160ecf",
+      "content_sha256": "1e25975ebce0ef7bde81d8f111baae573ee161cef335d3a1248f3a2d36a66db2",
       "delegates": [],
       "id": "authority:prd/FR-FB-4",
       "section": "7.7 Feedback (FR-FB) **[NEW v1.9]**",
@@ -706,7 +706,7 @@
     },
     {
       "authority_class": "prd",
-      "content_sha256": "52141665f0e157c6f8061b7b4ce93ab81304858875505242699d21d1d4160ecf",
+      "content_sha256": "1e25975ebce0ef7bde81d8f111baae573ee161cef335d3a1248f3a2d36a66db2",
       "delegates": [],
       "id": "authority:prd/FR-FB-5",
       "section": "7.7 Feedback (FR-FB) **[NEW v1.9]**",
@@ -715,7 +715,7 @@
     },
     {
       "authority_class": "prd",
-      "content_sha256": "52141665f0e157c6f8061b7b4ce93ab81304858875505242699d21d1d4160ecf",
+      "content_sha256": "1e25975ebce0ef7bde81d8f111baae573ee161cef335d3a1248f3a2d36a66db2",
       "delegates": [],
       "id": "authority:prd/FR-FB-6",
       "section": "7.7 Feedback (FR-FB) **[NEW v1.9]**",
@@ -724,7 +724,7 @@
     },
     {
       "authority_class": "prd",
-      "content_sha256": "52141665f0e157c6f8061b7b4ce93ab81304858875505242699d21d1d4160ecf",
+      "content_sha256": "1e25975ebce0ef7bde81d8f111baae573ee161cef335d3a1248f3a2d36a66db2",
       "delegates": [],
       "id": "authority:prd/FR-FB-7",
       "section": "7.7 Feedback (FR-FB) **[NEW v1.9]**",
@@ -733,7 +733,7 @@
     },
     {
       "authority_class": "prd",
-      "content_sha256": "52141665f0e157c6f8061b7b4ce93ab81304858875505242699d21d1d4160ecf",
+      "content_sha256": "1e25975ebce0ef7bde81d8f111baae573ee161cef335d3a1248f3a2d36a66db2",
       "delegates": [],
       "id": "authority:prd/FR-FB-8",
       "section": "7.7 Feedback (FR-FB) **[NEW v1.9]**",
@@ -742,7 +742,7 @@
     },
     {
       "authority_class": "prd",
-      "content_sha256": "52141665f0e157c6f8061b7b4ce93ab81304858875505242699d21d1d4160ecf",
+      "content_sha256": "1e25975ebce0ef7bde81d8f111baae573ee161cef335d3a1248f3a2d36a66db2",
       "delegates": [],
       "id": "authority:prd/FR-FB-9",
       "section": "7.7 Feedback (FR-FB) **[NEW v1.9]**",
@@ -751,7 +751,7 @@
     },
     {
       "authority_class": "prd",
-      "content_sha256": "52141665f0e157c6f8061b7b4ce93ab81304858875505242699d21d1d4160ecf",
+      "content_sha256": "1e25975ebce0ef7bde81d8f111baae573ee161cef335d3a1248f3a2d36a66db2",
       "delegates": [],
       "id": "authority:prd/FR-MCP-1",
       "section": "7.3 `s0ma-lang-mcp` — the agent authoring interface (FR-MCP) **[NEW]**",
@@ -760,7 +760,7 @@
     },
     {
       "authority_class": "prd",
-      "content_sha256": "52141665f0e157c6f8061b7b4ce93ab81304858875505242699d21d1d4160ecf",
+      "content_sha256": "1e25975ebce0ef7bde81d8f111baae573ee161cef335d3a1248f3a2d36a66db2",
       "delegates": [],
       "id": "authority:prd/FR-MCP-10",
       "section": "7.3 `s0ma-lang-mcp` — the agent authoring interface (FR-MCP) **[NEW]**",
@@ -769,7 +769,7 @@
     },
     {
       "authority_class": "prd",
-      "content_sha256": "52141665f0e157c6f8061b7b4ce93ab81304858875505242699d21d1d4160ecf",
+      "content_sha256": "1e25975ebce0ef7bde81d8f111baae573ee161cef335d3a1248f3a2d36a66db2",
       "delegates": [],
       "id": "authority:prd/FR-MCP-11",
       "section": "7.3 `s0ma-lang-mcp` — the agent authoring interface (FR-MCP) **[NEW]**",
@@ -778,7 +778,7 @@
     },
     {
       "authority_class": "prd",
-      "content_sha256": "52141665f0e157c6f8061b7b4ce93ab81304858875505242699d21d1d4160ecf",
+      "content_sha256": "1e25975ebce0ef7bde81d8f111baae573ee161cef335d3a1248f3a2d36a66db2",
       "delegates": [],
       "id": "authority:prd/FR-MCP-2",
       "section": "7.3 `s0ma-lang-mcp` — the agent authoring interface (FR-MCP) **[NEW]**",
@@ -787,7 +787,7 @@
     },
     {
       "authority_class": "prd",
-      "content_sha256": "52141665f0e157c6f8061b7b4ce93ab81304858875505242699d21d1d4160ecf",
+      "content_sha256": "1e25975ebce0ef7bde81d8f111baae573ee161cef335d3a1248f3a2d36a66db2",
       "delegates": [],
       "id": "authority:prd/FR-MCP-3",
       "section": "7.3 `s0ma-lang-mcp` — the agent authoring interface (FR-MCP) **[NEW]**",
@@ -796,7 +796,7 @@
     },
     {
       "authority_class": "prd",
-      "content_sha256": "52141665f0e157c6f8061b7b4ce93ab81304858875505242699d21d1d4160ecf",
+      "content_sha256": "1e25975ebce0ef7bde81d8f111baae573ee161cef335d3a1248f3a2d36a66db2",
       "delegates": [],
       "id": "authority:prd/FR-MCP-4",
       "section": "7.3 `s0ma-lang-mcp` — the agent authoring interface (FR-MCP) **[NEW]**",
@@ -805,7 +805,7 @@
     },
     {
       "authority_class": "prd",
-      "content_sha256": "52141665f0e157c6f8061b7b4ce93ab81304858875505242699d21d1d4160ecf",
+      "content_sha256": "1e25975ebce0ef7bde81d8f111baae573ee161cef335d3a1248f3a2d36a66db2",
       "delegates": [],
       "id": "authority:prd/FR-MCP-5",
       "section": "7.3 `s0ma-lang-mcp` — the agent authoring interface (FR-MCP) **[NEW]**",
@@ -814,7 +814,7 @@
     },
     {
       "authority_class": "prd",
-      "content_sha256": "52141665f0e157c6f8061b7b4ce93ab81304858875505242699d21d1d4160ecf",
+      "content_sha256": "1e25975ebce0ef7bde81d8f111baae573ee161cef335d3a1248f3a2d36a66db2",
       "delegates": [],
       "id": "authority:prd/FR-MCP-6",
       "section": "7.3 `s0ma-lang-mcp` — the agent authoring interface (FR-MCP) **[NEW]**",
@@ -823,7 +823,7 @@
     },
     {
       "authority_class": "prd",
-      "content_sha256": "52141665f0e157c6f8061b7b4ce93ab81304858875505242699d21d1d4160ecf",
+      "content_sha256": "1e25975ebce0ef7bde81d8f111baae573ee161cef335d3a1248f3a2d36a66db2",
       "delegates": [],
       "id": "authority:prd/FR-MCP-7",
       "section": "7.3 `s0ma-lang-mcp` — the agent authoring interface (FR-MCP) **[NEW]**",
@@ -832,7 +832,7 @@
     },
     {
       "authority_class": "prd",
-      "content_sha256": "52141665f0e157c6f8061b7b4ce93ab81304858875505242699d21d1d4160ecf",
+      "content_sha256": "1e25975ebce0ef7bde81d8f111baae573ee161cef335d3a1248f3a2d36a66db2",
       "delegates": [],
       "id": "authority:prd/FR-MCP-8",
       "section": "7.3 `s0ma-lang-mcp` — the agent authoring interface (FR-MCP) **[NEW]**",
@@ -841,7 +841,7 @@
     },
     {
       "authority_class": "prd",
-      "content_sha256": "52141665f0e157c6f8061b7b4ce93ab81304858875505242699d21d1d4160ecf",
+      "content_sha256": "1e25975ebce0ef7bde81d8f111baae573ee161cef335d3a1248f3a2d36a66db2",
       "delegates": [],
       "id": "authority:prd/FR-MCP-9",
       "section": "7.3 `s0ma-lang-mcp` — the agent authoring interface (FR-MCP) **[NEW]**",
@@ -850,7 +850,7 @@
     },
     {
       "authority_class": "prd",
-      "content_sha256": "52141665f0e157c6f8061b7b4ce93ab81304858875505242699d21d1d4160ecf",
+      "content_sha256": "1e25975ebce0ef7bde81d8f111baae573ee161cef335d3a1248f3a2d36a66db2",
       "delegates": [],
       "id": "authority:prd/FR-STUDI0-1",
       "section": "7.6 `s0ma-lang-studi0` — the visual development environment (FR-STUDI0) **[NEW v1.6]**",
@@ -859,7 +859,7 @@
     },
     {
       "authority_class": "prd",
-      "content_sha256": "52141665f0e157c6f8061b7b4ce93ab81304858875505242699d21d1d4160ecf",
+      "content_sha256": "1e25975ebce0ef7bde81d8f111baae573ee161cef335d3a1248f3a2d36a66db2",
       "delegates": [],
       "id": "authority:prd/FR-STUDI0-10",
       "section": "7.6 `s0ma-lang-studi0` — the visual development environment (FR-STUDI0) **[NEW v1.6]**",
@@ -868,7 +868,7 @@
     },
     {
       "authority_class": "prd",
-      "content_sha256": "52141665f0e157c6f8061b7b4ce93ab81304858875505242699d21d1d4160ecf",
+      "content_sha256": "1e25975ebce0ef7bde81d8f111baae573ee161cef335d3a1248f3a2d36a66db2",
       "delegates": [],
       "id": "authority:prd/FR-STUDI0-11",
       "section": "7.6 `s0ma-lang-studi0` — the visual development environment (FR-STUDI0) **[NEW v1.6]**",
@@ -877,7 +877,7 @@
     },
     {
       "authority_class": "prd",
-      "content_sha256": "52141665f0e157c6f8061b7b4ce93ab81304858875505242699d21d1d4160ecf",
+      "content_sha256": "1e25975ebce0ef7bde81d8f111baae573ee161cef335d3a1248f3a2d36a66db2",
       "delegates": [],
       "id": "authority:prd/FR-STUDI0-2",
       "section": "7.6 `s0ma-lang-studi0` — the visual development environment (FR-STUDI0) **[NEW v1.6]**",
@@ -886,7 +886,7 @@
     },
     {
       "authority_class": "prd",
-      "content_sha256": "52141665f0e157c6f8061b7b4ce93ab81304858875505242699d21d1d4160ecf",
+      "content_sha256": "1e25975ebce0ef7bde81d8f111baae573ee161cef335d3a1248f3a2d36a66db2",
       "delegates": [],
       "id": "authority:prd/FR-STUDI0-3",
       "section": "7.6 `s0ma-lang-studi0` — the visual development environment (FR-STUDI0) **[NEW v1.6]**",
@@ -895,7 +895,7 @@
     },
     {
       "authority_class": "prd",
-      "content_sha256": "52141665f0e157c6f8061b7b4ce93ab81304858875505242699d21d1d4160ecf",
+      "content_sha256": "1e25975ebce0ef7bde81d8f111baae573ee161cef335d3a1248f3a2d36a66db2",
       "delegates": [],
       "id": "authority:prd/FR-STUDI0-4",
       "section": "7.6 `s0ma-lang-studi0` — the visual development environment (FR-STUDI0) **[NEW v1.6]**",
@@ -904,7 +904,7 @@
     },
     {
       "authority_class": "prd",
-      "content_sha256": "52141665f0e157c6f8061b7b4ce93ab81304858875505242699d21d1d4160ecf",
+      "content_sha256": "1e25975ebce0ef7bde81d8f111baae573ee161cef335d3a1248f3a2d36a66db2",
       "delegates": [],
       "id": "authority:prd/FR-STUDI0-5",
       "section": "7.6 `s0ma-lang-studi0` — the visual development environment (FR-STUDI0) **[NEW v1.6]**",
@@ -913,7 +913,7 @@
     },
     {
       "authority_class": "prd",
-      "content_sha256": "52141665f0e157c6f8061b7b4ce93ab81304858875505242699d21d1d4160ecf",
+      "content_sha256": "1e25975ebce0ef7bde81d8f111baae573ee161cef335d3a1248f3a2d36a66db2",
       "delegates": [],
       "id": "authority:prd/FR-STUDI0-6",
       "section": "7.6 `s0ma-lang-studi0` — the visual development environment (FR-STUDI0) **[NEW v1.6]**",
@@ -922,7 +922,7 @@
     },
     {
       "authority_class": "prd",
-      "content_sha256": "52141665f0e157c6f8061b7b4ce93ab81304858875505242699d21d1d4160ecf",
+      "content_sha256": "1e25975ebce0ef7bde81d8f111baae573ee161cef335d3a1248f3a2d36a66db2",
       "delegates": [],
       "id": "authority:prd/FR-STUDI0-7",
       "section": "7.6 `s0ma-lang-studi0` — the visual development environment (FR-STUDI0) **[NEW v1.6]**",
@@ -931,7 +931,7 @@
     },
     {
       "authority_class": "prd",
-      "content_sha256": "52141665f0e157c6f8061b7b4ce93ab81304858875505242699d21d1d4160ecf",
+      "content_sha256": "1e25975ebce0ef7bde81d8f111baae573ee161cef335d3a1248f3a2d36a66db2",
       "delegates": [],
       "id": "authority:prd/FR-STUDI0-8",
       "section": "7.6 `s0ma-lang-studi0` — the visual development environment (FR-STUDI0) **[NEW v1.6]**",
@@ -940,7 +940,7 @@
     },
     {
       "authority_class": "prd",
-      "content_sha256": "52141665f0e157c6f8061b7b4ce93ab81304858875505242699d21d1d4160ecf",
+      "content_sha256": "1e25975ebce0ef7bde81d8f111baae573ee161cef335d3a1248f3a2d36a66db2",
       "delegates": [],
       "id": "authority:prd/FR-STUDI0-9",
       "section": "7.6 `s0ma-lang-studi0` — the visual development environment (FR-STUDI0) **[NEW v1.6]**",
@@ -949,7 +949,7 @@
     },
     {
       "authority_class": "prd",
-      "content_sha256": "52141665f0e157c6f8061b7b4ce93ab81304858875505242699d21d1d4160ecf",
+      "content_sha256": "1e25975ebce0ef7bde81d8f111baae573ee161cef335d3a1248f3a2d36a66db2",
       "delegates": [],
       "id": "authority:prd/FR-X-1",
       "section": "7.4 Cross-cutting (FR-X)",
@@ -958,7 +958,7 @@
     },
     {
       "authority_class": "prd",
-      "content_sha256": "52141665f0e157c6f8061b7b4ce93ab81304858875505242699d21d1d4160ecf",
+      "content_sha256": "1e25975ebce0ef7bde81d8f111baae573ee161cef335d3a1248f3a2d36a66db2",
       "delegates": [],
       "id": "authority:prd/FR-X-2",
       "section": "7.4 Cross-cutting (FR-X)",
@@ -967,7 +967,7 @@
     },
     {
       "authority_class": "prd",
-      "content_sha256": "52141665f0e157c6f8061b7b4ce93ab81304858875505242699d21d1d4160ecf",
+      "content_sha256": "1e25975ebce0ef7bde81d8f111baae573ee161cef335d3a1248f3a2d36a66db2",
       "delegates": [],
       "id": "authority:prd/FR-X-3",
       "section": "7.4 Cross-cutting (FR-X)",
@@ -976,7 +976,7 @@
     },
     {
       "authority_class": "prd",
-      "content_sha256": "52141665f0e157c6f8061b7b4ce93ab81304858875505242699d21d1d4160ecf",
+      "content_sha256": "1e25975ebce0ef7bde81d8f111baae573ee161cef335d3a1248f3a2d36a66db2",
       "delegates": [],
       "id": "authority:prd/FR-X-4",
       "section": "7.4 Cross-cutting (FR-X)",
@@ -985,7 +985,7 @@
     },
     {
       "authority_class": "prd",
-      "content_sha256": "52141665f0e157c6f8061b7b4ce93ab81304858875505242699d21d1d4160ecf",
+      "content_sha256": "1e25975ebce0ef7bde81d8f111baae573ee161cef335d3a1248f3a2d36a66db2",
       "delegates": [],
       "id": "authority:prd/FR-X-5",
       "section": "7.4 Cross-cutting (FR-X)",
@@ -994,7 +994,7 @@
     },
     {
       "authority_class": "prd",
-      "content_sha256": "52141665f0e157c6f8061b7b4ce93ab81304858875505242699d21d1d4160ecf",
+      "content_sha256": "1e25975ebce0ef7bde81d8f111baae573ee161cef335d3a1248f3a2d36a66db2",
       "delegates": [],
       "id": "authority:prd/FR-X-6",
       "section": "7.4 Cross-cutting (FR-X)",
@@ -1003,7 +1003,7 @@
     },
     {
       "authority_class": "prd",
-      "content_sha256": "52141665f0e157c6f8061b7b4ce93ab81304858875505242699d21d1d4160ecf",
+      "content_sha256": "1e25975ebce0ef7bde81d8f111baae573ee161cef335d3a1248f3a2d36a66db2",
       "delegates": [],
       "id": "authority:prd/INV-1",
       "section": "6. Invariants (INV-#) — never break these",
@@ -1012,7 +1012,7 @@
     },
     {
       "authority_class": "prd",
-      "content_sha256": "52141665f0e157c6f8061b7b4ce93ab81304858875505242699d21d1d4160ecf",
+      "content_sha256": "1e25975ebce0ef7bde81d8f111baae573ee161cef335d3a1248f3a2d36a66db2",
       "delegates": [],
       "id": "authority:prd/INV-2",
       "section": "6. Invariants (INV-#) — never break these",
@@ -1021,7 +1021,7 @@
     },
     {
       "authority_class": "prd",
-      "content_sha256": "52141665f0e157c6f8061b7b4ce93ab81304858875505242699d21d1d4160ecf",
+      "content_sha256": "1e25975ebce0ef7bde81d8f111baae573ee161cef335d3a1248f3a2d36a66db2",
       "delegates": [],
       "id": "authority:prd/INV-3",
       "section": "6. Invariants (INV-#) — never break these",
@@ -1030,7 +1030,7 @@
     },
     {
       "authority_class": "prd",
-      "content_sha256": "52141665f0e157c6f8061b7b4ce93ab81304858875505242699d21d1d4160ecf",
+      "content_sha256": "1e25975ebce0ef7bde81d8f111baae573ee161cef335d3a1248f3a2d36a66db2",
       "delegates": [],
       "id": "authority:prd/INV-4",
       "section": "6. Invariants (INV-#) — never break these",
@@ -1039,7 +1039,7 @@
     },
     {
       "authority_class": "prd",
-      "content_sha256": "52141665f0e157c6f8061b7b4ce93ab81304858875505242699d21d1d4160ecf",
+      "content_sha256": "1e25975ebce0ef7bde81d8f111baae573ee161cef335d3a1248f3a2d36a66db2",
       "delegates": [],
       "id": "authority:prd/INV-5",
       "section": "6. Invariants (INV-#) — never break these",
@@ -1048,7 +1048,7 @@
     },
     {
       "authority_class": "prd",
-      "content_sha256": "52141665f0e157c6f8061b7b4ce93ab81304858875505242699d21d1d4160ecf",
+      "content_sha256": "1e25975ebce0ef7bde81d8f111baae573ee161cef335d3a1248f3a2d36a66db2",
       "delegates": [],
       "id": "authority:prd/INV-6",
       "section": "6. Invariants (INV-#) — never break these",
@@ -1057,7 +1057,7 @@
     },
     {
       "authority_class": "prd",
-      "content_sha256": "52141665f0e157c6f8061b7b4ce93ab81304858875505242699d21d1d4160ecf",
+      "content_sha256": "1e25975ebce0ef7bde81d8f111baae573ee161cef335d3a1248f3a2d36a66db2",
       "delegates": [],
       "id": "authority:prd/INV-7",
       "section": "6. Invariants (INV-#) — never break these",
@@ -1066,7 +1066,7 @@
     },
     {
       "authority_class": "prd",
-      "content_sha256": "52141665f0e157c6f8061b7b4ce93ab81304858875505242699d21d1d4160ecf",
+      "content_sha256": "1e25975ebce0ef7bde81d8f111baae573ee161cef335d3a1248f3a2d36a66db2",
       "delegates": [],
       "id": "authority:prd/INV-8",
       "section": "6. Invariants (INV-#) — never break these",
@@ -1075,7 +1075,7 @@
     },
     {
       "authority_class": "prd",
-      "content_sha256": "52141665f0e157c6f8061b7b4ce93ab81304858875505242699d21d1d4160ecf",
+      "content_sha256": "1e25975ebce0ef7bde81d8f111baae573ee161cef335d3a1248f3a2d36a66db2",
       "delegates": [],
       "id": "authority:prd/INV-9",
       "section": "6. Invariants (INV-#) — never break these",
@@ -1084,7 +1084,7 @@
     },
     {
       "authority_class": "prd",
-      "content_sha256": "52141665f0e157c6f8061b7b4ce93ab81304858875505242699d21d1d4160ecf",
+      "content_sha256": "1e25975ebce0ef7bde81d8f111baae573ee161cef335d3a1248f3a2d36a66db2",
       "delegates": [],
       "id": "authority:prd/NFR-1",
       "section": "8. Non-functional requirements (NFR)",
@@ -1093,7 +1093,7 @@
     },
     {
       "authority_class": "prd",
-      "content_sha256": "52141665f0e157c6f8061b7b4ce93ab81304858875505242699d21d1d4160ecf",
+      "content_sha256": "1e25975ebce0ef7bde81d8f111baae573ee161cef335d3a1248f3a2d36a66db2",
       "delegates": [],
       "id": "authority:prd/NFR-2",
       "section": "8. Non-functional requirements (NFR)",
@@ -1102,7 +1102,7 @@
     },
     {
       "authority_class": "prd",
-      "content_sha256": "52141665f0e157c6f8061b7b4ce93ab81304858875505242699d21d1d4160ecf",
+      "content_sha256": "1e25975ebce0ef7bde81d8f111baae573ee161cef335d3a1248f3a2d36a66db2",
       "delegates": [],
       "id": "authority:prd/NFR-3",
       "section": "8. Non-functional requirements (NFR)",
@@ -1111,7 +1111,7 @@
     },
     {
       "authority_class": "prd",
-      "content_sha256": "52141665f0e157c6f8061b7b4ce93ab81304858875505242699d21d1d4160ecf",
+      "content_sha256": "1e25975ebce0ef7bde81d8f111baae573ee161cef335d3a1248f3a2d36a66db2",
       "delegates": [],
       "id": "authority:prd/NFR-4",
       "section": "8. Non-functional requirements (NFR)",
@@ -1120,7 +1120,7 @@
     },
     {
       "authority_class": "prd",
-      "content_sha256": "52141665f0e157c6f8061b7b4ce93ab81304858875505242699d21d1d4160ecf",
+      "content_sha256": "1e25975ebce0ef7bde81d8f111baae573ee161cef335d3a1248f3a2d36a66db2",
       "delegates": [],
       "id": "authority:prd/NFR-5",
       "section": "8. Non-functional requirements (NFR)",
@@ -1129,7 +1129,7 @@
     },
     {
       "authority_class": "prd",
-      "content_sha256": "52141665f0e157c6f8061b7b4ce93ab81304858875505242699d21d1d4160ecf",
+      "content_sha256": "1e25975ebce0ef7bde81d8f111baae573ee161cef335d3a1248f3a2d36a66db2",
       "delegates": [],
       "id": "authority:prd/NFR-6",
       "section": "8. Non-functional requirements (NFR)",
@@ -1138,7 +1138,7 @@
     },
     {
       "authority_class": "prd",
-      "content_sha256": "52141665f0e157c6f8061b7b4ce93ab81304858875505242699d21d1d4160ecf",
+      "content_sha256": "1e25975ebce0ef7bde81d8f111baae573ee161cef335d3a1248f3a2d36a66db2",
       "delegates": [],
       "id": "authority:prd/NFR-7",
       "section": "8. Non-functional requirements (NFR)",
@@ -1147,7 +1147,7 @@
     },
     {
       "authority_class": "prd",
-      "content_sha256": "52141665f0e157c6f8061b7b4ce93ab81304858875505242699d21d1d4160ecf",
+      "content_sha256": "1e25975ebce0ef7bde81d8f111baae573ee161cef335d3a1248f3a2d36a66db2",
       "delegates": [],
       "id": "authority:prd/NFR-8",
       "section": "8. Non-functional requirements (NFR)",
@@ -1156,7 +1156,7 @@
     },
     {
       "authority_class": "prd",
-      "content_sha256": "52141665f0e157c6f8061b7b4ce93ab81304858875505242699d21d1d4160ecf",
+      "content_sha256": "1e25975ebce0ef7bde81d8f111baae573ee161cef335d3a1248f3a2d36a66db2",
       "delegates": [],
       "id": "authority:prd/P-1",
       "section": "5. Principles (P-#) — the philosophy, enforced",
@@ -1165,7 +1165,7 @@
     },
     {
       "authority_class": "prd",
-      "content_sha256": "52141665f0e157c6f8061b7b4ce93ab81304858875505242699d21d1d4160ecf",
+      "content_sha256": "1e25975ebce0ef7bde81d8f111baae573ee161cef335d3a1248f3a2d36a66db2",
       "delegates": [],
       "id": "authority:prd/P-2",
       "section": "5. Principles (P-#) — the philosophy, enforced",
@@ -1174,7 +1174,7 @@
     },
     {
       "authority_class": "prd",
-      "content_sha256": "52141665f0e157c6f8061b7b4ce93ab81304858875505242699d21d1d4160ecf",
+      "content_sha256": "1e25975ebce0ef7bde81d8f111baae573ee161cef335d3a1248f3a2d36a66db2",
       "delegates": [],
       "id": "authority:prd/P-3",
       "section": "5. Principles (P-#) — the philosophy, enforced",
@@ -1183,7 +1183,7 @@
     },
     {
       "authority_class": "prd",
-      "content_sha256": "52141665f0e157c6f8061b7b4ce93ab81304858875505242699d21d1d4160ecf",
+      "content_sha256": "1e25975ebce0ef7bde81d8f111baae573ee161cef335d3a1248f3a2d36a66db2",
       "delegates": [],
       "id": "authority:prd/P-4",
       "section": "5. Principles (P-#) — the philosophy, enforced",
@@ -1192,7 +1192,7 @@
     },
     {
       "authority_class": "prd",
-      "content_sha256": "52141665f0e157c6f8061b7b4ce93ab81304858875505242699d21d1d4160ecf",
+      "content_sha256": "1e25975ebce0ef7bde81d8f111baae573ee161cef335d3a1248f3a2d36a66db2",
       "delegates": [],
       "id": "authority:prd/P-5",
       "section": "5. Principles (P-#) — the philosophy, enforced",
@@ -1201,7 +1201,7 @@
     },
     {
       "authority_class": "prd",
-      "content_sha256": "52141665f0e157c6f8061b7b4ce93ab81304858875505242699d21d1d4160ecf",
+      "content_sha256": "1e25975ebce0ef7bde81d8f111baae573ee161cef335d3a1248f3a2d36a66db2",
       "delegates": [],
       "id": "authority:prd/P-6",
       "section": "5. Principles (P-#) — the philosophy, enforced",
@@ -1210,7 +1210,7 @@
     },
     {
       "authority_class": "prd",
-      "content_sha256": "52141665f0e157c6f8061b7b4ce93ab81304858875505242699d21d1d4160ecf",
+      "content_sha256": "1e25975ebce0ef7bde81d8f111baae573ee161cef335d3a1248f3a2d36a66db2",
       "delegates": [],
       "id": "authority:prd/P-7",
       "section": "5. Principles (P-#) — the philosophy, enforced",
@@ -1219,7 +1219,7 @@
     },
     {
       "authority_class": "prd",
-      "content_sha256": "52141665f0e157c6f8061b7b4ce93ab81304858875505242699d21d1d4160ecf",
+      "content_sha256": "1e25975ebce0ef7bde81d8f111baae573ee161cef335d3a1248f3a2d36a66db2",
       "delegates": [],
       "id": "authority:prd/P-8",
       "section": "5. Principles (P-#) — the philosophy, enforced",
@@ -1228,7 +1228,7 @@
     },
     {
       "authority_class": "prd",
-      "content_sha256": "52141665f0e157c6f8061b7b4ce93ab81304858875505242699d21d1d4160ecf",
+      "content_sha256": "1e25975ebce0ef7bde81d8f111baae573ee161cef335d3a1248f3a2d36a66db2",
       "delegates": [],
       "id": "authority:prd/P-9",
       "section": "5. Principles (P-#) — the philosophy, enforced",
@@ -1237,16 +1237,16 @@
     },
     {
       "authority_class": "prd",
-      "content_sha256": "52141665f0e157c6f8061b7b4ce93ab81304858875505242699d21d1d4160ecf",
+      "content_sha256": "1e25975ebce0ef7bde81d8f111baae573ee161cef335d3a1248f3a2d36a66db2",
       "delegates": [],
       "id": "authority:prd/document",
       "section": "",
       "source": "references/s0ma-prd.md",
-      "status": "Living; version=1.24"
+      "status": "Living; version=1.25"
     },
     {
       "authority_class": "prd",
-      "content_sha256": "52141665f0e157c6f8061b7b4ce93ab81304858875505242699d21d1d4160ecf",
+      "content_sha256": "1e25975ebce0ef7bde81d8f111baae573ee161cef335d3a1248f3a2d36a66db2",
       "delegates": [],
       "id": "authority:prd/glossary.adoption-ladder",
       "section": "11. Glossary",
@@ -1255,7 +1255,7 @@
     },
     {
       "authority_class": "prd",
-      "content_sha256": "52141665f0e157c6f8061b7b4ce93ab81304858875505242699d21d1d4160ecf",
+      "content_sha256": "1e25975ebce0ef7bde81d8f111baae573ee161cef335d3a1248f3a2d36a66db2",
       "delegates": [],
       "id": "authority:prd/glossary.axon",
       "section": "11. Glossary",
@@ -1264,7 +1264,7 @@
     },
     {
       "authority_class": "prd",
-      "content_sha256": "52141665f0e157c6f8061b7b4ce93ab81304858875505242699d21d1d4160ecf",
+      "content_sha256": "1e25975ebce0ef7bde81d8f111baae573ee161cef335d3a1248f3a2d36a66db2",
       "delegates": [],
       "id": "authority:prd/glossary.cell",
       "section": "11. Glossary",
@@ -1273,7 +1273,7 @@
     },
     {
       "authority_class": "prd",
-      "content_sha256": "52141665f0e157c6f8061b7b4ce93ab81304858875505242699d21d1d4160ecf",
+      "content_sha256": "1e25975ebce0ef7bde81d8f111baae573ee161cef335d3a1248f3a2d36a66db2",
       "delegates": [],
       "id": "authority:prd/glossary.component",
       "section": "11. Glossary",
@@ -1282,7 +1282,7 @@
     },
     {
       "authority_class": "prd",
-      "content_sha256": "52141665f0e157c6f8061b7b4ce93ab81304858875505242699d21d1d4160ecf",
+      "content_sha256": "1e25975ebce0ef7bde81d8f111baae573ee161cef335d3a1248f3a2d36a66db2",
       "delegates": [],
       "id": "authority:prd/glossary.dead-code-pathology",
       "section": "11. Glossary",
@@ -1291,7 +1291,7 @@
     },
     {
       "authority_class": "prd",
-      "content_sha256": "52141665f0e157c6f8061b7b4ce93ab81304858875505242699d21d1d4160ecf",
+      "content_sha256": "1e25975ebce0ef7bde81d8f111baae573ee161cef335d3a1248f3a2d36a66db2",
       "delegates": [],
       "id": "authority:prd/glossary.declaration-kind",
       "section": "11. Glossary",
@@ -1300,7 +1300,7 @@
     },
     {
       "authority_class": "prd",
-      "content_sha256": "52141665f0e157c6f8061b7b4ce93ab81304858875505242699d21d1d4160ecf",
+      "content_sha256": "1e25975ebce0ef7bde81d8f111baae573ee161cef335d3a1248f3a2d36a66db2",
       "delegates": [],
       "id": "authority:prd/glossary.derived-edge",
       "section": "11. Glossary",
@@ -1309,7 +1309,7 @@
     },
     {
       "authority_class": "prd",
-      "content_sha256": "52141665f0e157c6f8061b7b4ce93ab81304858875505242699d21d1d4160ecf",
+      "content_sha256": "1e25975ebce0ef7bde81d8f111baae573ee161cef335d3a1248f3a2d36a66db2",
       "delegates": [],
       "id": "authority:prd/glossary.doc-guide",
       "section": "11. Glossary",
@@ -1318,7 +1318,7 @@
     },
     {
       "authority_class": "prd",
-      "content_sha256": "52141665f0e157c6f8061b7b4ce93ab81304858875505242699d21d1d4160ecf",
+      "content_sha256": "1e25975ebce0ef7bde81d8f111baae573ee161cef335d3a1248f3a2d36a66db2",
       "delegates": [],
       "id": "authority:prd/glossary.doc-ref",
       "section": "11. Glossary",
@@ -1327,7 +1327,7 @@
     },
     {
       "authority_class": "prd",
-      "content_sha256": "52141665f0e157c6f8061b7b4ce93ab81304858875505242699d21d1d4160ecf",
+      "content_sha256": "1e25975ebce0ef7bde81d8f111baae573ee161cef335d3a1248f3a2d36a66db2",
       "delegates": [],
       "id": "authority:prd/glossary.drift",
       "section": "11. Glossary",
@@ -1336,7 +1336,7 @@
     },
     {
       "authority_class": "prd",
-      "content_sha256": "52141665f0e157c6f8061b7b4ce93ab81304858875505242699d21d1d4160ecf",
+      "content_sha256": "1e25975ebce0ef7bde81d8f111baae573ee161cef335d3a1248f3a2d36a66db2",
       "delegates": [],
       "id": "authority:prd/glossary.embodiment",
       "section": "11. Glossary",
@@ -1345,7 +1345,7 @@
     },
     {
       "authority_class": "prd",
-      "content_sha256": "52141665f0e157c6f8061b7b4ce93ab81304858875505242699d21d1d4160ecf",
+      "content_sha256": "1e25975ebce0ef7bde81d8f111baae573ee161cef335d3a1248f3a2d36a66db2",
       "delegates": [],
       "id": "authority:prd/glossary.example",
       "section": "11. Glossary",
@@ -1354,7 +1354,7 @@
     },
     {
       "authority_class": "prd",
-      "content_sha256": "52141665f0e157c6f8061b7b4ce93ab81304858875505242699d21d1d4160ecf",
+      "content_sha256": "1e25975ebce0ef7bde81d8f111baae573ee161cef335d3a1248f3a2d36a66db2",
       "delegates": [],
       "id": "authority:prd/glossary.ganglion",
       "section": "11. Glossary",
@@ -1363,7 +1363,7 @@
     },
     {
       "authority_class": "prd",
-      "content_sha256": "52141665f0e157c6f8061b7b4ce93ab81304858875505242699d21d1d4160ecf",
+      "content_sha256": "1e25975ebce0ef7bde81d8f111baae573ee161cef335d3a1248f3a2d36a66db2",
       "delegates": [],
       "id": "authority:prd/glossary.import-hook",
       "section": "11. Glossary",
@@ -1372,7 +1372,7 @@
     },
     {
       "authority_class": "prd",
-      "content_sha256": "52141665f0e157c6f8061b7b4ce93ab81304858875505242699d21d1d4160ecf",
+      "content_sha256": "1e25975ebce0ef7bde81d8f111baae573ee161cef335d3a1248f3a2d36a66db2",
       "delegates": [],
       "id": "authority:prd/glossary.interoception",
       "section": "11. Glossary",
@@ -1381,7 +1381,7 @@
     },
     {
       "authority_class": "prd",
-      "content_sha256": "52141665f0e157c6f8061b7b4ce93ab81304858875505242699d21d1d4160ecf",
+      "content_sha256": "1e25975ebce0ef7bde81d8f111baae573ee161cef335d3a1248f3a2d36a66db2",
       "delegates": [],
       "id": "authority:prd/glossary.ir",
       "section": "11. Glossary",
@@ -1390,7 +1390,7 @@
     },
     {
       "authority_class": "prd",
-      "content_sha256": "52141665f0e157c6f8061b7b4ce93ab81304858875505242699d21d1d4160ecf",
+      "content_sha256": "1e25975ebce0ef7bde81d8f111baae573ee161cef335d3a1248f3a2d36a66db2",
       "delegates": [],
       "id": "authority:prd/glossary.metacognition",
       "section": "11. Glossary",
@@ -1399,7 +1399,7 @@
     },
     {
       "authority_class": "prd",
-      "content_sha256": "52141665f0e157c6f8061b7b4ce93ab81304858875505242699d21d1d4160ecf",
+      "content_sha256": "1e25975ebce0ef7bde81d8f111baae573ee161cef335d3a1248f3a2d36a66db2",
       "delegates": [],
       "id": "authority:prd/glossary.mirror",
       "section": "11. Glossary",
@@ -1408,7 +1408,7 @@
     },
     {
       "authority_class": "prd",
-      "content_sha256": "52141665f0e157c6f8061b7b4ce93ab81304858875505242699d21d1d4160ecf",
+      "content_sha256": "1e25975ebce0ef7bde81d8f111baae573ee161cef335d3a1248f3a2d36a66db2",
       "delegates": [],
       "id": "authority:prd/glossary.naming-law",
       "section": "11. Glossary",
@@ -1417,7 +1417,7 @@
     },
     {
       "authority_class": "prd",
-      "content_sha256": "52141665f0e157c6f8061b7b4ce93ab81304858875505242699d21d1d4160ecf",
+      "content_sha256": "1e25975ebce0ef7bde81d8f111baae573ee161cef335d3a1248f3a2d36a66db2",
       "delegates": [],
       "id": "authority:prd/glossary.nerve",
       "section": "11. Glossary",
@@ -1426,7 +1426,7 @@
     },
     {
       "authority_class": "prd",
-      "content_sha256": "52141665f0e157c6f8061b7b4ce93ab81304858875505242699d21d1d4160ecf",
+      "content_sha256": "1e25975ebce0ef7bde81d8f111baae573ee161cef335d3a1248f3a2d36a66db2",
       "delegates": [],
       "id": "authority:prd/glossary.parity-baseline",
       "section": "11. Glossary",
@@ -1435,7 +1435,7 @@
     },
     {
       "authority_class": "prd",
-      "content_sha256": "52141665f0e157c6f8061b7b4ce93ab81304858875505242699d21d1d4160ecf",
+      "content_sha256": "1e25975ebce0ef7bde81d8f111baae573ee161cef335d3a1248f3a2d36a66db2",
       "delegates": [],
       "id": "authority:prd/glossary.perimeter",
       "section": "11. Glossary",
@@ -1444,7 +1444,7 @@
     },
     {
       "authority_class": "prd",
-      "content_sha256": "52141665f0e157c6f8061b7b4ce93ab81304858875505242699d21d1d4160ecf",
+      "content_sha256": "1e25975ebce0ef7bde81d8f111baae573ee161cef335d3a1248f3a2d36a66db2",
       "delegates": [],
       "id": "authority:prd/glossary.proprioception",
       "section": "11. Glossary",
@@ -1453,7 +1453,7 @@
     },
     {
       "authority_class": "prd",
-      "content_sha256": "52141665f0e157c6f8061b7b4ce93ab81304858875505242699d21d1d4160ecf",
+      "content_sha256": "1e25975ebce0ef7bde81d8f111baae573ee161cef335d3a1248f3a2d36a66db2",
       "delegates": [],
       "id": "authority:prd/glossary.release-channel",
       "section": "11. Glossary",
@@ -1462,7 +1462,7 @@
     },
     {
       "authority_class": "prd",
-      "content_sha256": "52141665f0e157c6f8061b7b4ce93ab81304858875505242699d21d1d4160ecf",
+      "content_sha256": "1e25975ebce0ef7bde81d8f111baae573ee161cef335d3a1248f3a2d36a66db2",
       "delegates": [],
       "id": "authority:prd/glossary.self-knowledge",
       "section": "11. Glossary",
@@ -1471,7 +1471,7 @@
     },
     {
       "authority_class": "prd",
-      "content_sha256": "52141665f0e157c6f8061b7b4ce93ab81304858875505242699d21d1d4160ecf",
+      "content_sha256": "1e25975ebce0ef7bde81d8f111baae573ee161cef335d3a1248f3a2d36a66db2",
       "delegates": [],
       "id": "authority:prd/glossary.self-model",
       "section": "11. Glossary",
@@ -1480,7 +1480,7 @@
     },
     {
       "authority_class": "prd",
-      "content_sha256": "52141665f0e157c6f8061b7b4ce93ab81304858875505242699d21d1d4160ecf",
+      "content_sha256": "1e25975ebce0ef7bde81d8f111baae573ee161cef335d3a1248f3a2d36a66db2",
       "delegates": [],
       "id": "authority:prd/glossary.strictness-modes",
       "section": "11. Glossary",
@@ -1489,7 +1489,7 @@
     },
     {
       "authority_class": "prd",
-      "content_sha256": "52141665f0e157c6f8061b7b4ce93ab81304858875505242699d21d1d4160ecf",
+      "content_sha256": "1e25975ebce0ef7bde81d8f111baae573ee161cef335d3a1248f3a2d36a66db2",
       "delegates": [],
       "id": "authority:prd/glossary.studi0",
       "section": "11. Glossary",
@@ -1498,7 +1498,7 @@
     },
     {
       "authority_class": "prd",
-      "content_sha256": "52141665f0e157c6f8061b7b4ce93ab81304858875505242699d21d1d4160ecf",
+      "content_sha256": "1e25975ebce0ef7bde81d8f111baae573ee161cef335d3a1248f3a2d36a66db2",
       "delegates": [],
       "id": "authority:prd/glossary.verifier",
       "section": "11. Glossary",
@@ -1507,7 +1507,7 @@
     },
     {
       "authority_class": "prd",
-      "content_sha256": "52141665f0e157c6f8061b7b4ce93ab81304858875505242699d21d1d4160ecf",
+      "content_sha256": "1e25975ebce0ef7bde81d8f111baae573ee161cef335d3a1248f3a2d36a66db2",
       "delegates": [],
       "id": "authority:prd/section.problem-statement",
       "section": "2",
@@ -1516,7 +1516,7 @@
     },
     {
       "authority_class": "prd",
-      "content_sha256": "52141665f0e157c6f8061b7b4ce93ab81304858875505242699d21d1d4160ecf",
+      "content_sha256": "1e25975ebce0ef7bde81d8f111baae573ee161cef335d3a1248f3a2d36a66db2",
       "delegates": [],
       "id": "authority:prd/section.product-thesis",
       "section": "3",
@@ -1525,7 +1525,7 @@
     },
     {
       "authority_class": "prd",
-      "content_sha256": "52141665f0e157c6f8061b7b4ce93ab81304858875505242699d21d1d4160ecf",
+      "content_sha256": "1e25975ebce0ef7bde81d8f111baae573ee161cef335d3a1248f3a2d36a66db2",
       "delegates": [],
       "id": "authority:prd/section.vision",
       "section": "1",
@@ -2264,7 +2264,7 @@
         "authority:prd/NFR-6"
       ],
       "id": "concept:feedback",
-      "plain_definition": "Feedback is the path for telling the people who make s0ma what happened: a report prepared on your own machine, shown to you whole, and sent only after you have approved that exact report. Preparation is local and needs no network. The feedback data is redacted by a fixed rule and limited to an agreed list of context, so no transcripts, prompts, source, raw logs, or hardware identifiers travel by default. What you approved is what is transmitted, what is stored, and what the receipt refers back to.",
+      "plain_definition": "Feedback is the path for telling the people who make s0ma what happened: a report prepared on your own machine, shown to you whole, and sent only after you have approved that exact report. Preparation is local and needs no network, and sending needs nothing set up: the first time you approve a report, s0ma asks the s0ma team's feedback service for this machine's token, which carries nothing about you, the machine or a project. The feedback data is redacted by a fixed rule and limited to an agreed list of context, so no transcripts, prompts, source, raw logs, or hardware identifiers travel by default. What you approved is what is transmitted, what is stored, and what the receipt refers back to.",
       "purpose": "Sending anything from a developer's machine is a trust decision, and the only honest way to ask for it is to show the whole feedback report first and let the person say no. Building it this way also keeps it harmless: nothing about preparing or sending a feedback report can change what a build, a check, or a running system does.",
       "related_concepts": [
         [
@@ -5745,7 +5745,7 @@
         },
         {
           "approval_boundary": "You are approving one exact feedback report — the one printed just above the question, ending in its fingerprint. Nothing is sent until you answer yes, and answering anything else sends nothing at all.",
-          "expected_outcome": "The report on screen field by field, in the words you wrote, ending in the fingerprint that ties it to what you approve; then two questions — whether kn0wthyself may contact you, and whether to send exactly this.",
+          "expected_outcome": "The report on screen field by field, in the words you wrote, ending in the fingerprint that ties it to what you approve; then one question, whether to send exactly this.",
           "purpose": "Write up what the picture showed you in one line, and read back the report s0ma composed from it before deciding anything.",
           "surface": "cli:s0ma/feedback"
         },
@@ -5757,7 +5757,7 @@
         },
         {
           "approval_boundary": "The same approval as the first time, asked again on the saved report: nothing is sent until you answer yes, and answering no leaves the draft exactly where it was.",
-          "expected_outcome": "The saved report shown again in full, the contact answer you already gave repeated back to you, and the same send question — a second look at exactly what would travel.",
+          "expected_outcome": "The saved report shown again in full, and the same send question: a second look at exactly what would travel.",
           "purpose": "Read the saved report once more and finish sending it, or decide again not to.",
           "surface": "cli:s0ma/feedback/submit"
         }
@@ -5889,7 +5889,7 @@
     "build_channel": "preview",
     "release_version": "0.25.0",
     "schema": "s0ma-docs-model@1",
-    "snapshot_hash": "sha256:236880d827576949"
+    "snapshot_hash": "sha256:809a958d8915d8ad"
   },
   "surfaces": [
     {
@@ -5906,7 +5906,7 @@
         "adapter_id": "cli",
         "schema_version": "s0ma-docs-model@1",
         "source": "python:s0ma_dsl.cli.main.S0maCLI.build_parser",
-        "source_sha256": "083e69138db68029c9dadeeffb0565c8d1ecfc53101676c9d3ac25cf13e55dd9"
+        "source_sha256": "fc8a5ae5cb48582032e3c739549e2651759168834843dc8c65cefee25ff93c88"
       },
       "public_name": "s0ma adopt",
       "side_effects": [
@@ -5927,7 +5927,7 @@
         "adapter_id": "cli",
         "schema_version": "s0ma-docs-model@1",
         "source": "python:s0ma_dsl.cli.main.S0maCLI.build_parser",
-        "source_sha256": "083e69138db68029c9dadeeffb0565c8d1ecfc53101676c9d3ac25cf13e55dd9"
+        "source_sha256": "fc8a5ae5cb48582032e3c739549e2651759168834843dc8c65cefee25ff93c88"
       },
       "public_name": "s0ma adopt baseline",
       "side_effects": [
@@ -5949,7 +5949,7 @@
         "adapter_id": "cli",
         "schema_version": "s0ma-docs-model@1",
         "source": "python:s0ma_dsl.cli.main.S0maCLI.build_parser",
-        "source_sha256": "083e69138db68029c9dadeeffb0565c8d1ecfc53101676c9d3ac25cf13e55dd9"
+        "source_sha256": "fc8a5ae5cb48582032e3c739549e2651759168834843dc8c65cefee25ff93c88"
       },
       "public_name": "s0ma adopt draft",
       "side_effects": [
@@ -5969,7 +5969,7 @@
         "adapter_id": "cli",
         "schema_version": "s0ma-docs-model@1",
         "source": "python:s0ma_dsl.cli.main.S0maCLI.build_parser",
-        "source_sha256": "083e69138db68029c9dadeeffb0565c8d1ecfc53101676c9d3ac25cf13e55dd9"
+        "source_sha256": "fc8a5ae5cb48582032e3c739549e2651759168834843dc8c65cefee25ff93c88"
       },
       "public_name": "s0ma adopt file",
       "side_effects": [
@@ -5991,7 +5991,7 @@
         "adapter_id": "cli",
         "schema_version": "s0ma-docs-model@1",
         "source": "python:s0ma_dsl.cli.main.S0maCLI.build_parser",
-        "source_sha256": "083e69138db68029c9dadeeffb0565c8d1ecfc53101676c9d3ac25cf13e55dd9"
+        "source_sha256": "fc8a5ae5cb48582032e3c739549e2651759168834843dc8c65cefee25ff93c88"
       },
       "public_name": "s0ma adopt init",
       "side_effects": [
@@ -6013,7 +6013,7 @@
         "adapter_id": "cli",
         "schema_version": "s0ma-docs-model@1",
         "source": "python:s0ma_dsl.cli.main.S0maCLI.build_parser",
-        "source_sha256": "083e69138db68029c9dadeeffb0565c8d1ecfc53101676c9d3ac25cf13e55dd9"
+        "source_sha256": "fc8a5ae5cb48582032e3c739549e2651759168834843dc8c65cefee25ff93c88"
       },
       "public_name": "s0ma adopt scan",
       "side_effects": [
@@ -6034,7 +6034,7 @@
         "adapter_id": "cli",
         "schema_version": "s0ma-docs-model@1",
         "source": "python:s0ma_dsl.cli.main.S0maCLI.build_parser",
-        "source_sha256": "083e69138db68029c9dadeeffb0565c8d1ecfc53101676c9d3ac25cf13e55dd9"
+        "source_sha256": "fc8a5ae5cb48582032e3c739549e2651759168834843dc8c65cefee25ff93c88"
       },
       "public_name": "s0ma adopt status",
       "side_effects": [
@@ -6055,7 +6055,7 @@
         "adapter_id": "cli",
         "schema_version": "s0ma-docs-model@1",
         "source": "python:s0ma_dsl.cli.main.S0maCLI.build_parser",
-        "source_sha256": "083e69138db68029c9dadeeffb0565c8d1ecfc53101676c9d3ac25cf13e55dd9"
+        "source_sha256": "fc8a5ae5cb48582032e3c739549e2651759168834843dc8c65cefee25ff93c88"
       },
       "public_name": "s0ma adopt verify-parity",
       "side_effects": [
@@ -6076,7 +6076,7 @@
         "adapter_id": "cli",
         "schema_version": "s0ma-docs-model@1",
         "source": "python:s0ma_dsl.cli.main.S0maCLI.build_parser",
-        "source_sha256": "083e69138db68029c9dadeeffb0565c8d1ecfc53101676c9d3ac25cf13e55dd9"
+        "source_sha256": "fc8a5ae5cb48582032e3c739549e2651759168834843dc8c65cefee25ff93c88"
       },
       "public_name": "s0ma build",
       "side_effects": [
@@ -6098,7 +6098,7 @@
         "adapter_id": "cli",
         "schema_version": "s0ma-docs-model@1",
         "source": "python:s0ma_dsl.cli.main.S0maCLI.build_parser",
-        "source_sha256": "083e69138db68029c9dadeeffb0565c8d1ecfc53101676c9d3ac25cf13e55dd9"
+        "source_sha256": "fc8a5ae5cb48582032e3c739549e2651759168834843dc8c65cefee25ff93c88"
       },
       "public_name": "s0ma check",
       "side_effects": [
@@ -6120,7 +6120,7 @@
         "adapter_id": "cli",
         "schema_version": "s0ma-docs-model@1",
         "source": "python:s0ma_dsl.cli.main.S0maCLI.build_parser",
-        "source_sha256": "083e69138db68029c9dadeeffb0565c8d1ecfc53101676c9d3ac25cf13e55dd9"
+        "source_sha256": "fc8a5ae5cb48582032e3c739549e2651759168834843dc8c65cefee25ff93c88"
       },
       "public_name": "s0ma deferred-surface",
       "side_effects": [
@@ -6141,7 +6141,7 @@
         "adapter_id": "cli",
         "schema_version": "s0ma-docs-model@1",
         "source": "python:s0ma_dsl.cli.main.S0maCLI.build_parser",
-        "source_sha256": "083e69138db68029c9dadeeffb0565c8d1ecfc53101676c9d3ac25cf13e55dd9"
+        "source_sha256": "fc8a5ae5cb48582032e3c739549e2651759168834843dc8c65cefee25ff93c88"
       },
       "public_name": "s0ma docs",
       "side_effects": [
@@ -6162,7 +6162,7 @@
         "adapter_id": "cli",
         "schema_version": "s0ma-docs-model@1",
         "source": "python:s0ma_dsl.cli.main.S0maCLI.build_parser",
-        "source_sha256": "083e69138db68029c9dadeeffb0565c8d1ecfc53101676c9d3ac25cf13e55dd9"
+        "source_sha256": "fc8a5ae5cb48582032e3c739549e2651759168834843dc8c65cefee25ff93c88"
       },
       "public_name": "s0ma docs check",
       "side_effects": [
@@ -6183,7 +6183,7 @@
         "adapter_id": "cli",
         "schema_version": "s0ma-docs-model@1",
         "source": "python:s0ma_dsl.cli.main.S0maCLI.build_parser",
-        "source_sha256": "083e69138db68029c9dadeeffb0565c8d1ecfc53101676c9d3ac25cf13e55dd9"
+        "source_sha256": "fc8a5ae5cb48582032e3c739549e2651759168834843dc8c65cefee25ff93c88"
       },
       "public_name": "s0ma docs check-drift",
       "side_effects": [
@@ -6204,7 +6204,7 @@
         "adapter_id": "cli",
         "schema_version": "s0ma-docs-model@1",
         "source": "python:s0ma_dsl.cli.main.S0maCLI.build_parser",
-        "source_sha256": "083e69138db68029c9dadeeffb0565c8d1ecfc53101676c9d3ac25cf13e55dd9"
+        "source_sha256": "fc8a5ae5cb48582032e3c739549e2651759168834843dc8c65cefee25ff93c88"
       },
       "public_name": "s0ma docs compose",
       "side_effects": [
@@ -6226,7 +6226,7 @@
         "adapter_id": "cli",
         "schema_version": "s0ma-docs-model@1",
         "source": "python:s0ma_dsl.cli.main.S0maCLI.build_parser",
-        "source_sha256": "083e69138db68029c9dadeeffb0565c8d1ecfc53101676c9d3ac25cf13e55dd9"
+        "source_sha256": "fc8a5ae5cb48582032e3c739549e2651759168834843dc8c65cefee25ff93c88"
       },
       "public_name": "s0ma docs list",
       "side_effects": [
@@ -6247,7 +6247,7 @@
         "adapter_id": "cli",
         "schema_version": "s0ma-docs-model@1",
         "source": "python:s0ma_dsl.cli.main.S0maCLI.build_parser",
-        "source_sha256": "083e69138db68029c9dadeeffb0565c8d1ecfc53101676c9d3ac25cf13e55dd9"
+        "source_sha256": "fc8a5ae5cb48582032e3c739549e2651759168834843dc8c65cefee25ff93c88"
       },
       "public_name": "s0ma docs render",
       "side_effects": [
@@ -6269,7 +6269,7 @@
         "adapter_id": "cli",
         "schema_version": "s0ma-docs-model@1",
         "source": "python:s0ma_dsl.cli.main.S0maCLI.build_parser",
-        "source_sha256": "083e69138db68029c9dadeeffb0565c8d1ecfc53101676c9d3ac25cf13e55dd9"
+        "source_sha256": "fc8a5ae5cb48582032e3c739549e2651759168834843dc8c65cefee25ff93c88"
       },
       "public_name": "s0ma docs search",
       "side_effects": [
@@ -6290,7 +6290,7 @@
         "adapter_id": "cli",
         "schema_version": "s0ma-docs-model@1",
         "source": "python:s0ma_dsl.cli.main.S0maCLI.build_parser",
-        "source_sha256": "083e69138db68029c9dadeeffb0565c8d1ecfc53101676c9d3ac25cf13e55dd9"
+        "source_sha256": "fc8a5ae5cb48582032e3c739549e2651759168834843dc8c65cefee25ff93c88"
       },
       "public_name": "s0ma docs show",
       "side_effects": [
@@ -6311,7 +6311,7 @@
         "adapter_id": "cli",
         "schema_version": "s0ma-docs-model@1",
         "source": "python:s0ma_dsl.cli.main.S0maCLI.build_parser",
-        "source_sha256": "083e69138db68029c9dadeeffb0565c8d1ecfc53101676c9d3ac25cf13e55dd9"
+        "source_sha256": "fc8a5ae5cb48582032e3c739549e2651759168834843dc8c65cefee25ff93c88"
       },
       "public_name": "s0ma docs verify",
       "side_effects": [
@@ -6332,7 +6332,7 @@
         "adapter_id": "cli",
         "schema_version": "s0ma-docs-model@1",
         "source": "python:s0ma_dsl.cli.main.S0maCLI.build_parser",
-        "source_sha256": "083e69138db68029c9dadeeffb0565c8d1ecfc53101676c9d3ac25cf13e55dd9"
+        "source_sha256": "fc8a5ae5cb48582032e3c739549e2651759168834843dc8c65cefee25ff93c88"
       },
       "public_name": "s0ma doctor",
       "side_effects": [
@@ -6353,7 +6353,7 @@
         "adapter_id": "cli",
         "schema_version": "s0ma-docs-model@1",
         "source": "python:s0ma_dsl.cli.main.S0maCLI.build_parser",
-        "source_sha256": "083e69138db68029c9dadeeffb0565c8d1ecfc53101676c9d3ac25cf13e55dd9"
+        "source_sha256": "fc8a5ae5cb48582032e3c739549e2651759168834843dc8c65cefee25ff93c88"
       },
       "public_name": "s0ma examples",
       "side_effects": [
@@ -6374,7 +6374,7 @@
         "adapter_id": "cli",
         "schema_version": "s0ma-docs-model@1",
         "source": "python:s0ma_dsl.cli.main.S0maCLI.build_parser",
-        "source_sha256": "083e69138db68029c9dadeeffb0565c8d1ecfc53101676c9d3ac25cf13e55dd9"
+        "source_sha256": "fc8a5ae5cb48582032e3c739549e2651759168834843dc8c65cefee25ff93c88"
       },
       "public_name": "s0ma examples run",
       "side_effects": [
@@ -6392,12 +6392,12 @@
       "governed_by": [],
       "id": "cli:s0ma/feedback",
       "intent": "Send feedback about s0ma, and manage the reports you have sent",
-      "manual_exception": "The handler this command reaches was transcribed from the dispatch — argparse records none — and is s0ma_dsl.cli.main.S0maCLI._cmd_feedback, a method of a registered component; the binding names the class because a method is not separately registered. Bare `s0ma feedback` is the interactive compose: it reads the machine's stored access token, saves the report as a local draft, shows it, and sends it to the s0ma service only after you approve it.",
+      "manual_exception": "The handler this command reaches was transcribed from the dispatch — argparse records none — and is s0ma_dsl.cli.main.S0maCLI._cmd_feedback, a method of a registered component; the binding names the class because a method is not separately registered. Bare `s0ma feedback` is the interactive compose: it saves the report as a local draft, shows it, and sends it to the s0ma service only after you approve it, first asking the service for this machine's feedback token when it has none.",
       "provenance": {
         "adapter_id": "cli",
         "schema_version": "s0ma-docs-model@1",
         "source": "python:s0ma_dsl.cli.main.S0maCLI.build_parser",
-        "source_sha256": "083e69138db68029c9dadeeffb0565c8d1ecfc53101676c9d3ac25cf13e55dd9"
+        "source_sha256": "fc8a5ae5cb48582032e3c739549e2651759168834843dc8c65cefee25ff93c88"
       },
       "public_name": "s0ma feedback",
       "side_effects": [
@@ -6414,12 +6414,12 @@
       "governed_by": [],
       "id": "cli:s0ma/feedback/delete",
       "intent": "Delete one of your feedback reports, or all of them",
-      "manual_exception": "The handler this command reaches was transcribed from the dispatch — argparse records none — and is s0ma_dsl.cli.feedback_commands.cmd_feedback_delete, which nothing registers, so this command reaches no component the model can address. It asks the service what you have on file and deletes; a report id is its own confirmation, and --all previews the whole list and asks before deleting any of it.",
+      "manual_exception": "The handler this command reaches was transcribed from the dispatch — argparse records none — and is s0ma_dsl.cli.feedback_commands.cmd_feedback_delete, which nothing registers, so this command reaches no component the model can address. It asks the service what you have on file and deletes; a report id is its own confirmation, and --all previews the whole list and asks before deleting any of it. With no feedback token it asks nothing, and it never asks for a token.",
       "provenance": {
         "adapter_id": "cli",
         "schema_version": "s0ma-docs-model@1",
         "source": "python:s0ma_dsl.cli.main.S0maCLI.build_parser",
-        "source_sha256": "083e69138db68029c9dadeeffb0565c8d1ecfc53101676c9d3ac25cf13e55dd9"
+        "source_sha256": "fc8a5ae5cb48582032e3c739549e2651759168834843dc8c65cefee25ff93c88"
       },
       "public_name": "s0ma feedback delete",
       "side_effects": [
@@ -6440,7 +6440,7 @@
         "adapter_id": "cli",
         "schema_version": "s0ma-docs-model@1",
         "source": "python:s0ma_dsl.cli.main.S0maCLI.build_parser",
-        "source_sha256": "083e69138db68029c9dadeeffb0565c8d1ecfc53101676c9d3ac25cf13e55dd9"
+        "source_sha256": "fc8a5ae5cb48582032e3c739549e2651759168834843dc8c65cefee25ff93c88"
       },
       "public_name": "s0ma feedback drafts",
       "side_effects": [
@@ -6455,12 +6455,12 @@
       "governed_by": [],
       "id": "cli:s0ma/feedback/list",
       "intent": "List the feedback reports you have sent",
-      "manual_exception": "The handler this command reaches was transcribed from the dispatch — argparse records none — and is s0ma_dsl.cli.feedback_commands.cmd_feedback_list, which nothing registers, so this command reaches no component the model can address. It reads the machine's stored access token and asks the service for the reports you have sent.",
+      "manual_exception": "The handler this command reaches was transcribed from the dispatch — argparse records none — and is s0ma_dsl.cli.feedback_commands.cmd_feedback_list, which nothing registers, so this command reaches no component the model can address. It reads the machine's stored feedback token and asks the service for the reports you have sent. With no token it asks nothing, and it never asks for a token.",
       "provenance": {
         "adapter_id": "cli",
         "schema_version": "s0ma-docs-model@1",
         "source": "python:s0ma_dsl.cli.main.S0maCLI.build_parser",
-        "source_sha256": "083e69138db68029c9dadeeffb0565c8d1ecfc53101676c9d3ac25cf13e55dd9"
+        "source_sha256": "fc8a5ae5cb48582032e3c739549e2651759168834843dc8c65cefee25ff93c88"
       },
       "public_name": "s0ma feedback list",
       "side_effects": [
@@ -6480,7 +6480,7 @@
         "adapter_id": "cli",
         "schema_version": "s0ma-docs-model@1",
         "source": "python:s0ma_dsl.cli.main.S0maCLI.build_parser",
-        "source_sha256": "083e69138db68029c9dadeeffb0565c8d1ecfc53101676c9d3ac25cf13e55dd9"
+        "source_sha256": "fc8a5ae5cb48582032e3c739549e2651759168834843dc8c65cefee25ff93c88"
       },
       "public_name": "s0ma feedback submit",
       "side_effects": [
@@ -6504,7 +6504,7 @@
         "adapter_id": "cli",
         "schema_version": "s0ma-docs-model@1",
         "source": "python:s0ma_dsl.cli.main.S0maCLI.build_parser",
-        "source_sha256": "083e69138db68029c9dadeeffb0565c8d1ecfc53101676c9d3ac25cf13e55dd9"
+        "source_sha256": "fc8a5ae5cb48582032e3c739549e2651759168834843dc8c65cefee25ff93c88"
       },
       "public_name": "s0ma graph",
       "side_effects": [
@@ -6525,7 +6525,7 @@
         "adapter_id": "cli",
         "schema_version": "s0ma-docs-model@1",
         "source": "python:s0ma_dsl.cli.main.S0maCLI.build_parser",
-        "source_sha256": "083e69138db68029c9dadeeffb0565c8d1ecfc53101676c9d3ac25cf13e55dd9"
+        "source_sha256": "fc8a5ae5cb48582032e3c739549e2651759168834843dc8c65cefee25ff93c88"
       },
       "public_name": "s0ma inspect",
       "side_effects": [
@@ -6546,7 +6546,7 @@
         "adapter_id": "cli",
         "schema_version": "s0ma-docs-model@1",
         "source": "python:s0ma_dsl.cli.main.S0maCLI.build_parser",
-        "source_sha256": "083e69138db68029c9dadeeffb0565c8d1ecfc53101676c9d3ac25cf13e55dd9"
+        "source_sha256": "fc8a5ae5cb48582032e3c739549e2651759168834843dc8c65cefee25ff93c88"
       },
       "public_name": "s0ma migrate",
       "side_effects": [
@@ -6567,7 +6567,7 @@
         "adapter_id": "cli",
         "schema_version": "s0ma-docs-model@1",
         "source": "python:s0ma_dsl.cli.main.S0maCLI.build_parser",
-        "source_sha256": "083e69138db68029c9dadeeffb0565c8d1ecfc53101676c9d3ac25cf13e55dd9"
+        "source_sha256": "fc8a5ae5cb48582032e3c739549e2651759168834843dc8c65cefee25ff93c88"
       },
       "public_name": "s0ma migrate-ext",
       "side_effects": [
@@ -6589,7 +6589,7 @@
         "adapter_id": "cli",
         "schema_version": "s0ma-docs-model@1",
         "source": "python:s0ma_dsl.cli.main.S0maCLI.build_parser",
-        "source_sha256": "083e69138db68029c9dadeeffb0565c8d1ecfc53101676c9d3ac25cf13e55dd9"
+        "source_sha256": "fc8a5ae5cb48582032e3c739549e2651759168834843dc8c65cefee25ff93c88"
       },
       "public_name": "s0ma migrate-layout",
       "side_effects": [
@@ -6609,7 +6609,7 @@
         "adapter_id": "cli",
         "schema_version": "s0ma-docs-model@1",
         "source": "python:s0ma_dsl.cli.main.S0maCLI.build_parser",
-        "source_sha256": "083e69138db68029c9dadeeffb0565c8d1ecfc53101676c9d3ac25cf13e55dd9"
+        "source_sha256": "fc8a5ae5cb48582032e3c739549e2651759168834843dc8c65cefee25ff93c88"
       },
       "public_name": "s0ma migrate grammar",
       "side_effects": [
@@ -6631,7 +6631,7 @@
         "adapter_id": "cli",
         "schema_version": "s0ma-docs-model@1",
         "source": "python:s0ma_dsl.cli.main.S0maCLI.build_parser",
-        "source_sha256": "083e69138db68029c9dadeeffb0565c8d1ecfc53101676c9d3ac25cf13e55dd9"
+        "source_sha256": "fc8a5ae5cb48582032e3c739549e2651759168834843dc8c65cefee25ff93c88"
       },
       "public_name": "s0ma new",
       "side_effects": [
@@ -6653,7 +6653,7 @@
         "adapter_id": "cli",
         "schema_version": "s0ma-docs-model@1",
         "source": "python:s0ma_dsl.cli.main.S0maCLI.build_parser",
-        "source_sha256": "083e69138db68029c9dadeeffb0565c8d1ecfc53101676c9d3ac25cf13e55dd9"
+        "source_sha256": "fc8a5ae5cb48582032e3c739549e2651759168834843dc8c65cefee25ff93c88"
       },
       "public_name": "s0ma score",
       "side_effects": [
@@ -6674,7 +6674,7 @@
         "adapter_id": "cli",
         "schema_version": "s0ma-docs-model@1",
         "source": "python:s0ma_dsl.cli.main.S0maCLI.build_parser",
-        "source_sha256": "083e69138db68029c9dadeeffb0565c8d1ecfc53101676c9d3ac25cf13e55dd9"
+        "source_sha256": "fc8a5ae5cb48582032e3c739549e2651759168834843dc8c65cefee25ff93c88"
       },
       "public_name": "s0ma studi0",
       "side_effects": [
@@ -6697,7 +6697,7 @@
         "adapter_id": "cli",
         "schema_version": "s0ma-docs-model@1",
         "source": "python:s0ma_dsl.cli.main.S0maCLI.build_parser",
-        "source_sha256": "083e69138db68029c9dadeeffb0565c8d1ecfc53101676c9d3ac25cf13e55dd9"
+        "source_sha256": "fc8a5ae5cb48582032e3c739549e2651759168834843dc8c65cefee25ff93c88"
       },
       "public_name": "s0ma test",
       "side_effects": [
@@ -6720,7 +6720,7 @@
         "adapter_id": "cli",
         "schema_version": "s0ma-docs-model@1",
         "source": "python:s0ma_dsl.cli.main.S0maCLI.build_parser",
-        "source_sha256": "083e69138db68029c9dadeeffb0565c8d1ecfc53101676c9d3ac25cf13e55dd9"
+        "source_sha256": "fc8a5ae5cb48582032e3c739549e2651759168834843dc8c65cefee25ff93c88"
       },
       "public_name": "s0ma test-conftest",
       "side_effects": [
@@ -6742,7 +6742,7 @@
         "adapter_id": "cli",
         "schema_version": "s0ma-docs-model@1",
         "source": "python:s0ma_dsl.cli.main.S0maCLI.build_parser",
-        "source_sha256": "083e69138db68029c9dadeeffb0565c8d1ecfc53101676c9d3ac25cf13e55dd9"
+        "source_sha256": "fc8a5ae5cb48582032e3c739549e2651759168834843dc8c65cefee25ff93c88"
       },
       "public_name": "s0ma topo",
       "side_effects": [
@@ -6763,7 +6763,7 @@
         "adapter_id": "cli",
         "schema_version": "s0ma-docs-model@1",
         "source": "python:s0ma_dsl.cli.main.S0maCLI.build_parser",
-        "source_sha256": "083e69138db68029c9dadeeffb0565c8d1ecfc53101676c9d3ac25cf13e55dd9"
+        "source_sha256": "fc8a5ae5cb48582032e3c739549e2651759168834843dc8c65cefee25ff93c88"
       },
       "public_name": "s0ma transpile",
       "side_effects": [
@@ -6785,7 +6785,7 @@
         "adapter_id": "cli",
         "schema_version": "s0ma-docs-model@1",
         "source": "python:s0ma_dsl.cli.main.S0maCLI.build_parser",
-        "source_sha256": "083e69138db68029c9dadeeffb0565c8d1ecfc53101676c9d3ac25cf13e55dd9"
+        "source_sha256": "fc8a5ae5cb48582032e3c739549e2651759168834843dc8c65cefee25ff93c88"
       },
       "public_name": "s0ma verify",
       "side_effects": [
@@ -6806,7 +6806,7 @@
         "adapter_id": "cli",
         "schema_version": "s0ma-docs-model@1",
         "source": "python:s0ma_dsl.cli.main.S0maCLI.build_parser",
-        "source_sha256": "083e69138db68029c9dadeeffb0565c8d1ecfc53101676c9d3ac25cf13e55dd9"
+        "source_sha256": "fc8a5ae5cb48582032e3c739549e2651759168834843dc8c65cefee25ff93c88"
       },
       "public_name": "s0ma verify-host",
       "side_effects": [

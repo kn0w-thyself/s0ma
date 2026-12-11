@@ -10,7 +10,7 @@
       "path": "prompts/diagnose_fault.txt"
     },
     "prompts::FEEDBACK_TEMPLATE": {
-      "hash": "sha256:dbc977d44e8657e65f451fbbb1ae70b75144b450be3057192c9d26d68b8147e2",
+      "hash": "sha256:160d4f50f213c45ce4b34cd0c9d1b99305699c301858c74c11b0f4c2e4ef6a4c",
       "path": "prompts/feedback.txt"
     },
     "prompts::FIX_CHECK_FAILURES_TEMPLATE": {
@@ -28,7 +28,7 @@
       "logical_path": "prompts.s0ma",
       "name": "prompts",
       "output": "prompts.py",
-      "output_hash": "sha256:9f6c254361239e2a7efe141d7b5e706c28b9c9137aeee1b62eb219fae845769d",
+      "output_hash": "sha256:d6b885a4fad1747023da34a39602abc425be2c10f96c244d99606073daded29f",
       "role": "source",
       "source": "s0ma_src/prompts.s0ma",
       "source_hash": "sha256:f960a6ef64194f5521760e4b868d553a837f00ca36f058401e3d097541f7381e",
@@ -52,10 +52,10 @@
       "logical_path": "tools.s0ma",
       "name": "tools",
       "output": "tools.py",
-      "output_hash": "sha256:ff93c3b8d56c39311c691d15efcf05765ba9e9ced1d53b1bfc2b57936e6a7448",
+      "output_hash": "sha256:06ea91d4f5afebe61d1fdde99de10c380c2e1e4637620c9801459e726330812b",
       "role": "source",
       "source": "s0ma_src/tools.s0ma",
-      "source_hash": "sha256:658c88c74b2d4e2159c4f188ac5d0a578e7e8c65c46f43aeb6d2380828b586d1",
+      "source_hash": "sha256:e3edca577150459668f8fbe0aaada24afd008a3a4ad719de02000e4eac875d10",
       "source_map": "tools.s0ma.map",
       "source_root": "s0ma_src"
     }
@@ -65,7 +65,7 @@
   "self_context": {
     "json": {
       "path": "self_context.json",
-      "sha256": "sha256:0bfbd12eafc0dce64c867bddaf07a69f7f64cb232ac61fc1a4a8fe0480c3fc9d"
+      "sha256": "sha256:7a9535ae5c7d01e549ad719cb9465be769a990b537c44cfd4c2f20779820db8d"
     },
     "prompt_card": {
       "path": "self_prompt_card.md",

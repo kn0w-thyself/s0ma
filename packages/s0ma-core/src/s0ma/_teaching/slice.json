@@ -352,7 +352,7 @@
     "build_channel": "preview",
     "model_schema": "s0ma-docs-model@1",
     "release_version": "0.25.0",
-    "snapshot_hash": "sha256:236880d827576949"
+    "snapshot_hash": "sha256:809a958d8915d8ad"
   },
   "topics": [
     {
@@ -1760,7 +1760,7 @@
         {
           "fact": "plain_definition",
           "heading": "What it is",
-          "text": "Feedback is the path for telling the people who make s0ma what happened: a report prepared on your own machine, shown to you whole, and sent only after you have approved that exact report. Preparation is local and needs no network. The feedback data is redacted by a fixed rule and limited to an agreed list of context, so no transcripts, prompts, source, raw logs, or hardware identifiers travel by default. What you approved is what is transmitted, what is stored, and what the receipt refers back to."
+          "text": "Feedback is the path for telling the people who make s0ma what happened: a report prepared on your own machine, shown to you whole, and sent only after you have approved that exact report. Preparation is local and needs no network, and sending needs nothing set up: the first time you approve a report, s0ma asks the s0ma team's feedback service for this machine's token, which carries nothing about you, the machine or a project. The feedback data is redacted by a fixed rule and limited to an agreed list of context, so no transcripts, prompts, source, raw logs, or hardware identifiers travel by default. What you approved is what is transmitted, what is stored, and what the receipt refers back to."
         },
         {
           "fact": "purpose",
@@ -4763,9 +4763,9 @@
           "items": [
             "A local address on your own machine, printed and then opened in a browser. The viewer reads what the build produced; it never runs your application.",
             "The whole graph the build produced, wrapped in the reading number it belongs to — the same document the graph command prints, passed on entire rather than summarised, so the picture and the build cannot disagree.",
-            "The report on screen field by field, in the words you wrote, ending in the fingerprint that ties it to what you approve; then two questions — whether kn0wthyself may contact you, and whether to send exactly this.",
+            "The report on screen field by field, in the words you wrote, ending in the fingerprint that ties it to what you approve; then one question, whether to send exactly this.",
             "Every report written on this machine and not yet sent, each with its short identifier and the line you wrote — or one sentence saying there are none, which is the answer when nothing was ever composed.",
-            "The saved report shown again in full, the contact answer you already gave repeated back to you, and the same send question — a second look at exactly what would travel."
+            "The saved report shown again in full, and the same send question: a second look at exactly what would travel."
           ]
         },
         {

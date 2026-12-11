@@ -5,7 +5,7 @@
 | **Product** | s0ma — software self-knowledge platform |
 | **Document** | `references/s0ma-prd.md` |
 | **Status** | Living document — canonical alignment reference for developers and coding agents |
-| **Version** | 1.24 (2026-12-06) |
+| **Version** | 1.25 (2026-12-10) |
 | **Owner** | Rob (kn0wthyself) |
 | **Applies to** | The consolidated `s0ma` monorepo: `s0ma-lang-core`, `s0ma-lang-dsl`, `s0ma-lang-mcp`, `s0ma-lang-studi0` |
 | **Related** | `plans/complete/s0ma-new-consolidation-1.md` (how we get here) · package docs under `packages/*/docs/` |
@@ -624,9 +624,9 @@ commercial settings rather than requirements, and this document does not state t
 > Owner-approved 2026-08-27 (`plans/complete/s0ma-release-pipeline-feedback-1.md` §4, decisions
 > FD-1..FD-13; product notes `plans/notes/feedback_function_notes.md`). Wire formats, error
 > codes, vocabulary, the context allow-list (plan §5.5 = contract §5), redaction profile v1, and
-> the local state layout are frozen in `docs/contracts/feedback-v1.md`; the architecture
-> rationale is `docs/adr/ADR-004-feedback-architecture.md`. The narrow network/local-state
-> exception this family relies on is stated in NFR-6.
+> the local state layout are frozen in `docs/contracts/feedback-v1.md` (re-frozen in place as r7
+> by v1.25); the architecture rationale is `docs/adr/ADR-004-feedback-architecture.md` with its
+> Amendment 1. The narrow network/local-state exception this family relies on is stated in NFR-6.
 
 - **FR-FB-1** consent modes `off` (default) / `suggest` / `standing` (deferred; per-item
   approval binds in every shipped mode; an agent-supplied approval claim is never trusted).
@@ -635,8 +635,13 @@ commercial settings rather than requirements, and this document does not state t
 - **FR-FB-3** exact-payload approval with hash continuity (approved = transmitted = stored =
   receipt).
 - **FR-FB-4** versioned envelope/receipt contracts; changes re-freeze the contract doc.
-- **FR-FB-5** transport auth: scoped, expiring, revocable feedback token exchanged once from
-  the license key; hash-at-rest; the license key never accompanies an envelope.
+- **FR-FB-5** *(amended v1.25)* transport auth: a scoped, expiring, revocable feedback token,
+  stored only as a hash, which a machine obtains with no command, no key and no account the
+  first time its person approves a report, and whose life extends while it is in use. The token
+  belongs to a device identifier with nothing about the person or the machine stored behind it.
+  No feedback surface asks for, sends or mentions a license key, or behaves differently by how
+  its token was obtained. Tokens issued to released clients by the earlier exchange keep working
+  until they expire or are refused.
 - **FR-FB-6** the `s0ma feedback` CLI family is the universal client-independent path.
 - **FR-FB-7** MCP surface: `prepare_feedback` (pure, read-only) + `submit_feedback`
   (elicitation-or-refuse) + `feedback` prompt; honest annotations.
@@ -686,11 +691,15 @@ commercial settings rather than requirements, and this document does not state t
 - **NFR-6 — Security & isolation.** Example execution runs subprocess-isolated with
   configurable timeouts. MCP tools operate on explicit project roots passed by the client; no
   tool may write outside the given project tree. No network access in the load-bearing path.
-  *Narrow feedback exception (v1.9):* the explicitly user-invoked feedback surfaces —
-  `s0ma feedback` (CLI) and the `prepare_feedback`/`submit_feedback` MCP tools — MAY write the
-  user-scoped feedback state directory (`~/.s0ma/`, outside every project tree) and MAY transmit
-  a user-approved, locally-redacted feedback envelope over HTTPS to the control plane.
-  Preparation is always local and network-free; submission always requires the per-item approval
+  *Narrow feedback exception (v1.9; amended v1.25):* the explicitly user-invoked feedback
+  surfaces (`s0ma feedback` on the command line and the `prepare_feedback`/`submit_feedback` MCP
+  tools) MAY write the user-scoped feedback state directory (`~/.s0ma/`, outside every project
+  tree) and MAY make HTTPS requests to the control plane for three kinds of thing and no others:
+  obtaining this machine's feedback token, which sends nothing about the person, the machine or a
+  project; transmitting a user-approved, locally-redacted feedback envelope; and listing or
+  deleting the person's own reports. Each request is made only inside something the person asked
+  for, the token only once they have approved a report or asked for one outright, and none in
+  the background or at installation. Preparation is always local and network-free; submission always requires the per-item approval
   interaction (or, later, an explicit standing policy per FR-FB-1); feedback failures never alter
   any authoring, build, check, import, or runtime result; `s0ma-lang-core` gains no feedback,
   credential, or network code (INV-9, INV-6). The frozen contract is
@@ -744,11 +753,13 @@ commercial settings rather than requirements, and this document does not state t
   described as a route beside the clone. The plugin asks for no license key. With none, it installs
   the toolchain from the public package index at its own version and never contacts the control
   plane. The Desktop extension carries the same launcher, likewise needs no key, and has no
-  setting for one (amended v1.23). The control plane, the keyed installer, and the feedback
-  function's enrolment still depend on an account, and none of the three is offered or described
-  by any surface (amended v1.23, owner ruling 2026-11-30). Sending a feedback report needs that
-  enrolment today, so until sending has a way in that needs no account, the product drafts the
-  report on the person's machine and points them to the public issue tracker.
+  setting for one (amended v1.23). The control plane's channel, the keyed installer, and the
+  feedback function's keyed enrolment still depend on an account, and none of the three is offered
+  or described by any surface (amended v1.23, owner ruling 2026-11-30). Sending a feedback report
+  no longer needs any of them (amended v1.25, owner instruction 2026-12-10): a machine obtains its
+  feedback token from the control plane with no key and no account the first time its person
+  approves a report (FR-FB-5), and the pages that list every request s0ma can make name that host
+  for it.
   The paid convenience channel of §7.5 is built
   and stays built, and it comes **after** the codebase release: the control plane and keyed
   installer (`plans/s0ma-hosting-entitlement-1.md`) serve wheels of all four packages from the
@@ -894,3 +905,4 @@ commercial settings rather than requirements, and this document does not state t
 | 1.22 | 2026-11-30 | Owner ruling of 2026-11-30, made while hand-testing the Claude Desktop extension. **FR-COM-4 (b) is clarified, not changed:** *never mid-session* protects a session from having its toolchain changed underneath it, and a session that began with none has none to change. When the person asks, in that session, for s0ma to be installed, the launcher MAY start the version just installed in that same session. This is what lets the setup helper install s0ma on a yes and hand the session to the real server with no restart. An update to a toolchain that is already running still waits for the next start. No principle and no invariant changes. |
 | 1.23 | 2026-11-30 | Owner ruling of 2026-11-30: "we aren't doing anything with license keys at the moment. It's OK to maintain them in the infrastructure, but no part of the UI, interface, or our internal processes should concern them at all." **§7.5 gains a note saying so:** the channel's machinery stays as infrastructure, and a requirement that names a key, `activate` or `S0MA_LICENSE_KEY` describes that infrastructure, not a surface. **FR-COM-1's built list follows:** the Desktop extension no longer has a key setting, and `activate` is listed in no help and named on no page. **FR-COM-4's closing parenthesis:** `doctor`'s license line is removed; its update line stays a placeholder. **NFR-8's distribution paragraph** records that the control plane, the keyed installer and the feedback function's enrolment are offered and described by no surface, and that until sending feedback has a way in that needs no account, the product drafts the report and points to the public issue tracker. The rest of FR-COM, NFR-6's launcher exception and FR-FB are unchanged. No principle and no invariant changes. |
 | 1.24 | 2026-12-06 | Owner rulings of 2026-12-06. **Installed views:** new FR-STUDI0-11 lets another installed package add a view to studi0, shown under its own tab beside the graph, as data and never as code studi0 runs: an entry point and a `view.json` read once at launch, the package never imported, three read-only routes with their limits, and a Content-Security-Policy on every response that confines every page studi0 serves to studi0 itself. FR-STUDI0-2, -3, -7 and -8 each gain one sentence so that they stay true beside it: an installed view is not the graph and not a graph contract, the policy is part of being local-first, and a view's files are served rather than embedded. With no view installed, studi0 behaves exactly as before. **A separately sold add-on:** the owner's decision that a subscription's first purchase beyond the channel is s0ma c0ntext tools, a closed-source add-on built and sold from its own repository, is recorded where it bears on this one. §7.5's v1.23 note is scoped to the surfaces this repository ships, its opening paragraph names the add-on beside the open source and the channel and scopes its sentence on distributions that run unconditionally to the ones this repository ships, and it names the add-on as the first answer to what a subscription buys beyond the channel, leaving the rest of that question open. The lapse note adds that a lapse stops the add-on's own tools and nothing else. FR-COM-1 adds that the entitlement service also answers whether the add-on may run, through the existing key check, and that the add-on, not this document, specifies how it uses it. FR-COM-2 binds every distribution this repository ships without exception, and names the add-on's online check of its own subscription as the one exception outside the repository, with no offline grace. New FR-COM-6 states the boundary as requirements on this repository: the open packages never import, require or look for the add-on, carry no entitlement code for it, and behave identically whether it is installed, absent or refused, apart from studi0 showing its view; it reaches studi0 only through FR-STUDI0-11, a lapse stops only its own tools, it never becomes a run-time dependency of a built application, and its refusals follow FR-COM-3. NFR-6 records that the add-on's own network use belongs to the add-on and that no package here gains network, credential or proxy code for it. NFR-8 says that every distribution this repository ships is complete and Apache-2.0, that nothing in them is withheld or switched off for the add-on, and that one closed add-on is sold beside them; the words "not open core" are withdrawn from it. Non-goal 2 says that the add-on forwards and can record a user's own requests to a model provider and makes no model call of its own. No principle and no invariant changes. |
+| 1.25 | 2026-12-10 | Owner ruling of 2026-12-10, in his words: "let the service issues a feedback token with no key and no account", and "I want this included in the next version we push". Since v1.23 no surface offers a license key, and under FR-FB-5 as written only a license key could obtain a feedback token, so every feedback surface drafted the report and pointed to the public issue tracker. **FR-FB-5:** a machine obtains its token with no command, no key and no account the first time its person approves a report; the token belongs to a device identifier with nothing about the person or the machine behind it, and its life extends while it is in use; no feedback surface mentions a license key or behaves differently by how its token was obtained; tokens issued to released clients keep working. **NFR-6's feedback exception** now names the three kinds of request the feedback function may make (obtaining the token, sending an approved report, listing or deleting one's own reports), each only inside something the person asked for and none in the background or at installation. **NFR-8's distribution paragraph** no longer says that sending a report needs an account; the channel, the keyed installer and the keyed enrolment are still offered by no surface, and §7.5's note on license keys is unchanged. §7.7's preamble names the contract's revision r7 and ADR-004 Amendment 1. FR-FB-10 and FR-FB-11 do not change. No principle and no invariant changes. |

@@ -566,7 +566,11 @@ how to stop each one.
 Feedback is the point of a beta. If something broke or was harder than it
 should have been, open a
 [bug report](https://github.com/kn0w-thyself/s0ma/issues/new/choose) or start a
-[discussion](https://github.com/kn0w-thyself/s0ma/discussions).
+[discussion](https://github.com/kn0w-thyself/s0ma/discussions). You can also
+send a report from inside s0ma, with `/s0ma:feedback` in Claude or
+`uv run s0ma feedback` in a terminal: you read it first, and it is sent only
+when you approve it. The team cannot reply to it from inside s0ma, so open
+an issue when you want an answer.
 
 ## Documentation
 

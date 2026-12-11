@@ -5091,16 +5091,12 @@ class S0maCLI:
             help="Delete every one of your reports (asks for confirmation first)",
         )
         # Not in the command list on purpose: it is infrastructure that
-        # sending a report does not ask anyone to run. It works exactly the
-        # same, and `s0ma feedback enroll --help` still answers. With no
-        # `help`, argparse lists nothing, and the docs model reads a command
+        # sending a report does not ask anyone to run (the first approved
+        # report mints this machine's token on its own). It takes nothing,
+        # and `s0ma feedback enroll --help` still answers. With no `help`,
+        # argparse lists nothing, and the docs model reads a command
         # argparse does not list as not part of the documented surface.
-        fb_enroll = fb_subs.add_parser("enroll")
-        fb_enroll.add_argument(
-            "--key",
-            default=None,
-            help="Your s0ma license key (default: the S0MA_LICENSE_KEY variable)",
-        )
+        fb_subs.add_parser("enroll")
 
         return parser
 

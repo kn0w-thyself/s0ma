@@ -1339,6 +1339,8 @@ UNINSTALL_SENTENCES: tuple[str, ...] = (
     "You wrote {n} feedback report(s) and did not send them. Removing everything "
     "deletes them.",
     "Removing everything also deletes the tool-call log at `{path}`.",
+    "Removing everything also deletes this machine's feedback token, so any "
+    "reports already sent from here can no longer be listed or deleted from it.",
     "s0ma is removed from this machine. {Your settings are still in `{folder}`.} "
     "s0ma's tools will not work in this conversation any more.",
     "One step is left, and it is Claude's: the s0ma plugin is still on. It does "
@@ -1443,8 +1445,10 @@ class TestTheUninstallSkill:
         text = _one_line(skills["uninstall"])
         reports = text.index("You wrote {n} feedback report(s)")
         log = text.index("Removing everything also deletes the tool-call log at `{path}`.")
+        token = text.index("Removing everything also deletes this machine's feedback token")
         choices = text.index("one question with exactly three choices")
-        assert reports < log < choices
+        assert reports < log < token < choices
+        assert "Then add this to the question every time, last:" in text
         assert "When `telemetry_file_goes_with_all` is `true`" in text
         assert "with {path} the `telemetry_file`" in text
         assert "When `installed` is empty, the first sentence is this instead" in text

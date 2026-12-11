@@ -481,16 +481,17 @@ _SIDE_EFFECTS: Mapping[str, tuple[tuple[str, ...], str]] = {
     ),
     "feedback": (
         ("approval", "network", "read", "write"),
-        "Bare `s0ma feedback` is the interactive compose: it reads the "
-        "machine's stored access token, saves the report as a local draft, "
-        "shows it, and sends it to the s0ma service only after you "
-        "approve it.",
+        "Bare `s0ma feedback` is the interactive compose: it saves the "
+        "report as a local draft, shows it, and sends it to the s0ma "
+        "service only after you approve it, first asking the service for "
+        "this machine's feedback token when it has none.",
     ),
     "feedback/delete": (
         ("approval", "network", "read"),
         "It asks the service what you have on file and deletes; a report "
         "id is its own confirmation, and --all previews the whole list "
-        "and asks before deleting any of it.",
+        "and asks before deleting any of it. With no feedback token it "
+        "asks nothing, and it never asks for a token.",
     ),
     "feedback/drafts": (
         ("read", "write"),
@@ -500,8 +501,9 @@ _SIDE_EFFECTS: Mapping[str, tuple[tuple[str, ...], str]] = {
     ),
     "feedback/list": (
         ("network", "read"),
-        "It reads the machine's stored access token and asks the service "
-        "for the reports you have sent.",
+        "It reads the machine's stored feedback token and asks the service "
+        "for the reports you have sent. With no token it asks nothing, "
+        "and it never asks for a token.",
     ),
     "feedback/submit": (
         ("approval", "network", "read", "write"),

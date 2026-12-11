@@ -14,6 +14,9 @@ What is held here:
 * the approval outcomes — accept, "no" inside the form, decline, cancel,
   and a client that declared no elicitation capability (the FD-6 refusal
   path), each with the draft/receipt consequence the plan names;
+* keyless sending (S9): a machine with no token is asked to approve like
+  any other, and only an accept reaches the feedback service, minting the
+  token first; the form has no contact question (S11);
 * hash continuity — approved == transmitted == receipt, and any drift
   between the report and its fingerprint is refused before anyone is
   asked to approve anything;
@@ -31,6 +34,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import re
 import socket
 from typing import TYPE_CHECKING, Any
 
@@ -51,9 +55,14 @@ if TYPE_CHECKING:
 
 TOOL_RESULT_SCHEMA = "s0ma-tool-result@1"
 
-#: A syntactically valid feedback token, so the token gate is satisfied
-#: without a control plane. Never a real credential.
+#: A syntactically valid feedback token. Never a real credential.
 FAKE_TOKEN = "s0ma_fb_" + "A" * 43
+
+#: The token the fake wire hands out when the engine mints one.
+MINTED_TOKEN = "s0ma_fb_" + "M" * 43
+
+#: The one URL path that mints a token.
+TOKEN_PATH = "/api/feedback/token"
 
 REPORT: dict[str, Any] = {
     "summary": "The BARE_IMPORT remediation did not say where to move the import",
@@ -86,21 +95,40 @@ def enrolled(state_home: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
 
 
 @pytest.fixture()
-def sent() -> Iterator[list[dict[str, Any]]]:
-    """Capture every submission body; answer with a matching receipt."""
+def wire() -> list[dict[str, Any]]:
+    """Every request the engine made, mints included, in order."""
+    return []
+
+
+@pytest.fixture()
+def sent(wire: list[dict[str, Any]]) -> Iterator[list[dict[str, Any]]]:
+    """Capture every submission body; answer with a matching receipt.
+
+    A mint is answered with :data:`MINTED_TOKEN` and recorded on ``wire``
+    only, so ``sent`` holds the reports alone.
+    """
     bodies: list[dict[str, Any]] = []
 
     def fake_request_json(
         method: str,
         url: str,
         *,
-        bearer: str,
+        bearer: str | None,
         body: dict[str, Any] | None = None,
         extra_headers: dict[str, str] | None = None,
         timeout: float = 10.0,
     ) -> feedback_client.FeedbackResult:
+        wire.append({"method": method, "url": url, "bearer": bearer, "body": body})
+        if url.endswith(TOKEN_PATH):
+            return feedback_client.FeedbackResult(
+                ok=True,
+                status_code=200,
+                data={"ok": True, "token": MINTED_TOKEN, "token_prefix": MINTED_TOKEN[:12]},
+            )
         assert body is not None
-        bodies.append({"body": body, "headers": dict(extra_headers or {})})
+        bodies.append(
+            {"body": body, "headers": dict(extra_headers or {}), "bearer": bearer}
+        )
         return feedback_client.FeedbackResult(
             ok=True,
             status_code=200,
@@ -233,6 +261,21 @@ class TestPrepareIsPure:
             (enrolled / ".s0ma" / "installation_id").read_text(encoding="utf-8").strip()
         )
 
+    def test_the_form_names_an_installation_id_only_when_the_report_carries_one(
+        self, state_home: Path
+    ) -> None:
+        """A first report from an MCP-only machine carries none, so says none."""
+        envelope = tools.prepare_feedback_tool(**REPORT)["envelope"]
+        assert "pseudonym" not in envelope["context"]
+        without = tools._feedback_approval_request(envelope)["message"]
+        assert "installation id" not in without
+        assert "your coding client's name. No source code" in without
+
+        with_id = json.loads(json.dumps(envelope))
+        with_id["context"]["pseudonym"] = "inst_" + "0" * 32
+        message = tools._feedback_approval_request(with_id)["message"]
+        assert "a random installation id that is not tied to you" in message
+
     def test_it_redacts_before_anything_is_shown_and_reports_what_it_removed(
         self, state_home: Path
     ) -> None:
@@ -256,17 +299,26 @@ class TestPrepareIsPure:
             result["envelope"]
         )
 
-    def test_a_machine_that_cannot_send_is_warned_before_anyone_composes_more(
-        self, state_home: Path
+    def test_a_machine_with_no_token_is_not_warned_and_nothing_is_requested(
+        self, state_home: Path, monkeypatch: pytest.MonkeyPatch
     ) -> None:
-        result = tools.prepare_feedback_tool(**REPORT)
+        """S9: there is nothing to set up, so there is nothing to warn about."""
 
-        (warning,) = [w for w in result["warnings"] if "not set up to send" in w]
-        assert "Sending a report from s0ma is not available yet." in warning
-        assert "https://github.com/kn0w-thyself/s0ma/issues" in warning
-        assert "where an issue is public" in warning
-        for word in ("enroll", "license", "key", "account", "subscription", "entitle"):
-            assert word not in warning.lower(), word
+        def refuse(*args: Any, **kwargs: Any) -> None:
+            raise AssertionError("prepare_feedback opened a socket")
+
+        monkeypatch.setattr(socket, "create_connection", refuse)
+        monkeypatch.setattr(socket.socket, "connect", refuse)
+
+        result = tools.prepare_feedback_tool(
+            summary="The check command stopped and said nothing",
+            category="bug",
+            impact="minor",
+        )
+
+        assert result["ok"] is True
+        assert result["warnings"] == []
+        assert not (state_home / ".s0ma" / "feedback-token").exists()
 
     def test_the_context_carries_the_calling_client_over_a_session(
         self, state_home: Path
@@ -301,22 +353,22 @@ class TestApprovalOutcomes:
     ) -> None:
         prepared, result = _journey(
             elicitation=_elicitation(
-                types.ElicitResult(
-                    action="accept", content={"send": True, "contact_ok": True}
-                )
+                types.ElicitResult(action="accept", content={"send": True})
             )
         )
 
         assert result["ok"] is True
         assert result["receipt"]["feedback_id"].startswith("fb_")
         assert result["receipt"]["payload_sha256"] == prepared["payload_sha256"]
-        assert result["contact_ok"] is True
+        assert "contact_ok" not in result
+        assert "cannot reply to a report from inside s0ma" in result["message"]
+        assert "https://github.com/kn0w-thyself/s0ma/issues" in result["message"]
         assert len(sent) == 1
         wrapper = sent[0]["body"]
         assert wrapper["schema"] == "s0ma-feedback-submission@1"
         assert wrapper["channel"] == "mcp"
         assert wrapper["approval_method"] == "mcp_elicitation"
-        assert wrapper["contact_ok"] is True
+        assert wrapper["contact_ok"] is False, "S11: always false"
         assert sent[0]["headers"]["Idempotency-Key"]
 
     def test_accept_leaves_a_receipt_in_the_log_and_no_unsent_draft(
@@ -380,7 +432,9 @@ class TestApprovalOutcomes:
 
         assert result["ok"] is False
         assert result["code"] == "APPROVAL_UNAVAILABLE"
-        assert result["remediation"] == "run: s0ma feedback"
+        assert result["remediation"] == (
+            f"run: s0ma feedback submit {result['draft_id']}"
+        )
         assert sent == []
         assert len(_drafts(enrolled)) == 1
         assert _drafts(enrolled)[0]["draft_id"] == result["draft_id"]
@@ -401,12 +455,10 @@ class TestApprovalOutcomes:
         for step in envelope["reproduction"]:
             assert step in message
         assert "payload" not in message.lower()
+        assert "contact" not in message.lower()
+        assert "cannot reply to a report from inside s0ma" in message
         schema = asked.requestedSchema
-        assert set(schema["properties"]) == {"send", "contact_ok"}
-        assert schema["properties"]["contact_ok"]["description"] == (
-            "May kn0wthyself contact you about this report?"
-        )
-        assert schema["properties"]["contact_ok"]["default"] is False
+        assert set(schema["properties"]) == {"send"}, "S11: no contact field"
 
 
 class TestTheDataIsTheApprovedData:
@@ -527,27 +579,135 @@ class TestFailuresKeepTheUsersWords:
         assert drafts[0]["draft_id"] == result["draft_id"]
         assert _receipts(enrolled) == []
 
-    def test_an_unenrolled_machine_refuses_before_asking_for_approval(
-        self, state_home: Path
+    def test_a_machine_with_no_token_mints_only_after_the_user_accepts(
+        self,
+        state_home: Path,
+        wire: list[dict[str, Any]],
+        sent: list[dict[str, Any]],
     ) -> None:
-        callback = _elicitation(
-            types.ElicitResult(action="accept", content={"send": True})
-        )
+        """S9: approval first, then the mint, then the report."""
+        requests_when_asked: list[int] = []
+        answer = types.ElicitResult(action="accept", content={"send": True})
 
-        _, result = _journey(elicitation=callback)
+        async def callback(
+            context: Any, params: types.ElicitRequestParams
+        ) -> types.ElicitResult:
+            requests_when_asked.append(len(wire))
+            return answer
+
+        prepared, result = _journey(elicitation=callback)
+
+        assert requests_when_asked == [0], "nothing is requested before approval"
+        assert result["ok"] is True
+        assert [entry["url"].endswith(TOKEN_PATH) for entry in wire] == [True, False]
+        assert wire[0]["bearer"] is None
+        assert wire[0]["body"] is None
+        assert sent[0]["bearer"] == MINTED_TOKEN
+        assert sent[0]["body"]["envelope"] == prepared["envelope"]
+        stored = json.loads(
+            (state_home / ".s0ma" / "feedback-token").read_text(encoding="utf-8")
+        )
+        assert stored["token"] == MINTED_TOKEN
+        assert _drafts(state_home) == []
+
+    @pytest.mark.parametrize("action", ["decline", "cancel"])
+    def test_a_machine_with_no_token_that_declines_asks_nothing(
+        self,
+        state_home: Path,
+        wire: list[dict[str, Any]],
+        sent: list[dict[str, Any]],
+        action: str,
+    ) -> None:
+        _, result = _journey(elicitation=_elicitation(types.ElicitResult(action=action)))
 
         assert result["ok"] is False
-        assert result["code"] == "INVALID_TOKEN"
-        assert callback.seen == []  # type: ignore[attr-defined]
-        assert _drafts(state_home) == []
-        assert "not set up to send feedback" in result["error"]
-        assert result["remediation"].startswith(
-            "Sending a report from s0ma is not available yet."
+        assert wire == []
+        assert not (state_home / ".s0ma" / "feedback-token").exists()
+        assert len(_drafts(state_home)) == 1
+
+    def test_a_machine_with_no_token_and_no_approval_form_asks_nothing(
+        self,
+        state_home: Path,
+        wire: list[dict[str, Any]],
+        sent: list[dict[str, Any]],
+    ) -> None:
+        _, result = _journey(elicitation=None)
+
+        assert result["ok"] is False
+        assert result["code"] == "APPROVAL_UNAVAILABLE"
+        assert wire == []
+        assert not (state_home / ".s0ma" / "feedback-token").exists()
+
+    def test_a_mint_that_fails_keeps_the_draft_and_says_so_plainly(
+        self, state_home: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        calls: list[str] = []
+
+        def busy(
+            method: str, url: str, **kwargs: Any
+        ) -> feedback_client.FeedbackResult:
+            calls.append(url)
+            return feedback_client.FeedbackResult(
+                ok=False,
+                code="RATE_LIMITED",
+                status_code=429,
+                retry_after=900,
+                remediation="Too many keyless mints from this address.",
+            )
+
+        monkeypatch.setattr(feedback_client, "request_json", busy)
+
+        _, result = _journey(
+            elicitation=_elicitation(
+                types.ElicitResult(action="accept", content={"send": True})
+            )
         )
-        assert "https://github.com/kn0w-thyself/s0ma/issues" in result["remediation"]
-        said = f"{result['error']} {result['remediation']}".lower()
-        for word in ("enroll", "license", "key", "account", "subscription", "entitle"):
-            assert word not in said, word
+
+        assert result["ok"] is False
+        assert result["code"] == "RATE_LIMITED"
+        assert result["retry_after"] == 900
+        assert "nothing was sent" in result["error"]
+        assert "in about 15 minutes" in result["remediation"]
+        assert "keyless" not in result["remediation"]
+        assert len(calls) == 1 and calls[0].endswith(TOKEN_PATH)
+        drafts = _drafts(state_home)
+        assert len(drafts) == 1
+        assert drafts[0]["draft_id"] == result["draft_id"]
+        assert not (state_home / ".s0ma" / "feedback-token").exists()
+
+    def test_a_paused_service_keeps_the_draft_and_shows_its_words(
+        self, enrolled: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        remediation = (
+            "Sending reports is paused. Your report is kept as a draft on your "
+            "machine; you can open an issue at "
+            "https://github.com/kn0w-thyself/s0ma/issues."
+        )
+        calls: list[str] = []
+
+        def paused(
+            method: str, url: str, **kwargs: Any
+        ) -> feedback_client.FeedbackResult:
+            calls.append(url)
+            return feedback_client._server_failure(  # noqa: SLF001 - the engine's shape
+                {"ok": False, "code": "FEEDBACK_PAUSED", "remediation": remediation},
+                503,
+                None,
+            )
+
+        monkeypatch.setattr(feedback_client, "request_json", paused)
+
+        _, result = _journey(
+            elicitation=_elicitation(
+                types.ElicitResult(action="accept", content={"send": True})
+            )
+        )
+
+        assert result["ok"] is False
+        assert result["code"] == "FEEDBACK_PAUSED"
+        assert result["remediation"] == remediation
+        assert len(calls) == 1, "no mint and no retry after a pause"
+        assert len(_drafts(enrolled)) == 1
 
     def test_a_direct_python_call_never_sends_without_an_approval(
         self, enrolled: Path, sent: list[dict[str, Any]]
@@ -632,7 +792,6 @@ class TestTheServedSurface:
         assert set(served["submit_feedback"].inputSchema["properties"]) == {
             "envelope",
             "payload_sha256",
-            "contact_ok",
         }
         properties = set(served["prepare_feedback"].inputSchema["properties"])
         assert "mcp_client" not in properties
@@ -682,3 +841,83 @@ class TestTheServedSurface:
             assert "payload" not in description.lower().replace(
                 "payload_sha256", ""
             )
+
+
+#: S13's forbidden words, as a person would read them. ``key`` is matched as
+#: a word, so an ``Idempotency-Key`` header (never shown) is not a hit.
+FORBIDDEN_WORDS = re.compile(
+    r"\blicen[cs]e|\bkeys?\b|\baccounts?\b|\bentitle|\banonymous|payload",
+    re.IGNORECASE,
+)
+
+
+def _readable(document: dict[str, Any]) -> list[str]:
+    """The fields of a tool result that a person or an agent reads as prose."""
+    texts = [
+        str(document[name])
+        for name in ("error", "remediation", "message")
+        if document.get(name)
+    ]
+    texts.extend(str(warning) for warning in document.get("warnings") or [])
+    request = document.get("approval_request") or {}
+    texts.extend(str(value) for value in request.values())
+    return texts
+
+
+def test_no_feedback_tool_text_says_a_forbidden_word(
+    state_home: Path,
+    wire: list[dict[str, Any]],
+    sent: list[dict[str, Any]],
+) -> None:
+    """S13: no license, key, account, entitlement, anonymous or payload."""
+    shown: list[str] = []
+    callback = _elicitation(types.ElicitResult(action="decline"))
+    prepared, declined = _journey(elicitation=callback)
+    shown += _readable(prepared) + _readable(declined)
+    shown.append(str(callback.seen[0].message))  # type: ignore[attr-defined]
+    shown += _readable(_journey(elicitation=None)[1])
+    shown += _readable(
+        _journey(
+            elicitation=_elicitation(
+                types.ElicitResult(action="accept", content={"send": True})
+            )
+        )[1]
+    )
+    preview = tools.submit_feedback_tool(
+        envelope=prepared["envelope"],
+        payload_sha256=prepared["payload_sha256"],
+        mcp_approval={"action": "preview"},
+    )
+    shown += _readable(preview)
+    served = {tool.name: tool for tool in asyncio.run(create_server().list_tools())}
+    for name in ("prepare_feedback", "submit_feedback"):
+        shown.append(
+            (served[name].description or "").replace("payload_sha256", "")
+        )
+
+    # Assigned and restored by hand rather than through monkeypatch: the
+    # ``sent`` fixture already replaced this function, and monkeypatch would
+    # put that fake back at teardown, after ``sent`` restored the original.
+    in_place = feedback_client.request_json
+    try:
+        for refusal in (
+            feedback_client.FeedbackResult(ok=False, code="RATE_LIMITED", retry_after=60),
+            feedback_client.FeedbackResult(ok=False, code="NETWORK_UNREACHABLE"),
+        ):
+            (state_home / ".s0ma" / "feedback-token").unlink(missing_ok=True)
+            feedback_client.request_json = (  # type: ignore[assignment]
+                lambda *args, answer=refusal, **kwargs: answer
+            )
+            shown += _readable(
+                _journey(
+                    elicitation=_elicitation(
+                        types.ElicitResult(action="accept", content={"send": True})
+                    )
+                )[1]
+            )
+    finally:
+        feedback_client.request_json = in_place  # type: ignore[assignment]
+
+    assert len(shown) > 10
+    for text in shown:
+        assert not FORBIDDEN_WORDS.search(text), text

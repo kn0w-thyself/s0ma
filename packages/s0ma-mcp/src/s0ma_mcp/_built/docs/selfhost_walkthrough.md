@@ -5,7 +5,7 @@ module: "tools"
 format: "markdown"
 intent: "How the s0ma authoring MCP server hosts itself: its tools, resources, and prompts are authored as s0ma modules, registered at bootstrap, served from the self-model registry — and the running server will tell you so."
 schema_version: "3.0.0"
-content_hash: "1:cd8a6a5e58c5c4c0180a3ec22a301b70681577a5927adf2e51a7a7579ef65613"
+content_hash: "1:be35600ad7423c8afb997038a51cd76eb2cac290d9cb536bd710416b8a632c53"
 ---
 
 # The server that describes itself
