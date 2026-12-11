@@ -5895,7 +5895,7 @@
   ],
   "sequences": [],
   "stamp": {
-    "build_channel": "preview",
+    "build_channel": "release",
     "release_version": "0.26.0",
     "schema": "s0ma-docs-model@1",
     "snapshot_hash": "sha256:2336503a2e8de0d5"

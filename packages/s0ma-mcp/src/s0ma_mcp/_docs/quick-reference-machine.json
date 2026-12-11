@@ -526,7 +526,7 @@
     ]
   },
   "identity": {
-    "build_channel": "preview",
+    "build_channel": "release",
     "documentation_root": "docs",
     "edition": 3,
     "explanations": "docs/s0ma_src/quick-reference.json",
@@ -560,7 +560,7 @@
       "python:s0ma_dsl.semantic_state"
     ],
     "readable": "docs/reference/quick-reference-readable.md",
-    "release": "0.26.0 (preview)",
+    "release": "0.26.0",
     "release_version": "0.26.0",
     "revised": "2026-12-08",
     "snapshot_hash": "sha256:2336503a2e8de0d5",

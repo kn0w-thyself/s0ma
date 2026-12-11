@@ -1,9 +1,9 @@
 {
   "identity": {
-    "channel": "preview",
+    "channel": "release",
     "journey": "journey:mcp-authoring-loop",
     "published_by": "doc:guide/mcp-authoring",
-    "release": "0.26.0 (preview)",
+    "release": "0.26.0",
     "snapshot": "sha256:2336503a2e8de0d5"
   },
   "package": {
