@@ -52,14 +52,15 @@ Links on this page are relative to
   `verify: python bootstrap/main.py`; run that through `uv run` too.
 - **Make no temporary folder.** Before you create a demo or a new project,
   check the folder this session is in. It is inside an existing project when
-  it, or a folder above it, holds a `.git` folder or a `pyproject.toml`.
-  Look for them by listing folders, not by running `git`. The folder that
-  holds them is the project. If you are inside a project, do not ask where
-  to put the new folder. Say that you will put it beside that project, in
-  the project's parent folder, give the full path, and go ahead once the
-  person agrees. If they name another place, use that. Otherwise use this
-  folder as its parent. Say the full path of the folder you create. Quote
-  paths that contain spaces.
+  it, or a folder above it, holds `.git` or a `pyproject.toml`. Look for
+  them by listing folders, not by running `git`. The highest folder that
+  holds one is the project. The person's home folder never counts as a
+  project. If you are inside a project, do not ask where to put the new
+  folder. Say that you will put it beside that project, in the project's
+  parent folder, give the full path, and go ahead once the person agrees.
+  If they name another place, use that. If you are not inside a project,
+  use this folder as the parent. Say the full path of the folder you
+  create. Quote paths that contain spaces.
 
 ## Before you start: where are you running?
 
@@ -239,9 +240,9 @@ printed and stop. The one exception is resuming the sample in step 1.
 
    If your session cannot keep studi0 running, cannot bind a local port, or
    cannot give the person a link that works, give them the command to run in
-   a terminal on the computer where the project lives. Use the full paths to s0ma and the
-   project folder. Tell them to leave the terminal open. Carry on when
-   they can see the page.
+   a terminal on the computer where the project lives. Use the full paths to
+   s0ma and the project folder. Tell them to leave the terminal open. Carry
+   on when they can see the page.
 
    When the demo ends, tell them how to stop studi0. If they started it,
    tell them to press Ctrl+C in that terminal. If you started it, they

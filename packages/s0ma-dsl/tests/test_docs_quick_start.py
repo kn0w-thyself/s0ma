@@ -310,7 +310,10 @@ class TestTheSetupFileIsForAnyCodingAgent:
 
     def test_a_new_folder_goes_beside_an_existing_project(self, setup_page: str) -> None:
         rules = " ".join(_section(setup_page, "## Rules you keep").split())
-        assert "holds a `.git` folder or a `pyproject.toml`" in rules
+        assert "holds `.git` or a `pyproject.toml`" in rules
+        assert "The highest folder that holds one is the project" in rules
+        assert "home folder never counts as a project" in rules
+        assert "If you are not inside a project, use this folder as the parent" in rules
         assert "by listing folders, not by running `git`" in rules
         assert "put it beside that project, in the project's parent folder" in rules
         assert "ask the person where to put the new folder" not in rules
