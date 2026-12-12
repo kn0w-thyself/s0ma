@@ -5,10 +5,11 @@
       "cli:s0ma/build",
       "cli:s0ma/check",
       "cli:s0ma/inspect",
-      "cli:s0ma/new"
+      "cli:s0ma/new",
+      "cli:s0ma/walkthrough"
     ],
     "id": "example:transcript/s0ma-with-claude",
-    "intent": "Walk the sample the way Claude does after \"show me\", as far as a machine honestly can. The scaffold lays down step 0, as the walk begins, and the graph command shows that nothing is built yet. Steps 1 and 2 are laid down one at a time, as two answers of \"next\" would, and step 5 lays down the rest in one command, as \"finish\" would. Then the finished sample is checked, built and inspected, and the module that answers its example question is read back. Nothing here runs a model: these are the commands Claude runs, and their output is what it reads.",
+    "intent": "Walk the sample the way Claude does after \"show me\", as far as a machine honestly can. The walkthrough command prints the steps Claude follows, the same page from any folder. The scaffold lays down step 0, as the walk begins, and the graph command shows that nothing is built yet. Steps 1 and 2 are laid down one at a time, as two answers of \"next\" would, and step 5 lays down the rest in one command, as \"finish\" would. Then the finished sample is checked, built and inspected, and the module that answers its example question is read back. Nothing here runs a model: these are the commands Claude runs, and their output is what it reads.",
     "journey": "journey:s0ma-with-claude",
     "not_covered": [
       {
@@ -39,6 +40,33 @@
       "workdir": "support-agent"
     },
     "steps": [
+      {
+        "argv": [
+          "s0ma",
+          "walkthrough"
+        ],
+        "exit_code": 0,
+        "stderr": [
+          {
+            "match": "absent",
+            "text": "Traceback"
+          }
+        ],
+        "stdout": [
+          {
+            "match": "line",
+            "text": "# The s0ma walkthrough"
+          },
+          {
+            "match": "contains",
+            "text": "s0ma new project --sample --step 0 --format json"
+          },
+          {
+            "match": "absent",
+            "text": "Traceback"
+          }
+        ]
+      },
       {
         "argv": [
           "s0ma",

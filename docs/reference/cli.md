@@ -2,7 +2,7 @@
 
 This page is generated. Every line below is read from s0ma itself when the documentation is built, so editing it here would be undone by the next build — the place to make a change is the thing being described.
 
-Every command `s0ma` serves, read off the command-line parser your shell actually meets rather than from a list somebody kept up to date. This build serves 43 commands with 112 options and 33 arguments between them, and 37 of the 43 reach code the model can point at.
+Every command `s0ma` serves, read off the command-line parser your shell actually meets rather than from a list somebody kept up to date. This build serves 44 commands with 112 options and 33 arguments between them, and 38 of the 44 reach code the model can point at.
 
 A line here is wrong? The place to fix it is the command — its help text, its flags, or what its handler does — and the next build writes this page again.
 
@@ -65,6 +65,7 @@ Read from `python:s0ma_dsl.cli.main.S0maCLI.build_parser` when the documentation
 | [`s0ma transpile`](#s0ma-transpile) | Transpile .s0ma file(s) to .py + .s0ma.json + .s0ma.map | `read`, `write` |
 | [`s0ma verify`](#s0ma-verify) | Check transpiled files for drift from .s0ma sources (fast, no transpile needed) | `read` |
 | [`s0ma verify-host`](#s0ma-verify-host) | Explicitly import built production modules under the host application's Python (executes trusted project code) | `read`, `subprocess` |
+| [`s0ma walkthrough`](#s0ma-walkthrough) | Print the steps an AI model follows to walk a person through s0ma's sample, one step at a time | `read` |
 
 ### s0ma adopt
 
@@ -859,3 +860,15 @@ The handler this command reaches was transcribed from the dispatch — argparse 
 | `--module-timeout` | a value | `10.0` | — |
 | `--python` | a value | — | — |
 | `--timeout` | a value | `60.0` | — |
+
+### s0ma walkthrough
+
+Print the steps an AI model follows to walk a person through s0ma's sample, one step at a time
+
+- **Addressed as** — `cli:s0ma/walkthrough`
+- **Running it touches** — `read`
+- **Implemented by** — `component:s0ma_dsl.cli.main.S0maCLI`
+
+The handler this command reaches was transcribed from the dispatch — argparse records none — and is s0ma_dsl.cli.main.S0maCLI._cmd_walkthrough, a method of a registered component; the binding names the class because a method is not separately registered. It reads the walkthrough page that ships in the package and prints it, without resolving a project.
+
+It takes no arguments and no options of its own.

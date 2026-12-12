@@ -2,13 +2,13 @@
 
 This page is generated. Every line below is read from s0ma itself when the documentation is built, so editing it here would be undone by the next build — the place to make a change is the thing being described.
 
-s0ma serves 275 capabilities across 9 channels. Each row names one of them: what it is called, the id the model addresses it by, what it does, what calling it touches, and whether the model can point at the code behind it. 95 of the 275 reach a registered component; the rest carry a written reason instead, and both are listed with their reasons in `docs/_generated/inventory-surfaces.json`.
+s0ma serves 276 capabilities across 9 channels. Each row names one of them: what it is called, the id the model addresses it by, what it does, what calling it touches, and whether the model can point at the code behind it. 96 of the 276 reach a registered component; the rest carry a written reason instead, and both are listed with their reasons in `docs/_generated/inventory-surfaces.json`.
 
 Effects are read from the thing itself wherever the thing declares them: `none`, `read`, `write`, `network`, `subprocess`, `credential`, `approval`. Where a capability declares nothing, the row says so rather than guessing.
 
 ## Command line
 
-43 of the 275. Channel: `cli`.
+44 of the 276. Channel: `cli`.
 
 | Name | Id | What it does | Effects | Binding |
 | --- | --- | --- | --- | --- |
@@ -55,10 +55,11 @@ Effects are read from the thing itself wherever the thing declares them: `none`,
 | s0ma transpile | `cli:s0ma/transpile` | Transpile .s0ma file(s) to .py + .s0ma.json + .s0ma.map | read, write | bound |
 | s0ma verify | `cli:s0ma/verify` | Check transpiled files for drift from .s0ma sources (fast, no transpile needed) | read | bound |
 | s0ma verify-host | `cli:s0ma/verify-host` | Explicitly import built production modules under the host application's Python (executes trusted project code) | read, subprocess | bound |
+| s0ma walkthrough | `cli:s0ma/walkthrough` | Print the steps an AI model follows to walk a person through s0ma's sample, one step at a time | read | bound |
 
 ## Tools an agent can call
 
-27 of the 275. Channel: `mcp_tool`.
+27 of the 276. Channel: `mcp_tool`.
 
 | Name | Id | What it does | Effects | Binding |
 | --- | --- | --- | --- | --- |
@@ -92,7 +93,7 @@ Effects are read from the thing itself wherever the thing declares them: `none`,
 
 ## Resources an agent can read
 
-24 of the 275. Channel: `mcp_resource`.
+24 of the 276. Channel: `mcp_resource`.
 
 | Name | Id | What it does | Effects | Binding |
 | --- | --- | --- | --- | --- |
@@ -123,7 +124,7 @@ Effects are read from the thing itself wherever the thing declares them: `none`,
 
 ## Prompts an agent can start from
 
-5 of the 275. Channel: `mcp_prompt`.
+5 of the 276. Channel: `mcp_prompt`.
 
 | Name | Id | What it does | Effects | Binding |
 | --- | --- | --- | --- | --- |
@@ -135,7 +136,7 @@ Effects are read from the thing itself wherever the thing declares them: `none`,
 
 ## The studi0 viewer
 
-8 of the 275. Channel: `studi0`.
+8 of the 276. Channel: `studi0`.
 
 | Name | Id | What it does | Effects | Binding |
 | --- | --- | --- | --- | --- |
@@ -150,7 +151,7 @@ Effects are read from the thing itself wherever the thing declares them: `none`,
 
 ## The self-description interface
 
-14 of the 275. Channel: `rest`.
+14 of the 276. Channel: `rest`.
 
 | Name | Id | What it does | Effects | Binding |
 | --- | --- | --- | --- | --- |
@@ -171,7 +172,7 @@ Effects are read from the thing itself wherever the thing declares them: `none`,
 
 ## Project settings
 
-19 of the 275. Channel: `config`.
+19 of the 276. Channel: `config`.
 
 | Name | Id | What it does | Effects | Binding |
 | --- | --- | --- | --- | --- |
@@ -197,7 +198,7 @@ Effects are read from the thing itself wherever the thing declares them: `none`,
 
 ## Reports s0ma can make
 
-126 of the 275. Channel: `diagnostic`.
+126 of the 276. Channel: `diagnostic`.
 
 | Name | Id | What it does | Effects | Binding |
 | --- | --- | --- | --- | --- |
@@ -330,7 +331,7 @@ Effects are read from the thing itself wherever the thing declares them: `none`,
 
 ## The Python interface
 
-9 of the 275. Channel: `python`.
+9 of the 276. Channel: `python`.
 
 | Name | Id | What it does | Effects | Binding |
 | --- | --- | --- | --- | --- |

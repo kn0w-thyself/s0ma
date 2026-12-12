@@ -134,7 +134,7 @@
         }
       },
       "complete": true,
-      "covered": 95,
+      "covered": 96,
       "enforced_by": [
         "validate.check_surface_binding",
         "application.check_surface_index"
@@ -1048,7 +1048,7 @@
         "DOC_SURFACE_UNBOUND",
         "DOC_SURFACE_UNCOVERED"
       ],
-      "required": 275,
+      "required": 276,
       "set": "surfaces",
       "uncovered": []
     },
@@ -1264,7 +1264,7 @@
     {
       "ceilings": {},
       "complete": true,
-      "covered": 199,
+      "covered": 200,
       "enforced_by": [
         "providers_catalog.check_completeness"
       ],
@@ -1296,7 +1296,7 @@
       "reports": [
         "DOC_DOCUMENT_UNCATALOGED"
       ],
-      "required": 199,
+      "required": 200,
       "set": "catalog",
       "uncovered": []
     }
@@ -1305,12 +1305,12 @@
     "build_channel": "preview",
     "model_schema": "s0ma-docs-model@1",
     "release_version": "0.26.0",
-    "snapshot_hash": "sha256:9c1bb23eb8470e29"
+    "snapshot_hash": "sha256:29db2c5dd043049e"
   },
   "totals": {
-    "covered": 366,
+    "covered": 368,
     "exceptions": 217,
-    "required": 546,
+    "required": 548,
     "sets": 5,
     "uncovered": 0
   }

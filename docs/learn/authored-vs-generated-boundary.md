@@ -66,4 +66,4 @@ Do not use it to argue that hand-written explanation is unwelcome. Guides are au
 
 - Topic id: `concept:authored-vs-generated-boundary`
 - Release: `0.26.0 (preview)`
-- Documentation snapshot: `sha256:9c1bb23eb8470e29`
+- Documentation snapshot: `sha256:29db2c5dd043049e`

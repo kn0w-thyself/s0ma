@@ -352,7 +352,7 @@
     "build_channel": "preview",
     "model_schema": "s0ma-docs-model@1",
     "release_version": "0.26.0",
-    "snapshot_hash": "sha256:9c1bb23eb8470e29"
+    "snapshot_hash": "sha256:29db2c5dd043049e"
   },
   "topics": [
     {
@@ -4639,6 +4639,7 @@
           "fact": "step_surfaces",
           "heading": "The steps, in order",
           "items": [
+            "cli:s0ma/walkthrough",
             "cli:s0ma/new",
             "cli:s0ma/studi0",
             "studi0:action/api/graph",
@@ -4653,7 +4654,8 @@
           "fact": "step_purposes",
           "heading": "Why each step",
           "items": [
-            "Say \"show me\", or choose the demo when Claude asks what you want to do. Claude lays down s0ma's own sample, a small support agent, in a new folder inside the one the session is in.",
+            "Say \"show me\", or choose the demo when Claude asks what you want to do. Claude first prints the steps it follows to walk you through the sample. They ship inside s0ma, so they match the s0ma you have.",
+            "Claude lays down s0ma's own sample, a small support agent, in a new folder inside the one the session is in.",
             "Claude starts studi0 on the new folder, so you can watch each step arrive.",
             "The page asks for the graph of the last build, which is what it draws.",
             "Claude lays down step 1 and builds it, says what the step added, and waits. Say \"next\" for each step after it, or \"finish\" for all the rest in one command.",
@@ -4667,6 +4669,7 @@
           "fact": "step_outcomes",
           "heading": "What you should see",
           "items": [
+            "A page that starts \"The s0ma walkthrough\" and names each command Claude runs next. It needs no project, so it prints the same page from any folder.",
             "The sample at step 0: its project file and no module, with nothing built yet. Claude keeps what the command printed: the folder, what the sample is, and how many steps it has, which is five.",
             "studi0 opens beside the chat where the session can show a page, and as a link where it cannot. It runs on your own machine and never runs the agent.",
             "Nothing is built yet, so the page says so and stays empty. That is expected at step 0.",

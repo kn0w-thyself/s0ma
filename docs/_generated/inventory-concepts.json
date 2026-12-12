@@ -942,6 +942,6 @@
   "source": {
     "model_schema": "s0ma-docs-model@1",
     "release_version": "0.26.0",
-    "snapshot_hash": "sha256:9c1bb23eb8470e29"
+    "snapshot_hash": "sha256:29db2c5dd043049e"
   }
 }
