@@ -1057,6 +1057,12 @@
       "path": "packages/s0ma-dsl/docs/survival_card.md"
     },
     {
+      "audience": "agent",
+      "disposition": "living-authored",
+      "note": "The page `s0ma walkthrough` prints, shipped in the dsl wheel: the steps a model follows to walk a person through s0ma's sample, one step at a time. The plugin's start skill and the setup file run the command rather than keep a copy. integrations/claude/tests/test_show_me_walk.py holds its sentences and commands, and packages/s0ma-dsl/tests/test_walkthrough.py holds what the command prints.",
+      "path": "packages/s0ma-dsl/src/s0ma_dsl/_walkthrough/walkthrough.md"
+    },
+    {
       "audience": "machine",
       "disposition": "non-documentation",
       "note": "Golden expected-output fixture asserted by tests/test_doc_emitter_golden.py and test_doc_emitter_pipeline.py. Test data, not a document.",

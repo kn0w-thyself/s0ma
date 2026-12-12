@@ -27,8 +27,14 @@
     "steps": [
       {
         "approval_boundary": "",
+        "expected_outcome": "A page that starts \"The s0ma walkthrough\" and names each command Claude runs next. It needs no project, so it prints the same page from any folder.",
+        "purpose": "Say \"show me\", or choose the demo when Claude asks what you want to do. Claude first prints the steps it follows to walk you through the sample. They ship inside s0ma, so they match the s0ma you have.",
+        "surface": "cli:s0ma/walkthrough"
+      },
+      {
+        "approval_boundary": "",
         "expected_outcome": "The sample at step 0: its project file and no module, with nothing built yet. Claude keeps what the command printed: the folder, what the sample is, and how many steps it has, which is five.",
-        "purpose": "Say \"show me\", or choose the demo when Claude asks what you want to do. Claude lays down s0ma's own sample, a small support agent, in a new folder inside the one the session is in.",
+        "purpose": "Claude lays down s0ma's own sample, a small support agent, in a new folder inside the one the session is in.",
         "surface": "cli:s0ma/new"
       },
       {

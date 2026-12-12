@@ -1968,6 +1968,20 @@
     },
     {
       "audiences": [
+        "agent"
+      ],
+      "authority": "",
+      "canonical_source": "packages/s0ma-dsl/src/s0ma_dsl/_walkthrough/walkthrough.md",
+      "covers": [],
+      "governed_by": [],
+      "id": "doc:guide/s0ma-dsl-walkthrough",
+      "kind": "guide",
+      "prose_locator": "packages/s0ma-dsl/src/s0ma_dsl/_walkthrough/walkthrough.md",
+      "status": "living",
+      "title": "The s0ma walkthrough - the steps a model follows to walk a person through the sample"
+    },
+    {
+      "audiences": [
         "user"
       ],
       "authority": "",

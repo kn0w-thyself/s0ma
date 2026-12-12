@@ -20,7 +20,7 @@ the new exception should exist, and then recording the decision.
 
 **Four rulings D5b took, and where each one is proved below.**
 
-1. *``class-granular`` binding counts as bound.* Twenty-eight commands
+1. *``class-granular`` binding counts as bound.* Twenty-nine commands
    dispatch to a method of ``S0maCLI``, which is a registered component;
    the record names the class, because a method is not separately
    registered, and its exception names the method. That is one honest
@@ -134,7 +134,7 @@ class TestTheCliLedger:
     def test_the_three_classes_are_counted_exactly(self, ledger: dict[str, int]) -> None:
         """The ledger as of D5b. Any movement is a decision, so it fails here.
 
-        Twenty-eight, nine and six. A command added or removed changes
+        Twenty-nine, nine and six. A command added or removed changes
         one of these numbers and this test names which — which is the whole
         point of writing them down rather than asserting a total.
 
@@ -148,13 +148,15 @@ class TestTheCliLedger:
         feedback family's ``enroll`` left the unbound count when it was
         hidden from ``--help`` (owner ruling 2026-11-30): a command the
         program does not list is not one the reading documents.
+        ``walkthrough``, which prints the page the sample's walk follows, is
+        the twenty-ninth, and its handler is a method of ``S0maCLI`` too.
         """
         assert ledger == {
-            BOUND_TO_OWNING_CLASS: 28,
+            BOUND_TO_OWNING_CLASS: 29,
             BOUND_DIRECTLY: 9,
             UNBOUND_MACHINERY: 6,
         }
-        assert sum(ledger.values()) == 43
+        assert sum(ledger.values()) == 44
 
     def test_class_granular_counts_as_bound(self) -> None:
         """Ruling 1, stated where the constant that carries it lives."""
@@ -167,7 +169,7 @@ class TestTheCliLedger:
         """The ruling is only honest if the data agrees with it.
 
         A ruling that ``class-granular`` counts as bound would be a
-        convenient fiction if any of those twenty-eight records reached
+        convenient fiction if any of those twenty-nine records reached
         nothing. Each is looked up in the composed bundle and asked for
         its ``component_refs``, so the claim is about the surfaces this
         build really emitted.
@@ -197,7 +199,7 @@ class TestTheCliLedger:
             for identifier, binding_class in CliProvider().exceptions()
             if binding_class == BOUND_TO_OWNING_CLASS
         ]
-        assert len(granular) == 28
+        assert len(granular) == 29
         for identifier in granular:
             surface = by_id[identifier]
             assert surface.component_refs == ("component:s0ma_dsl.cli.main.S0maCLI",)
@@ -592,11 +594,11 @@ class TestTheSideEffectConvention:
         """The convention, stated over the whole composition.
 
         ``()`` is the unanswered question and ``('none',)`` is the answer
-        "nothing". Two hundred and seventy-five surfaces, twenty-nine of
+        "nothing". Two hundred and seventy-six surfaces, twenty-nine of
         them allowed to be silent, and no third case.
         """
         silent = [surface for surface in surfaces if not surface.side_effects]
-        assert len(surfaces) == 275
+        assert len(surfaces) == 276
         assert len(silent) == 29
         for surface in silent:
             key = (surface.provenance.adapter_id, surface.channel)
@@ -714,15 +716,18 @@ class TestTheLedgerDescribesTheRealComposition:
         ganglion's ``watches:`` line, is the two hundred and seventy-fourth,
         and ``GANGLION_NOT_CALLABLE``, which arrived with the build's wiring
         of a part to its ganglia, the two hundred and seventy-fifth.
+        ``s0ma walkthrough``, which prints the page the sample's walk
+        follows, took the command line to forty-four and the total to two
+        hundred and seventy-six.
         A number that moves without a change behind it is a reading that
         changed shape.
         """
-        assert len(surfaces) == 275
+        assert len(surfaces) == 276
         by_adapter = collections.Counter(
             surface.provenance.adapter_id for surface in surfaces
         )
         assert dict(by_adapter) == {
-            "cli": 43,
+            "cli": 44,
             "config": 19,
             "core": 43,
             "diagnostics": 126,

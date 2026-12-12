@@ -45,14 +45,14 @@ migration map; the catalog is what the build reads.
 | Disposition | Meaning | Count |
 |---|---|---|
 | `normative-current` | Binding today. The PRD, the current DSL spec, the current core spec, accepted ADRs, frozen contracts, and the repo agent contract. | 28 |
-| `living-authored` | Hand-written and actively maintained. Guides, READMEs, runbooks, the changelog. | 62 |
+| `living-authored` | Hand-written and actively maintained. Guides, READMEs, runbooks, the changelog. | 63 |
 | `generated` | A rendered output of a generator or the s0ma build. Never hand-edited. | 60 |
 | `mirror` | A byte-for-byte copy of another file in this repo, kept honest by a gate. | 9 |
 | `historical` | A record of the past. Kept for provenance; must not be read as current guidance. | 23 |
 | `superseded-pointer` | A short stub whose only content is "this moved — go here". | 11 |
 | `working-plan` | Plans, notes, and review records: those under `plans/`, this summary beside the ledger it explains, and the result records of the B-phase spikes under `scripts/spikes/`. | 1 |
 | `non-documentation` | A `.md` file that is test data or test scaffolding, not part of the documentation corpus. | 4 |
-| **Total** | | **198** |
+| **Total** | | **199** |
 
 158 files were tracked at Phase A finalization (the walkthrough pointer stub added at the A5-findings pass is the 156th, and A7's two tester documents — `docs/troubleshooting.md` and `docs/uninstall.md` — are the 157th and 158th); the 159th row was this summary, which the ledger
 classifies in advance of its own commit.
@@ -840,3 +840,11 @@ total 189 → 191.
 The tester page under `docs/` is removed on the owner's ruling of 2026-11-30,
 with its catalog and ledger rows. Net: `living-authored` 61 → 60, total
 191 → 190.
+
+The page `s0ma walkthrough` prints,
+`packages/s0ma-dsl/src/s0ma_dsl/_walkthrough/walkthrough.md`, is living-authored
+agent instructions: the steps a model follows to walk a person through s0ma's
+sample. It ships in the dsl wheel, so the walk always matches the s0ma that
+prints it, and the start skill and the setup file run the command rather than
+keep a copy. `integrations/claude/tests/test_show_me_walk.py` holds its
+sentences and commands. Net: `living-authored` 62 → 63, total 198 → 199.

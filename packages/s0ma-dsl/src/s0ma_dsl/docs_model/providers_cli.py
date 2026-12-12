@@ -180,11 +180,12 @@ FLOORS: Mapping[tuple[str, str], int] = {
 #: draw them by themselves:
 #:
 #: * ``read`` covers project discovery. Every command but ``doctor``,
-#:   ``feedback`` and ``new project`` resolves a ``[tool.s0ma]`` project
-#:   before it dispatches, which walks the tree looking for
-#:   ``pyproject.toml``; the three that self-manage resolution read the
-#:   environment or ``~/.s0ma`` instead. No command here is ``none``, and
-#:   a command recorded as ``none`` would be claiming something untrue.
+#:   ``feedback``, ``new project`` and ``walkthrough`` resolves a
+#:   ``[tool.s0ma]`` project before it dispatches, which walks the tree
+#:   looking for ``pyproject.toml``; the four that self-manage resolution
+#:   read the environment, ``~/.s0ma`` or the installed package instead.
+#:   No command here is ``none``, and a command recorded as ``none`` would
+#:   be claiming something untrue.
 #: * ``credential`` marks a command that *accepts or exchanges* a secret.
 #:   No documented command does today. Reading the stored access token in
 #:   order to authenticate a request is part of ``network``; marking every
@@ -261,6 +262,7 @@ _HANDLERS: Mapping[str, str] = {
     "graph": "s0ma_dsl.cli.main.S0maCLI._cmd_graph",
     "studi0": "s0ma_dsl.cli.main.S0maCLI._cmd_studi0",
     "topo": "s0ma_dsl.cli.main.S0maCLI._cmd_topo",
+    "walkthrough": "s0ma_dsl.cli.main.S0maCLI._cmd_walkthrough",
     "verify": "s0ma_dsl.cli.main.S0maCLI._cmd_verify",
     "verify-host": "s0ma_dsl.cli.main.S0maCLI._cmd_verify_host",
     "adopt": "s0ma_dsl.cli.main.S0maCLI._cmd_adopt",
@@ -590,6 +592,11 @@ _SIDE_EFFECTS: Mapping[str, tuple[tuple[str, ...], str]] = {
         "It runs the host Python as a subprocess and has it import the "
         "built production modules, which executes the project's own "
         "code.",
+    ),
+    "walkthrough": (
+        ("read",),
+        "It reads the walkthrough page that ships in the package and "
+        "prints it, without resolving a project.",
     ),
 }
 

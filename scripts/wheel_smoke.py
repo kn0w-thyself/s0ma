@@ -746,6 +746,13 @@ DSL_SNAPSHOT_MEMBER = "s0ma_dsl/_docs_snapshot/s0ma-docs-model.json"
 DSL_EVIDENCE_PREFIX = "s0ma_dsl/_docs_snapshot/evidence/"
 EVIDENCE_SOURCE = ROOT / "docs" / "s0ma_src" / "evidence"
 
+#: Where the s0ma-lang-dsl wheel carries the page `s0ma walkthrough` prints,
+#: and the file in the checkout it is packaged from.
+DSL_WALKTHROUGH_MEMBER = "s0ma_dsl/_walkthrough/walkthrough.md"
+WALKTHROUGH_SOURCE = (
+    ROOT / "packages" / "s0ma-dsl" / "src" / "s0ma_dsl" / "_walkthrough" / "walkthrough.md"
+)
+
 
 @dataclass(frozen=True)
 class DocsPayloads:
@@ -1163,6 +1170,21 @@ def _assert_dsl_evidence(wheel: Path) -> None:
     )
 
 
+def _assert_dsl_walkthrough(wheel: Path) -> None:
+    """The dsl wheel carries the page `s0ma walkthrough` prints, byte for byte."""
+    with zipfile.ZipFile(wheel) as archive:
+        assert DSL_WALKTHROUGH_MEMBER in archive.namelist(), (
+            f"the s0ma-lang-dsl wheel has no {DSL_WALKTHROUGH_MEMBER}, so "
+            f"`s0ma walkthrough` has nothing to print"
+        )
+        carried = archive.read(DSL_WALKTHROUGH_MEMBER)
+    assert carried == WALKTHROUGH_SOURCE.read_bytes(), (
+        f"the s0ma-lang-dsl wheel's {DSL_WALKTHROUGH_MEMBER} is not the "
+        f"checkout's {WALKTHROUGH_SOURCE.relative_to(ROOT)}"
+    )
+    print(f"wheel payload: s0ma-lang-dsl carries {DSL_WALKTHROUGH_MEMBER}")
+
+
 def _assert_docs_identity(by_name: Mapping[str, Path], *, head_tag: str = "") -> None:
     """The wheel-side half of H2, over the wheels this run built."""
     from s0ma_dsl.docs_model.manifest import manifest_from_json
@@ -1208,6 +1230,7 @@ def _inspect_wheels(dist: Path, *, head_tag: str = "") -> list[Path]:
     _assert_umbrella_wheel(by_name["s0ma-lang"])
     _assert_docs_identity(by_name, head_tag=head_tag)
     _assert_dsl_evidence(by_name["s0ma-lang-dsl"])
+    _assert_dsl_walkthrough(by_name["s0ma-lang-dsl"])
     return [by_name[item.distribution] for item in EXPECTED]
 
 

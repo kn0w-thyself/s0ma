@@ -1868,6 +1868,23 @@ def run_show_me_walk(cli: Path, env: dict[str, str], parent: Path, results: Resu
         command = [str(cli), "new", "project", *where, "--sample", "--step", str(number), "--format", "json"]
         return walk_json(run(command, env, parent), f"--sample --step {number}")
 
+    # The skill and the setup file print the walk's steps first, with the
+    # installed s0ma, and follow them.
+    printed = run([str(cli), "walkthrough"], env, parent)
+    expect(printed.code == 0, f"s0ma walkthrough exited {printed.code}: {printed.stderr.strip()}")
+    expect(
+        printed.stdout.startswith("# The s0ma walkthrough"),
+        f"s0ma walkthrough printed {printed.stdout[:80]!r} first",
+    )
+    expect(
+        "s0ma new project --sample --step 0 --format json" in printed.stdout,
+        "s0ma walkthrough does not name the walk's step 0 command",
+    )
+    results.add(
+        "show-me walk, the walkthrough",
+        f"exit 0, {len(printed.stdout.splitlines())} lines, names the step 0 command",
+    )
+
     first = step(0, None)
     check_walk_step(first, 0, steps, sample)
     root = Path(str(first.get("project_root")))

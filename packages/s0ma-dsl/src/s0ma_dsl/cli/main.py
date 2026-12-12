@@ -4018,6 +4018,18 @@ class S0maCLI:
             help="Output format (default: text)",
         )
 
+        # --- walkthrough ---
+        # Print the steps an AI model follows to walk a person through
+        # s0ma's sample. The steps ship in this package, so they always
+        # match the s0ma that prints them. No project is needed.
+        subparsers.add_parser(
+            "walkthrough",
+            help=(
+                "Print the steps an AI model follows to walk a person "
+                "through s0ma's sample, one step at a time"
+            ),
+        )
+
         # --- verify ---
         # M11 (feedback 5–6): the resolved [tool.s0ma].bootstrap_files
         # tuple is consulted to recognise declared plain-Python entry
@@ -5180,7 +5192,15 @@ class S0maCLI:
         # twice. The rest of the family (`adopt file`, and bare `s0ma
         # adopt`) still resolves: `adopt file` writes project state and
         # refuses without a project.
-        self_managed_resolution = args.command in {"doctor", "feedback"} or (
+        #
+        # `walkthrough` joins them too. It prints a page that ships in this
+        # package and reads no project, so it works from any folder, and
+        # a discovery warning would be noise in front of the page.
+        self_managed_resolution = args.command in {
+            "doctor",
+            "feedback",
+            "walkthrough",
+        } or (
             args.command == "new" and getattr(args, "type", None) == "project"
         ) or (
             args.command == "adopt"
@@ -5223,6 +5243,7 @@ class S0maCLI:
                 "graph": self._cmd_graph,
                 "studi0": self._cmd_studi0,
                 "topo": self._cmd_topo,
+                "walkthrough": self._cmd_walkthrough,
                 "verify": self._cmd_verify,
                 "verify-host": self._cmd_verify_host,
                 "adopt": self._cmd_adopt,
@@ -9568,6 +9589,22 @@ class S0maCLI:
             launch_options["port"] = args.port
         exit_code: int = studi0.launch(project_root, **launch_options)
         return exit_code
+
+    # -------------------------------------------------------------------
+    # walkthrough
+    # -------------------------------------------------------------------
+
+    def _cmd_walkthrough(self, args: argparse.Namespace) -> int:
+        """Print the packaged walkthrough exactly as it ships.
+
+        Read through ``importlib.resources``, so it works from an
+        installed wheel as well as from a checkout.
+        """
+        from importlib.resources import files
+
+        page = files("s0ma_dsl") / "_walkthrough" / "walkthrough.md"
+        sys.stdout.write(page.read_text(encoding="utf-8"))
+        return EXIT_SUCCESS
 
     # -------------------------------------------------------------------
     # topo (M10 — feedback 5–6)
