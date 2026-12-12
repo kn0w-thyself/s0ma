@@ -11,6 +11,16 @@ Historical entries describe artifacts as they were named at the time.
 
 ## [Unreleased]
 
+### Added
+
+- **`s0ma walkthrough` prints the steps Claude follows to walk you through
+  s0ma's sample.** The walk used to be written twice, in the plugin's start
+  skill and in the setup file, and the two had drifted. It now ships inside
+  s0ma, so it always matches the s0ma that is installed, and both of those
+  run the command and follow what it prints. The setup file is read from
+  `main` while the s0ma it installs is the last release, so it keeps its
+  own steps for a s0ma that has no `walkthrough` command yet.
+
 ### Changed
 
 - **The sample walk says what the sample is before it builds step 1.** When

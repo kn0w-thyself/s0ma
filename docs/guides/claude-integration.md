@@ -61,7 +61,9 @@ through the first one.
 **What you have.** Everything the `s0ma` command does: making, checking,
 building and inspecting a project, and bringing existing code onto
 s0ma. studi0, which `s0ma studi0` starts. The support-agent sample, walked one
-step at a time with `s0ma new project --sample --step`. The same documentation
+step at a time with `s0ma new project --sample --step`, and the steps Claude
+follows to walk you through it, which `s0ma walkthrough` prints. The same
+documentation
 the server serves, through `s0ma docs`.
 
 **What you do not have.**
@@ -321,7 +323,8 @@ step appears in studi0 as it lands. When the last step is built and checked,
 it asks you to ask a question about the sample, and answers from the
 project's own model, the intent and rules the project declares, not from its
 code. Say "show me" again in the same folder and it picks up at the step the
-sample is on.
+sample is on. The steps Claude follows ship inside s0ma, so they match the
+s0ma you have, and `s0ma walkthrough` prints them.
 
 s0ma's own tools in Claude arrive with your next session. Until then, Claude
 works through the `s0ma` command, so nothing waits on a restart.

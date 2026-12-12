@@ -120,6 +120,21 @@ s0ma docs show journey:retrofit-existing-codebase
 
 ## 1) The support-agent demo
 
+The demo's steps ship inside s0ma, so they always match the s0ma that is
+installed. Print them, and follow them from the first step to the last:
+
+```text
+s0ma walkthrough
+```
+
+**Done when** the person's question about the demo is answered from what the
+project declares about itself.
+
+If the installed s0ma has no `walkthrough` command, it is older than this
+page. Follow the steps below instead.
+
+### With a s0ma that has no walkthrough command
+
 Build s0ma's own sample one step at a time while studi0 shows each step land.
 The person sets the pace. Everything you say about the sample comes from what
 s0ma prints. If a command fails, or its JSON has `"ok": false`, say what it

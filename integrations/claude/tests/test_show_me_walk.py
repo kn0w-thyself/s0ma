@@ -1,12 +1,19 @@
-"""The start skill's "show me" walk, held to its decided words and to s0ma.
+"""The "show me" walk, held to its decided words and to s0ma.
 
-The walk says five sentences word for word. Their gaps are filled from what
-``s0ma new project --sample --step N --format json`` prints, so the walk
-itself holds none of the sample's own words: a new sample, or new words for
-this one, needs no edit in the walk. The one place the skill names the sample
-is the introduction for someone who wants to learn s0ma, which offers "a
-support agent" in words the owner decided; a test below fails if the sample
-stops being one.
+The walk's words live in one place: the page ``s0ma walkthrough`` prints,
+which ships inside the dsl package as ``s0ma_dsl/_walkthrough/walkthrough.md``
+and is read here through ``importlib.resources``, as the command reads it.
+The start skill keeps no walk of its own. It runs the command, follows what
+it prints, and adds the close with the two preferences, which stays pinned
+against the skill.
+
+The walk says its sentences word for word. Their gaps are filled from what
+``s0ma new project --sample --step N --format json`` prints, so neither the
+walk nor the skill holds any of the sample's own words: a new sample, or new
+words for this one, needs no edit in either. The one place the skill names the
+sample is the introduction for someone who wants to learn s0ma, which offers
+"a support agent" in words the owner decided; a test below fails if the
+sample stops being one.
 
 Unlike ``test_skills.py``, this suite lays the sample down once, in a
 temporary folder, through the CLI in this process, so the filled sentences are
@@ -21,6 +28,7 @@ import contextlib
 import io
 import json
 import re
+from importlib.resources import files
 from pathlib import Path
 from typing import Any
 
@@ -36,7 +44,10 @@ MCP_SURFACE = (
     INTEGRATIONS.parent / "packages" / "s0ma-mcp" / "tests" / "snapshots" / "mcp_surface.json"
 )
 
-#: The walk's five decided sentences, with their gaps in braces.
+#: The page ``s0ma walkthrough`` prints, read the way the command reads it.
+WALKTHROUGH = files("s0ma_dsl") / "_walkthrough" / "walkthrough.md"
+
+#: The walk's decided sentences, with their gaps in braces.
 WHAT_S0MA_IS = (
     "s0ma does two things. It keeps what you want from your software, its "
     "intent, requirements, and guidelines, inside the code itself, next to the "
@@ -60,9 +71,14 @@ PICK_UP = (
     "from there."
 )
 NOT_TO_REPEAT = "warning: Declared bootstrap_file does not exist on disk"
-THE_CLOSE = (
+#: The walk's own close, for a page or skill that says nothing about one.
+THE_WALKS_CLOSE = (
     "Tell me what to change, or ask how any part works. Or tell me what you "
-    'want to build. Two things you can say any time: "always use s0ma" and '
+    "want to build."
+)
+#: The close the start skill says in its place, with the two preferences.
+THE_CLOSE = (
+    THE_WALKS_CLOSE + ' Two things you can say any time: "always use s0ma" and '
     '"always show studi0".'
 )
 DECIDED = (
@@ -71,8 +87,11 @@ DECIDED = (
     AFTER_A_STEP,
     AFTER_THE_LAST_STEP,
     PICK_UP,
-    THE_CLOSE,
+    THE_WALKS_CLOSE,
 )
+
+#: The command the skill runs to print the walk.
+THE_COMMAND = "s0ma walkthrough"
 
 #: The two sentences filled from the agent sample, as the owner decided them.
 FILLED_BEFORE = (
@@ -139,10 +158,16 @@ def skill() -> str:
 
 
 @pytest.fixture(scope="module")
-def walk(skill: str) -> str:
-    """The walk's own section, from its heading to the end of the skill."""
+def section(skill: str) -> str:
+    """The skill's "show me" section, from its heading to the end of the skill."""
     assert WALK_HEADING in skill, f"the start skill has no {WALK_HEADING!r}"
     return skill[skill.index(WALK_HEADING):]
+
+
+@pytest.fixture(scope="module")
+def walk() -> str:
+    """The walk itself: the page ``s0ma walkthrough`` prints."""
+    return WALKTHROUGH.read_bytes().decode("utf-8")
 
 
 @pytest.fixture(scope="module")
@@ -177,10 +202,13 @@ def reports(
 
 class TestTheDecidedWords:
     @pytest.mark.parametrize("sentence", DECIDED)
-    def test_every_sentence_is_in_the_skill_word_for_word(
+    def test_every_sentence_is_in_the_walk_word_for_word(
         self, sentence: str, walk: str
     ) -> None:
         assert sentence in _one_line(walk), sentence
+
+    def test_the_skill_closes_with_the_two_preferences(self, section: str) -> None:
+        assert THE_CLOSE in _one_line(section)
 
     def test_the_terminal_says_where_studi0_is_running(self, walk: str) -> None:
         text = _one_line(walk)
@@ -232,7 +260,7 @@ class TestASecondWalkPicksUp:
             assert picked[key] == last[key], key
         assert _fill(AFTER_THE_LAST_STEP, picked) == FILLED_AFTER
 
-    def test_the_skill_says_it_is_the_one_exception(self, walk: str) -> None:
+    def test_the_walk_says_it_is_the_one_exception(self, walk: str) -> None:
         text = _one_line(walk)
         assert "The one exception is a sample that is already in this folder" in text
         assert "That refusal does not stop the walk." in text
@@ -255,31 +283,40 @@ def _without_the_introduction(skill: str) -> str:
     return skill[:start] + kept + skill[end:]
 
 
-class TestTheSkillHoldsNoneOfTheSamplesWords:
-    def test_none_of_what_the_sample_says_about_itself(
-        self, skill: str, sample: Archetype
-    ) -> None:
-        text = _one_line(_without_the_introduction(skill)).lower()
-        words = [
-            sample.name,
-            sample.default_project_name,
-            sample.called,
-            sample.noun,
-            sample.example_question,
-            sample.about,
-        ]
-        for step in sample.steps:
-            words += [step.name, step.intent]
-        assert all(words), "the sample left a field empty"
-        for word in words:
-            found = re.search(rf"(?<![\w-]){re.escape(word.lower())}(?![\w-])", text)
-            assert found is None, f"the start skill holds the sample's own {word!r}"
+def _the_samples_words(sample: Archetype) -> list[str]:
+    words = [
+        sample.name,
+        sample.default_project_name,
+        sample.called,
+        sample.noun,
+        sample.example_question,
+        sample.about,
+    ]
+    for step in sample.steps:
+        words += [step.name, step.intent]
+    assert all(words), "the sample left a field empty"
+    return words
 
+
+class TestNeitherHoldsTheSamplesWords:
+    """Both the skill and the walk it prints fill every gap from s0ma."""
+
+    @pytest.mark.parametrize("where", ["skill", "walk"])
+    def test_none_of_what_the_sample_says_about_itself(
+        self, where: str, skill: str, walk: str, sample: Archetype
+    ) -> None:
+        source = _without_the_introduction(skill) if where == "skill" else walk
+        text = _one_line(source).lower()
+        for word in _the_samples_words(sample):
+            found = re.search(rf"(?<![\w-]){re.escape(word.lower())}(?![\w-])", text)
+            assert found is None, f"the {where} holds the sample's own {word!r}"
+
+    @pytest.mark.parametrize("where", ["skill", "walk"])
     def test_no_count_of_steps_or_parts(
-        self, skill: str, reports: dict[str, dict[str, Any]]
+        self, where: str, skill: str, walk: str, reports: dict[str, dict[str, Any]]
     ) -> None:
         last = reports["last"]
-        text = _one_line(skill)
+        text = _one_line(skill if where == "skill" else walk)
         assert f"{last['step']['of']} steps" not in text
         assert f"of {last['step']['of']}" not in text
         assert f"{last['parts']} parts" not in text
@@ -294,13 +331,15 @@ class TestTheSkillHoldsNoneOfTheSamplesWords:
         assert sample.default_project_name == "support-agent"
         assert sample.noun == "agent"
 
+    @pytest.mark.parametrize("where", ["skill", "walk"])
     def test_no_template_name_and_no_folder_for_the_sample(
-        self, skill: str, sample: Archetype
+        self, where: str, skill: str, walk: str, sample: Archetype
     ) -> None:
-        assert "tip-calculator" not in skill
-        assert "--template pipeline" not in skill
-        assert f"--template {sample.name}" not in skill
-        assert sample.default_project_name not in skill
+        text = skill if where == "skill" else walk
+        assert "tip-calculator" not in text
+        assert "--template pipeline" not in text
+        assert f"--template {sample.name}" not in text
+        assert sample.default_project_name not in text
 
 
 def _walk_commands(walk: str) -> list[list[str]]:
@@ -318,11 +357,54 @@ def _walk_commands(walk: str) -> list[list[str]]:
     return found
 
 
+def _parse_each(commands: list[list[str]]) -> None:
+    parser = S0maCLI().build_parser()
+    assert commands
+    for words in commands:
+        argv = [PLACEHOLDERS.get(word, word) for word in words[1:]]
+        assert not any(w.startswith("<") for w in argv), words
+        try:
+            parsed = parser.parse_args(argv)
+        except SystemExit as exc:  # argparse refuses by exiting
+            raise AssertionError(f"`{' '.join(words)}` does not parse") from exc
+        assert isinstance(parsed, argparse.Namespace)
+
+
+class TestTheSkillRunsTheWalk:
+    def test_the_skill_names_the_command(self, section: str) -> None:
+        named = {" ".join(words) for words in _walk_commands(section)}
+        assert THE_COMMAND in named, sorted(named)
+
+    def test_the_command_parses(self, section: str) -> None:
+        _parse_each(_walk_commands(section))
+
+    def test_the_skill_carries_no_walk_of_its_own(self, skill: str) -> None:
+        assert "--sample --step" not in skill
+        for sentence in (WHAT_S0MA_IS, BEFORE_THE_FIRST_STEP, PICK_UP, AFTER_THE_LAST_STEP):
+            assert sentence not in _one_line(skill), sentence
+
+    def test_it_skips_the_walks_first_step_after_the_introduction(
+        self, section: str, walk: str
+    ) -> None:
+        text = _one_line(section)
+        assert (
+            "Skip the walk's step 1 when the person heard the introduction in "
+            "step 4 of this skill, which already said what s0ma is."
+        ) in text
+        assert "1. **Say what s0ma is.**" in walk
+
+    def test_a_failed_command_stops_it(self, section: str) -> None:
+        assert "If the command fails, say plainly what it printed and stop." in (
+            _one_line(section)
+        )
+
+
 class TestTheWalksCommands:
     def test_the_walk_names_each_command_it_runs(self, walk: str) -> None:
         named = {" ".join(words) for words in _walk_commands(walk)}
         assert {
             "s0ma new project --sample --step 0 --format json",
+            "s0ma studi0 --no-open <folder>",
             "s0ma new project <folder> --sample --step <n> --format json",
             "s0ma check",
             "s0ma build .",
@@ -331,17 +413,8 @@ class TestTheWalksCommands:
         } <= named, sorted(named)
 
     def test_every_command_parses(self, walk: str) -> None:
-        parser = S0maCLI().build_parser()
         commands = _walk_commands(walk)
-        assert commands
-        for words in commands:
-            argv = [PLACEHOLDERS.get(word, word) for word in words[1:]]
-            assert not any(w.startswith("<") for w in argv), words
-            try:
-                parsed = parser.parse_args(argv)
-            except SystemExit as exc:  # argparse refuses by exiting
-                raise AssertionError(f"`{' '.join(words)}` does not parse") from exc
-            assert isinstance(parsed, argparse.Namespace)
+        _parse_each(commands)
 
     def test_the_tools_it_names_are_served(self, walk: str) -> None:
         served = {
@@ -365,5 +438,8 @@ class TestTheWalksCommands:
 
     def test_a_failure_stops_the_walk(self, walk: str) -> None:
         text = _one_line(walk)
-        assert "say plainly what it printed and stop the walk there" in text
+        assert (
+            "**If a command fails or refuses, stop the walk there** and say "
+            "plainly what it printed."
+        ) in text
         assert '`"ok": false`' in text

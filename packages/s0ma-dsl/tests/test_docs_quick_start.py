@@ -87,6 +87,16 @@ WITHOUT_ABOUT = (
     "Then say only that you will build the JSON's `called` one step at a time"
 )
 
+#: The setup file's demo section, the command it runs, and the sub-heading
+#: that keeps its own steps for a s0ma with no such command.
+DEMO_SECTION = "## 1) The support-agent demo"
+WALKTHROUGH_COMMAND = "s0ma walkthrough"
+FALLBACK_HEADING = "### With a s0ma that has no walkthrough command"
+WITHOUT_WALKTHROUGH = (
+    "If the installed s0ma has no `walkthrough` command, it is older than this "
+    "page. Follow the steps below instead."
+)
+
 #: Plugin install commands the setup file must not carry.
 PLUGIN_COMMANDS = ("claude plugin marketplace add", "claude plugin install")
 
@@ -221,6 +231,40 @@ class TestTheDemoSaysWhatItIs:
         self, setup_page: str
     ) -> None:
         assert WITHOUT_ABOUT in " ".join(setup_page.split())
+
+
+class TestTheDemoRunsTheWalkthrough:
+    """The demo's steps ship inside s0ma, and the setup file prints them.
+
+    The setup file is read from ``main``, while the s0ma it installs is the
+    last release, which may have no ``walkthrough`` command. So it keeps its
+    own steps under a sub-heading for that case.
+    """
+
+    def test_it_names_the_command_before_the_fallback(self, setup_page: str) -> None:
+        demo = _section(setup_page, DEMO_SECTION)
+        assert WALKTHROUGH_COMMAND in _fenced_lines(demo)
+        assert FALLBACK_HEADING in demo.splitlines()
+        assert demo.index(WALKTHROUGH_COMMAND) < demo.index(FALLBACK_HEADING)
+
+    def test_it_says_what_to_do_when_the_command_is_missing(
+        self, setup_page: str
+    ) -> None:
+        demo = _section(setup_page, DEMO_SECTION)
+        text = " ".join(demo.split())
+        assert WITHOUT_WALKTHROUGH in text
+        assert text.index(WITHOUT_WALKTHROUGH) < text.index(FALLBACK_HEADING)
+
+    def test_the_fallback_keeps_the_steps(self, setup_page: str) -> None:
+        fallback = _section(setup_page, FALLBACK_HEADING)
+        assert "**Always pass `--step`.**" in fallback
+        assert "s0ma new project --sample --step 0 --format json" in fallback
+
+    def test_the_command_is_one_s0ma_has(self) -> None:
+        from s0ma_dsl.cli.main import S0maCLI
+
+        parsed = S0maCLI().build_parser().parse_args(WALKTHROUGH_COMMAND.split()[1:])
+        assert parsed.command == "walkthrough"
 
 
 def _section(text: str, heading: str) -> str:

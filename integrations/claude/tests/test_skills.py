@@ -1199,6 +1199,14 @@ IN_THE_BROWSER = (
 )
 
 
+def _walkthrough() -> str:
+    """The page ``s0ma walkthrough`` prints, read the way the command reads it."""
+    from importlib.resources import files
+
+    page = files("s0ma_dsl") / "_walkthrough" / "walkthrough.md"
+    return page.read_bytes().decode("utf-8")
+
+
 def _step_4(text: str) -> str:
     """The start skill's step 4, from its heading to step 5's."""
     return text[text.index("## 4. ") : text.index("## 5. ")]
@@ -1253,11 +1261,15 @@ class TestTeachMe:
             "s0ma is."
         ) in step4
         assert "**What they want to build**: go on from step 5." in step4
-        walk = _one_line(text[text.index("## Show me, one step at a time") :])
+        section = _one_line(text[text.index("## Show me, one step at a time") :])
         assert (
-            "1. **Say what s0ma is.** Skip this step when the person heard the "
-            "introduction in step 4, which already said it."
-        ) in walk
+            "Skip the walk's step 1 when the person heard the introduction in "
+            "step 4 of this skill, which already said what s0ma is."
+        ) in section
+        # The walk itself is the page `s0ma walkthrough` prints.
+        assert "1. **Say what s0ma is.** Skip this step when the person" in (
+            _one_line(_walkthrough())
+        )
 
     def test_what_it_offers_is_there_to_ask_for(self, skills: dict[str, str]) -> None:
         """Each thing the introduction says can be asked for has a skill."""
@@ -1268,8 +1280,10 @@ class TestTeachMe:
         assert "Never convert more than one module before its check comes back clean." in (
             _one_line(retrofit)
         )
-        walk = _one_line(skills["start"])
-        assert "Answer from the project's own model." in walk
+        # "What is this part for?" is answered the way the walk says, and the
+        # start skill runs the walk from the page `s0ma walkthrough` prints.
+        assert "s0ma walkthrough" in skills["start"]
+        assert "Answer from the project's own model." in _one_line(_walkthrough())
 
 
 class TestTheNewSkillSendsLookersToTheWalk:
