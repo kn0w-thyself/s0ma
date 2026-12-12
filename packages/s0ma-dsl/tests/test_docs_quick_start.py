@@ -294,6 +294,27 @@ class TestTheSetupFileIsForAnyCodingAgent:
         assert "`studi0 serving`" in demo
         assert "second address" in demo
 
+    def test_demo_resumes_only_a_s0ma_project(self, setup_page: str) -> None:
+        demo = " ".join(_section(setup_page, "## 1) The support-agent demo").split())
+        test = "only if that file has a `[tool.s0ma]` table"
+        assert test in demo
+        assert "read its `pyproject.toml` before you run any `s0ma` command on it" in demo
+        assert demo.index(test) < demo.index("--step 0")
+        assert "Any other folder of that name is unrelated" in demo
+
+    def test_studi0_fallback_names_what_the_session_cannot_do(self, setup_page: str) -> None:
+        demo = " ".join(_section(setup_page, "## 1) The support-agent demo").split())
+        assert "cannot bind a local port" in demo
+        assert "cannot give the person a link that works" in demo
+        assert "keep studi0 running, bind a local port" not in demo
+
+    def test_a_new_folder_goes_beside_an_existing_project(self, setup_page: str) -> None:
+        rules = " ".join(_section(setup_page, "## Rules you keep").split())
+        assert "holds a `.git` folder or a `pyproject.toml`" in rules
+        assert "by listing folders, not by running `git`" in rules
+        assert "put it beside that project, in the project's parent folder" in rules
+        assert "ask the person where to put the new folder" not in rules
+
     def test_optional_server_is_verified_without_a_codex_recipe(self, setup_page: str) -> None:
         section = _section(setup_page, "## From here")
         assert "`project_status`" in section

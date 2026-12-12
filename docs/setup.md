@@ -51,10 +51,15 @@ Links on this page are relative to
   `python` or `python3` yourself. A build may end with
   `verify: python bootstrap/main.py`; run that through `uv run` too.
 - **Make no temporary folder.** Before you create a demo or a new project,
-  check the folder this session is in. If it is inside an existing project,
-  ask the person where to put the new folder. Otherwise use this folder as
-  its parent. Say the full path of the folder you create. Quote paths that
-  contain spaces.
+  check the folder this session is in. It is inside an existing project when
+  it, or a folder above it, holds a `.git` folder or a `pyproject.toml`.
+  Look for them by listing folders, not by running `git`. The folder that
+  holds them is the project. If you are inside a project, do not ask where
+  to put the new folder. Say that you will put it beside that project, in
+  the project's parent folder, give the full path, and go ahead once the
+  person agrees. If they name another place, use that. Otherwise use this
+  folder as its parent. Say the full path of the folder you create. Quote
+  paths that contain spaces.
 
 ## Before you start: where are you running?
 
@@ -183,14 +188,16 @@ printed and stop. The one exception is resuming the sample in step 1.
 **Always pass `--step`.** Without it the whole sample is built at once.
 
 1. Check whether `support-agent` exists in the chosen parent folder before
-   running any project command. If the name is free, run this from the parent
-   folder.
+   running any project command. If it exists, read its `pyproject.toml`
+   before you run any `s0ma` command on it. The folder is an earlier copy of
+   this demo only if that file has a `[tool.s0ma]` table. If it has, offer
+   to resume it. Any other folder of that name is unrelated. Leave it alone.
+   If the name is free, run this from the parent folder.
 
    ```text
    s0ma new project --sample --step 0 --format json
    ```
 
-   If you recognise an earlier copy of this demo, offer to resume it.
    For a fresh demo, leave existing paths alone. If the name is taken,
    use the first free name, `support-agent-2`, `support-agent-3` and so
    on. Give that name in place of `<name>`.
@@ -230,9 +237,9 @@ printed and stop. The one exception is resuming the sample in step 1.
    empty page and a warning about a missing bootstrap file are expected.
    Do not pass the warning on.
 
-   If your session cannot keep studi0 running, bind a local port or
-   provide a working link, give them the command to run in a terminal on the
-   computer where the project lives. Use the full paths to s0ma and the
+   If your session cannot keep studi0 running, cannot bind a local port, or
+   cannot give the person a link that works, give them the command to run in
+   a terminal on the computer where the project lives. Use the full paths to s0ma and the
    project folder. Tell them to leave the terminal open. Carry on when
    they can see the page.
 
