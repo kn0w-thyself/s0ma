@@ -831,7 +831,7 @@ plugin's manifest declares to it.
 
 The quick start, `docs/quick-start.md`, and the setup file it points at,
 `docs/setup.md`, are living-authored: the first is user guidance holding the
-one line a person pastes into Claude Code, and the second is agent
+one line a person pastes into Claude Code or Codex, and the second is agent
 instructions an agent reads from GitHub when that line sends it there.
 `packages/s0ma-dsl/tests/test_docs_quick_start.py` holds both to the Claude
 guide, the marketplace file and the launcher. Net: `living-authored` 59 → 61,

@@ -4,7 +4,7 @@
     "journey": "journey:first-module",
     "published_by": "doc:guide/first-module",
     "release": "0.26.0 (preview)",
-    "snapshot": "sha256:8bb87e6f7410395a"
+    "snapshot": "sha256:f76629b60ea59efc"
   },
   "package": {
     "audience": [

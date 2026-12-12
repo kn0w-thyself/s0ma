@@ -340,7 +340,7 @@
     },
     {
       "authority_class": "declared",
-      "content_sha256": "d98928ab792af45938ee5af43ac87fbf3cb5338582e1ccb977048f56de0931bd",
+      "content_sha256": "f501294cd74a62e96872a366f96239b742c279626867f8eb57418a6439fa786a",
       "delegates": [],
       "id": "authority:declared/release",
       "section": "[0.26.0] — 2026-12-10",
@@ -4207,7 +4207,7 @@
       "governed_by": [],
       "id": "doc:guide/quick-start",
       "prose_locator": "docs/quick-start.md",
-      "title": "Quick start: ask Claude to set s0ma up"
+      "title": "Set up s0ma with Claude Code or Codex"
     },
     {
       "authority": "",
@@ -5898,7 +5898,7 @@
     "build_channel": "preview",
     "release_version": "0.26.0",
     "schema": "s0ma-docs-model@1",
-    "snapshot_hash": "sha256:8bb87e6f7410395a"
+    "snapshot_hash": "sha256:f76629b60ea59efc"
   },
   "surfaces": [
     {

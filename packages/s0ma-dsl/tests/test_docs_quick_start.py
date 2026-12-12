@@ -268,6 +268,38 @@ class TestTheSetupFileIsForAnyCodingAgent:
         assert SANDBOX_RULE in rules
         assert "Never get round a refusal by installing somewhere else" in rules
 
+    def test_readme_and_quick_start_name_the_tested_agents(self, quick_start: str) -> None:
+        for page in (_section(_read("README.md"), "## Install"), quick_start):
+            for agent in TESTED_AGENTS:
+                assert agent in page
+        assert "[the setup page](setup.md)" in quick_start
+
+    def test_check_the_host_before_installing(self, setup_page: str) -> None:
+        assert setup_page.index(WHERE_SECTION) < setup_page.index("## Consent")
+        assert "cloud environment" in _section(setup_page, WHERE_SECTION)
+        assert "approval is unavailable or refused, stop" in " ".join(setup_page.split())
+
+    @pytest.mark.parametrize("program", ["uv", "s0ma"])
+    def test_windows_paths_match_the_shell(self, setup_page: str, program: str) -> None:
+        lines = _fenced_lines(setup_page)
+        assert rf'PowerShell:    & "$env:USERPROFILE\.local\bin\{program}.exe" --version' in lines
+        assert rf'cmd.exe:       "%USERPROFILE%\.local\bin\{program}.exe" --version' in lines
+        assert "In WSL, follow the Linux instructions" in setup_page
+
+    def test_demo_checks_the_name_before_step_zero(self, setup_page: str) -> None:
+        demo = _section(setup_page, "## 1) The support-agent demo")
+        assert demo.index("Check whether `support-agent` exists") < demo.index("--step 0")
+        assert "support-agent-2" in demo
+        assert "s0ma new project <name> --sample --step 0 --format json" in demo
+        assert "`studi0 serving`" in demo
+        assert "second address" in demo
+
+    def test_optional_server_is_verified_without_a_codex_recipe(self, setup_page: str) -> None:
+        section = _section(setup_page, "## From here")
+        assert "`project_status`" in section
+        assert "stdio" in section
+        assert "codex mcp add" not in setup_page
+
 
 class TestNoKeyIsMentioned:
     @pytest.mark.parametrize("relative", [QUICK_START, SETUP])

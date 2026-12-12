@@ -512,7 +512,7 @@
     {
       "audience": "user",
       "disposition": "living-authored",
-      "note": "The quick start for the Claude route: the one line a person pastes into Claude Code, what Claude then does, and the two steps left to the person (a new session, then /s0ma:start). It holds the address of docs/setup.md, which Claude reads from GitHub. Bound by test_docs_quick_start.py.",
+      "note": "The line a person pastes into Claude Code or Codex to install s0ma with uv, then choose what to try in the same session. Bound by test_docs_quick_start.py.",
       "path": "docs/quick-start.md"
     },
     {
@@ -584,7 +584,7 @@
     {
       "audience": "agent",
       "disposition": "living-authored",
-      "note": "The setup file the quick start's pasted line sends an agent to, served from GitHub by its raw address on main: the steps an agent follows to install uv and the Claude Code plugin after one question, then hand over to the person. Bound by test_docs_quick_start.py, which holds its catalog, plugin and installer lines to the Claude guide and the marketplace file.",
+      "note": "The agent instructions served from GitHub on main. They cover installing s0ma with uv, choosing a first task and optionally connecting the MCP server. Bound by test_docs_quick_start.py.",
       "path": "docs/setup.md"
     },
     {

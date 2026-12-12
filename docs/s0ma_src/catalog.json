@@ -1724,7 +1724,7 @@
       "kind": "tutorial",
       "prose_locator": "docs/quick-start.md",
       "status": "living",
-      "title": "Quick start: ask Claude to set s0ma up"
+      "title": "Set up s0ma with Claude Code or Codex"
     },
     {
       "audiences": [
