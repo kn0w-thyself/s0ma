@@ -83,6 +83,15 @@ The page explains its own words. Where it prints a s0ma word, such as the declar
 
 The whole view is keyboard-drivable, every glyph carries an `aria-label`, and under `prefers-reduced-motion` nothing animates. The page is fully self-contained (FR-STUDI0-7): no CDN, no web font, no remote asset, no telemetry.
 
+## Asking the page for a tab or a part
+
+The address can ask the page for two things when it loads, after a `#`, as `key=value` pairs joined by `&`:
+
+- `#view=start-here` adds a "start here" tab before the graph and shows it. It is a short orientation for someone new to s0ma: what s0ma does, and how to read the map. The page draws it from its own files. Without this in the address there is no such tab.
+- `#part=<name>` opens one part's panel once the graph has loaded, as a click on that part would. The name is a part's id, or failing that its own name, such as `check_order`. A name that matches nothing, or a part the toolbar toggles hide, opens nothing.
+
+The two go together, as in `#view=start-here&part=check_order`: the start-here tab shows, and the graph tab has the panel open when you go to it. `launch()` takes `fragment=` to add this to the addresses it prints and opens, for example `launch(root, fragment="view=start-here&part=check_order")`. Only letters, digits and `_ = & . -` are accepted; anything else raises `ValueError`.
+
 ## Being honest about how current it is
 
 studi0's whole job is to be honest about what a project did and did not declare, and about how fresh the picture is.
@@ -95,7 +104,7 @@ studi0's whole job is to be honest about what a project did and did not declare,
 
 ## Views another package adds
 
-Another installed package may add a view of its own: a page shown under its own tab beside the graph, reading JSON documents that some other process on this machine writes into the project. studi0 itself ships no view, and with none installed there is no tab and the page is exactly the one described above.
+Another installed package may add a view of its own: a page shown under its own tab beside the graph, reading JSON documents that some other process on this machine writes into the project. Apart from its own start-here tab, studi0 ships no view, and with none installed and no `#view=start-here` in the address there is no tab and the page is exactly the one described above.
 
 **What a view may contribute.** Data, and nothing studi0 runs. A package names its view with an entry point in the `s0ma_studi0.views` group: the entry point's name is the view's name, one to 32 lowercase letters, digits and underscores, and its value is the dotted path of a package directory. That directory holds a `view.json`:
 

@@ -58,8 +58,13 @@ Pinned here:
   stale banner says the decided words;
 * the page carries nothing inline that studi0's Content-Security-Policy
   would refuse, and an installed view gets a real, keyboard-operable tab
-  list only when ``/api/views`` names one: with none, nothing is built and
-  the address is not read;
+  list only when ``/api/views`` names one: with none, and with no
+  ``view=start-here`` in the address, nothing is built;
+* the page's own start-here tab is made only when the address asks for
+  it, comes first, is cloned from a template in the page's own markup
+  and carries the decided words; and ``part=<name>`` in the address
+  selects that part through the click path once the first graph lands.
+  These are text checks: no test here runs the script;
 * the page follows the system's light or dark setting: the dark set
   redefines exactly the light block's color tokens, with the decided
   values, and in both palettes every text and mark pair meets its
@@ -2078,7 +2083,7 @@ def test_views_are_asked_for_once_in_live_mode_only() -> None:
 
 
 def test_with_no_view_the_page_builds_no_tab_list() -> None:
-    """Nothing is made, and the address is not read, unless a view is named."""
+    """Nothing is made unless a view is named or the address asks for one."""
     app_js = read(APP_JS)
     load = _between(app_js, "function loadViews(", "\n}\n")
     assert load.index("if (!accepted.length) {\n        return;") < load.index(
@@ -2146,7 +2151,174 @@ def test_a_view_is_framed_same_origin_from_its_own_route() -> None:
 
 def test_the_address_names_the_chosen_view() -> None:
     app_js = read(APP_JS)
-    assert "var VIEW_FRAGMENT = /^#view=([a-z0-9_]{1,32})$/;" in app_js
+    choose = _between(app_js, "function chooseFromAddress(", "\n}\n")
+    assert "readAddress().view" in choose
+    assert "knownView(asked)" in choose
     keep = _between(app_js, "function keepAddressInStep(", "\n}\n")
-    assert '"#view=" + installedViews.current' in keep
+    assert 'kept.unshift("view=" + installedViews.current);' in keep
     assert "window.history.replaceState(" in keep
+
+
+# ---------------------------------------------------------------------------
+# The address fragment, the start-here tab and a part named in the address
+# ---------------------------------------------------------------------------
+
+#: The words of the start-here tab, exactly as decided.
+START_HERE_COPY = (
+    "Start here",
+    "s0ma keeps what your software is for inside its code, and serves it "
+    "to the AI model working on it.",
+    "What s0ma does",
+    "You say what it must do",
+    "And what it must never do. In plain words, to the AI model you work with.",
+    "s0ma keeps it in the code",
+    "Next to the part each rule belongs to. The build refuses when the code "
+    "and its description drift apart.",
+    "The model reads it as a graph",
+    "So it knows what each part is for, and what it must never do, before it "
+    "changes anything.",
+    "Ask what the system does, and the answer comes from the system itself.",
+    "The design borrows from the human nervous system, which is how a body "
+    "knows its own parts.",
+    "How to read the map",
+    "Each box is a part.",
+    "Each band is a layer.",
+    "Each group is a module: one file.",
+    "Click a part, and a panel opens with its own account of itself: what it "
+    "is for, what it promises, and what it must never do.",
+    "A line between two parts means one leans on the other.",
+    "go to the map",
+)
+
+
+def _start_here_template() -> str:
+    return _between(read(INDEX_HTML), '<template id="studi0-start-here">', "</template>")
+
+
+def test_the_fragment_is_read_as_pairs() -> None:
+    """`&` between pairs, `=` inside one; only view and part are read."""
+    app_js = read(APP_JS)
+    parse = _between(app_js, "function readAddress(", "\n}\n")
+    assert '.replace(/^#/, "").split("&")' in parse
+    assert 'pairs[i].indexOf("=")' in parse
+    assert '(key === "view" || key === "part") && asked[key] === null' in parse
+    assert "VIEW_FRAGMENT" not in app_js
+
+
+def test_the_start_here_name_can_never_be_an_installed_view() -> None:
+    app_js = read(APP_JS)
+    assert 'var START_HERE = "start-here";' in app_js
+    view_name = re.search(r"var VIEW_NAME = /(.+)/;", app_js)
+    assert view_name is not None
+    assert re.search(view_name.group(1), "start-here") is None
+
+
+def test_the_start_here_tab_is_made_only_when_the_address_asks() -> None:
+    app_js = read(APP_JS)
+    boot = _between(app_js, "function boot(", "\n}\n")
+    # Read once, before either boot mode, so the dev harness shows it too.
+    assert "var asked = readAddress();" in boot
+    assert "if (asked.view === START_HERE) {\n    openStartHere();" in boot
+    assert boot.index("openStartHere();") < boot.index("return;")
+    assert app_js.count("openStartHere();") == 1
+    known = _between(app_js, "function knownView(", "\n}\n")
+    assert "return installedViews.startHere ? START_HERE_VIEW : null;" in known
+
+
+def test_the_start_here_tab_comes_first() -> None:
+    app_js = read(APP_JS)
+    build = _between(app_js, "function buildViewTabs(", "\n}\n")
+    assert build.index("if (installedViews.startHere) {") < build.index(
+        'viewTab("studi0-tab-graph", "graph", null, ui.stage.id)'
+    )
+    # Made again when the installed views arrive, never twice over.
+    assert "ui.viewTabs.parentNode.removeChild(ui.viewTabs);" in build
+
+
+def test_the_start_here_panel_is_the_pages_own_markup() -> None:
+    """Cloned from a template in index.html, never a frame, never a route."""
+    app_js = read(APP_JS)
+    panel = _between(app_js, "function buildStartHerePanel(", "\n}\n")
+    assert 'document.getElementById("studi0-start-here")' in panel
+    assert "document.importNode(template.content, true)" in panel
+    assert "iframe" not in panel and "fetch(" not in panel
+    assert 'panel.querySelector("[data-start-here-go]")' in panel
+    assert "chooseView(null);" in panel
+    choose = _between(app_js, "function chooseView(", "\n}\n")
+    assert "view.builtin" in choose and "buildStartHerePanel()" in choose
+
+
+def test_the_start_here_words_are_the_decided_ones() -> None:
+    template = _start_here_template()
+    text = re.sub(r"\s+", " ", template)
+    for words in START_HERE_COPY:
+        assert words in text, words
+
+
+def test_the_start_here_markup_is_plain() -> None:
+    """No inline style, no handler, no em-dash; each picture has words."""
+    template = _start_here_template()
+    assert "style=" not in template
+    assert not re.search(r"\son[a-z]+=", template)
+    assert "\u2014" not in template
+    assert "<iframe" not in template
+    assert template.count("<figure") == 2
+    assert 'role="img" aria-labelledby="start-here-map-title start-here-map-desc"' in (
+        template
+    )
+    assert '<desc id="start-here-map-desc">' in template
+    assert '<figure class="start-here-figure" aria-label=' in template
+    assert '<button type="button" class="btn start-here-go" data-start-here-go>' in (
+        template
+    )
+
+
+def test_the_map_sketch_uses_the_graphs_own_shapes() -> None:
+    """The group's corner, a nerve's and a cell's glyph, the edge and its head."""
+    template = _start_here_template()
+    assert 'class="start-here-map-group" x="24" y="42" width="352" height="154" rx="10"' in (
+        template
+    )
+    assert 'width="46" height="30" rx="9"' in template
+    assert 'r="16"' in template
+    assert 'd="M 0 0 L 7 3 L 0 6 z"' in template
+    app_css = read(APP_CSS)
+
+
+    def body(rule: str) -> str:
+        return _between(app_css, rule + " {", "\n}\n").split("{", 1)[1]
+
+    assert body(".start-here-map-edge") == body(".edge-line")
+    assert body(".start-here-map-group") == body(".organ-body")
+    glyph = _between(app_css, ".start-here-map-glyph {", "\n}\n")
+    assert "stroke: var(--line-strong);" in glyph
+
+
+def test_a_part_named_in_the_address_is_selected_by_the_click_path() -> None:
+    app_js = read(APP_JS)
+    boot = _between(app_js, "function boot(", "\n}\n")
+    assert "addressPart = asked.part;" in boot
+    apply = _between(app_js, "function applyGraph(", "\n}\n")
+    assert apply.index("renderInspector();") < apply.index("selectAddressPart();")
+    pick = _between(app_js, "function selectAddressPart(", "\n}\n")
+    # Asked once: the name is let go whether or not it matched.
+    assert pick.index("addressPart = null;") < pick.index("select(")
+    assert "state.model.components[name] ? name : null" in pick
+    assert "shortName(ids[i]) === name" in pick
+    assert "!state.layout.visible[id]" in pick
+    assert 'select({ type: "node", id: id });' in pick
+    # Nothing in it moves the page off the tab on show.
+    assert "chooseView" not in pick and "showError" not in pick
+
+
+def test_the_start_here_styles_use_the_tokens() -> None:
+    """Every color in the section is a token, so the dark set covers it."""
+    app_css = read(APP_CSS)
+    section = _between(app_css, "start here */", "banner */")
+    assert ".start-here-column {" in section
+    values = re.findall(
+        r"(?:fill|stroke|color|background|border[a-z-]*):\s*([^;]+);", section
+    )
+    assert values
+    for value in values:
+        assert "#" not in value and "rgb" not in value, value
