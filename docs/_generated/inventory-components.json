@@ -4,29 +4,29 @@
       "s0ma-lang-core": 63,
       "s0ma-lang-dsl": 10,
       "s0ma-lang-mcp": 40,
-      "s0ma-lang-studi0": 91
+      "s0ma-lang-studi0": 92
     },
     "by_kind": {
       "ADAPTER": 2,
       "CONFIG": 2,
       "CONSTANT": 48,
       "FRAMEWORK": 64,
-      "FUNCTION": 80,
+      "FUNCTION": 81,
       "MODEL": 6,
       "ORCHESTRATOR": 1,
       "SERVICE": 1
     },
     "by_layer": {
-      "APPLICATION": 68,
+      "APPLICATION": 69,
       "FRAMEWORK": 74,
       "PRESENTATION": 62
     },
     "by_visibility": {
       "(not declared)": 75,
       "INTERNAL": 11,
-      "PUBLIC": 118
+      "PUBLIC": 119
     },
-    "components": 204
+    "components": 205
   },
   "entries": [
     {
@@ -1768,6 +1768,15 @@
     },
     {
       "distribution": "s0ma-lang-studi0",
+      "id": "component:s0ma_studi0.studi0_views.is_worker_address",
+      "intent": "Says whether a value is a worker studi0 accepts: http://127.0.0.1: and a port from 1 to 65535 with no leading zero, and nothing else. read_view_manifest refuses a view.json whose worker is not one, and studi0_server.view_policy writes a worker into a header only when it is one, so an InstalledView built by hand cannot put anything else there.",
+      "kind": "FUNCTION",
+      "layer": "APPLICATION",
+      "read_from": "packages/s0ma-studi0/src/s0ma_studi0/_built/*.s0ma.json",
+      "visibility": "PUBLIC"
+    },
+    {
+      "distribution": "s0ma-lang-studi0",
       "id": "component:s0ma_studi0.studi0_views.read_view_manifest",
       "intent": "Reads one view's view.json and accepts it only when every part of it is what studi0 serves: one of the two schemas it names, exactly the keys that schema may have, a name that is the entry point's own, a plain-text title short enough for a tab, an .html entry among its assets, every asset a plain file name of an accepted kind that is really a file in the directory, a folder of documents studi0 does not keep for itself, and, under VIEW_MANIFEST_WORKER_SCHEMA, a worker that is one loopback address and port when it names one. A description under VIEW_MANIFEST_SCHEMA is read and refused exactly as it was before the second schema existed.",
       "kind": "FUNCTION",
@@ -1874,8 +1883,8 @@
       "source": "packages/s0ma-mcp/src/s0ma_mcp/_built/*.s0ma.json"
     },
     {
-      "components": 91,
-      "content_sha256": "e96c1fc18566089c99732643adf06ae6d66337baf7e6c5c02d6163a399dcb48b",
+      "components": 92,
+      "content_sha256": "a06c5215eb75d260135a38c9d1c0a0bf7eee43df1545ca459c7f150a2ab6a739",
       "source": "packages/s0ma-studi0/src/s0ma_studi0/_built/*.s0ma.json"
     },
     {
@@ -1893,6 +1902,6 @@
   "source": {
     "model_schema": "s0ma-docs-model@1",
     "release_version": "0.26.0",
-    "snapshot_hash": "sha256:cc084605f1ca60d2"
+    "snapshot_hash": "sha256:0bf79ee69186dd86"
   }
 }

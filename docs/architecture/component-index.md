@@ -2,11 +2,11 @@
 
 This page is generated. Every line below is read from s0ma itself when the documentation is built, so editing it here would be undone by the next build — the place to make a change is the thing being described.
 
-Every component s0ma registers about itself: 204 of them, across 4 distributions and 8 kinds. This is the inventory the framework holds about its own code — the same self-model an application built with s0ma keeps about its code — read out of a registry booted for this build and out of the committed build artifacts of the packages that are written in s0ma itself.
+Every component s0ma registers about itself: 205 of them, across 4 distributions and 8 kinds. This is the inventory the framework holds about its own code — the same self-model an application built with s0ma keeps about its code — read out of a registry booted for this build and out of the committed build artifacts of the packages that are written in s0ma itself.
 
-By layer: 74 framework, 68 application, 62 presentation. 118 of the 204 declare themselves public and 75 declare no visibility at all, which is the honest answer for a component registered from hand-written Python: visibility is a field of the s0ma language, and a Python registration has nowhere to put one.
+By layer: 74 framework, 69 application, 62 presentation. 119 of the 205 declare themselves public and 75 declare no visibility at all, which is the honest answer for a component registered from hand-written Python: visibility is a field of the s0ma language, and a Python registration has nowhere to put one.
 
-This page describes the build stamped `sha256:cc084605f1ca60d2` at version `0.26.0`. The same rows in a form a program can read, with the reading each fact came from, are in [`docs/_generated/inventory-components.json`](../_generated/inventory-components.json).
+This page describes the build stamped `sha256:0bf79ee69186dd86` at version `0.26.0`. The same rows in a form a program can read, with the reading each fact came from, are in [`docs/_generated/inventory-components.json`](../_generated/inventory-components.json).
 
 ## Contents
 
@@ -23,7 +23,7 @@ This page describes the build stamped `sha256:cc084605f1ca60d2` at version `0.26
 
 ## s0ma-lang-core
 
-63 of the 204 components: all of them framework. What the distribution itself is, and what it depends on, is on the [distributions page](../reference/packages.md).
+63 of the 205 components: all of them framework. What the distribution itself is, and what it depends on, is on the [distributions page](../reference/packages.md).
 
 | Component | Kind | Layer | Visible | What it is for |
 | --- | --- | --- | --- | --- |
@@ -93,7 +93,7 @@ This page describes the build stamped `sha256:cc084605f1ca60d2` at version `0.26
 
 ## s0ma-lang-dsl
 
-10 of the 204 components: 9 function, 1 service. What the distribution itself is, and what it depends on, is on the [distributions page](../reference/packages.md).
+10 of the 205 components: 9 function, 1 service. What the distribution itself is, and what it depends on, is on the [distributions page](../reference/packages.md).
 
 | Component | Kind | Layer | Visible | What it is for |
 | --- | --- | --- | --- | --- |
@@ -110,7 +110,7 @@ This page describes the build stamped `sha256:cc084605f1ca60d2` at version `0.26
 
 ## s0ma-lang-mcp
 
-40 of the 204 components: 36 function, 2 adapter, 1 framework, 1 orchestrator. What the distribution itself is, and what it depends on, is on the [distributions page](../reference/packages.md).
+40 of the 205 components: 36 function, 2 adapter, 1 framework, 1 orchestrator. What the distribution itself is, and what it depends on, is on the [distributions page](../reference/packages.md).
 
 | Component | Kind | Layer | Visible | What it is for |
 | --- | --- | --- | --- | --- |
@@ -157,7 +157,7 @@ This page describes the build stamped `sha256:cc084605f1ca60d2` at version `0.26
 
 ## s0ma-lang-studi0
 
-91 of the 204 components: 48 constant, 35 function, 6 model, 2 configuration. What the distribution itself is, and what it depends on, is on the [distributions page](../reference/packages.md).
+92 of the 205 components: 48 constant, 36 function, 6 model, 2 configuration. What the distribution itself is, and what it depends on, is on the [distributions page](../reference/packages.md).
 
 | Component | Kind | Layer | Visible | What it is for |
 | --- | --- | --- | --- | --- |
@@ -241,6 +241,7 @@ This page describes the build stamped `sha256:cc084605f1ca60d2` at version `0.26
 | `component:s0ma_studi0.studi0_views._VIEW_NAME` | constant | application | internal | What a view's name may be: one to thirty-two lowercase letters, digits and underscores, so a name is safe in an address, a tab and a fragment alike. |
 | `component:s0ma_studi0.studi0_views._WORKER_ADDRESS` | constant | application | internal | What a view's worker may be: http://127.0.0.1: and a decimal port of one to five ASCII digits with no leading zero, and nothing before or after it. The port's upper bound, 65535, is checked on the number. |
 | `component:s0ma_studi0.studi0_views.discover_views` | function | application | public | Reads the view entry-point group once, when studi0 starts, and decides for each entry whether studi0 shows it. Only the entry point's name and value are read: the value is resolved to a directory without importing anything, and the directory's view.json decides the rest. A name studi0 does not accept, a name more than one installed package claims, a value that cannot be resolved and a description that is not accepted are each refused with one sentence. |
+| `component:s0ma_studi0.studi0_views.is_worker_address` | function | application | public | Says whether a value is a worker studi0 accepts: http://127.0.0.1: and a port from 1 to 65535 with no leading zero, and nothing else. read_view_manifest refuses a view.json whose worker is not one, and studi0_server.view_policy writes a worker into a header only when it is one, so an InstalledView built by hand cannot put anything else there. |
 | `component:s0ma_studi0.studi0_views.read_view_manifest` | function | application | public | Reads one view's view.json and accepts it only when every part of it is what studi0 serves: one of the two schemas it names, exactly the keys that schema may have, a name that is the entry point's own, a plain-text title short enough for a tab, an .html entry among its assets, every asset a plain file name of an accepted kind that is really a file in the directory, a folder of documents studi0 does not keep for itself, and, under VIEW_MANIFEST_WORKER_SCHEMA, a worker that is one loopback address and port when it names one. A description under VIEW_MANIFEST_SCHEMA is read and refused exactly as it was before the second schema existed. |
 | `component:s0ma_studi0.studi0_views.resolve_view_directory` | function | application | public | Finds the directory an entry point's value names without importing or running anything in the package it names. Only the top-level name is looked up, with importlib.util.find_spec, which asks the installed finders where the package is and does not execute it; the remaining parts of the dotted path are joined onto that location as directory names. |
 | `component:s0ma_studi0.studi0_views.view_asset_answer` | function | application | public | Answers a request for one of a view's own files: only a file the view's view.json lists, read from the view's directory as it is on disk, with the Content-Type its extension names. |
