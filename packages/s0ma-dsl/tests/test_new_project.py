@@ -155,10 +155,12 @@ class TestEndToEnd:
         ) == EXIT_SUCCESS
 
         agents = (target / "AGENTS.md").read_text(encoding="utf-8")
-        # .s0ma-first authoring rule + the MCP server + registration hint.
+        # The CLI works alone. Server instructions are for connected agents.
         assert "s0ma-authoring" in agents
         assert "never as bare Python" in agents
-        assert MCP_HINT in agents
+        assert MCP_HINT not in agents
+        assert "s0ma check" in agents and "s0ma build ." in agents
+        assert "MCP server is optional" in agents
         assert "s0ma://guide/getting-started" in agents
         # The orient → scaffold → check → build loop.
         assert "project_status" in agents
@@ -1904,6 +1906,9 @@ class TestAgentSteps:
         assert rc == EXIT_SUCCESS
         target = (tmp_path / "support-agent").resolve()
         assert report["project_root"] == str(target)
+        guide = (target / "AGENTS.md").read_text(encoding="utf-8")
+        assert "MCP server is optional" in guide
+        assert MCP_HINT not in guide
 
         # The next call names the same folder and goes on from there.
         rc, report = _run_json(

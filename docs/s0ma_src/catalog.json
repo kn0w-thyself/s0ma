@@ -1724,7 +1724,7 @@
       "kind": "tutorial",
       "prose_locator": "docs/quick-start.md",
       "status": "living",
-      "title": "Quick start: ask Claude to set s0ma up"
+      "title": "Set up s0ma with Claude Code or Codex"
     },
     {
       "audiences": [
@@ -2049,7 +2049,7 @@
       "kind": "guide",
       "prose_locator": "docs/setup.md",
       "status": "living",
-      "title": "Set up s0ma in Claude: steps for the agent"
+      "title": "Set up s0ma with a coding agent: steps for the agent"
     },
     {
       "audiences": [

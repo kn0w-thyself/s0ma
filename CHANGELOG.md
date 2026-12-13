@@ -13,8 +13,8 @@ Historical entries describe artifacts as they were named at the time.
 
 ### Added
 
-- **`s0ma walkthrough` prints the steps Claude follows to introduce s0ma.**
-  Claude says what s0ma is and how you work with it, shows you around studi0
+- **`s0ma walkthrough` prints the steps a coding agent follows to introduce
+  s0ma.** It says what s0ma is and how you work with it, shows you around studi0
   on a finished example, and then asks what you want next: a demo that builds
   s0ma's sample one step at a time, a new project, or a look at an existing
   project. Until now the sample walk was written twice, in the plugin's start
@@ -36,7 +36,20 @@ Historical entries describe artifacts as they were named at the time.
 
 ### Changed
 
-- **Claude says what the sample is before it builds it.** The walkthrough
+- **The quick start covers Claude Code and Codex.** The README and quick
+  start name the agents tested so far and explain how to get started with
+  one line. The setup page checks which computer will receive the install,
+  covers approval requests and full paths in PowerShell, Command Prompt and
+  WSL, and gives a way to open studi0 from a terminal. The `s0ma` command
+  works throughout. Connecting the MCP server is optional. The demo
+  instructions check for an existing folder and choose a free name, resume
+  only a folder that is a s0ma project, and put a new folder beside an
+  existing project rather than inside it.
+- **New projects created outside Claude explain how to use the CLI.**
+  Their `AGENTS.md` now gives the `s0ma` commands first and reserves the MCP
+  steps for connected agents. Projects created in Claude keep the same
+  guidance with and without the plugin.
+- **Your agent says what the sample is before it builds it.** The walkthrough
   shows the finished sample first and says what it is: an app called
   support-agent, a customer support agent with one guardrail, which is that
   it must never promise a refund to a customer, and a reply that would
@@ -45,9 +58,9 @@ Historical entries describe artifacts as they were named at the time.
   itself: `s0ma studi0 --sample` prints them, and the JSON of
   `s0ma new project --sample --step N` has a new `about` field next to
   `called`, `noun` and `example_question`. The plugin's walk no longer says
-  `called`, which stays in the JSON. The setup file is read from `main` while
-  the s0ma it installs is the last release, so its own steps still say
-  `called` when the JSON has no `about`.
+  `called`, which stays in the JSON. The setup file's own steps run only for
+  a s0ma with no `walkthrough` command, whose JSON has no `about`, so they
+  still say `called`.
 
 ## [0.26.0] — 2026-12-10
 
