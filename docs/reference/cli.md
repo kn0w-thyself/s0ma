@@ -2,7 +2,7 @@
 
 This page is generated. Every line below is read from s0ma itself when the documentation is built, so editing it here would be undone by the next build — the place to make a change is the thing being described.
 
-Every command `s0ma` serves, read off the command-line parser your shell actually meets rather than from a list somebody kept up to date. This build serves 44 commands with 112 options and 33 arguments between them, and 38 of the 44 reach code the model can point at.
+Every command `s0ma` serves, read off the command-line parser your shell actually meets rather than from a list somebody kept up to date. This build serves 44 commands with 113 options and 33 arguments between them, and 38 of the 44 reach code the model can point at.
 
 A line here is wrong? The place to fix it is the command — its help text, its flags, or what its handler does — and the next build writes this page again.
 
@@ -58,14 +58,14 @@ Read from `python:s0ma_dsl.cli.main.S0maCLI.build_parser` when the documentation
 | [`s0ma migrate-layout`](#s0ma-migrate-layout) | One-shot migration: clean legacy __s0ma_cache__/ and per-layer subdirs from the project's build directory, then run a fresh `s0ma build`. Idempotent. | `read`, `write` |
 | [`s0ma new`](#s0ma-new) | Scaffold a new .s0ma file from a template, or initialize a whole project (`s0ma new project <dir>`) | `read`, `write` |
 | [`s0ma score`](#s0ma-score) | Self-knowledge score: a single number + a three-faculty breakdown for a s0ma project (text or --format json). | `read` |
-| [`s0ma studi0`](#s0ma-studi0) | Serve the studi0 viewer for a built s0ma project on loopback | `network`, `read`, `subprocess` |
+| [`s0ma studi0`](#s0ma-studi0) | Serve the studi0 viewer for a built s0ma project on loopback | `network`, `read`, `subprocess`, `write` |
 | [`s0ma test`](#s0ma-test) | Discover the project, build source + tests, run pytest (args after `--` pass through to pytest) | `read`, `subprocess`, `write` |
 | [`s0ma test-conftest`](#s0ma-test-conftest) | Generate a conftest.py that mocks the s0ma runtime for testing | `read`, `write` |
 | [`s0ma topo`](#s0ma-topo) | Print the project's topological module import order, one module per line | `read` |
 | [`s0ma transpile`](#s0ma-transpile) | Transpile .s0ma file(s) to .py + .s0ma.json + .s0ma.map | `read`, `write` |
 | [`s0ma verify`](#s0ma-verify) | Check transpiled files for drift from .s0ma sources (fast, no transpile needed) | `read` |
 | [`s0ma verify-host`](#s0ma-verify-host) | Explicitly import built production modules under the host application's Python (executes trusted project code) | `read`, `subprocess` |
-| [`s0ma walkthrough`](#s0ma-walkthrough) | Print the steps an AI model follows to walk a person through s0ma's sample, one step at a time | `read` |
+| [`s0ma walkthrough`](#s0ma-walkthrough) | Print the steps an AI model follows to introduce s0ma to a person: what it is, a look around studi0 on a finished example, then a demo that builds s0ma's sample one step at a time | `read` |
 
 ### s0ma adopt
 
@@ -730,10 +730,10 @@ The handler this command reaches was transcribed from the dispatch — argparse 
 Serve the studi0 viewer for a built s0ma project on loopback
 
 - **Addressed as** — `cli:s0ma/studi0`
-- **Running it touches** — `network`, `read`, `subprocess`
+- **Running it touches** — `network`, `read`, `subprocess`, `write`
 - **Implemented by** — `component:s0ma_dsl.cli.main.S0maCLI`
 
-The handler this command reaches was transcribed from the dispatch — argparse records none — and is s0ma_dsl.cli.main.S0maCLI._cmd_studi0, a method of a registered component; the binding names the class because a method is not separately registered. It serves the viewer over a loopback socket for as long as it runs, reading build artifacts only, and opens a browser process unless --no-open says not to.
+The handler this command reaches was transcribed from the dispatch — argparse records none — and is s0ma_dsl.cli.main.S0maCLI._cmd_studi0, a method of a registered component; the binding names the class because a method is not separately registered. It serves the viewer over a loopback socket for as long as it runs, reading build artifacts only, and opens a browser process unless --no-open says not to. With --sample it builds s0ma's own sample in a temporary folder and removes that folder when studi0 stops.
 
 | Argument | How many | Default | Accepted values |
 | --- | --- | --- | --- |
@@ -743,6 +743,7 @@ The handler this command reaches was transcribed from the dispatch — argparse 
 | --- | --- | --- | --- |
 | `--no-open` | no value | `false` | — |
 | `--port` | a value | — | — |
+| `--sample` | no value | `false` | — |
 
 ### s0ma test
 
@@ -863,7 +864,7 @@ The handler this command reaches was transcribed from the dispatch — argparse 
 
 ### s0ma walkthrough
 
-Print the steps an AI model follows to walk a person through s0ma's sample, one step at a time
+Print the steps an AI model follows to introduce s0ma to a person: what it is, a look around studi0 on a finished example, then a demo that builds s0ma's sample one step at a time
 
 - **Addressed as** — `cli:s0ma/walkthrough`
 - **Running it touches** — `read`

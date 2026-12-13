@@ -48,14 +48,14 @@ Effects are read from the thing itself wherever the thing declares them: `none`,
 | s0ma migrate grammar | `cli:s0ma/migrate/grammar` | Materialise explicit semantic state. Dry-run by default; use --apply for an atomic whole-project rewrite. | read, write | exception |
 | s0ma new | `cli:s0ma/new` | Scaffold a new .s0ma file from a template, or initialize a whole project (`s0ma new project <dir>`) | read, write | bound |
 | s0ma score | `cli:s0ma/score` | Self-knowledge score: a single number + a three-faculty breakdown for a s0ma project (text or --format json). | read | bound |
-| s0ma studi0 | `cli:s0ma/studi0` | Serve the studi0 viewer for a built s0ma project on loopback | network, read, subprocess | bound |
+| s0ma studi0 | `cli:s0ma/studi0` | Serve the studi0 viewer for a built s0ma project on loopback | network, read, subprocess, write | bound |
 | s0ma test | `cli:s0ma/test` | Discover the project, build source + tests, run pytest (args after `--` pass through to pytest) | read, subprocess, write | bound |
 | s0ma test-conftest | `cli:s0ma/test-conftest` | Generate a conftest.py that mocks the s0ma runtime for testing | read, write | bound |
 | s0ma topo | `cli:s0ma/topo` | Print the project's topological module import order, one module per line | read | bound |
 | s0ma transpile | `cli:s0ma/transpile` | Transpile .s0ma file(s) to .py + .s0ma.json + .s0ma.map | read, write | bound |
 | s0ma verify | `cli:s0ma/verify` | Check transpiled files for drift from .s0ma sources (fast, no transpile needed) | read | bound |
 | s0ma verify-host | `cli:s0ma/verify-host` | Explicitly import built production modules under the host application's Python (executes trusted project code) | read, subprocess | bound |
-| s0ma walkthrough | `cli:s0ma/walkthrough` | Print the steps an AI model follows to walk a person through s0ma's sample, one step at a time | read | bound |
+| s0ma walkthrough | `cli:s0ma/walkthrough` | Print the steps an AI model follows to introduce s0ma to a person: what it is, a look around studi0 on a finished example, then a demo that builds s0ma's sample one step at a time | read | bound |
 
 ## Tools an agent can call
 

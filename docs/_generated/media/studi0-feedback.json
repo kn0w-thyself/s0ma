@@ -4,7 +4,7 @@
     "journey": "journey:studi0-feedback",
     "published_by": "doc:guide/studi0-feedback",
     "release": "0.26.0 (preview)",
-    "snapshot": "sha256:29db2c5dd043049e"
+    "snapshot": "sha256:fc702833d4dc5ed3"
   },
   "package": {
     "audience": [
@@ -14,7 +14,8 @@
       {
         "effects": [
           "network",
-          "subprocess"
+          "subprocess",
+          "write"
         ],
         "step": "1",
         "surface": "cli:s0ma/studi0",
@@ -147,7 +148,8 @@
         "side_effects": [
           "network",
           "read",
-          "subprocess"
+          "subprocess",
+          "write"
         ],
         "surface": "cli:s0ma/studi0",
         "surface_name": "s0ma studi0"

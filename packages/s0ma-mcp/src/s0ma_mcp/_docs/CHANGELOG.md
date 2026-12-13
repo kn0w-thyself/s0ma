@@ -13,28 +13,41 @@ Historical entries describe artifacts as they were named at the time.
 
 ### Added
 
-- **`s0ma walkthrough` prints the steps Claude follows to walk you through
-  s0ma's sample.** The walk used to be written twice, in the plugin's start
-  skill and in the setup file, and the two had drifted. It now ships inside
-  s0ma, so it always matches the s0ma that is installed, and both of those
-  run the command and follow what it prints. The setup file is read from
-  `main` while the s0ma it installs is the last release, so it keeps its
-  own steps for a s0ma that has no `walkthrough` command yet.
+- **`s0ma walkthrough` prints the steps Claude follows to introduce s0ma.**
+  Claude says what s0ma is and how you work with it, shows you around studi0
+  on a finished example, and then asks what you want next: a demo that builds
+  s0ma's sample one step at a time, a new project, or a look at an existing
+  project. Until now the sample walk was written twice, in the plugin's start
+  skill and in the setup file, and the two had drifted. It ships inside s0ma,
+  so it always matches the s0ma that is installed, and both of those run the
+  command and follow what it prints. The setup file is read from `main` while
+  the s0ma it installs is the last release, so it keeps its own question and
+  steps for a s0ma that has no `walkthrough` command yet.
+- **`s0ma studi0 --sample` shows s0ma's own finished sample as an example.**
+  It builds the sample in a temporary folder, removes that folder when studi0
+  stops, and writes nothing in the folder you ran it from. It prints one line
+  that says what the example is, in the sample's own words.
+- **studi0 has a "start here" tab with two pictures: what s0ma does, and how
+  to read the map.** It is there when the address asks for it, with
+  `#view=start-here`, which is how `s0ma studi0 --sample` opens. The address
+  can also ask for one part's panel to be open, with `#part=<name>`, and
+  `launch()` takes a `fragment` that puts either into the address it prints
+  and opens.
 
 ### Changed
 
-- **The sample walk says what the sample is before it builds step 1.** When
-  Claude walks you through s0ma's sample, after "show me" with the plugin or
-  as the first choice after an install from the setup file, it now first says
-  that the demo builds an app called support-agent, a customer support agent
-  with one guardrail: it must never promise a refund to a customer, and a
-  reply that would promise one goes to a person instead. Before, the walk
-  went straight to step 1 and never said what was being built. The words come
-  from the sample itself: the JSON of `s0ma new project --sample --step N`
-  has a new `about` field next to `called`, `noun` and `example_question`.
-  The plugin's walk no longer says `called`, which stays in the JSON. The
-  setup file is read from `main` while the s0ma it installs is the last
-  release, so it still says `called` when the JSON has no `about`.
+- **Claude says what the sample is before it builds it.** The walkthrough
+  shows the finished sample first and says what it is: an app called
+  support-agent, a customer support agent with one guardrail, which is that
+  it must never promise a refund to a customer, and a reply that would
+  promise one goes to a person instead. Before, the walk went straight to
+  step 1 and never said what was being built. The words come from the sample
+  itself: `s0ma studi0 --sample` prints them, and the JSON of
+  `s0ma new project --sample --step N` has a new `about` field next to
+  `called`, `noun` and `example_question`. The plugin's walk no longer says
+  `called`, which stays in the JSON. The setup file is read from `main` while
+  the s0ma it installs is the last release, so its own steps still say
+  `called` when the JSON has no `about`.
 
 ## [0.26.0] — 2026-12-10
 

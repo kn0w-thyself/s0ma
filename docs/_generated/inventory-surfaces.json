@@ -21,7 +21,7 @@
       "none": 153,
       "read": 85,
       "subprocess": 6,
-      "write": 28
+      "write": 29
     },
     "surfaces": 276,
     "undeclared_side_effects": 29
@@ -593,7 +593,8 @@
       "side_effects": [
         "network",
         "read",
-        "subprocess"
+        "subprocess",
+        "write"
       ]
     },
     {
@@ -700,7 +701,7 @@
       "errors": [],
       "governed_by": [],
       "id": "cli:s0ma/walkthrough",
-      "intent": "Print the steps an AI model follows to walk a person through s0ma's sample, one step at a time",
+      "intent": "Print the steps an AI model follows to introduce s0ma to a person: what it is, a look around studi0 on a finished example, then a demo that builds s0ma's sample one step at a time",
       "public_name": "s0ma walkthrough",
       "side_effects": [
         "read"
@@ -4607,6 +4608,6 @@
   "source": {
     "model_schema": "s0ma-docs-model@1",
     "release_version": "0.26.0",
-    "snapshot_hash": "sha256:29db2c5dd043049e"
+    "snapshot_hash": "sha256:fc702833d4dc5ed3"
   }
 }
