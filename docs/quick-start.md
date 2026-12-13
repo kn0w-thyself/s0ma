@@ -1,8 +1,9 @@
 # Set up s0ma with Claude Code or Codex
 
-Paste one line into your coding agent. It installs s0ma, then asks what
-you want to try. The s0ma team has tested this with Anthropic's Claude Code
-and OpenAI's Codex. Testing with other coding agents is under way.
+Paste one line into your coding agent. It installs s0ma, shows you around,
+then asks what you want to try. The s0ma team has tested this with
+Anthropic's Claude Code and OpenAI's Codex. Testing with other coding agents
+is under way.
 
 ## What you need
 
@@ -27,16 +28,21 @@ same conversation.
 ## What happens
 
 Your agent tells you what it will install in your home folder. It installs
-uv if needed, then s0ma from PyPI. Once s0ma is ready, choose what to do
-next in the same conversation.
+uv if needed, then s0ma from PyPI.
 
-- **Walk through the support-agent demo.** Your agent builds a small support
-  agent while studi0 shows a live map of it. Say "next" to take one step
+Once s0ma is ready, your agent shows you around. It opens studi0, a live
+map of a project, on a finished example: s0ma's own sample, a small support
+agent. In a few sentences it says what s0ma is, how you will work with it,
+and what you are looking at. Then choose what to do next in the same
+conversation.
+
+- **See a demo.** Your agent builds the example you just saw in a new
+  folder while studi0 shows a live map of it. Say "next" to take one step
   or "finish" to build the rest. Then ask a question about the sample.
-- **Sketch a new s0ma project.** Say what you want to build. Your agent
+- **Start a new project.** Say what you want to build. Your agent
   makes a new folder for it, writes it, checks it, builds it and shows
   it in studi0.
-- **Evaluate an existing project for s0ma.** Name a folder. Your agent runs
+- **Evaluate an existing project.** Name a folder. Your agent runs
   `s0ma adopt scan` and tells you what it found and where it would start.
   The scan leaves the project alone.
 

@@ -5,8 +5,9 @@ into a coding agent, and that line sends the agent to ``docs/setup.md`` by its
 raw address on GitHub. ``docs/setup.md`` is the page for the agent, written for
 any coding agent that can run shell commands and run with Claude Code and with
 Codex: the steps that install uv if it is missing and s0ma with
-``uv tool install s0ma-lang``, then ask the person, in the same session, which
-of three things to do.
+``uv tool install s0ma-lang``, then walk the person through s0ma with
+``s0ma walkthrough``, in the same session. The walkthrough ends its first part
+by asking which of three things to do.
 
 Both pages restate facts that live elsewhere, so this suite holds each one to
 its home, the way :mod:`test_docs_guide_bindings` holds the guides:
@@ -16,9 +17,11 @@ its home, the way :mod:`test_docs_guide_bindings` holds the guides:
 * the pasted line is on the quick start exactly once, so there is one line to
   copy and not two that could drift apart, and it is the line this suite
   states;
-* the setup file names ``uv tool install s0ma-lang``, asks the three-way
-  question word for word, and carries no plugin install command: the plugin
-  is optional, and the Claude guide is where its commands live;
+* the setup file names ``uv tool install s0ma-lang``, runs
+  ``s0ma walkthrough`` before it asks anything, keeps the three-way question
+  word for word for a s0ma with no ``walkthrough`` command, and carries no
+  plugin install command: the plugin is optional, and the Claude guide is
+  where its commands live;
 * the quick start's plugin section points at the Claude guide, and the guide's
   catalog repository and plugin id are the ones the marketplace file declares;
 * the uv installer lines are the Claude guide's, byte for byte;
@@ -72,11 +75,51 @@ PASTED_LINE = (
 #: The install command the setup file runs.
 INSTALL_COMMAND = "uv tool install s0ma-lang"
 
-#: The question the setup file asks once s0ma is installed, word for word.
+#: The question the setup file asks, word for word, when the installed s0ma
+#: has no ``walkthrough`` command to ask it.
 THREE_WAY_QUESTION = (
     "s0ma is ready. Do you want to 1) walk through the support-agent demo, "
     "2) sketch a new s0ma project, or 3) evaluate an existing project for s0ma?"
 )
+
+#: What the setup file's own demo steps say before the first step. They run
+#: only for a s0ma with no ``walkthrough`` command, and the JSON of such a
+#: s0ma has no ``about``, so they name the sample by its ``called``. A s0ma
+#: that has the walkthrough hears what the sample is in the orientation.
+FALLBACK_NAMES_THE_SAMPLE = (
+    "Say that you will build `called` one step at a time, and that each step "
+    "appears in studi0 as it lands."
+)
+
+#: The setup file's Step 3 and the command it runs there, and its demo
+#: section with the sub-heading that keeps its own steps for a s0ma with no
+#: such command.
+STEP_3_SECTION = "## Step 3: Walk them through s0ma"
+WALKTHROUGH_COMMAND = "s0ma walkthrough"
+DEMO_SECTION = "## 1) The support-agent demo"
+FALLBACK_HEADING = "### With a s0ma that has no walkthrough command"
+WITHOUT_WALKTHROUGH = (
+    "If the installed s0ma has no `walkthrough` command, it is older than this "
+    "page. Ask this instead, word for word:"
+)
+DEMO_IS_THE_WALKTHROUGH = (
+    "With a s0ma that has the `walkthrough` command, the demo is the "
+    "walkthrough's second part, and there is nothing to follow in this section."
+)
+
+#: What each answer to the walkthrough's question leads to, in Step 3, and the
+#: section each names.
+ANSWERS = (
+    ("- **A demo.** That is the walkthrough's second part, so carry on in it.", None),
+    ('- **A new project.** Follow "2) A new project" below.', "## 2) A new project"),
+    (
+        '- **An existing project.** Follow "3) Evaluate an existing project" below.',
+        "## 3) Evaluate an existing project",
+    ),
+)
+
+#: The command the walkthrough opens its example with.
+EXAMPLE_COMMAND = "s0ma studi0 --sample"
 
 #: Plugin install commands the setup file must not carry.
 PLUGIN_COMMANDS = ("claude plugin marketplace add", "claude plugin install")
@@ -204,6 +247,82 @@ class TestTheSetupFileInstallsWithUv:
         self, setup_page: str, command: str
     ) -> None:
         assert command not in setup_page
+
+
+class TestTheDemoSaysWhatItIs:
+    def test_the_fallback_names_the_sample_before_its_first_step(self, setup_page: str) -> None:
+        text = " ".join(_section(setup_page, FALLBACK_HEADING).split())
+        assert FALLBACK_NAMES_THE_SAMPLE in text
+        assert text.index(FALLBACK_NAMES_THE_SAMPLE) < text.index("--sample --step <n>")
+
+    def test_the_words_are_the_samples_and_not_the_pages(self, setup_page: str) -> None:
+        from s0ma_dsl.cli.templates import FIRST_RUN_SAMPLE, get_archetype
+
+        about = get_archetype(FIRST_RUN_SAMPLE).about
+        assert about, "the first-run sample does not say what it is"
+        assert about not in " ".join(setup_page.split())
+
+
+class TestTheDemoRunsTheWalkthrough:
+    """Step 3 prints the walkthrough, which ships inside s0ma.
+
+    The setup file is read from ``main``, while the s0ma it installs is the
+    last release, which may have no ``walkthrough`` command. So it keeps the
+    three-way question and the demo's own steps for that case.
+    """
+
+    def test_step_3_runs_the_walkthrough_before_it_asks_anything(self, setup_page: str) -> None:
+        step3 = _section(setup_page, STEP_3_SECTION)
+        assert _fenced_lines(step3)[0] == WALKTHROUGH_COMMAND
+        before = step3[: step3.index(WALKTHROUGH_COMMAND)]
+        assert "?" not in before, before
+        assert not [line for line in before.splitlines() if line.startswith(">")]
+
+    def test_it_names_the_command_before_the_fallback(self, setup_page: str) -> None:
+        step3 = _section(setup_page, STEP_3_SECTION)
+        text = " ".join(step3.split())
+        assert WITHOUT_WALKTHROUGH in text
+        assert (
+            text.index(WALKTHROUGH_COMMAND)
+            < text.index(WITHOUT_WALKTHROUGH)
+            < text.index(THREE_WAY_QUESTION)
+        )
+        assert f"> {THREE_WAY_QUESTION}" in step3.splitlines()
+        assert "Then follow the section below that has their answer's number." in text
+
+    def test_it_says_what_each_answer_leads_to(self, setup_page: str) -> None:
+        step3 = _section(setup_page, STEP_3_SECTION)
+        text = " ".join(step3.split())
+        for answer, heading in ANSWERS:
+            assert answer in text, answer
+            assert text.index(answer) < text.index(WITHOUT_WALKTHROUGH)
+            if heading is not None:
+                assert heading in setup_page.splitlines(), heading
+
+    def test_the_example_makes_no_folder_here(self, setup_page: str) -> None:
+        text = " ".join(_section(setup_page, STEP_3_SECTION).split())
+        assert f"The walkthrough opens its example with `{EXAMPLE_COMMAND}`." in text
+        assert "you still make none." in text
+
+    def test_the_demo_section_sends_a_newer_s0ma_to_the_walkthrough(self, setup_page: str) -> None:
+        demo = _section(setup_page, DEMO_SECTION)
+        text = " ".join(demo.split())
+        assert DEMO_IS_THE_WALKTHROUGH in text
+        assert FALLBACK_HEADING in demo.splitlines()
+        assert text.index(DEMO_IS_THE_WALKTHROUGH) < text.index(FALLBACK_HEADING)
+
+    def test_the_fallback_keeps_the_steps(self, setup_page: str) -> None:
+        fallback = _section(setup_page, FALLBACK_HEADING)
+        assert "**Always pass `--step`.**" in fallback
+        assert "s0ma new project --sample --step 0 --format json" in fallback
+
+    @pytest.mark.parametrize("command", [WALKTHROUGH_COMMAND, EXAMPLE_COMMAND])
+    def test_the_command_is_one_s0ma_has(self, command: str) -> None:
+        from s0ma_dsl.cli.main import S0maCLI
+
+        words = command.split()
+        parsed = S0maCLI().build_parser().parse_args(words[1:])
+        assert parsed.command == words[1]
 
 
 def _section(text: str, heading: str) -> str:

@@ -60,6 +60,7 @@ would break the one-bootstrap-file rule that ``[tool.s0ma]``
 from __future__ import annotations
 
 import atexit
+import re
 import sys
 import webbrowser
 from pathlib import Path
@@ -129,6 +130,7 @@ def launch(
     *,
     port: int | None = None,
     open_browser: bool = True,
+    fragment: str | None = None,
 ) -> int:
     """Serve studi0 for one project until interrupted; return the exit code.
 
@@ -179,10 +181,24 @@ def launch(
         open_browser: Open the URL in the user's browser once the server
             is bound. ``False`` is the ``--no-open`` behavior, and the
             only form tests should use.
+        fragment: ``None`` (the default) for the plain addresses; or what
+            the page should be asked for on load, such as
+            ``view=start-here&part=keep_the_rules``. It is added as
+            ``#<fragment>`` to both printed addresses and to the one the
+            browser opens. Only letters, digits and ``_ = & . -`` are
+            accepted.
 
     Returns:
         The process exit code: 0 after a clean shutdown.
+
+    Raises:
+        ValueError: ``fragment`` is empty or holds any other character.
+            Raised before anything is opened or bound.
     """
+    if fragment is not None and not _FRAGMENT.fullmatch(fragment):
+        raise ValueError(
+            f"fragment {fragment!r} may hold only letters, digits and _ = & . -"
+        )
     views = studi0_views.discover_views()
     session = studi0_state.create_session(project_root)
     watcher = studi0_watch.start_watcher(session)
@@ -197,6 +213,7 @@ def launch(
         server = bound["server"]
         address = studi0_server.bound_address(server)
         url = studi0_server.named_url(address["port"])
+        loopback_url = f"http://{studi0_server.Studi0ServerConfig.host}:{address['port']}/"
         studi0_narration.write_presence(project_root, address["port"])
         # A closure per launch, so unregistering this one cannot cancel
         # another launch's hook in the same process.
@@ -210,17 +227,37 @@ def launch(
         for line in studi0_server.serving_lines(
             project_root, address["port"], bool(bound["fell_back"])
         ):
-            print(line, flush=True)
+            print(_with_fragment(line, (url, loopback_url), fragment), flush=True)
         for line in studi0_views.view_lines(views):
             print(line, flush=True)
         if open_browser:
-            webbrowser.open(url)
+            webbrowser.open(_with_fragment(url, (url,), fragment))
         return studi0_server.run_server(server)
     finally:
         if marked:
             atexit.unregister(_unmark)
             _unmark()
         studi0_watch.stop_watcher(watcher)
+
+
+#: What a fragment handed to :func:`launch` may hold: the page reads
+#: ``key=value`` pairs joined by ``&``, and nothing here needs escaping.
+_FRAGMENT = re.compile(r"[A-Za-z0-9_=&.-]+")
+
+
+def _with_fragment(line: str, addresses: tuple[str, ...], fragment: str | None) -> str:
+    """``line`` with ``#<fragment>`` after the address it ends with.
+
+    The built helpers write the plain addresses; this adds the fragment
+    to whichever of ``addresses`` ends the line and leaves any other
+    line, and every line when there is no fragment, as it was.
+    """
+    if fragment is None:
+        return line
+    for address in addresses:
+        if line.endswith(address):
+            return f"{line}#{fragment}"
+    return line
 
 
 def main(argv: list[str] | None = None) -> int:

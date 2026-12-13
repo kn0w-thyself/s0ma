@@ -6,8 +6,8 @@ Codex. Testing with other coding agents is under way.
 
 A person pasted a line that sent you here and asked you to install s0ma with
 uv. s0ma is published by kn0wthyself as `s0ma-lang` on PyPI. These steps
-install it with uv, then start the person on one of three things, in this
-same session.
+install it with uv, then walk the person through s0ma and start them on one
+of three things, in this same session.
 
 The same route, written for the person, is [the quick start](quick-start.md).
 Links on this page are relative to
@@ -158,14 +158,40 @@ cmd.exe:       "%USERPROFILE%\.local\bin\s0ma.exe" --version
 
 **Done when** `s0ma --version` prints a version.
 
-## Step 3: Ask what they want
+## Step 3: Walk them through s0ma
 
-Say in one line what is installed and where. Then ask this, word for word:
+Say in one line what is installed and where. Then print the walkthrough, and
+follow it from its first step:
+
+```text
+s0ma walkthrough
+```
+
+It ships inside s0ma, so it always matches the s0ma that is installed. It
+says what s0ma is and how the person will work with it, shows them around
+studi0 on a finished example, and then asks which of three things they want:
+
+- **A demo.** That is the walkthrough's second part, so carry on in it. Run
+  its first command from the chosen parent folder.
+- **A new project.** Follow "2) A new project" below.
+- **An existing project.** Follow "3) Evaluate an existing project" below.
+
+The walkthrough opens its example with `s0ma studi0 --sample`. s0ma builds
+that example in a temporary folder of its own and removes it, so the rule
+about temporary folders stands: you still make none.
+
+**Done when** the person has answered the walkthrough's question, and what
+they chose is done as its part of the walkthrough, or its section below, says.
+
+If the installed s0ma has no `walkthrough` command, it is older than this
+page. Ask this instead, word for word:
 
 > s0ma is ready. Do you want to 1) walk through the support-agent demo, 2) sketch a new s0ma project, or 3) evaluate an existing project for s0ma?
 
-Wait for their answer. For more detail on the route they chose, read what
-ships inside the install.
+Wait for their answer. Then follow the section below that has their answer's
+number.
+
+For more detail on the route they chose, read what ships inside the install.
 
 ```text
 s0ma docs show journey:s0ma-with-claude
@@ -180,6 +206,11 @@ project's s0ma authoring rules. Where the server's tools are missing, use
 the `s0ma` command.
 
 ## 1) The support-agent demo
+
+With a s0ma that has the `walkthrough` command, the demo is the
+walkthrough's second part, and there is nothing to follow in this section.
+
+### With a s0ma that has no walkthrough command
 
 Build s0ma's own sample one step at a time while studi0 shows each step land.
 The person sets the pace. Everything you say about the sample comes from what

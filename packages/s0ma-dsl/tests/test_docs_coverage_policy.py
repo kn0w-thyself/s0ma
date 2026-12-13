@@ -114,7 +114,9 @@ EXPECTED_CHANNEL_EXCEPTIONS = 5
 #: directions — which is what a surface changing ledgers should look like.
 #: Fifty-five since `cli:s0ma/feedback/enroll` left the docs model: it is
 #: hidden from `s0ma feedback --help`, so no ledger holds it.
-EXPECTED_CLAIMED_SURFACES = 55
+#: Fifty-six with `cli:s0ma/walkthrough`, which `ask-the-self-model` claims:
+#: `journey:s0ma-with-claude` runs it as its first step.
+EXPECTED_CLAIMED_SURFACES = 56
 
 
 # ---------------------------------------------------------------------------

@@ -338,6 +338,7 @@ def launch_studi0(
         port: int | None = 0,
         open_browser: bool = False,
         views: Any = None,
+        fragment: str | None = None,
     ) -> ServedStudi0:
         # Installed views are whatever this environment has installed,
         # so a launch here sees exactly the registry the test hands it:
@@ -352,7 +353,9 @@ def launch_studi0(
 
         def _run() -> None:
             exit_codes.append(
-                launch(root, port=port, open_browser=open_browser)
+                launch(
+                    root, port=port, open_browser=open_browser, fragment=fragment
+                )
             )
 
         thread = threading.Thread(target=_run, name="studi0-test", daemon=True)

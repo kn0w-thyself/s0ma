@@ -63,4 +63,4 @@ Do not hand-edit it. The build writes it and rewrites it on every build, so an e
 
 - Topic id: `concept:canonical-ir`
 - Release: `0.26.0 (preview)`
-- Documentation snapshot: `sha256:0bf79ee69186dd86`
+- Documentation snapshot: `sha256:f85c8d13892e74ca`

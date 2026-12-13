@@ -340,7 +340,7 @@
     },
     {
       "authority_class": "declared",
-      "content_sha256": "f0fc389eeb6525fbfe906f413a425b00738644610c088d920c8f8df5622c395f",
+      "content_sha256": "81fd0cff1f4d084e9e677a1a37e01529362c769ea3b3ab4f0f6c06e36b9b0a6e",
       "delegates": [],
       "id": "authority:declared/release",
       "section": "[0.26.0] — 2026-12-10",
@@ -4380,6 +4380,15 @@
     },
     {
       "authority": "",
+      "canonical_source": "packages/s0ma-dsl/src/s0ma_dsl/_walkthrough/walkthrough.md",
+      "covers": [],
+      "governed_by": [],
+      "id": "doc:guide/s0ma-dsl-walkthrough",
+      "prose_locator": "packages/s0ma-dsl/src/s0ma_dsl/_walkthrough/walkthrough.md",
+      "title": "The s0ma walkthrough - the steps a model follows to introduce s0ma and walk a person through the sample"
+    },
+    {
+      "authority": "",
       "canonical_source": "packages/s0ma-lang/README.md",
       "covers": [],
       "governed_by": [],
@@ -5665,14 +5674,26 @@
       "steps": [
         {
           "approval_boundary": "",
+          "expected_outcome": "A page that starts \"The s0ma walkthrough\" and names each command Claude runs next. It needs no project, so it prints the same page from any folder.",
+          "purpose": "Ask Claude to show you s0ma, or paste the setup line. Claude first prints the steps it follows: what s0ma is, a look around studi0 on a finished example, and a demo that builds the sample one step at a time. They ship inside s0ma, so they match the s0ma you have.",
+          "surface": "cli:s0ma/walkthrough"
+        },
+        {
+          "approval_boundary": "",
+          "expected_outcome": "studi0 opens on a \"start here\" tab with two pictures: what s0ma does, and how to read the map. The graph tab shows the finished sample, with one part's panel open. s0ma builds the example in a temporary folder and removes it when studi0 stops, so nothing is written in your folder.",
+          "purpose": "Claude opens studi0 on a finished example, s0ma's own sample, and says what s0ma is, how you will work with it, and what studi0 shows. Then it asks what you want next: a demo, a new project, or a look at an existing project.",
+          "surface": "cli:s0ma/studi0"
+        },
+        {
+          "approval_boundary": "",
           "expected_outcome": "The sample at step 0: its project file and no module, with nothing built yet. Claude keeps what the command printed: the folder, what the sample is, and how many steps it has, which is five.",
-          "purpose": "Say \"show me\", or choose the demo when Claude asks what you want to do. Claude lays down s0ma's own sample, a small support agent, in a new folder inside the one the session is in.",
+          "purpose": "For the demo, Claude lays down s0ma's own sample, a small support agent, in a new folder inside the one the session is in.",
           "surface": "cli:s0ma/new"
         },
         {
           "approval_boundary": "",
           "expected_outcome": "studi0 opens beside the chat where the session can show a page, and as a link where it cannot. It runs on your own machine and never runs the agent.",
-          "purpose": "Claude starts studi0 on the new folder, so you can watch each step arrive.",
+          "purpose": "Claude stops the example's studi0 and starts studi0 on the new folder, so you can watch each step arrive.",
           "surface": "cli:s0ma/studi0"
         },
         {
@@ -5898,7 +5919,7 @@
     "build_channel": "preview",
     "release_version": "0.26.0",
     "schema": "s0ma-docs-model@1",
-    "snapshot_hash": "sha256:0bf79ee69186dd86"
+    "snapshot_hash": "sha256:f85c8d13892e74ca"
   },
   "surfaces": [
     {
@@ -5915,7 +5936,7 @@
         "adapter_id": "cli",
         "schema_version": "s0ma-docs-model@1",
         "source": "python:s0ma_dsl.cli.main.S0maCLI.build_parser",
-        "source_sha256": "fc8a5ae5cb48582032e3c739549e2651759168834843dc8c65cefee25ff93c88"
+        "source_sha256": "14bcad7abbf18e9d783371f40a0c18b35cb1b9a82fac49e8b904d10bc8b40c25"
       },
       "public_name": "s0ma adopt",
       "side_effects": [
@@ -5936,7 +5957,7 @@
         "adapter_id": "cli",
         "schema_version": "s0ma-docs-model@1",
         "source": "python:s0ma_dsl.cli.main.S0maCLI.build_parser",
-        "source_sha256": "fc8a5ae5cb48582032e3c739549e2651759168834843dc8c65cefee25ff93c88"
+        "source_sha256": "14bcad7abbf18e9d783371f40a0c18b35cb1b9a82fac49e8b904d10bc8b40c25"
       },
       "public_name": "s0ma adopt baseline",
       "side_effects": [
@@ -5958,7 +5979,7 @@
         "adapter_id": "cli",
         "schema_version": "s0ma-docs-model@1",
         "source": "python:s0ma_dsl.cli.main.S0maCLI.build_parser",
-        "source_sha256": "fc8a5ae5cb48582032e3c739549e2651759168834843dc8c65cefee25ff93c88"
+        "source_sha256": "14bcad7abbf18e9d783371f40a0c18b35cb1b9a82fac49e8b904d10bc8b40c25"
       },
       "public_name": "s0ma adopt draft",
       "side_effects": [
@@ -5978,7 +5999,7 @@
         "adapter_id": "cli",
         "schema_version": "s0ma-docs-model@1",
         "source": "python:s0ma_dsl.cli.main.S0maCLI.build_parser",
-        "source_sha256": "fc8a5ae5cb48582032e3c739549e2651759168834843dc8c65cefee25ff93c88"
+        "source_sha256": "14bcad7abbf18e9d783371f40a0c18b35cb1b9a82fac49e8b904d10bc8b40c25"
       },
       "public_name": "s0ma adopt file",
       "side_effects": [
@@ -6000,7 +6021,7 @@
         "adapter_id": "cli",
         "schema_version": "s0ma-docs-model@1",
         "source": "python:s0ma_dsl.cli.main.S0maCLI.build_parser",
-        "source_sha256": "fc8a5ae5cb48582032e3c739549e2651759168834843dc8c65cefee25ff93c88"
+        "source_sha256": "14bcad7abbf18e9d783371f40a0c18b35cb1b9a82fac49e8b904d10bc8b40c25"
       },
       "public_name": "s0ma adopt init",
       "side_effects": [
@@ -6022,7 +6043,7 @@
         "adapter_id": "cli",
         "schema_version": "s0ma-docs-model@1",
         "source": "python:s0ma_dsl.cli.main.S0maCLI.build_parser",
-        "source_sha256": "fc8a5ae5cb48582032e3c739549e2651759168834843dc8c65cefee25ff93c88"
+        "source_sha256": "14bcad7abbf18e9d783371f40a0c18b35cb1b9a82fac49e8b904d10bc8b40c25"
       },
       "public_name": "s0ma adopt scan",
       "side_effects": [
@@ -6043,7 +6064,7 @@
         "adapter_id": "cli",
         "schema_version": "s0ma-docs-model@1",
         "source": "python:s0ma_dsl.cli.main.S0maCLI.build_parser",
-        "source_sha256": "fc8a5ae5cb48582032e3c739549e2651759168834843dc8c65cefee25ff93c88"
+        "source_sha256": "14bcad7abbf18e9d783371f40a0c18b35cb1b9a82fac49e8b904d10bc8b40c25"
       },
       "public_name": "s0ma adopt status",
       "side_effects": [
@@ -6064,7 +6085,7 @@
         "adapter_id": "cli",
         "schema_version": "s0ma-docs-model@1",
         "source": "python:s0ma_dsl.cli.main.S0maCLI.build_parser",
-        "source_sha256": "fc8a5ae5cb48582032e3c739549e2651759168834843dc8c65cefee25ff93c88"
+        "source_sha256": "14bcad7abbf18e9d783371f40a0c18b35cb1b9a82fac49e8b904d10bc8b40c25"
       },
       "public_name": "s0ma adopt verify-parity",
       "side_effects": [
@@ -6085,7 +6106,7 @@
         "adapter_id": "cli",
         "schema_version": "s0ma-docs-model@1",
         "source": "python:s0ma_dsl.cli.main.S0maCLI.build_parser",
-        "source_sha256": "fc8a5ae5cb48582032e3c739549e2651759168834843dc8c65cefee25ff93c88"
+        "source_sha256": "14bcad7abbf18e9d783371f40a0c18b35cb1b9a82fac49e8b904d10bc8b40c25"
       },
       "public_name": "s0ma build",
       "side_effects": [
@@ -6107,7 +6128,7 @@
         "adapter_id": "cli",
         "schema_version": "s0ma-docs-model@1",
         "source": "python:s0ma_dsl.cli.main.S0maCLI.build_parser",
-        "source_sha256": "fc8a5ae5cb48582032e3c739549e2651759168834843dc8c65cefee25ff93c88"
+        "source_sha256": "14bcad7abbf18e9d783371f40a0c18b35cb1b9a82fac49e8b904d10bc8b40c25"
       },
       "public_name": "s0ma check",
       "side_effects": [
@@ -6129,7 +6150,7 @@
         "adapter_id": "cli",
         "schema_version": "s0ma-docs-model@1",
         "source": "python:s0ma_dsl.cli.main.S0maCLI.build_parser",
-        "source_sha256": "fc8a5ae5cb48582032e3c739549e2651759168834843dc8c65cefee25ff93c88"
+        "source_sha256": "14bcad7abbf18e9d783371f40a0c18b35cb1b9a82fac49e8b904d10bc8b40c25"
       },
       "public_name": "s0ma deferred-surface",
       "side_effects": [
@@ -6150,7 +6171,7 @@
         "adapter_id": "cli",
         "schema_version": "s0ma-docs-model@1",
         "source": "python:s0ma_dsl.cli.main.S0maCLI.build_parser",
-        "source_sha256": "fc8a5ae5cb48582032e3c739549e2651759168834843dc8c65cefee25ff93c88"
+        "source_sha256": "14bcad7abbf18e9d783371f40a0c18b35cb1b9a82fac49e8b904d10bc8b40c25"
       },
       "public_name": "s0ma docs",
       "side_effects": [
@@ -6171,7 +6192,7 @@
         "adapter_id": "cli",
         "schema_version": "s0ma-docs-model@1",
         "source": "python:s0ma_dsl.cli.main.S0maCLI.build_parser",
-        "source_sha256": "fc8a5ae5cb48582032e3c739549e2651759168834843dc8c65cefee25ff93c88"
+        "source_sha256": "14bcad7abbf18e9d783371f40a0c18b35cb1b9a82fac49e8b904d10bc8b40c25"
       },
       "public_name": "s0ma docs check",
       "side_effects": [
@@ -6192,7 +6213,7 @@
         "adapter_id": "cli",
         "schema_version": "s0ma-docs-model@1",
         "source": "python:s0ma_dsl.cli.main.S0maCLI.build_parser",
-        "source_sha256": "fc8a5ae5cb48582032e3c739549e2651759168834843dc8c65cefee25ff93c88"
+        "source_sha256": "14bcad7abbf18e9d783371f40a0c18b35cb1b9a82fac49e8b904d10bc8b40c25"
       },
       "public_name": "s0ma docs check-drift",
       "side_effects": [
@@ -6213,7 +6234,7 @@
         "adapter_id": "cli",
         "schema_version": "s0ma-docs-model@1",
         "source": "python:s0ma_dsl.cli.main.S0maCLI.build_parser",
-        "source_sha256": "fc8a5ae5cb48582032e3c739549e2651759168834843dc8c65cefee25ff93c88"
+        "source_sha256": "14bcad7abbf18e9d783371f40a0c18b35cb1b9a82fac49e8b904d10bc8b40c25"
       },
       "public_name": "s0ma docs compose",
       "side_effects": [
@@ -6235,7 +6256,7 @@
         "adapter_id": "cli",
         "schema_version": "s0ma-docs-model@1",
         "source": "python:s0ma_dsl.cli.main.S0maCLI.build_parser",
-        "source_sha256": "fc8a5ae5cb48582032e3c739549e2651759168834843dc8c65cefee25ff93c88"
+        "source_sha256": "14bcad7abbf18e9d783371f40a0c18b35cb1b9a82fac49e8b904d10bc8b40c25"
       },
       "public_name": "s0ma docs list",
       "side_effects": [
@@ -6256,7 +6277,7 @@
         "adapter_id": "cli",
         "schema_version": "s0ma-docs-model@1",
         "source": "python:s0ma_dsl.cli.main.S0maCLI.build_parser",
-        "source_sha256": "fc8a5ae5cb48582032e3c739549e2651759168834843dc8c65cefee25ff93c88"
+        "source_sha256": "14bcad7abbf18e9d783371f40a0c18b35cb1b9a82fac49e8b904d10bc8b40c25"
       },
       "public_name": "s0ma docs render",
       "side_effects": [
@@ -6278,7 +6299,7 @@
         "adapter_id": "cli",
         "schema_version": "s0ma-docs-model@1",
         "source": "python:s0ma_dsl.cli.main.S0maCLI.build_parser",
-        "source_sha256": "fc8a5ae5cb48582032e3c739549e2651759168834843dc8c65cefee25ff93c88"
+        "source_sha256": "14bcad7abbf18e9d783371f40a0c18b35cb1b9a82fac49e8b904d10bc8b40c25"
       },
       "public_name": "s0ma docs search",
       "side_effects": [
@@ -6299,7 +6320,7 @@
         "adapter_id": "cli",
         "schema_version": "s0ma-docs-model@1",
         "source": "python:s0ma_dsl.cli.main.S0maCLI.build_parser",
-        "source_sha256": "fc8a5ae5cb48582032e3c739549e2651759168834843dc8c65cefee25ff93c88"
+        "source_sha256": "14bcad7abbf18e9d783371f40a0c18b35cb1b9a82fac49e8b904d10bc8b40c25"
       },
       "public_name": "s0ma docs show",
       "side_effects": [
@@ -6320,7 +6341,7 @@
         "adapter_id": "cli",
         "schema_version": "s0ma-docs-model@1",
         "source": "python:s0ma_dsl.cli.main.S0maCLI.build_parser",
-        "source_sha256": "fc8a5ae5cb48582032e3c739549e2651759168834843dc8c65cefee25ff93c88"
+        "source_sha256": "14bcad7abbf18e9d783371f40a0c18b35cb1b9a82fac49e8b904d10bc8b40c25"
       },
       "public_name": "s0ma docs verify",
       "side_effects": [
@@ -6341,7 +6362,7 @@
         "adapter_id": "cli",
         "schema_version": "s0ma-docs-model@1",
         "source": "python:s0ma_dsl.cli.main.S0maCLI.build_parser",
-        "source_sha256": "fc8a5ae5cb48582032e3c739549e2651759168834843dc8c65cefee25ff93c88"
+        "source_sha256": "14bcad7abbf18e9d783371f40a0c18b35cb1b9a82fac49e8b904d10bc8b40c25"
       },
       "public_name": "s0ma doctor",
       "side_effects": [
@@ -6362,7 +6383,7 @@
         "adapter_id": "cli",
         "schema_version": "s0ma-docs-model@1",
         "source": "python:s0ma_dsl.cli.main.S0maCLI.build_parser",
-        "source_sha256": "fc8a5ae5cb48582032e3c739549e2651759168834843dc8c65cefee25ff93c88"
+        "source_sha256": "14bcad7abbf18e9d783371f40a0c18b35cb1b9a82fac49e8b904d10bc8b40c25"
       },
       "public_name": "s0ma examples",
       "side_effects": [
@@ -6383,7 +6404,7 @@
         "adapter_id": "cli",
         "schema_version": "s0ma-docs-model@1",
         "source": "python:s0ma_dsl.cli.main.S0maCLI.build_parser",
-        "source_sha256": "fc8a5ae5cb48582032e3c739549e2651759168834843dc8c65cefee25ff93c88"
+        "source_sha256": "14bcad7abbf18e9d783371f40a0c18b35cb1b9a82fac49e8b904d10bc8b40c25"
       },
       "public_name": "s0ma examples run",
       "side_effects": [
@@ -6406,7 +6427,7 @@
         "adapter_id": "cli",
         "schema_version": "s0ma-docs-model@1",
         "source": "python:s0ma_dsl.cli.main.S0maCLI.build_parser",
-        "source_sha256": "fc8a5ae5cb48582032e3c739549e2651759168834843dc8c65cefee25ff93c88"
+        "source_sha256": "14bcad7abbf18e9d783371f40a0c18b35cb1b9a82fac49e8b904d10bc8b40c25"
       },
       "public_name": "s0ma feedback",
       "side_effects": [
@@ -6428,7 +6449,7 @@
         "adapter_id": "cli",
         "schema_version": "s0ma-docs-model@1",
         "source": "python:s0ma_dsl.cli.main.S0maCLI.build_parser",
-        "source_sha256": "fc8a5ae5cb48582032e3c739549e2651759168834843dc8c65cefee25ff93c88"
+        "source_sha256": "14bcad7abbf18e9d783371f40a0c18b35cb1b9a82fac49e8b904d10bc8b40c25"
       },
       "public_name": "s0ma feedback delete",
       "side_effects": [
@@ -6449,7 +6470,7 @@
         "adapter_id": "cli",
         "schema_version": "s0ma-docs-model@1",
         "source": "python:s0ma_dsl.cli.main.S0maCLI.build_parser",
-        "source_sha256": "fc8a5ae5cb48582032e3c739549e2651759168834843dc8c65cefee25ff93c88"
+        "source_sha256": "14bcad7abbf18e9d783371f40a0c18b35cb1b9a82fac49e8b904d10bc8b40c25"
       },
       "public_name": "s0ma feedback drafts",
       "side_effects": [
@@ -6469,7 +6490,7 @@
         "adapter_id": "cli",
         "schema_version": "s0ma-docs-model@1",
         "source": "python:s0ma_dsl.cli.main.S0maCLI.build_parser",
-        "source_sha256": "fc8a5ae5cb48582032e3c739549e2651759168834843dc8c65cefee25ff93c88"
+        "source_sha256": "14bcad7abbf18e9d783371f40a0c18b35cb1b9a82fac49e8b904d10bc8b40c25"
       },
       "public_name": "s0ma feedback list",
       "side_effects": [
@@ -6489,7 +6510,7 @@
         "adapter_id": "cli",
         "schema_version": "s0ma-docs-model@1",
         "source": "python:s0ma_dsl.cli.main.S0maCLI.build_parser",
-        "source_sha256": "fc8a5ae5cb48582032e3c739549e2651759168834843dc8c65cefee25ff93c88"
+        "source_sha256": "14bcad7abbf18e9d783371f40a0c18b35cb1b9a82fac49e8b904d10bc8b40c25"
       },
       "public_name": "s0ma feedback submit",
       "side_effects": [
@@ -6513,7 +6534,7 @@
         "adapter_id": "cli",
         "schema_version": "s0ma-docs-model@1",
         "source": "python:s0ma_dsl.cli.main.S0maCLI.build_parser",
-        "source_sha256": "fc8a5ae5cb48582032e3c739549e2651759168834843dc8c65cefee25ff93c88"
+        "source_sha256": "14bcad7abbf18e9d783371f40a0c18b35cb1b9a82fac49e8b904d10bc8b40c25"
       },
       "public_name": "s0ma graph",
       "side_effects": [
@@ -6534,7 +6555,7 @@
         "adapter_id": "cli",
         "schema_version": "s0ma-docs-model@1",
         "source": "python:s0ma_dsl.cli.main.S0maCLI.build_parser",
-        "source_sha256": "fc8a5ae5cb48582032e3c739549e2651759168834843dc8c65cefee25ff93c88"
+        "source_sha256": "14bcad7abbf18e9d783371f40a0c18b35cb1b9a82fac49e8b904d10bc8b40c25"
       },
       "public_name": "s0ma inspect",
       "side_effects": [
@@ -6555,7 +6576,7 @@
         "adapter_id": "cli",
         "schema_version": "s0ma-docs-model@1",
         "source": "python:s0ma_dsl.cli.main.S0maCLI.build_parser",
-        "source_sha256": "fc8a5ae5cb48582032e3c739549e2651759168834843dc8c65cefee25ff93c88"
+        "source_sha256": "14bcad7abbf18e9d783371f40a0c18b35cb1b9a82fac49e8b904d10bc8b40c25"
       },
       "public_name": "s0ma migrate",
       "side_effects": [
@@ -6576,7 +6597,7 @@
         "adapter_id": "cli",
         "schema_version": "s0ma-docs-model@1",
         "source": "python:s0ma_dsl.cli.main.S0maCLI.build_parser",
-        "source_sha256": "fc8a5ae5cb48582032e3c739549e2651759168834843dc8c65cefee25ff93c88"
+        "source_sha256": "14bcad7abbf18e9d783371f40a0c18b35cb1b9a82fac49e8b904d10bc8b40c25"
       },
       "public_name": "s0ma migrate-ext",
       "side_effects": [
@@ -6598,7 +6619,7 @@
         "adapter_id": "cli",
         "schema_version": "s0ma-docs-model@1",
         "source": "python:s0ma_dsl.cli.main.S0maCLI.build_parser",
-        "source_sha256": "fc8a5ae5cb48582032e3c739549e2651759168834843dc8c65cefee25ff93c88"
+        "source_sha256": "14bcad7abbf18e9d783371f40a0c18b35cb1b9a82fac49e8b904d10bc8b40c25"
       },
       "public_name": "s0ma migrate-layout",
       "side_effects": [
@@ -6618,7 +6639,7 @@
         "adapter_id": "cli",
         "schema_version": "s0ma-docs-model@1",
         "source": "python:s0ma_dsl.cli.main.S0maCLI.build_parser",
-        "source_sha256": "fc8a5ae5cb48582032e3c739549e2651759168834843dc8c65cefee25ff93c88"
+        "source_sha256": "14bcad7abbf18e9d783371f40a0c18b35cb1b9a82fac49e8b904d10bc8b40c25"
       },
       "public_name": "s0ma migrate grammar",
       "side_effects": [
@@ -6640,7 +6661,7 @@
         "adapter_id": "cli",
         "schema_version": "s0ma-docs-model@1",
         "source": "python:s0ma_dsl.cli.main.S0maCLI.build_parser",
-        "source_sha256": "fc8a5ae5cb48582032e3c739549e2651759168834843dc8c65cefee25ff93c88"
+        "source_sha256": "14bcad7abbf18e9d783371f40a0c18b35cb1b9a82fac49e8b904d10bc8b40c25"
       },
       "public_name": "s0ma new",
       "side_effects": [
@@ -6662,7 +6683,7 @@
         "adapter_id": "cli",
         "schema_version": "s0ma-docs-model@1",
         "source": "python:s0ma_dsl.cli.main.S0maCLI.build_parser",
-        "source_sha256": "fc8a5ae5cb48582032e3c739549e2651759168834843dc8c65cefee25ff93c88"
+        "source_sha256": "14bcad7abbf18e9d783371f40a0c18b35cb1b9a82fac49e8b904d10bc8b40c25"
       },
       "public_name": "s0ma score",
       "side_effects": [
@@ -6678,18 +6699,19 @@
       "governed_by": [],
       "id": "cli:s0ma/studi0",
       "intent": "Serve the studi0 viewer for a built s0ma project on loopback",
-      "manual_exception": "The handler this command reaches was transcribed from the dispatch — argparse records none — and is s0ma_dsl.cli.main.S0maCLI._cmd_studi0, a method of a registered component; the binding names the class because a method is not separately registered. It serves the viewer over a loopback socket for as long as it runs, reading build artifacts only, and opens a browser process unless --no-open says not to.",
+      "manual_exception": "The handler this command reaches was transcribed from the dispatch — argparse records none — and is s0ma_dsl.cli.main.S0maCLI._cmd_studi0, a method of a registered component; the binding names the class because a method is not separately registered. It serves the viewer over a loopback socket for as long as it runs, reading build artifacts only, and opens a browser process unless --no-open says not to. With --sample it builds s0ma's own sample in a temporary folder and removes that folder when studi0 stops.",
       "provenance": {
         "adapter_id": "cli",
         "schema_version": "s0ma-docs-model@1",
         "source": "python:s0ma_dsl.cli.main.S0maCLI.build_parser",
-        "source_sha256": "fc8a5ae5cb48582032e3c739549e2651759168834843dc8c65cefee25ff93c88"
+        "source_sha256": "14bcad7abbf18e9d783371f40a0c18b35cb1b9a82fac49e8b904d10bc8b40c25"
       },
       "public_name": "s0ma studi0",
       "side_effects": [
         "network",
         "read",
-        "subprocess"
+        "subprocess",
+        "write"
       ]
     },
     {
@@ -6706,7 +6728,7 @@
         "adapter_id": "cli",
         "schema_version": "s0ma-docs-model@1",
         "source": "python:s0ma_dsl.cli.main.S0maCLI.build_parser",
-        "source_sha256": "fc8a5ae5cb48582032e3c739549e2651759168834843dc8c65cefee25ff93c88"
+        "source_sha256": "14bcad7abbf18e9d783371f40a0c18b35cb1b9a82fac49e8b904d10bc8b40c25"
       },
       "public_name": "s0ma test",
       "side_effects": [
@@ -6729,7 +6751,7 @@
         "adapter_id": "cli",
         "schema_version": "s0ma-docs-model@1",
         "source": "python:s0ma_dsl.cli.main.S0maCLI.build_parser",
-        "source_sha256": "fc8a5ae5cb48582032e3c739549e2651759168834843dc8c65cefee25ff93c88"
+        "source_sha256": "14bcad7abbf18e9d783371f40a0c18b35cb1b9a82fac49e8b904d10bc8b40c25"
       },
       "public_name": "s0ma test-conftest",
       "side_effects": [
@@ -6751,7 +6773,7 @@
         "adapter_id": "cli",
         "schema_version": "s0ma-docs-model@1",
         "source": "python:s0ma_dsl.cli.main.S0maCLI.build_parser",
-        "source_sha256": "fc8a5ae5cb48582032e3c739549e2651759168834843dc8c65cefee25ff93c88"
+        "source_sha256": "14bcad7abbf18e9d783371f40a0c18b35cb1b9a82fac49e8b904d10bc8b40c25"
       },
       "public_name": "s0ma topo",
       "side_effects": [
@@ -6772,7 +6794,7 @@
         "adapter_id": "cli",
         "schema_version": "s0ma-docs-model@1",
         "source": "python:s0ma_dsl.cli.main.S0maCLI.build_parser",
-        "source_sha256": "fc8a5ae5cb48582032e3c739549e2651759168834843dc8c65cefee25ff93c88"
+        "source_sha256": "14bcad7abbf18e9d783371f40a0c18b35cb1b9a82fac49e8b904d10bc8b40c25"
       },
       "public_name": "s0ma transpile",
       "side_effects": [
@@ -6794,7 +6816,7 @@
         "adapter_id": "cli",
         "schema_version": "s0ma-docs-model@1",
         "source": "python:s0ma_dsl.cli.main.S0maCLI.build_parser",
-        "source_sha256": "fc8a5ae5cb48582032e3c739549e2651759168834843dc8c65cefee25ff93c88"
+        "source_sha256": "14bcad7abbf18e9d783371f40a0c18b35cb1b9a82fac49e8b904d10bc8b40c25"
       },
       "public_name": "s0ma verify",
       "side_effects": [
@@ -6815,12 +6837,33 @@
         "adapter_id": "cli",
         "schema_version": "s0ma-docs-model@1",
         "source": "python:s0ma_dsl.cli.main.S0maCLI.build_parser",
-        "source_sha256": "fc8a5ae5cb48582032e3c739549e2651759168834843dc8c65cefee25ff93c88"
+        "source_sha256": "14bcad7abbf18e9d783371f40a0c18b35cb1b9a82fac49e8b904d10bc8b40c25"
       },
       "public_name": "s0ma verify-host",
       "side_effects": [
         "read",
         "subprocess"
+      ]
+    },
+    {
+      "channel": "cli",
+      "component_refs": [
+        "component:s0ma_dsl.cli.main.S0maCLI"
+      ],
+      "errors": [],
+      "governed_by": [],
+      "id": "cli:s0ma/walkthrough",
+      "intent": "Print the steps an AI model follows to introduce s0ma to a person: what it is, a look around studi0 on a finished example, then a demo that builds s0ma's sample one step at a time",
+      "manual_exception": "The handler this command reaches was transcribed from the dispatch — argparse records none — and is s0ma_dsl.cli.main.S0maCLI._cmd_walkthrough, a method of a registered component; the binding names the class because a method is not separately registered. It reads the walkthrough page that ships in the package and prints it, without resolving a project.",
+      "provenance": {
+        "adapter_id": "cli",
+        "schema_version": "s0ma-docs-model@1",
+        "source": "python:s0ma_dsl.cli.main.S0maCLI.build_parser",
+        "source_sha256": "14bcad7abbf18e9d783371f40a0c18b35cb1b9a82fac49e8b904d10bc8b40c25"
+      },
+      "public_name": "s0ma walkthrough",
+      "side_effects": [
+        "read"
       ]
     },
     {

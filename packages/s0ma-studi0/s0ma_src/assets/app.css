@@ -284,6 +284,338 @@ body {
   display: none;
 }
 
+/* ---------------------------------------------------------- start here */
+
+/* The page's own orientation tab (see "Start here" in app.js). One
+ * centered column of real text; the two pictures take their colors
+ * from the same tokens as the graph, so the dark set needs nothing
+ * more. */
+.start-here {
+  display: block;
+  overflow-y: auto;
+}
+
+.start-here-column {
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 32px 24px 48px;
+  font-size: 14px;
+  line-height: 1.55;
+}
+
+.start-here-heading {
+  margin: 0 0 8px;
+  font-size: 24px;
+  font-weight: 600;
+}
+
+.start-here-lead {
+  margin: 0 0 32px;
+  color: var(--ink-soft);
+  font-size: 16px;
+}
+
+.start-here-subheading {
+  margin: 0 0 14px;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.start-here-figure {
+  margin: 0 0 36px;
+}
+
+/* Picture 1: three cards in a row, joined by arrows, with a return
+ * from the third back to the first drawn under the row. */
+.start-here-loop {
+  position: relative;
+}
+
+.start-here-steps {
+  display: flex;
+  align-items: stretch;
+  gap: 36px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.start-here-step {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  column-gap: 8px;
+  align-items: start;
+  padding: 14px 14px 16px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+
+.start-here-step + .start-here-step::before {
+  content: "→";
+  position: absolute;
+  left: -29px;
+  top: 50%;
+  margin-top: -11px;
+  width: 22px;
+  color: var(--edge);
+  font-size: 18px;
+  line-height: 22px;
+  text-align: center;
+}
+
+.start-here-number {
+  display: inline-block;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--accent-soft);
+  border: 1px solid var(--accent-line);
+  color: var(--accent-ink);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 20px;
+  text-align: center;
+  vertical-align: 1px;
+}
+
+.start-here-step-title {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 22px;
+}
+
+.start-here-step-body {
+  grid-column: 1 / -1;
+  margin: 8px 0 0;
+  color: var(--ink-soft);
+  font-size: 13px;
+}
+
+/* From under the middle of the third card back up into the first. */
+.start-here-return {
+  position: relative;
+  height: 20px;
+  margin: 8px calc((100% - 72px) / 6) 0;
+  border: 1.5px solid var(--edge);
+  border-top: 0;
+  border-radius: 0 0 8px 8px;
+}
+
+.start-here-return::before {
+  content: "";
+  position: absolute;
+  left: -6.5px;
+  top: -8px;
+  border-left: 5.5px solid transparent;
+  border-right: 5.5px solid transparent;
+  border-bottom: 8px solid var(--edge);
+}
+
+.start-here-return-label {
+  margin: 8px 0 0;
+  color: var(--ink);
+  font-size: 13px;
+  text-align: center;
+}
+
+.start-here-caption {
+  margin: 14px 0 0;
+  color: var(--ink-faint);
+  font-size: 12.5px;
+  text-align: center;
+}
+
+/* Picture 2: the graph tab in small, drawn with the graph's own
+ * shapes and the colors of its own classes. */
+.start-here-map {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--line-soft);
+  border-radius: var(--radius);
+  background: var(--canvas);
+}
+
+.start-here-map-band {
+  fill: var(--band-domain);
+}
+
+.start-here-map-band-label {
+  fill: var(--ink-faint);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+}
+
+.start-here-map-group {
+  fill: var(--surface);
+  stroke: var(--line);
+  stroke-width: 1;
+}
+
+.start-here-map-rule {
+  stroke: var(--line-soft);
+  stroke-width: 1;
+}
+
+.start-here-map-caret {
+  fill: var(--ink-faint);
+  font-size: 10px;
+}
+
+.start-here-map-group-name {
+  fill: var(--ink);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.start-here-map-glyph {
+  fill: var(--surface);
+  stroke: var(--line-strong);
+  stroke-width: 1.25;
+}
+
+.start-here-map-letter {
+  fill: var(--ink-soft);
+  font-size: 11px;
+  font-weight: 600;
+  text-anchor: middle;
+}
+
+.start-here-map-label {
+  fill: var(--ink);
+  font-size: 11px;
+  text-anchor: middle;
+}
+
+.start-here-map-edge {
+  fill: none;
+  stroke: var(--edge);
+  stroke-width: 1.3;
+}
+
+.start-here-map-arrow {
+  fill: var(--edge);
+}
+
+.start-here-map-panel {
+  fill: var(--surface);
+  stroke: var(--line-soft);
+  stroke-width: 1;
+}
+
+.start-here-map-panel-title {
+  fill: var(--ink);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.start-here-map-row-label {
+  fill: var(--ink-soft);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.start-here-map-row-text {
+  fill: var(--line-soft);
+}
+
+.start-here-map-mark {
+  fill: var(--accent-soft);
+  stroke: var(--accent-line);
+  stroke-width: 1;
+}
+
+.start-here-map-mark-number {
+  fill: var(--accent-ink);
+  font-size: 12px;
+  font-weight: 600;
+  text-anchor: middle;
+}
+
+.start-here-callouts-wrap {
+  margin: 14px 0 0;
+}
+
+.start-here-callouts {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.start-here-callouts li {
+  display: flex;
+  align-items: baseline;
+  margin: 0 0 8px;
+}
+
+.start-here-callouts .start-here-number {
+  flex: 0 0 auto;
+}
+
+.start-here-note {
+  margin: 12px 0 0;
+  color: var(--ink-soft);
+}
+
+.start-here-actions {
+  margin: 0;
+  text-align: center;
+}
+
+/* Narrower than about 700px: the cards stack, the arrows point down,
+ * and the return runs up the right side from the third card into the
+ * first. */
+@media (max-width: 700px) {
+  .start-here-column {
+    padding: 24px 16px 40px;
+  }
+
+  .start-here-loop {
+    padding-right: 30px;
+  }
+
+  .start-here-steps {
+    flex-direction: column;
+    gap: 30px;
+  }
+
+  .start-here-step + .start-here-step::before {
+    content: "↓";
+    left: 50%;
+    top: -27px;
+    margin-top: 0;
+    margin-left: -11px;
+  }
+
+  .start-here-return {
+    position: absolute;
+    top: 28px;
+    bottom: 28px;
+    right: 2px;
+    width: 20px;
+    height: auto;
+    margin: 0;
+    border: 1.5px solid var(--edge);
+    border-left: 0;
+    border-radius: 0 8px 8px 0;
+  }
+
+  .start-here-return::before {
+    left: -8px;
+    top: -6.5px;
+    border-top: 5.5px solid transparent;
+    border-bottom: 5.5px solid transparent;
+    border-left: 0;
+    border-right: 8px solid var(--edge);
+  }
+}
+
 /* ---------------------------------------------------------------- banner */
 
 .banner {

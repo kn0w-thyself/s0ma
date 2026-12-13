@@ -1287,6 +1287,13 @@ class TestArchetypeTemplates:
 # ---------------------------------------------------------------------------
 
 #: The decided name and one-line intent of each agent step, word for word.
+#: What the agent sample says it is, as the owner decided it.
+_AGENT_ABOUT = (
+    "a customer support agent with one guardrail: it must never promise a "
+    "refund to a customer. A reply that would promise one goes to a person "
+    "instead."
+)
+
 _AGENT_STEPS: tuple[tuple[str, str], ...] = (
     (
         "What it hears",
@@ -1363,6 +1370,34 @@ class TestAgentTemplate:
         assert agent.example_question == (
             "what is this agent never allowed to do?"
         )
+        assert agent.about == _AGENT_ABOUT
+        assert agent.look_at == "keep_the_rules"
+
+    def test_look_at_names_a_part_of_the_built_sample(
+        self,
+        cli: S0maCLI,
+        tmp_path: Path,
+        capsys: pytest.CaptureFixture[str],
+    ) -> None:
+        """studi0 opens the example on ``look_at``, so the built graph has it.
+
+        Read through ``s0ma graph --format json``, the export studi0 shows.
+        """
+        from s0ma_dsl.cli.templates import FIRST_RUN_SAMPLE, get_archetype
+
+        look_at = get_archetype(FIRST_RUN_SAMPLE).look_at
+        assert look_at
+        target = tmp_path / "sample"
+        assert cli.run(["new", "project", str(target), "--sample"]) == (
+            EXIT_SUCCESS
+        )
+        capsys.readouterr()
+        assert cli.run(["graph", str(target), "--format", "json"]) == (
+            EXIT_SUCCESS
+        )
+        graph = json.loads(capsys.readouterr().out)
+        names = [node.split("::", 1)[-1] for node in graph["nodes"]]
+        assert names.count(look_at) == 1, names
 
     def test_the_run_hint_lines_up_with_the_other_templates(self) -> None:
         """Every hint's command starts in the same column of the next steps."""
@@ -1503,6 +1538,7 @@ class TestAgentTemplate:
         assert report["example_question"] == (
             "what is this agent never allowed to do?"
         )
+        assert report["about"] == _AGENT_ABOUT
         assert report["steps"] == [
             {"number": number, "name": name, "intent": intent}
             for number, (name, intent) in enumerate(_AGENT_STEPS, start=1)
@@ -1526,7 +1562,8 @@ class TestAgentTemplate:
 
         report = json.loads(capsys.readouterr().out)
         for key in (
-            "called", "noun", "example_question", "steps", "modules", "parts"
+            "called", "noun", "example_question", "about", "steps",
+            "modules", "parts",
         ):
             assert key not in report
 
@@ -1931,8 +1968,8 @@ class TestAgentSteps:
             "authoring", "feedback", "features", "pyproject", "sources",
             "bootstrap_files", "agents_file", "claude_file",
             "feedback_skill", "launch_config", "build", "teaches",
-            "next_steps", "called", "noun", "example_question", "steps",
-            "modules",
+            "next_steps", "called", "noun", "example_question", "about",
+            "steps", "modules",
             "parts", "step", "line", "finished", "unchanged",
             "files_written", "files_kept",
         }

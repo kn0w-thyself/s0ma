@@ -239,6 +239,8 @@ The [quick start](quick-start.md) has a person paste one line into Claude, and C
 
 Write down the host, the system, the Claude version and the s0ma version for each pass. The pasted line is not published anywhere until this passes.
 
+**Once, after the first release that carries `s0ma walkthrough`.** When that release is on PyPI and this run passes on it, take out of `docs/setup.md` what it keeps for an older s0ma: in its step 3, the paragraph that starts "If the installed s0ma has no `walkthrough` command", with the question under it and the two sentences after that question, and the whole section "1) The support-agent demo". The walkthrough's demo makes the same checks that section makes, so nothing is lost with it, and the tests that hold the section, in `packages/s0ma-dsl/tests/test_docs_quick_start.py`, go with it. The s0ma that page installs has the command from then on, and the walkthrough asks the question itself.
+
 ## ☐ OWNER: publish the plugin to the catalog
 
 Once the hand run above passes on the release's tag, publish that release's plugin to the public catalog, `kn0w-thyself/claude-plugins`, with the `publish-catalog` workflow ([`.github/workflows/publish-catalog.yml`](../.github/workflows/publish-catalog.yml)). Start it from `main`, with the tag as its input: older tags do not hold the workflow, and it checks out the tag itself. On the repository's **Actions** tab, choose **publish-catalog** in the list of workflows, then **Run workflow** on the right: leave `main` under "Use workflow from", type `vX.Y.Z` as the tag, and run it. From a terminal it is one line:

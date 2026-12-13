@@ -13,6 +13,29 @@ Historical entries describe artifacts as they were named at the time.
 
 ### Added
 
+- **`s0ma walkthrough` prints the steps a coding agent follows to introduce
+  s0ma.** It says what s0ma is and how you work with it, shows you around studi0
+  on a finished example, and then asks what you want next: a demo that builds
+  s0ma's sample one step at a time, a new project, or a look at an existing
+  project. Until now the sample walk was written twice, in the plugin's start
+  skill and in the setup file, and the two had drifted. It ships inside s0ma,
+  so it always matches the s0ma that is installed, and both of those run the
+  command and follow what it prints. Before its demo writes anything it
+  looks for a folder of the sample's name, picks up only one that is a s0ma
+  project, and otherwise takes a free name, as the setup file's own steps
+  do. The setup file is read from `main` while the s0ma it installs is the
+  last release, so it keeps its own question and steps for a s0ma that has
+  no `walkthrough` command yet.
+- **`s0ma studi0 --sample` shows s0ma's own finished sample as an example.**
+  It builds the sample in a temporary folder, removes that folder when studi0
+  stops, and writes nothing in the folder you ran it from. It prints one line
+  that says what the example is, in the sample's own words.
+- **studi0 has a "start here" tab with two pictures: what s0ma does, and how
+  to read the map.** It is there when the address asks for it, with
+  `#view=start-here`, which is how `s0ma studi0 --sample` opens. The address
+  can also ask for one part's panel to be open, with `#part=<name>`, and
+  `launch()` takes a `fragment` that puts either into the address it prints
+  and opens.
 - **A view studi0 shows may name a worker.** A `view.json` may now name the
   schema `s0ma-studi0-view@2`, which has the same six keys as
   `s0ma-studi0-view@1` and may add one more, `worker`: the address on this
@@ -52,6 +75,18 @@ Historical entries describe artifacts as they were named at the time.
   Their `AGENTS.md` now gives the `s0ma` commands first and reserves the MCP
   steps for connected agents. Projects created in Claude keep the same
   guidance with and without the plugin.
+- **Your agent says what the sample is before it builds it.** The walkthrough
+  shows the finished sample first and says what it is: an app called
+  support-agent, a customer support agent with one guardrail, which is that
+  it must never promise a refund to a customer, and a reply that would
+  promise one goes to a person instead. Before, the walk went straight to
+  step 1 and never said what was being built. The words come from the sample
+  itself: `s0ma studi0 --sample` prints them, and the JSON of
+  `s0ma new project --sample --step N` has a new `about` field next to
+  `called`, `noun` and `example_question`. The plugin's walk no longer says
+  `called`, which stays in the JSON. The setup file's own steps run only for
+  a s0ma with no `walkthrough` command, whose JSON has no `about`, so they
+  still say `called`.
 - **PRD v1.26: a view's worker (owner ruling 2026-12-13).** FR-STUDI0-11
   gains the second schema and its `worker`, and the policy on that view's
   own files; FR-STUDI0-7 says so in one sentence. Its last rule now says

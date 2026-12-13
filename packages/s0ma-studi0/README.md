@@ -32,6 +32,7 @@ s0ma studi0 path/to/project     # view a project elsewhere
 s0ma studi0 --port 8731         # that port, or an error if it is taken
 s0ma studi0 --port 0            # a port the system assigns
 s0ma studi0 --no-open           # serve and print the address without opening a browser
+s0ma studi0 --sample            # show s0ma's own finished sample as an example
 ```
 
 With no `--port`, studi0 serves at `http://studi0.localhost:5710/`. When port 5710 is in use, for example by another studi0, it takes a port the system assigns and says so. The server binds the loopback interface only. It prints the project and the address under studi0's own name first, then the same address on `127.0.0.1` for a browser that does not treat `.localhost` names as this machine, opens your browser at the first, and serves until you interrupt it:
@@ -50,6 +51,8 @@ studi0 serving my-project at http://studi0.localhost:52544/
 ```
 
 The first line keeps its shape, so a script can read the port from it. The name is written into the address and never looked up.
+
+`s0ma studi0 --sample` takes no project. It shows s0ma's own sample, finished, as an example to look around: it builds the sample in a temporary folder of its own, prints one `example:` line naming it, and removes that folder when studi0 stops, so nothing is written in the folder you ran it from. The page opens on the start-here tab, and the graph tab has one part's panel open. A process killed outright, which is how Windows ends a background command, cannot remove the folder, and it stays in the system's temporary folder as `s0ma-sample-...`.
 
 studi0 answers only requests addressed to `studi0.localhost`, `localhost`, or `127.0.0.1`, with any port, so a port forwarded on this machine still works. A request under any other name gets `403` and a `FOREIGN_HOST` error that names the addresses that work. A page elsewhere cannot point a name of its own at this machine and read your project through it. That includes a forwarded address under another domain.
 
@@ -83,6 +86,15 @@ The page explains its own words. Where it prints a s0ma word, such as the declar
 
 The whole view is keyboard-drivable, every glyph carries an `aria-label`, and under `prefers-reduced-motion` nothing animates. The page is fully self-contained (FR-STUDI0-7): no CDN, no web font, no remote asset, no telemetry.
 
+## Asking the page for a tab or a part
+
+The address can ask the page for two things when it loads, after a `#`, as `key=value` pairs joined by `&`:
+
+- `#view=start-here` adds a "start here" tab before the graph and shows it. It is a short orientation for someone new to s0ma: what s0ma does, and how to read the map. The page draws it from its own files. Without this in the address there is no such tab.
+- `#part=<name>` opens one part's panel once the graph has loaded, as a click on that part would. The name is a part's id, or failing that its own name, such as `check_order`. A name that matches nothing, or a part the toolbar toggles hide, opens nothing.
+
+The two go together, as in `#view=start-here&part=check_order`: the start-here tab shows, and the graph tab has the panel open when you go to it. `launch()` takes `fragment=` to add this to the addresses it prints and opens, for example `launch(root, fragment="view=start-here&part=check_order")`. Only letters, digits and `_ = & . -` are accepted; anything else raises `ValueError`.
+
 ## Being honest about how current it is
 
 studi0's whole job is to be honest about what a project did and did not declare, and about how fresh the picture is.
@@ -95,7 +107,7 @@ studi0's whole job is to be honest about what a project did and did not declare,
 
 ## Views another package adds
 
-Another installed package may add a view of its own: a page shown under its own tab beside the graph, reading JSON documents that some other process on this machine writes into the project. studi0 itself ships no view, and with none installed there is no tab and the page is exactly the one described above.
+Another installed package may add a view of its own: a page shown under its own tab beside the graph, reading JSON documents that some other process on this machine writes into the project. Apart from its own start-here tab, studi0 ships no view, and with none installed and no `#view=start-here` in the address there is no tab and the page is exactly the one described above.
 
 **What a view may contribute.** Data, and nothing studi0 runs. A package names its view with an entry point in the `s0ma_studi0.views` group: the entry point's name is the view's name, one to 32 lowercase letters, digits and underscores, and its value is the dotted path of a package directory. That directory holds a `view.json`:
 

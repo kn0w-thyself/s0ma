@@ -1902,6 +1902,6 @@
   "source": {
     "model_schema": "s0ma-docs-model@1",
     "release_version": "0.26.0",
-    "snapshot_hash": "sha256:0bf79ee69186dd86"
+    "snapshot_hash": "sha256:f85c8d13892e74ca"
   }
 }

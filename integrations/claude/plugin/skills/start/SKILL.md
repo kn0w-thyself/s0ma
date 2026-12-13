@@ -8,9 +8,9 @@ description: "Start with s0ma, or learn it: says what s0ma is and how to work wi
 This goes from nothing to a built project with studi0 open, in one
 conversation. Stop for the person at most twice: once to install what is
 missing, if anything is, and once to ask what to build. For someone who wants
-to learn s0ma, the introduction in step 4 is that second stop. Everything else
-you do, then say. The "show me" walk at the end also waits for them between
-its steps.
+to learn s0ma, the walkthrough's question is that second stop. Everything else
+you do, then say. The walkthrough's demo also waits for them between its
+steps.
 
 The sentences in quotation blocks are said word for word. In them, say "this
 Mac" on macOS, "this PC" on Windows and "this computer" on Linux.
@@ -89,40 +89,17 @@ for nothing.
 When step 1 found nothing missing, begin the conversation here, and leave out
 "s0ma is ready." when it was never in doubt.
 
-For "show me", follow "Show me, one step at a time" at the end of this skill
-instead of steps 5 to 7.
+For "show me", follow "The walkthrough" at the end of this skill instead of
+steps 5 to 7.
 
 ### When they want to learn s0ma
 
 Someone may ask what s0ma is, how to use it, or to be taught or shown it,
 rather than ask to build something. Steps 1 to 3 run for them as they do for
-anyone. Then, in place of the question above, give this introduction. It ends
-with its own offer, so do not ask the question as well.
-
-> s0ma makes each part of your software say what it is for, what it promises, and what it must never do. I read that instead of guessing from the code, and the build refuses when the code and its description drift apart.
->
-> Here you work with s0ma by talking to me. You say what you want built, and what must always or never happen. I write that into the project, check it, and build it. studi0 opens beside this chat and shows the parts and how they connect as they arrive.
->
-> When I need a rule from you I will ask in plain words: what is this for, what must it always do, what must it never do. You never have to write the format yourself.
->
-> Things you can ask for at any time:
-> - "show me studi0", for the map of the project
-> - "what is this part for?", and I answer from the project's own model
-> - "bring s0ma into my existing code", and I start with one module and leave the rest alone
->
-> The quickest way to see it is a small example. Shall I build a support agent step by step, so you can watch each part arrive in studi0? Say "show me", or tell me what you want to build.
-
-Where there is no pane beside the chat, as in the terminal, the sentence
-"studi0 opens beside this chat and shows the parts and how they connect as
-they arrive." is "studi0 runs in your browser and shows the parts and how they
-connect as they arrive." instead, and the rest is the same.
-
-Then wait for them, as you would for the answer to the question.
-
-- **"show me"**: follow "Show me, one step at a time" at the end of this
-  skill, and skip its step 1, because the introduction already said what s0ma
-  is.
-- **What they want to build**: go on from step 5.
+anyone. Then, in place of the question above, follow "The walkthrough" at the
+end of this skill. It says what s0ma is and how to work with it, shows them
+around studi0, and ends its first part with a question of its own, so do not
+ask the question above as well.
 
 ## 5. Create and build, without another question
 
@@ -181,131 +158,40 @@ When this session installed s0ma, say this after it:
 From here on, work in the project as `/s0ma:build` says. When they say either
 of those two things, do what the `/s0ma:preferences` skill says.
 
-## Show me, one step at a time
+## The walkthrough
 
-For "show me", build s0ma's own sample one step at a time while studi0 shows
-each step land, and let the person set the pace. Everything you say about the
-sample comes from what s0ma prints, never from what you expect it to be. Run
-each `s0ma new project` command below from the folder this session is in, and
-read its JSON.
+The walkthrough says what s0ma is and how the person will work with it, shows
+them around studi0 on a finished example, and asks which of three things they
+want next. One of the three is the demo: s0ma's own sample, built one step at
+a time while studi0 shows each step land, with the person setting the pace.
+The walkthrough's steps ship inside s0ma, so they always match the s0ma that
+is installed. Print them, and follow them from the first step:
 
-If a command fails or refuses, which it does with an exit code other than 0 or
-with `"ok": false` and an `error` in its JSON, say plainly what it printed and
-stop the walk there. The one exception is a sample that is already in this
-folder, in step 2.
+```bash
+s0ma walkthrough
+```
 
-1. **Say what s0ma is.** Skip this step when the person heard the
-   introduction in step 4, which already said it.
+If the command fails, say plainly what it printed and stop.
 
-   > s0ma does two things. It keeps what you want from your software, its intent, requirements, and guidelines, inside the code itself, next to the part each one belongs to. And it makes that available to AI models like me, so I work from a live, accurate picture of your system instead of guessing.
+For "show me", the person has already asked for the demo. The walkthrough
+then does not ask its question, and goes from its first part straight into
+the demo.
 
-2. **Lay down the bare project.**
+What each answer to the walkthrough's question leads to:
 
-   ```bash
-   s0ma new project --sample --step 0 --format json
-   ```
+- **The demo**: carry on in the walkthrough.
+- **A new project**: ask in one sentence what they want to build, unless
+  they have already said, and go on from step 5 of this skill.
+- **An existing project**: hand over to `/s0ma:retrofit`.
 
-   It makes the sample's folder inside this one, with nothing built yet. Keep
-   from its JSON: `project_root`, the folder every later command names;
-   `called`, `noun` and `example_question`, which say what the sample is; and
-   `step.of`, how many steps there are.
+When the demo reaches its close, say:
 
-   **If the sample is already here.** When the folder is there from an earlier
-   walk and past step 0, this command refuses, and its JSON carries
-   `project_root`, `at_step` and `of`. That refusal does not stop the walk.
-   Say this, with `at_step` in place of `{K}` and `of` in place of `{M}`:
+> Tell me what to change, or ask how any part works. Or tell me what you want to build. Two things you can say any time: "always use s0ma" and "always show studi0".
 
-   > The sample is already in this folder, at step {K} of {M}. I'll pick up from there.
+When this session installed s0ma, say this after it, as step 7 of this skill
+does:
 
-   Then run step 5's command with `at_step` as `<n>` on that `project_root`.
-   It changes nothing, and its JSON carries everything the walk keeps. Show
-   studi0 on it as in step 3, and say nothing from step 4. If that step is the
-   last, go straight to step 6. Otherwise say its `line` with the "next" and
-   "finish" sentence from step 5, and wait for the person. A refusal with no
-   `at_step` is not this case: say what it printed and stop.
+> s0ma works through me in this session already. Its own tools in Claude are there from the next session you start, and there is nothing you need to do for that.
 
-3. **Show studi0 on that folder**, as the `/s0ma:studi0` skill says, with
-   `project_root` as the project folder. If studi0 is already open on that
-   folder, do not open it again. Its page says nothing is built yet. That is
-   right for now, so do not build the project to fill it. Before step 1,
-   studi0 also prints "warning: Declared bootstrap_file does not exist on
-   disk". That is expected, because that file comes with step 1, so do not
-   repeat it to the person and do not act on it.
-
-4. **Say what comes next**, with the JSON's `called` in place of `{called}`:
-
-   > I'll build {called} one step at a time so you can watch. studi0 is open beside the chat. It's empty for now, and each step will appear there as I build it.
-
-   Where there is no pane beside the chat, as in the terminal, the middle
-   sentence is "studi0 is running at <address>." with the address studi0
-   printed, and the rest is the same.
-
-5. **Lay down step 1**, with `<folder>` the `project_root` and `<n>` the
-   step's number:
-
-   ```bash
-   s0ma new project <folder> --sample --step <n> --format json
-   ```
-
-   It adds that step's files and builds them, and studi0 repaints. The last
-   step is the one whose JSON says `"finished": true`. After each step but the
-   last, say this, with the JSON's `line` in place of `{line}`:
-
-   > {line} Say "next" to go on, or "finish" and I'll build the rest.
-
-   Then stop and wait for the person.
-
-   - **"next", "go on", "continue", or a plain yes**: lay down the next step
-     the same way.
-   - **"finish", "build the rest", or "all of it"**: lay down the last step,
-     number `step.of`, in one command. It builds every step left.
-   - **Anything else**: answer it from what is built so far, the way step 8
-     says, then say again how to go on.
-
-6. **Check it**, from `project_root`, after the last step:
-
-   ```bash
-   s0ma check
-   s0ma build .
-   s0ma inspect --all
-   ```
-
-   The rule in step 5 of this skill holds here too: say "all checks pass" only
-   when `s0ma check` printed "No errors." and the build printed no error and
-   no warning. A warning goes in its place, with its count and its code, such
-   as "checks pass, with 1 warning: HOST_RUNTIME_UNDECLARED". If a check did
-   not pass, say that plainly, and what it said, and stop the walk there.
-
-7. **Say what was built**: the last step's `line`, then this, with the JSON's
-   `noun` in place of `{noun}`, its `step.of` in place of `{M}`, the parts in
-   place of `{N}`, and its `example_question` in place of
-   `{example_question}`:
-
-   > That's the whole {noun}: {M} steps, {N} parts, all checks pass. Now the part s0ma is for. Ask me anything about it, for example "{example_question}" I'll answer from the {noun}'s own model, not by guessing from its code.
-
-   The parts are the sum of the `Components` column `s0ma inspect --all`
-   printed, which is also the last step's `parts`.
-
-8. **Answer from the project's own model.** Read the answer from what the
-   project declares about itself: each part's intent, what it expects,
-   guarantees and forbids, and how the parts connect. Do not read the `.s0ma`
-   sources, the `build/` folder or `bootstrap/` to answer, and do not guess
-   from names. When s0ma's own tools are in this session, use
-   `project_status`, then `inspect_module` for each module the question
-   touches. In the session that installed s0ma they are not there, so run,
-   from `project_root`, `s0ma inspect --all` to list the modules, then
-   `s0ma inspect <module> --format json` for each module the question
-   touches. Say which part each fact comes from. If the model does not say,
-   say that it does not.
-
-9. **Close.**
-
-   > Tell me what to change, or ask how any part works. Or tell me what you want to build. Two things you can say any time: "always use s0ma" and "always show studi0".
-
-   When this session installed s0ma, say this after it, as step 7 of this
-   skill does:
-
-   > s0ma works through me in this session already. Its own tools in Claude are there from the next session you start, and there is nothing you need to do for that.
-
-   From here on, work in the project as `/s0ma:build` says. When they say
-   either of those two things, do what the `/s0ma:preferences` skill says.
+From here on, work in the project as `/s0ma:build` says. When they say either
+of those two things, do what the `/s0ma:preferences` skill says.

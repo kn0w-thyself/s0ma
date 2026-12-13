@@ -15,6 +15,7 @@
         "cli:s0ma/inspect",
         "cli:s0ma/score",
         "cli:s0ma/topo",
+        "cli:s0ma/walkthrough",
         "mcp:tool/describe_system",
         "mcp:tool/explain_dependency",
         "mcp:tool/find_component",
