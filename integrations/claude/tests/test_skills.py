@@ -1160,43 +1160,28 @@ START_DESCRIPTION = (
     "s0ma, asks what it is or how to use it, or runs /s0ma:start."
 )
 
-#: The introduction the start skill gives someone who wants to learn s0ma, as
-#: the owner decided it, line by line as the skill's quotation block holds it.
-INTRODUCTION: tuple[str, ...] = (
-    "> s0ma makes each part of your software say what it is for, what it "
-    "promises, and what it must never do. I read that instead of guessing from "
-    "the code, and the build refuses when the code and its description drift "
-    "apart.",
-    ">",
-    "> Here you work with s0ma by talking to me. You say what you want built, "
-    "and what must always or never happen. I write that into the project, check "
-    "it, and build it. studi0 opens beside this chat and shows the parts and how "
-    "they connect as they arrive.",
-    ">",
-    "> When I need a rule from you I will ask in plain words: what is this for, "
-    "what must it always do, what must it never do. You never have to write the "
-    "format yourself.",
-    ">",
-    "> Things you can ask for at any time:",
-    '> - "show me studi0", for the map of the project',
-    '> - "what is this part for?", and I answer from the project\'s own model',
-    '> - "bring s0ma into my existing code", and I start with one module and '
-    "leave the rest alone",
-    ">",
-    "> The quickest way to see it is a small example. Shall I build a support "
-    "agent step by step, so you can watch each part arrive in studi0? Say "
-    '"show me", or tell me what you want to build.',
+#: Where the start skill's walkthrough section starts. It is the last section.
+WALKTHROUGH_HEADING = "## The walkthrough"
+
+#: Where the start skill sends someone who wants to learn s0ma.
+LEARN_HEADING = "### When they want to learn s0ma"
+
+#: The question the walkthrough ends its first part with, as the owner decided
+#: it. ``test_show_me_walk.py`` pins the rest of the walkthrough's words.
+THE_WALKTHROUGHS_QUESTION = (
+    "That's the orientation. What would you like to do next? 1) See a demo: I "
+    "build this example one step at a time, and you watch each part arrive in "
+    "studi0. 2) Start a new project with s0ma. 3) Evaluate an existing project "
+    "to use with s0ma."
 )
 
-#: The one sentence the terminal says differently, and what it says instead.
-IN_THE_PANE = (
-    "studi0 opens beside this chat and shows the parts and how they connect as "
-    "they arrive."
-)
-IN_THE_BROWSER = (
-    "studi0 runs in your browser and shows the parts and how they connect as "
-    "they arrive."
-)
+
+def _walkthrough() -> str:
+    """The page ``s0ma walkthrough`` prints, read the way the command reads it."""
+    from importlib.resources import files
+
+    page = files("s0ma_dsl") / "_walkthrough" / "walkthrough.md"
+    return page.read_bytes().decode("utf-8")
 
 
 def _step_4(text: str) -> str:
@@ -1210,66 +1195,66 @@ class TestTeachMe:
     def test_the_description_is_the_decided_one(self, skills: dict[str, str]) -> None:
         assert parse_front_matter(skills["start"])["description"] == START_DESCRIPTION
 
-    def test_the_introduction_is_there_word_for_word(self, skills: dict[str, str]) -> None:
-        assert "\n".join(INTRODUCTION) + "\n" in skills["start"]
-
-    def test_it_is_said_in_step_4_in_place_of_the_question(
+    def test_it_runs_the_walkthrough_in_place_of_the_question(
         self, skills: dict[str, str]
     ) -> None:
         step4 = _step_4(skills["start"])
-        assert "\n".join(INTRODUCTION) in step4
-        text = _one_line(step4)
+        assert LEARN_HEADING in step4.splitlines()
+        learn = step4[step4.index(LEARN_HEADING) :]
+        text = _one_line(learn)
         assert "ask what s0ma is, how to use it, or to be taught or shown it" in text
         assert "Steps 1 to 3 run for them as they do for anyone." in text
-        assert "in place of the question above, give this introduction" in text
-        assert "do not ask the question as well" in text
-        # The question comes first in step 4, and the introduction after it.
+        assert (
+            'Then, in place of the question above, follow "The walkthrough" at '
+            "the end of this skill."
+        ) in text
+        assert "so do not ask the question above as well." in text
+        # It says nothing of its own: no quotation block.
+        assert not [line for line in learn.splitlines() if line.startswith(">")]
+        # The question comes first in step 4, and the way to learn after it.
         question = "s0ma is ready. What do you want to build?"
-        assert step4.index(question) < step4.index(INTRODUCTION[0])
+        assert step4.index(question) < step4.index(LEARN_HEADING)
 
-    def test_the_introduction_is_the_second_stop(self, skills: dict[str, str]) -> None:
-        text = _one_line(skills["start"])
-        assert "Stop for the person at most twice" in text
-        assert "the introduction in step 4 is that second stop" in text
-
-    def test_the_terminal_says_studi0_runs_in_the_browser(
-        self, skills: dict[str, str]
-    ) -> None:
+    def test_show_me_runs_the_walkthrough_too(self, skills: dict[str, str]) -> None:
         text = _one_line(_step_4(skills["start"]))
         assert (
-            f'Where there is no pane beside the chat, as in the terminal, the sentence "{IN_THE_PANE}" '
-            f'is "{IN_THE_BROWSER}" instead, and the rest is the same.'
+            'For "show me", follow "The walkthrough" at the end of this skill '
+            "instead of steps 5 to 7."
         ) in text
-        assert IN_THE_PANE in " ".join(INTRODUCTION)
 
-    def test_show_me_after_it_skips_the_walks_first_step(
+    def test_the_walkthrough_is_the_last_section(self, skills: dict[str, str]) -> None:
+        lines = skills["start"].splitlines()
+        headings = [line for line in lines if line.startswith("## ")]
+        assert headings[-1] == WALKTHROUGH_HEADING, headings
+        assert "## Show me, one step at a time" not in skills["start"]
+
+    def test_the_walkthroughs_question_is_the_second_stop(
         self, skills: dict[str, str]
     ) -> None:
-        text = skills["start"]
-        step4 = _one_line(_step_4(text))
-        assert (
-            '**"show me"**: follow "Show me, one step at a time" at the end of this '
-            "skill, and skip its step 1, because the introduction already said what "
-            "s0ma is."
-        ) in step4
-        assert "**What they want to build**: go on from step 5." in step4
-        walk = _one_line(text[text.index("## Show me, one step at a time") :])
-        assert (
-            "1. **Say what s0ma is.** Skip this step when the person heard the "
-            "introduction in step 4, which already said it."
-        ) in walk
+        text = _one_line(skills["start"])
+        assert "Stop for the person at most twice" in text
+        assert "the walkthrough's question is that second stop" in text
+        assert "The walkthrough's demo also waits for them between its steps." in text
+        walk = _one_line(_walkthrough())
+        assert f"{THE_WALKTHROUGHS_QUESTION} Then stop and wait for the person." in walk
 
-    def test_what_it_offers_is_there_to_ask_for(self, skills: dict[str, str]) -> None:
-        """Each thing the introduction says can be asked for has a skill."""
-        studi0 = parse_front_matter(skills["studi0"])["description"]
-        assert '"show me studi0"' in studi0
+    def test_each_answer_leads_somewhere_that_is_there(
+        self, skills: dict[str, str]
+    ) -> None:
+        """Each answer to the walkthrough's question has a place to go."""
+        start = skills["start"]
+        section = _one_line(start[start.index(WALKTHROUGH_HEADING) :])
+        assert "go on from step 5 of this skill" in section
+        assert "## 5. Create and build, without another question" in start
+        assert "hand over to `/s0ma:retrofit`" in section
         retrofit = skills["retrofit"]
         assert "one module at a time" in parse_front_matter(retrofit)["description"]
         assert "Never convert more than one module before its check comes back clean." in (
             _one_line(retrofit)
         )
-        walk = _one_line(skills["start"])
-        assert "Answer from the project's own model." in walk
+        # The demo ends answering from the model, the way the walk says.
+        assert "s0ma walkthrough" in start
+        assert "Answer from the project's own model." in _one_line(_walkthrough())
 
 
 class TestTheNewSkillSendsLookersToTheWalk:

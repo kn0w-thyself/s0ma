@@ -211,6 +211,69 @@ def test_browser_opens_at_the_served_url_when_asked(
 
 
 # ---------------------------------------------------------------------------
+# A fragment for the page to read on load
+# ---------------------------------------------------------------------------
+
+
+def test_a_fragment_follows_both_printed_addresses(
+    launch_studi0: Callable[..., ServedStudi0],
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """Both addresses carry ``#<fragment>``; the first line keeps its shape."""
+    session = launch_studi0(fragment="view=start-here&part=keep_the_rules")
+    assert session.stop() == 0
+    lines = capsys.readouterr().out.splitlines()
+    assert lines == [
+        f"studi0 serving {session.project_root.name} "
+        f"at http://studi0.localhost:{session.port}/#view=start-here&part=keep_the_rules",
+        f"  also at http://127.0.0.1:{session.port}/#view=start-here&part=keep_the_rules",
+    ]
+
+
+def test_a_fragment_follows_the_opened_address(
+    launch_studi0: Callable[..., ServedStudi0],
+    browser: BrowserSpy,
+) -> None:
+    session = launch_studi0(open_browser=True, fragment="view=start-here")
+    assert browser.wait(), "webbrowser.open was never called"
+    assert browser.urls == [f"http://studi0.localhost:{session.port}/#view=start-here"]
+
+
+def test_a_fragment_leaves_the_fallback_line_alone(
+    launch_studi0: Callable[..., ServedStudi0],
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    tmp_path: Path,
+) -> None:
+    """Only the lines that end in an address gain the fragment."""
+    first = launch_studi0(tmp_path / "first", port=0)
+    monkeypatch.setattr(studi0_server.Studi0ServerConfig, "default_port", first.port)
+    second = launch_studi0(tmp_path / "second", port=None, fragment="part=decide")
+    assert second.stop() == 0
+    assert first.stop() == 0
+    lines = capsys.readouterr().out.splitlines()
+    assert lines[-3:] == [
+        f"studi0 serving second at http://studi0.localhost:{second.port}/#part=decide",
+        f"  also at http://127.0.0.1:{second.port}/#part=decide",
+        f"  port {first.port} is in use, so this one has port {second.port}",
+    ]
+
+
+@pytest.mark.parametrize(
+    "fragment",
+    ["", "#view=start-here", "view=start here", "part=<script>", "a/b", "view=é"],
+)
+def test_a_fragment_with_other_characters_is_refused(
+    fragment: str, tmp_path: Path, browser: BrowserSpy
+) -> None:
+    """Refused before anything is opened, bound or marked."""
+    with pytest.raises(ValueError, match="fragment"):
+        launch(tmp_path, port=0, open_browser=True, fragment=fragment)
+    assert browser.urls == []
+    assert not (tmp_path / ".s0ma").exists()
+
+
+# ---------------------------------------------------------------------------
 # The default address and its fallback
 # ---------------------------------------------------------------------------
 

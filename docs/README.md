@@ -6,7 +6,7 @@ This is the map of record: every document this repository keeps, what it is, who
 
 A row here is wrong, or a document is missing? The place to fix it is the catalog this page is rendered from — [`docs/s0ma_src/catalog.json`](s0ma_src/catalog.json) — and the next build writes the page again.
 
-There are 199 documents. 154 of them describe s0ma as it is now and are grouped below by what you would be trying to do; the rest are copies that ship inside the wheels, records of the past, and working notes, each behind its own heading further down. 4 more tracked files are listed at the end as what they are: test data rather than documentation.
+There are 200 documents. 155 of them describe s0ma as it is now and are grouped below by what you would be trying to do; the rest are copies that ship inside the wheels, records of the past, and working notes, each behind its own heading further down. 4 more tracked files are listed at the end as what they are: test data rather than documentation.
 
 ## Contents
 
@@ -117,6 +117,7 @@ Getting a project running and writing your first declarations, then checking, bu
 | [The /s0ma:studi0 skill - start studi0 and show it](../integrations/claude/plugin/skills/studi0/SKILL.md) | `integrations/claude/plugin/skills/studi0/SKILL.md` | agents | maintained | version checked |
 | [The /s0ma:uninstall skill - take s0ma off this machine](../integrations/claude/plugin/skills/uninstall/SKILL.md) | `integrations/claude/plugin/skills/uninstall/SKILL.md` | agents | maintained | version checked |
 | [The /s0ma:update skill — update or pin s0ma](../integrations/claude/plugin/skills/update/SKILL.md) | `integrations/claude/plugin/skills/update/SKILL.md` | agents | maintained | version checked |
+| [The s0ma walkthrough - the steps a model follows to introduce s0ma and walk a person through the sample](../packages/s0ma-dsl/src/s0ma_dsl/_walkthrough/walkthrough.md) | `packages/s0ma-dsl/src/s0ma_dsl/_walkthrough/walkthrough.md` | agents | maintained | listed only |
 | [The server that describes itself](../packages/s0ma-mcp/src/s0ma_mcp/_built/docs/selfhost_walkthrough.md) | `packages/s0ma-mcp/src/s0ma_mcp/_built/docs/selfhost_walkthrough.md` | agents | generated | rebuilt and compared |
 | [Your first module: the anatomy of a .s0ma file](guides/first-module.md) | `docs/guides/first-module.md` | users | maintained | links checked, version checked |
 | [Your first project, from install to graph](getting-started/first-project.md) | `docs/getting-started/first-project.md` | users | maintained | links checked, version checked |

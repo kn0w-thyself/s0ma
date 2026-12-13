@@ -170,7 +170,9 @@ response to any request. It is never offered to another machine. It answers
 only requests addressed to its own names, `studi0.localhost`, `localhost` and
 `127.0.0.1`, so a web page elsewhere cannot point a name of its own at your
 machine and read your project through it. It shows you
-what your build produced; it does not run your application.
+what your build produced; it does not run your application. With `--sample` it
+shows s0ma's own sample instead, which it builds in a temporary folder of its
+own and removes when it stops.
 
 Another installed package may add a view to it: a page under its own tab,
 reading JSON documents from one folder under your project's `.s0ma/`. The

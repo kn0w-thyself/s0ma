@@ -155,6 +155,12 @@ class Archetype:
     noun: str = ""
     #: A question a person can ask the sample about itself.
     example_question: str = ""
+    #: What the sample is and the rule it keeps, as the words that follow its
+    #: name in a sentence ("... an app called support-agent, <about>").
+    about: str = ""
+    #: The part studi0 opens on when the sample is shown as an example: the
+    #: one whose own account of itself shows what s0ma keeps.
+    look_at: str = ""
     #: ``[tool.s0ma].health_command`` to declare; empty declares none.
     health_command: str = ""
     #: The folder and project name ``--sample`` uses when none is given.
@@ -1356,6 +1362,12 @@ def _agent() -> Archetype:
         called="a small agent",
         noun="agent",
         example_question="what is this agent never allowed to do?",
+        about=(
+            "a customer support agent with one guardrail: it must never "
+            "promise a refund to a customer. A reply that would promise one "
+            "goes to a person instead."
+        ),
+        look_at="keep_the_rules",
         default_project_name="support-agent",
         bootstrap_files=("bootstrap/main.py",),
         health_command="python bootstrap/main.py",

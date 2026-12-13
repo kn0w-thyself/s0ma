@@ -30,7 +30,10 @@ with the runner's own Python and nothing else.
     project``, the installed ``s0ma test`` exits 0 with the starter tests
     passed, and the edit hooks refuse an edit under its build folder and hand
     on what ``s0ma check`` finds in a broken ``.s0ma`` file. The start skill's
-    "show me" walk runs with the installed s0ma: ``--sample --step 0``, each
+    "show me" walk runs with the installed s0ma: ``s0ma walkthrough``, then
+    ``s0ma studi0 --sample --no-open`` from an empty folder, whose example
+    line, address, graph and start-here page are checked and which must leave
+    that folder empty and no temporary folder behind, then ``--sample --step 0``, each
     step in turn on the folder it names, one step again, then ``s0ma check``
     and ``s0ma build .``, each step's line, counts and ``finished`` held to
     the sample's own words and to ``s0ma inspect --all``. Then step 0 again,
@@ -103,12 +106,14 @@ import os
 import queue
 import re
 import shutil
+import socket
 import subprocess
 import sys
 import tarfile
 import tempfile
 import threading
 import time
+import urllib.request
 import xml.etree.ElementTree as ElementTree
 from pathlib import Path
 from types import ModuleType
@@ -1842,6 +1847,178 @@ def check_walk_counts(
     )
 
 
+def free_port() -> int:
+    """A port nothing listens on at this moment, on the loopback address."""
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as probe:
+        probe.bind(("127.0.0.1", 0))
+        port: int = probe.getsockname()[1]
+    return port
+
+
+def http_get(url: str, timeout: float = 30.0) -> tuple[int, str]:
+    """``GET url`` with no proxy: the status and the body, as text."""
+    opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+    try:
+        with opener.open(url, timeout=timeout) as answer:  # noqa: S310 - loopback only
+            return int(answer.status), decode(answer.read())
+    except OSError as exc:
+        raise CheckFailed(f"GET {url} failed: {exc}") from exc
+
+
+def sample_folders() -> set[str]:
+    """The ``s0ma-sample-*`` folders in this machine's temporary folder."""
+    return {entry.name for entry in Path(tempfile.gettempdir()).glob("s0ma-sample-*")}
+
+
+class ServingProcess:
+    """One ``s0ma studi0`` process, its output read line by line, every read bounded."""
+
+    def __init__(self, command: list[str], env: dict[str, str], cwd: Path) -> None:
+        say("")
+        say(f"$ {subprocess.list2cmdline(command)}   (serving)")
+        say(f"  (cwd {cwd})")
+        try:
+            self.process = subprocess.Popen(  # noqa: S603 - a fixed, local command
+                command,
+                stdin=subprocess.DEVNULL,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE,
+                env=env,
+                cwd=str(cwd),
+            )
+        except OSError as exc:
+            raise CheckFailed(f"{command!r} could not be started: {exc}") from exc
+        self.lines: queue.Queue[str | None] = queue.Queue()
+        self.seen: list[str] = []
+        self.errors: list[bytes] = []
+        threading.Thread(target=self._read_out, daemon=True).start()
+        threading.Thread(target=self._read_err, daemon=True).start()
+
+    def _read_out(self) -> None:
+        assert self.process.stdout is not None
+        for line in self.process.stdout:
+            self.lines.put(decode(line).rstrip("\r\n"))
+        self.lines.put(None)
+
+    def _read_err(self) -> None:
+        assert self.process.stderr is not None
+        for line in self.process.stderr:
+            self.errors.append(line)
+
+    def stderr_text(self) -> str:
+        return decode(b"".join(self.errors))
+
+    def wait_for(self, starts: str, timeout: float = TIMEOUT) -> str:
+        """The first stdout line that starts with ``starts``."""
+        deadline = time.monotonic() + timeout
+        while True:
+            left = deadline - time.monotonic()
+            try:
+                line = self.lines.get(timeout=max(left, 0.01))
+            except queue.Empty:
+                raise CheckFailed(
+                    f"no line starting {starts!r} in {timeout:.0f}s; stdout {self.seen!r}; "
+                    f"stderr {self.stderr_text()!r}"
+                ) from None
+            if line is None:
+                raise CheckFailed(
+                    f"the process ended with no line starting {starts!r}; stdout {self.seen!r}; "
+                    f"stderr {self.stderr_text()!r}"
+                )
+            say(f"<< {line}")
+            self.seen.append(line)
+            if line.startswith(starts):
+                return line
+
+    def stop(self) -> int:
+        """Stop it as an agent stops a background command, and wait for it to end.
+
+        ``terminate`` sends SIGTERM where the platform has it; on Windows it
+        ends the process outright.
+        """
+        if self.process.poll() is None:
+            self.process.terminate()
+        try:
+            code = self.process.wait(timeout=60)
+        except subprocess.TimeoutExpired:
+            self.process.kill()
+            raise CheckFailed("s0ma studi0 did not end within 60s of being stopped") from None
+        time.sleep(0.2)
+        say(f"[studi0 exit {code}]")
+        say(f"[studi0 stderr] {self.stderr_text()!r}")
+        return code
+
+    def kill(self) -> None:
+        if self.process.poll() is None:
+            self.process.kill()
+            self.process.wait(timeout=30)
+
+
+def check_studi0_example(cli: Path, env: dict[str, str], parent: Path, archetype: Any) -> str:
+    """``s0ma studi0 --sample --no-open`` from an empty folder that is not a project.
+
+    The example line and the address name the archetype's sample and the
+    part it opens on; the graph and the page answer; once stopped, the folder
+    it ran from is still empty and no temporary folder is left behind.
+    """
+    look_at = str(archetype.look_at)
+    expect(bool(look_at), "the first-run sample names no part to look at")
+    here = parent / "studi0-example"
+    here.mkdir()
+    before = sample_folders()
+    port = free_port()
+    serving = ServingProcess(
+        [str(cli), "studi0", "--sample", "--no-open", "--port", str(port)], env, here
+    )
+    try:
+        example = serving.wait_for("example: ")
+        wanted = f"example: {archetype.default_project_name}, {archetype.about}"
+        expect(example == wanted, f"the example line is {example!r}, not {wanted!r}")
+        line = serving.wait_for("studi0 serving")
+        ending = f"#view=start-here&part={look_at}"
+        expect(line.endswith(ending), f"the serving line {line!r} does not end with {ending!r}")
+        base = f"http://127.0.0.1:{port}"
+        status, body = http_get(f"{base}/api/graph")
+        expect(status == 200, f"GET /api/graph answered {status}")
+        try:
+            components = json.loads(body)["graph"]["components"]
+        except (ValueError, KeyError, TypeError) as exc:
+            raise CheckFailed(f"GET /api/graph held no graph: {body[:200]!r}") from exc
+        names = sorted(str(key).rpartition("::")[2] for key in components)
+        expect(look_at in names, f"the graph has no part named {look_at!r}: {names}")
+        status, page = http_get(f"{base}/")
+        expect(status == 200, f"GET / answered {status}")
+        expect('id="studi0-start-here"' in page, "the page holds no start-here template")
+        serving.stop()
+    finally:
+        serving.kill()
+    warned = [
+        text for text in serving.stderr_text().splitlines() if "warning" in text.lower()
+    ]
+    expect(not warned, f"s0ma studi0 --sample warned: {warned}")
+    left_here = sorted(entry.name for entry in here.iterdir())
+    expect(not left_here, f"s0ma studi0 --sample wrote in the folder it ran from: {left_here}")
+    here.rmdir()
+    left = sorted(sample_folders() - before)
+    if WINDOWS:
+        # A terminated process runs no cleanup on Windows, so its folder stays.
+        for name in left:
+            shutil.rmtree(Path(tempfile.gettempdir()) / name, ignore_errors=True)
+        still = sorted(sample_folders() - before)
+        expect(not still, f"could not remove the example's temporary folder: {still}")
+        cleanup = (
+            f"stopped with no cleanup on Windows; the check removed {len(left)} "
+            "temporary folder(s) itself"
+        )
+    else:
+        expect(not left, f"s0ma studi0 --sample left {left} in {tempfile.gettempdir()}")
+        cleanup = "stopped with SIGTERM, no s0ma-sample-* folder left"
+    return (
+        f"{archetype.default_project_name}, address ends {ending}, /api/graph 200 with "
+        f"{look_at}, / has the start-here template, no warning, folder still empty, {cleanup}"
+    )
+
+
 def run_show_me_walk(cli: Path, env: dict[str, str], parent: Path, results: Results) -> None:
     """The start skill's "show me" walk, command by command, with the installed s0ma.
 
@@ -1859,6 +2036,7 @@ def run_show_me_walk(cli: Path, env: dict[str, str], parent: Path, results: Resu
         "called": archetype.called,
         "noun": archetype.noun,
         "example_question": archetype.example_question,
+        "about": archetype.about,
     }
     expect(all(sample.values()), f"the first-run sample leaves a word empty: {sample}")
 
@@ -1866,6 +2044,32 @@ def run_show_me_walk(cli: Path, env: dict[str, str], parent: Path, results: Resu
         where = [folder] if folder is not None else []
         command = [str(cli), "new", "project", *where, "--sample", "--step", str(number), "--format", "json"]
         return walk_json(run(command, env, parent), f"--sample --step {number}")
+
+    # The skill and the setup file print the walk's steps first, with the
+    # installed s0ma, and follow them.
+    printed = run([str(cli), "walkthrough"], env, parent)
+    expect(printed.code == 0, f"s0ma walkthrough exited {printed.code}: {printed.stderr.strip()}")
+    expect(
+        printed.stdout.startswith("# The s0ma walkthrough"),
+        f"s0ma walkthrough printed {printed.stdout[:80]!r} first",
+    )
+    expect(
+        "s0ma new project --sample --step 0 --format json" in printed.stdout,
+        "s0ma walkthrough does not name the walk's step 0 command",
+    )
+    expect(
+        "s0ma studi0 --sample --no-open" in printed.stdout,
+        "s0ma walkthrough does not name the example's command",
+    )
+    results.add(
+        "show-me walk, the walkthrough",
+        f"exit 0, {len(printed.stdout.splitlines())} lines, names the example's command "
+        "and the step 0 command",
+    )
+
+    # The orientation: studi0 opens on the finished sample, written nowhere
+    # the person can see.
+    results.add("show-me walk, the example", check_studi0_example(cli, env, parent, archetype))
 
     first = step(0, None)
     check_walk_step(first, 0, steps, sample)

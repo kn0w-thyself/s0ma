@@ -1,11 +1,11 @@
 {
   "counts": {
     "by_binding": {
-      "bound": 95,
+      "bound": 96,
       "exception": 180
     },
     "by_channel": {
-      "cli": 43,
+      "cli": 44,
       "config": 19,
       "diagnostic": 126,
       "mcp_prompt": 5,
@@ -19,11 +19,11 @@
       "approval": 5,
       "network": 6,
       "none": 153,
-      "read": 84,
+      "read": 85,
       "subprocess": 6,
-      "write": 28
+      "write": 29
     },
-    "surfaces": 275,
+    "surfaces": 276,
     "undeclared_side_effects": 29
   },
   "entries": [
@@ -593,7 +593,8 @@
       "side_effects": [
         "network",
         "read",
-        "subprocess"
+        "subprocess",
+        "write"
       ]
     },
     {
@@ -689,6 +690,21 @@
       "side_effects": [
         "read",
         "subprocess"
+      ]
+    },
+    {
+      "binding": "bound",
+      "channel": "cli",
+      "component_refs": [
+        "component:s0ma_dsl.cli.main.S0maCLI"
+      ],
+      "errors": [],
+      "governed_by": [],
+      "id": "cli:s0ma/walkthrough",
+      "intent": "Print the steps an AI model follows to introduce s0ma to a person: what it is, a look around studi0 on a finished example, then a demo that builds s0ma's sample one step at a time",
+      "public_name": "s0ma walkthrough",
+      "side_effects": [
+        "read"
       ]
     },
     {
@@ -4592,6 +4608,6 @@
   "source": {
     "model_schema": "s0ma-docs-model@1",
     "release_version": "0.26.0",
-    "snapshot_hash": "sha256:b5394ba99eef7111"
+    "snapshot_hash": "sha256:2b1637cc9eae5a84"
   }
 }

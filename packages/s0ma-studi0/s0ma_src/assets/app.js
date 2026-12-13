@@ -6518,6 +6518,7 @@ function applyGraph(graph, stateDoc) {
   render();
   frameTheLandedBuild(hold, arrived);
   renderInspector();
+  selectAddressPart();
 }
 
 /* Which modules crossed into staleness with this reading. A module that
@@ -6859,10 +6860,17 @@ function showError(message) {
  * `#view=<name>` in the address chooses a tab on load and follows the
  * choice. The chosen tab says so with aria-selected, a heavier weight
  * and a rule under it, never with colour alone.
+ *
+ * The page has one view of its own, "start here", an orientation built
+ * from the page's own assets (see "Start here" below). It is a tab only
+ * when the address the page was loaded with asks for it, with
+ * `#view=start-here`; then it comes first, before the graph. Its name
+ * has a hyphen, which no installed view's name can have.
  * ------------------------------------------------------------------ */
 
 var VIEW_NAME = /^[a-z0-9_]{1,32}$/;
-var VIEW_FRAGMENT = /^#view=([a-z0-9_]{1,32})$/;
+var START_HERE = "start-here";
+var START_HERE_VIEW = { name: START_HERE, title: "start here", builtin: true };
 
 var installedViews = {
   /* The views /api/views named, in its order; empty until it answers. */
@@ -6873,7 +6881,30 @@ var installedViews = {
   panels: {},
   /* The name of the view on show, or null while the graph is. */
   current: null,
+  /* True when the address the page was loaded with asked for the
+   * start-here tab. */
+  startHere: false,
 };
+
+/* The address fragment, read as `key=value` pairs joined by `&`. Only
+ * `view` and `part` mean anything here; the first of each wins, and
+ * any other pair is left alone. */
+function readAddress() {
+  var asked = { view: null, part: null };
+  var pairs = (window.location.hash || "").replace(/^#/, "").split("&");
+  for (var i = 0; i < pairs.length; i += 1) {
+    var at = pairs[i].indexOf("=");
+    if (at <= 0) {
+      continue;
+    }
+    var key = pairs[i].slice(0, at);
+    var value = pairs[i].slice(at + 1);
+    if ((key === "view" || key === "part") && asked[key] === null && value) {
+      asked[key] = value;
+    }
+  }
+  return asked;
+}
 
 function loadViews() {
   fetch("/api/views", { cache: "no-store" })
@@ -6914,15 +6945,31 @@ function isViewEntry(entry) {
   );
 }
 
+/* Made again when /api/views answers after the start-here tab was made
+ * on load, so the order stays start here, graph, then the views. */
 function buildViewTabs(list) {
   installedViews.list = list;
+  if (ui.viewTabs) {
+    ui.viewTabs.parentNode.removeChild(ui.viewTabs);
+  }
   var tablist = el("div", "view-tabs");
   tablist.setAttribute("role", "tablist");
   tablist.setAttribute("aria-label", "what to show");
   ui.stage.id = "studi0-panel-graph";
   ui.stage.setAttribute("role", "tabpanel");
   ui.stage.setAttribute("aria-labelledby", "studi0-tab-graph");
-  installedViews.tabs = [viewTab("studi0-tab-graph", "graph", null, ui.stage.id)];
+  installedViews.tabs = [];
+  if (installedViews.startHere) {
+    installedViews.tabs.push(
+      viewTab(
+        "studi0-tab-view-" + START_HERE,
+        START_HERE_VIEW.title,
+        START_HERE,
+        "studi0-panel-view-" + START_HERE
+      )
+    );
+  }
+  installedViews.tabs.push(viewTab("studi0-tab-graph", "graph", null, ui.stage.id));
   for (var i = 0; i < list.length; i += 1) {
     installedViews.tabs.push(
       viewTab(
@@ -6987,6 +7034,9 @@ function onViewTabKeyDown(event) {
 }
 
 function knownView(name) {
+  if (name === START_HERE) {
+    return installedViews.startHere ? START_HERE_VIEW : null;
+  }
   for (var i = 0; i < installedViews.list.length; i += 1) {
     if (installedViews.list[i].name === name) {
       return installedViews.list[i];
@@ -6996,8 +7046,8 @@ function knownView(name) {
 }
 
 function chooseFromAddress() {
-  var match = VIEW_FRAGMENT.exec(window.location.hash || "");
-  var name = match && knownView(match[1]) ? match[1] : null;
+  var asked = readAddress().view;
+  var name = asked && knownView(asked) ? asked : null;
   chooseView(name);
 }
 
@@ -7007,7 +7057,9 @@ function chooseView(name) {
   var view = name ? knownView(name) : null;
   installedViews.current = view ? view.name : null;
   if (view && !installedViews.panels[view.name]) {
-    installedViews.panels[view.name] = buildViewPanel(view);
+    installedViews.panels[view.name] = view.builtin
+      ? buildStartHerePanel()
+      : buildViewPanel(view);
   }
   /* The graph's stage, its banners and its controls go together. */
   ui.stage.hidden = Boolean(view);
@@ -7048,13 +7100,101 @@ function markChosenTab() {
   }
 }
 
+/* The view pair follows the tab on show; any other pair, such as the
+ * part the page was asked to open, stays as it was. */
 function keepAddressInStep() {
-  var wanted = installedViews.current ? "#view=" + installedViews.current : "";
+  var kept = [];
+  var pairs = (window.location.hash || "").replace(/^#/, "").split("&");
+  for (var i = 0; i < pairs.length; i += 1) {
+    if (pairs[i] && pairs[i].indexOf("view=") !== 0) {
+      kept.push(pairs[i]);
+    }
+  }
+  if (installedViews.current) {
+    kept.unshift("view=" + installedViews.current);
+  }
+  var wanted = kept.length ? "#" + kept.join("&") : "";
   if ((window.location.hash || "") === wanted) {
     return;
   }
   var path = window.location.pathname + window.location.search;
   window.history.replaceState(null, "", path + wanted);
+}
+
+/* ------------------------------------------------------------------ *
+ * Start here
+ *
+ * An orientation for someone new to s0ma: what s0ma does, and how to
+ * read the map. Its markup is static, in a <template> in index.html, so
+ * the words are in the page's own assets; this clones it into a tab
+ * panel and wires its one button. It is shown only when the address
+ * the page was loaded with says `view=start-here`.
+ * ------------------------------------------------------------------ */
+
+function openStartHere() {
+  installedViews.startHere = true;
+  buildViewTabs(installedViews.list);
+  chooseView(START_HERE);
+  window.addEventListener("hashchange", chooseFromAddress);
+}
+
+function buildStartHerePanel() {
+  var panel = el("section", "view-panel start-here");
+  panel.id = "studi0-panel-view-" + START_HERE;
+  panel.setAttribute("role", "tabpanel");
+  panel.setAttribute("aria-labelledby", "studi0-tab-view-" + START_HERE);
+  var template = document.getElementById("studi0-start-here");
+  if (template && template.content) {
+    panel.appendChild(document.importNode(template.content, true));
+  }
+  var go = panel.querySelector("[data-start-here-go]");
+  if (go) {
+    /* The same as choosing the graph tab, and focus goes to that tab,
+     * since the button that had it is now hidden. */
+    go.addEventListener("click", function () {
+      chooseView(null);
+      var graphTab = document.getElementById("studi0-tab-graph");
+      if (graphTab) {
+        graphTab.focus();
+      }
+    });
+  }
+  ui.root.appendChild(panel);
+  return panel;
+}
+
+/* ------------------------------------------------------------------ *
+ * A part named in the address
+ *
+ * `part=<name>` asks for one part's panel to be open. Once the first
+ * graph has landed, the part whose id is the name, or failing that the
+ * first part whose own name is, is selected exactly as a click would
+ * select it. The selection lives in the graph tab, so a start-here tab
+ * on show stays on show, and choosing "graph" finds the panel open. A
+ * name that matches nothing, or a part the filters leave out of the
+ * drawing, moves nothing and says nothing.
+ * ------------------------------------------------------------------ */
+
+/* The name, held until the first graph has been looked at for it. */
+var addressPart = null;
+
+function selectAddressPart() {
+  var name = addressPart;
+  addressPart = null;
+  if (!name || !state.model || !state.layout) {
+    return;
+  }
+  var id = state.model.components[name] ? name : null;
+  var ids = state.model.componentIds;
+  for (var i = 0; !id && i < ids.length; i += 1) {
+    if (shortName(ids[i]) === name) {
+      id = ids[i];
+    }
+  }
+  if (!id || !state.layout.visible[id]) {
+    return;
+  }
+  select({ type: "node", id: id });
 }
 
 /* ------------------------------------------------------------------ *
@@ -7069,6 +7209,12 @@ function boot() {
     document.body.appendChild(mount);
   }
   buildShell(mount);
+  /* What the address asked for when the page was loaded, read once. */
+  var asked = readAddress();
+  addressPart = asked.part;
+  if (asked.view === START_HERE) {
+    openStartHere();
+  }
 
   var fixture = window.__S0MA_FIXTURE__;
   if (fixture) {
