@@ -655,145 +655,169 @@
       },
       {
         "body_output": {
-          "end_line": 542,
+          "end_line": 455,
           "start_line": 450
         },
         "body_source": {
-          "end_line": 562,
-          "start_line": 470
+          "end_line": 468,
+          "start_line": 463
         },
         "decorator_output": {
           "end_line": 448,
           "start_line": 436
         },
-        "name": "read_view_manifest",
+        "name": "is_worker_address",
         "output": {
-          "end_line": 542,
+          "end_line": 455,
           "start_line": 436
         },
         "source": {
-          "end_line": 562,
+          "end_line": 468,
           "start_line": 442
         },
         "type": "nerve"
       },
       {
         "body_output": {
-          "end_line": 593,
-          "start_line": 558
+          "end_line": 562,
+          "start_line": 471
         },
         "body_source": {
-          "end_line": 622,
-          "start_line": 587
+          "end_line": 589,
+          "start_line": 498
         },
         "decorator_output": {
-          "end_line": 556,
-          "start_line": 544
+          "end_line": 469,
+          "start_line": 457
+        },
+        "name": "read_view_manifest",
+        "output": {
+          "end_line": 562,
+          "start_line": 457
+        },
+        "source": {
+          "end_line": 589,
+          "start_line": 470
+        },
+        "type": "nerve"
+      },
+      {
+        "body_output": {
+          "end_line": 613,
+          "start_line": 578
+        },
+        "body_source": {
+          "end_line": 649,
+          "start_line": 614
+        },
+        "decorator_output": {
+          "end_line": 576,
+          "start_line": 564
         },
         "name": "discover_views",
         "output": {
-          "end_line": 593,
-          "start_line": 544
+          "end_line": 613,
+          "start_line": 564
         },
         "source": {
-          "end_line": 622,
-          "start_line": 564
+          "end_line": 649,
+          "start_line": 591
         },
         "type": "nerve"
       },
       {
         "body_output": {
-          "end_line": 617,
-          "start_line": 607
+          "end_line": 637,
+          "start_line": 627
         },
         "body_source": {
-          "end_line": 654,
-          "start_line": 644
+          "end_line": 681,
+          "start_line": 671
         },
         "decorator_output": {
-          "end_line": 605,
-          "start_line": 595
+          "end_line": 625,
+          "start_line": 615
         },
         "name": "view_lines",
         "output": {
-          "end_line": 617,
-          "start_line": 595
+          "end_line": 637,
+          "start_line": 615
         },
         "source": {
-          "end_line": 654,
-          "start_line": 624
+          "end_line": 681,
+          "start_line": 651
         },
         "type": "nerve"
       },
       {
         "body_output": {
-          "end_line": 649,
-          "start_line": 633
+          "end_line": 669,
+          "start_line": 653
         },
         "body_source": {
-          "end_line": 694,
-          "start_line": 678
+          "end_line": 721,
+          "start_line": 705
         },
         "decorator_output": {
-          "end_line": 631,
-          "start_line": 619
+          "end_line": 651,
+          "start_line": 639
         },
         "name": "views_document",
         "output": {
-          "end_line": 649,
-          "start_line": 619
+          "end_line": 669,
+          "start_line": 639
         },
         "source": {
-          "end_line": 694,
-          "start_line": 656
+          "end_line": 721,
+          "start_line": 683
         },
         "type": "nerve"
       },
       {
         "body_output": {
-          "end_line": 680,
-          "start_line": 665
+          "end_line": 700,
+          "start_line": 685
         },
         "body_source": {
-          "end_line": 734,
-          "start_line": 719
+          "end_line": 761,
+          "start_line": 746
         },
         "decorator_output": {
-          "end_line": 663,
-          "start_line": 651
+          "end_line": 683,
+          "start_line": 671
         },
         "name": "view_asset_answer",
         "output": {
-          "end_line": 680,
-          "start_line": 651
+          "end_line": 700,
+          "start_line": 671
         },
         "source": {
-          "end_line": 734,
-          "start_line": 696
+          "end_line": 761,
+          "start_line": 723
         },
         "type": "nerve"
       },
       {
         "body_output": {
-          "end_line": 723,
-          "start_line": 696
+          "end_line": 743,
+          "start_line": 716
         },
         "body_source": {
-          "end_line": 789,
-          "start_line": 762
+          "end_line": 816,
+          "start_line": 789
         },
         "decorator_output": {
-          "end_line": 694,
-          "start_line": 682
+          "end_line": 714,
+          "start_line": 702
         },
         "name": "view_document_answer",
         "output": {
-          "end_line": 723,
-          "start_line": 682
+          "end_line": 743,
+          "start_line": 702
         },
         "source": {
-          "end_line": 789,
-          "start_line": 736
+          "end_line": 816,
+          "start_line": 763
         },
         "type": "nerve"
       }

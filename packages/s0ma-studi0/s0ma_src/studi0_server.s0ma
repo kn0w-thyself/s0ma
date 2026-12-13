@@ -1,11 +1,11 @@
 module studi0_server
     layer: PRESENTATION
     version: 0.26.0
-    intent: "The studi0 local host: a loopback-only HTTP server that serves one page per s0ma project — the graph view of the project's own component graph — plus the read-only graph API the page polls, and the static files and JSON documents of any view another installed package added (FR-STUDI0-11). It binds 127.0.0.1 only, offers itself at http://studi0.localhost:5710/ by default, answers only requests addressed to its own names, answers GET only, sends a Content-Security-Policy on every answer so that no script it serves can reach past studi0 itself, apart from the one worker address a view's own files may name (view_policy), and writes nothing at all. It never starts, checks or calls a worker: the one file studi0 ever puts in the project it is showing is the presence marker its launcher writes (studi0_narration.write_presence), and no request path touches disk."
+    intent: "The studi0 local host: a loopback-only HTTP server that serves one page per s0ma project — the graph view of the project's own component graph — plus the read-only graph API the page polls, and the static files and JSON documents of any view another installed package added (FR-STUDI0-11). It binds 127.0.0.1 only, offers itself at http://studi0.localhost:5710/ by default, answers only requests addressed to its own names, answers GET only, sends a Content-Security-Policy on every answer so that no script it serves can reach past studi0 itself, apart from the one worker address a view's own files may name (view_policy), and writes nothing at all: the one file studi0 ever puts in the project it is showing is the presence marker its launcher writes (studi0_narration.write_presence), and no request path touches disk. It never starts, checks or calls a worker."
     exports: [Studi0ServerConfig, CONTENT_SECURITY_POLICY, ROUTE_TABLE, NOT_BUILT_ERROR, NOT_FOUND_ERROR, FOREIGN_HOST_ERROR, project_display_name, host_is_answered, route_parameters, route_request, view_policy, bound_address, named_url, serving_lines, create_server, bind_server, run_server]
 
     requires: [errno, json, socket, sys, pathlib.Path, typing.Any, urllib.parse:urlsplit, http.server:BaseHTTPRequestHandler, http.server:ThreadingHTTPServer, socketserver:TCPServer]
-    uses: [studi0_state.Studi0Session, studi0_state.create_session, studi0_state.read_snapshot, studi0_state.state_document, studi0_state.graph_document, studi0_assets.INDEX_HTML, studi0_assets.APP_CSS, studi0_assets.APP_JS, studi0_views.ViewRegistry, studi0_views.NO_VIEWS, studi0_views.views_document, studi0_views.view_asset_answer, studi0_views.view_document_answer]
+    uses: [studi0_state.Studi0Session, studi0_state.create_session, studi0_state.read_snapshot, studi0_state.state_document, studi0_state.graph_document, studi0_assets.INDEX_HTML, studi0_assets.APP_CSS, studi0_assets.APP_JS, studi0_views.ViewRegistry, studi0_views.NO_VIEWS, studi0_views.is_worker_address, studi0_views.views_document, studi0_views.view_asset_answer, studi0_views.view_document_answer]
     soft_requires: none
     runtime_only_requires: none
     deferred_requires: none
@@ -463,7 +463,7 @@ nerve view_policy :: PRESENTATION
     visibility: PUBLIC
     intent: "Chooses the Content-Security-Policy for one answer. Every answer carries CONTENT_SECURITY_POLICY, except a view's own file, served under /views/{name}/assets/{file}, of a view whose view.json names a worker: that answer carries the same policy with connect-src 'self' and the worker added, so that view's page may also reach its worker, and nothing else. studi0 only writes the address into a header; it never starts, checks or calls the worker."
     expects: "path, host and views are what route_request was given for the request; status is the status route_request answered with"
-    guarantees: "Returns CONTENT_SECURITY_POLICY followed by ; connect-src 'self' and the view's worker, separated by single spaces, when host is answered, status is 200, path fits /views/{name}/assets/{file}, name is a view in views whose worker is set, and file is one of that view's assets. Returns CONTENT_SECURITY_POLICY exactly for every other answer: the page and its assets, every /api route, every /views/{name}/docs answer, the files of a view that names no worker, every refusal and every path off the table. With views None, or no view that names a worker, every answer carries CONTENT_SECURITY_POLICY. Reads nothing from disk."
+    guarantees: "Returns CONTENT_SECURITY_POLICY followed by ; connect-src 'self' and the view's worker, separated by single spaces, when host is answered, status is 200, path fits /views/{name}/assets/{file}, name is a view in views whose worker is_worker_address accepts, and file is one of that view's assets. Returns CONTENT_SECURITY_POLICY exactly for every other answer, an InstalledView built by hand with any other worker included: the page and its assets, every /api route, every /views/{name}/docs answer, the files of a view that names no worker, every refusal and every path off the table. With views None, or no view that names a worker, every answer carries CONTENT_SECURITY_POLICY. Reads nothing from disk."
     forbids: "Never widens the policy of an answer that is not a view's own served file, and never names an address its view.json did not name."
     evaluates_at: FUNCTION_BOUNDARY
     provides: none
@@ -475,7 +475,7 @@ nerve view_policy :: PRESENTATION
     expected_exceptions: none
     consumes_via_dict: none
     declares_attributes: none
-    covered_by: ["tests/test_views.py — a view that names a worker may reach it from its own files and nowhere else", "tests/test_views.py — with no view or a view that names no worker, every answer is what it was"]
+    covered_by: ["tests/test_views.py — only the files of a view that names a worker carry the wider policy", "tests/test_views.py — studi0 never connects to a view's worker", "tests/test_views.py — a hand-built view whose worker is not one loopback address and port gets the usual policy", "tests/test_views.py — with no view or a view that names no worker, every answer is what it was"]
     depends_on:
         CONTENT_SECURITY_POLICY: {relation: READS, carries: "the policy every other answer carries", coupling: TIGHT}
         host_is_answered: {relation: CALLS, carries: "the request's Host header", coupling: TIGHT}
@@ -494,7 +494,9 @@ nerve view_policy :: PRESENTATION
         if asset is None:
             return CONTENT_SECURITY_POLICY
         view = views.view(asset["name"])
-        if view is None or view.worker is None or asset["file"] not in view.assets:
+        if view is None or asset["file"] not in view.assets:
+            return CONTENT_SECURITY_POLICY
+        if not is_worker_address(view.worker):
             return CONTENT_SECURITY_POLICY
         return f"{CONTENT_SECURITY_POLICY}; connect-src 'self' {view.worker}"
 
@@ -601,7 +603,7 @@ nerve create_server :: PRESENTATION
     expected_exceptions: none
     consumes_via_dict: none
     declares_attributes: none
-    covered_by: ["tests/test_launch.py — loopback-only binding, ephemeral port, no name lookup on bind", "tests/test_launch.py — a port in use is not shared"]
+    covered_by: ["tests/test_launch.py — loopback-only binding, ephemeral port, no name lookup on bind", "tests/test_launch.py — a port in use is not shared", "tests/test_views.py — studi0 never connects to a view's worker"]
     depends_on:
         Studi0ServerConfig: {relation: READS, carries: "the loopback host to bind", coupling: TIGHT}
         route_request: {relation: CALLS, carries: "the requested path", coupling: TIGHT}

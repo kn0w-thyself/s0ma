@@ -1074,6 +1074,40 @@
     },
     {
       "dependencies": [
+        "studi0_views::_WORKER_ADDRESS"
+      ],
+      "edges": [
+        {
+          "authored": true,
+          "carries": "what a worker may be",
+          "origin": "inline_depends_on",
+          "relation": "READS",
+          "target": "studi0_views::_WORKER_ADDRESS"
+        }
+      ],
+      "expects": {
+        "state": "value",
+        "value": "value is any value, from a parsed view.json or from an InstalledView"
+      },
+      "forbids": {
+        "state": "value",
+        "value": "Never accepts a value with any character outside the address, so a carriage return, a line feed or a semicolon never passes."
+      },
+      "guarantees": {
+        "state": "value",
+        "value": "Returns True only for a str that _WORKER_ADDRESS matches whole and whose port is at most 65535, and False for everything else, a value of another type included. Reads nothing."
+      },
+      "id": "studi0_views::is_worker_address",
+      "intent": {
+        "state": "value",
+        "value": "Says whether a value is a worker studi0 accepts: http://127.0.0.1: and a port from 1 to 65535 with no leading zero, and nothing else. read_view_manifest refuses a view.json whose worker is not one, and studi0_server.view_policy writes a worker into a header only when it is one, so an InstalledView built by hand cannot put anything else there."
+      },
+      "kind": "FUNCTION",
+      "layer": "APPLICATION",
+      "module": "studi0_views"
+    },
+    {
+      "dependencies": [
         "studi0_views::VIEW_ASSET_TYPES",
         "studi0_views::VIEW_MANIFEST_KEYS",
         "studi0_views::VIEW_MANIFEST_NAME",
@@ -1081,7 +1115,7 @@
         "studi0_views::VIEW_MANIFEST_WORKER_SCHEMA",
         "studi0_views::VIEW_TITLE_MAX_LENGTH",
         "studi0_views::VIEW_WORKER_KEY",
-        "studi0_views::_WORKER_ADDRESS"
+        "studi0_views::is_worker_address"
       ],
       "edges": [
         {
@@ -1147,10 +1181,10 @@
         },
         {
           "authored": true,
-          "carries": "what a worker may be",
+          "carries": "the worker the description names",
           "origin": "inline_depends_on",
-          "relation": "READS",
-          "target": "studi0_views::_WORKER_ADDRESS"
+          "relation": "CALLS",
+          "target": "studi0_views::is_worker_address"
         }
       ],
       "expects": {
@@ -2240,6 +2274,12 @@
           "origin": "function_signature",
           "relation": "TYPE_USES",
           "target": "studi0_views::ViewRegistry"
+        },
+        {
+          "authored": false,
+          "origin": "constructor_call",
+          "relation": "TYPE_USES",
+          "target": "studi0_views::is_worker_address"
         }
       ],
       "expects": {
@@ -2252,7 +2292,7 @@
       },
       "guarantees": {
         "state": "value",
-        "value": "Returns CONTENT_SECURITY_POLICY followed by ; connect-src 'self' and the view's worker, separated by single spaces, when host is answered, status is 200, path fits /views/{name}/assets/{file}, name is a view in views whose worker is set, and file is one of that view's assets. Returns CONTENT_SECURITY_POLICY exactly for every other answer: the page and its assets, every /api route, every /views/{name}/docs answer, the files of a view that names no worker, every refusal and every path off the table. With views None, or no view that names a worker, every answer carries CONTENT_SECURITY_POLICY. Reads nothing from disk."
+        "value": "Returns CONTENT_SECURITY_POLICY followed by ; connect-src 'self' and the view's worker, separated by single spaces, when host is answered, status is 200, path fits /views/{name}/assets/{file}, name is a view in views whose worker is_worker_address accepts, and file is one of that view's assets. Returns CONTENT_SECURITY_POLICY exactly for every other answer, an InstalledView built by hand with any other worker included: the page and its assets, every /api route, every /views/{name}/docs answer, the files of a view that names no worker, every refusal and every path off the table. With views None, or no view that names a worker, every answer carries CONTENT_SECURITY_POLICY. Reads nothing from disk."
       },
       "id": "studi0_server::view_policy",
       "intent": {
@@ -2314,7 +2354,7 @@
     },
     {
       "path": "studi0_server.s0ma.json",
-      "sha256": "sha256:d08567b29cf280f984dff0aef048058d562686e6ffdd9e2f5340f55c539a29b0"
+      "sha256": "sha256:2508ac23265df285a274f3603a2af0da388b22f4c91f5ff9f49d8fc1b2c909e2"
     },
     {
       "path": "studi0_state.s0ma.json",
@@ -2322,7 +2362,7 @@
     },
     {
       "path": "studi0_views.s0ma.json",
-      "sha256": "sha256:35a84846e403acd037ca4c2ace68bb0bf28045a381e25654561d3a33a1ae6178"
+      "sha256": "sha256:90d618e8c5e11d72b230fb6cb073e443527b07fb31cfe6e199d95018b56c4fe7"
     },
     {
       "path": "studi0_watch.s0ma.json",

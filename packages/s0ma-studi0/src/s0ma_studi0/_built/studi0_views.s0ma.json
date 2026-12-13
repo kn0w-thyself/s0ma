@@ -649,7 +649,10 @@
       "declaration_type": "cell",
       "fields": {
         "covered_by": {
-          "state": "none"
+          "state": "value",
+          "value": [
+            "tests/test_views.py — a worker that is not one loopback address and port is refused"
+          ]
         },
         "invariants": {
           "state": "none"
@@ -825,6 +828,72 @@
       "visibility": "PUBLIC"
     },
     {
+      "canonical_id": "studi0_views::is_worker_address",
+      "declaration_type": "nerve",
+      "fields": {
+        "consumes_via_dict": {
+          "state": "none"
+        },
+        "covered_by": {
+          "state": "value",
+          "value": [
+            "tests/test_views.py — a worker that is not one loopback address and port is refused",
+            "tests/test_views.py — a hand-built view whose worker is not one loopback address and port gets the usual policy"
+          ]
+        },
+        "declares_attributes": {
+          "state": "none"
+        },
+        "depends_on": {
+          "state": "none"
+        },
+        "evaluates_at": "FUNCTION_BOUNDARY",
+        "expected_exceptions": {
+          "state": "none"
+        },
+        "expects": {
+          "state": "value",
+          "value": "value is any value, from a parsed view.json or from an InstalledView"
+        },
+        "forbids": {
+          "state": "value",
+          "value": "Never accepts a value with any character outside the address, so a carriage return, a line feed or a semicolon never passes."
+        },
+        "guarantees": {
+          "state": "value",
+          "value": "Returns True only for a str that _WORKER_ADDRESS matches whole and whose port is at most 65535, and False for everything else, a value of another type included. Reads nothing."
+        },
+        "interface": {
+          "state": "none"
+        },
+        "internal_helpers": {
+          "state": "none"
+        },
+        "latency_ms": {
+          "state": "none"
+        },
+        "provides": {
+          "state": "none"
+        },
+        "raises": {
+          "state": "none"
+        },
+        "returns": {
+          "state": "none"
+        }
+      },
+      "intent": {
+        "state": "value",
+        "value": "Says whether a value is a worker studi0 accepts: http://127.0.0.1: and a port from 1 to 65535 with no leading zero, and nothing else. read_view_manifest refuses a view.json whose worker is not one, and studi0_server.view_policy writes a worker into a header only when it is one, so an InstalledView built by hand cannot put anything else there."
+      },
+      "kind": "FUNCTION",
+      "location": {
+        "end_line": 468,
+        "start_line": 442
+      },
+      "visibility": "PUBLIC"
+    },
+    {
       "canonical_id": "studi0_views::read_view_manifest",
       "declaration_type": "nerve",
       "fields": {
@@ -837,7 +906,8 @@
             "tests/test_views.py — a valid view.json is accepted",
             "tests/test_views.py — a view.json that names a worker is accepted",
             "tests/test_views.py — every way a view.json can be wrong is refused with a reason",
-            "tests/test_views.py — a worker that is not one loopback address and port is refused"
+            "tests/test_views.py — a worker that is not one loopback address and port is refused",
+            "tests/test_views.py — studi0 never connects to a view's worker"
           ]
         },
         "declares_attributes": {
@@ -887,8 +957,8 @@
       },
       "kind": "FUNCTION",
       "location": {
-        "end_line": 562,
-        "start_line": 442
+        "end_line": 589,
+        "start_line": 470
       },
       "visibility": "PUBLIC"
     },
@@ -903,7 +973,8 @@
           "state": "value",
           "value": [
             "tests/test_views.py — discovery reads the entry-point group and never loads it",
-            "tests/test_views.py — an entry point that cannot be resolved is refused"
+            "tests/test_views.py — an entry point that cannot be resolved is refused",
+            "tests/test_views.py — studi0 never connects to a view's worker"
           ]
         },
         "declares_attributes": {
@@ -953,8 +1024,8 @@
       },
       "kind": "FUNCTION",
       "location": {
-        "end_line": 622,
-        "start_line": 564
+        "end_line": 649,
+        "start_line": 591
       },
       "visibility": "PUBLIC"
     },
@@ -1017,8 +1088,8 @@
       },
       "kind": "FUNCTION",
       "location": {
-        "end_line": 654,
-        "start_line": 624
+        "end_line": 681,
+        "start_line": 651
       },
       "visibility": "PUBLIC"
     },
@@ -1084,8 +1155,8 @@
       },
       "kind": "FUNCTION",
       "location": {
-        "end_line": 694,
-        "start_line": 656
+        "end_line": 721,
+        "start_line": 683
       },
       "visibility": "PUBLIC"
     },
@@ -1156,8 +1227,8 @@
       },
       "kind": "FUNCTION",
       "location": {
-        "end_line": 734,
-        "start_line": 696
+        "end_line": 761,
+        "start_line": 723
       },
       "visibility": "PUBLIC"
     },
@@ -1229,8 +1300,8 @@
       },
       "kind": "FUNCTION",
       "location": {
-        "end_line": 789,
-        "start_line": 736
+        "end_line": 816,
+        "start_line": 763
       },
       "visibility": "PUBLIC"
     }
@@ -1265,6 +1336,15 @@
         "relation": "CALLS",
         "source": "studi0_views::discover_views",
         "target": "studi0_views::resolve_view_directory"
+      },
+      {
+        "carries": "what a worker may be",
+        "coupling": "TIGHT",
+        "intent": "is_worker_address READS _WORKER_ADDRESS: what a worker may be",
+        "origin": "inline_depends_on",
+        "relation": "READS",
+        "source": "studi0_views::is_worker_address",
+        "target": "studi0_views::_WORKER_ADDRESS"
       },
       {
         "carries": "the kinds of file a view may list",
@@ -1330,13 +1410,13 @@
         "target": "studi0_views::VIEW_WORKER_KEY"
       },
       {
-        "carries": "what a worker may be",
+        "carries": "the worker the description names",
         "coupling": "TIGHT",
-        "intent": "read_view_manifest READS _WORKER_ADDRESS: what a worker may be",
+        "intent": "read_view_manifest CALLS is_worker_address: the worker the description names",
         "origin": "inline_depends_on",
-        "relation": "READS",
+        "relation": "CALLS",
         "source": "studi0_views::read_view_manifest",
-        "target": "studi0_views::_WORKER_ADDRESS"
+        "target": "studi0_views::is_worker_address"
       },
       {
         "carries": "what a part of the dotted path may be",
@@ -1530,6 +1610,7 @@
       "ViewRegistry",
       "NO_VIEWS",
       "resolve_view_directory",
+      "is_worker_address",
       "read_view_manifest",
       "discover_views",
       "view_lines",
@@ -1675,7 +1756,7 @@
   },
   "integrations": [],
   "module": {
-    "content_hash": "sha256:e5e117c95a8837ee14c365f10c03ac5f184a62f379591a224815a8d02245da1c",
+    "content_hash": "sha256:db3d175e19934944e6457ad2b6694baebad521f549e494cccbcf9bab7c0634e0",
     "exports_helpers": {
       "state": "none"
     },
@@ -1691,6 +1772,6 @@
     "version": "0.26.0"
   },
   "schema_version": "3.0.0",
-  "source_hash": "sha256:e5e117c95a8837ee",
+  "source_hash": "sha256:db3d175e19934944",
   "transpiler_version": "1.0.0"
 }
