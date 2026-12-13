@@ -21,23 +21,21 @@ Historical entries describe artifacts as they were named at the time.
   `https`, a path, a trailing slash or a query is refused with one sentence.
   The answers that carry that view's own files, under
   `/views/<name>/assets/`, add `; connect-src 'self' <worker>` to the
-  Content-Security-Policy, so the view's page can also send requests to its
-  worker and to nothing else. `/api/views` lists `worker` for such a view.
-  studi0 still answers `GET` only and writes nothing, and never starts,
-  checks or calls a worker. With no view installed, or only views under
-  `s0ma-studi0-view@1`, every answer is byte for byte what it was, and a
-  `s0ma-studi0-view@1` file that has a `worker` key is refused as before.
-  Earlier releases of studi0 refuse a `view.json` under
-  `s0ma-studi0-view@2`. PRD FR-STUDI0-7 and FR-STUDI0-11 state it, and the
-  PRD is at version 1.26.
-- **PRD v1.26: a view's worker (owner ruling 2026-12-13).** FR-STUDI0-11
-  gains the second schema and its `worker`, and the policy on that view's
-  own files; FR-STUDI0-7 says so in one sentence. Its last rule now says
-  that a view adds no file studi0 writes and that studi0 never starts,
-  checks or calls a worker. Non-goal 2 adds that the separately distributed
-  add-on can, at the user's own ask, send a recorded request again on the
-  user's own key. FR-COM-6 does not change. No principle and no invariant
-  changes.
+  Content-Security-Policy, so that view's own files may also send requests
+  to its worker. This is not a wall around the worker: every page studi0
+  serves shares one origin, so studi0's own page or any other view can reach
+  the worker through that view's page. A worker must check its callers
+  itself and must not trust a request because it came from studi0's
+  address. `/api/views` lists `worker` for such a view. studi0 still answers
+  `GET` only and writes nothing, and never starts, checks or calls a worker.
+  With no view installed, or only views under `s0ma-studi0-view@1`, every
+  answer is byte for byte what it was, and a `s0ma-studi0-view@1` file that
+  has a `worker` key is refused as before. One sentence a person with no
+  `s0ma-studi0-view@2` view can see does change: a `view.json` that names neither schema is
+  now refused with "its view.json does not name the schema
+  s0ma-studi0-view@1 or s0ma-studi0-view@2." Earlier releases of studi0
+  refuse a `view.json` under `s0ma-studi0-view@2`. PRD FR-STUDI0-7 and
+  FR-STUDI0-11 state it, and the PRD is at version 1.26.
 
 ### Changed
 
@@ -54,6 +52,15 @@ Historical entries describe artifacts as they were named at the time.
   Their `AGENTS.md` now gives the `s0ma` commands first and reserves the MCP
   steps for connected agents. Projects created in Claude keep the same
   guidance with and without the plugin.
+- **PRD v1.26: a view's worker (owner ruling 2026-12-13).** FR-STUDI0-11
+  gains the second schema and its `worker`, and the policy on that view's
+  own files; FR-STUDI0-7 says so in one sentence. Its last rule now says
+  that a view adds no file studi0 writes and that studi0 never starts,
+  checks or calls a worker; the words "no model call and no network access"
+  are withdrawn from that rule, and that sentence replaces them. Non-goal 2
+  adds that the separately distributed add-on can, at the user's own ask,
+  send a recorded request again on the user's own key. FR-COM-6 does not
+  change. No principle and no invariant changes.
 
 ## [0.26.0] — 2026-12-10
 
