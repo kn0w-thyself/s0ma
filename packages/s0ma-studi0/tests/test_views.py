@@ -9,20 +9,26 @@ are, against a real studi0 on a real socket where a route is involved:
   fails the test if it is ever loaded. The entry-point lookup is
   answered from the test, and nothing is installed.
 * **A view.json is accepted whole or refused with one sentence**, case
-  by case, and an entry point that cannot be resolved is refused the
-  same way.
+  by case, under either schema, and an entry point that cannot be
+  resolved is refused the same way. Under ``s0ma-studi0-view@2`` it may
+  name a worker, one loopback address and port and nothing else.
 * **The routes serve only what the view declared**: a listed asset with
   the type its extension names, and a document under the view's own
   folder, byte for byte, within its limits; every other request is a
   structured refusal, decided before anything off the path is read.
 * **Every answer carries the Content-Security-Policy**, refusals
-  included, and the foreign-Host refusal still comes first.
+  included, and the foreign-Host refusal still comes first. Only a view's
+  own served files, for a view that names a worker, carry it with that
+  worker added to ``connect-src``.
 * **With nothing installed, nothing changes**: ``/api/views`` answers
-  two empty lists and launch prints what it always printed.
+  two empty lists and launch prints what it always printed. With no view,
+  or only views that name no worker, every route answers with the status,
+  headers and body it answered with before workers existed.
 """
 
 from __future__ import annotations
 
+import http.client
 import json
 import os
 import sys
@@ -52,6 +58,14 @@ POLICY = (
     "default-src 'self'; img-src 'self' data:; frame-ancestors 'self'; "
     "base-uri 'none'; form-action 'none'"
 )
+WORKER = "http://127.0.0.1:5712"
+WIDENED = (
+    "default-src 'self'; img-src 'self' data:; frame-ancestors 'self'; "
+    "base-uri 'none'; form-action 'none'; connect-src 'self' http://127.0.0.1:5712"
+)
+SECOND_SCHEMA = "s0ma-studi0-view@2"
+DOOR = "door"
+DOOR_ASSETS = f"/views/{DOOR}/assets"
 VALUE = f"{FIXTURE_VIEW_PACKAGE}.{FIXTURE_VIEW_NAME}"
 ASSETS = f"/views/{FIXTURE_VIEW_NAME}/assets"
 DOCS = f"/views/{FIXTURE_VIEW_NAME}/docs"
@@ -204,7 +218,27 @@ _BAD_MANIFESTS: list[tuple[str, Any, str]] = [
     ("an array", [], "is not a JSON object"),
     ("a missing key", _WITHOUT_TITLE, "exactly the keys"),
     ("an extra key", fixture_manifest(script="run.js"), "exactly the keys"),
-    ("another schema", fixture_manifest(schema="s0ma-studi0-view@2"), "s0ma-studi0-view@1"),
+    (
+        "another schema",
+        fixture_manifest(schema="s0ma-studi0-view@3"),
+        "does not name the schema s0ma-studi0-view@1 or s0ma-studi0-view@2.",
+    ),
+    (
+        "a worker under the first schema",
+        fixture_manifest(worker=WORKER),
+        "must have exactly the keys assets, documents, entry, name, schema, title.",
+    ),
+    (
+        "an extra key under the second schema",
+        fixture_manifest(schema=SECOND_SCHEMA, worker=WORKER, script="run.js"),
+        "names s0ma-studi0-view@2, so it must have exactly the keys assets, "
+        "documents, entry, name, schema, title, and may add worker.",
+    ),
+    (
+        "a missing key under the second schema",
+        {**_WITHOUT_TITLE, "schema": SECOND_SCHEMA},
+        "and may add worker.",
+    ),
     ("another name", fixture_manifest(name="other"), "other than its entry point"),
     ("an empty title", fixture_manifest(title=""), "plain text"),
     ("a long title", fixture_manifest(title="x" * 41), "plain text"),
@@ -255,6 +289,87 @@ def test_a_view_json_that_does_not_parse_is_refused(
 ) -> None:
     directory = write_fixture_view(tmp_path, manifest_text=text)
     assert reason in str(studi0_views.read_view_manifest(FIXTURE_VIEW_NAME, directory))
+
+
+def test_a_view_json_with_an_extra_key_is_refused_as_it_always_was(tmp_path: Path) -> None:
+    """Under the first schema the sentence is the one studi0 always wrote."""
+    for extra in ({"worker": WORKER}, {"script": "run.js"}):
+        directory = write_fixture_view(tmp_path, manifest=fixture_manifest(**extra))
+        assert studi0_views.read_view_manifest(FIXTURE_VIEW_NAME, directory) == (
+            "its view.json must have exactly the keys "
+            "assets, documents, entry, name, schema, title."
+        )
+
+
+def test_a_view_json_that_names_a_worker_is_accepted(tmp_path: Path) -> None:
+    for manifest, worker in (
+        (fixture_manifest(schema=SECOND_SCHEMA, worker=WORKER), WORKER),
+        (fixture_manifest(schema=SECOND_SCHEMA, worker="http://127.0.0.1:1"), "http://127.0.0.1:1"),
+        (
+            fixture_manifest(schema=SECOND_SCHEMA, worker="http://127.0.0.1:65535"),
+            "http://127.0.0.1:65535",
+        ),
+        (fixture_manifest(schema=SECOND_SCHEMA), None),
+        (fixture_manifest(), None),
+    ):
+        directory = write_fixture_view(tmp_path, manifest=manifest)
+        view = studi0_views.read_view_manifest(FIXTURE_VIEW_NAME, directory)
+        assert isinstance(view, studi0_views.InstalledView), (manifest, view)
+        assert view.worker == worker
+        assert view.assets == tuple(sorted(FIXTURE_VIEW_FILES))
+    assert studi0_views.VIEW_MANIFEST_SCHEMA == "s0ma-studi0-view@1"
+    assert studi0_views.VIEW_MANIFEST_WORKER_SCHEMA == SECOND_SCHEMA
+    assert studi0_views.VIEW_WORKER_KEY == "worker"
+
+
+@pytest.mark.parametrize(
+    "worker",
+    [
+        "https://127.0.0.1:5712",
+        "http://localhost:5712",
+        "http://studi0.localhost:5712",
+        "http://127.0.0.2:5712",
+        "http://[::1]:5712",
+        "http://0.0.0.0:5712",
+        "http://user@127.0.0.1:5712",
+        "HTTP://127.0.0.1:5712",
+        "http://127.0.0.1",
+        "http://127.0.0.1:",
+        "http://127.0.0.1:0",
+        "http://127.0.0.1:05712",
+        "http://127.0.0.1:65536",
+        "http://127.0.0.1:99999",
+        "http://127.0.0.1:123456",
+        "http://127.0.0.1:-1",
+        "http://127.0.0.1:+5712",
+        "http://127.0.0.1:5712/",
+        "http://127.0.0.1:5712/door",
+        "http://127.0.0.1:5712?x=1",
+        "http://127.0.0.1:5712#x",
+        "http://127.0.0.1:5712 ",
+        " http://127.0.0.1:5712",
+        "http://127.0.0.1:5712\n",
+        "http://127.0.0.1:5712; script-src *",
+        "http://127.0.0.1:\u0665\u0667\u0661\u0662",
+        "127.0.0.1:5712",
+        "",
+        5712,
+        None,
+        True,
+        ["http://127.0.0.1:5712"],
+        {"port": 5712},
+    ],
+)
+def test_a_worker_that_is_not_one_loopback_address_and_port_is_refused(
+    tmp_path: Path, worker: Any
+) -> None:
+    directory = write_fixture_view(
+        tmp_path, manifest=fixture_manifest(schema=SECOND_SCHEMA, worker=worker)
+    )
+    assert studi0_views.read_view_manifest(FIXTURE_VIEW_NAME, directory) == (
+        "its worker must be http://127.0.0.1: followed by a port from 1 to 65535 "
+        "with no leading zero, and nothing else."
+    )
 
 
 def test_a_missing_view_json_is_refused(tmp_path: Path) -> None:
@@ -584,3 +699,257 @@ def test_the_studi0_folder_is_never_a_views_documents(tmp_path: Path) -> None:
     directory = write_fixture_view(tmp_path, manifest=fixture_manifest(documents="studi0"))
     assert isinstance(studi0_views.read_view_manifest(FIXTURE_VIEW_NAME, directory), str)
     assert not os.path.exists(tmp_path / ".s0ma")
+
+
+# ---------------------------------------------------------------------------
+# A view that names a worker
+# ---------------------------------------------------------------------------
+
+
+@pytest.fixture()
+def two_views(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Any:
+    """The fixture view under the first schema, and ``door`` naming a worker."""
+    site = tmp_path / "site"
+    write_fixture_view(site)
+    write_fixture_view(
+        site,
+        name=DOOR,
+        manifest=fixture_manifest(
+            name=DOOR, title="Door", schema=SECOND_SCHEMA, worker=WORKER
+        ),
+    )
+    install_views(
+        monkeypatch,
+        site,
+        {FIXTURE_VIEW_NAME: VALUE, DOOR: f"{FIXTURE_VIEW_PACKAGE}.{DOOR}"},
+    )
+    registry = studi0_views.discover_views()
+    assert [view.name for view in registry.views] == [DOOR, FIXTURE_VIEW_NAME], registry.refused
+    return registry
+
+
+@pytest.fixture()
+def served_two(
+    launch_studi0: Callable[..., ServedStudi0],
+    mutable_project: Path,
+    documents: Path,
+    two_views: Any,
+) -> ServedStudi0:
+    """A studi0 showing both views on a built project."""
+    return launch_studi0(mutable_project, views=two_views)
+
+
+def _raw(
+    served: ServedStudi0, path: str, host: str | None = None, method: str = "GET"
+) -> tuple[int, list[tuple[str, str]], bytes]:
+    """One answer as it came off the socket: status, headers in order, body."""
+    connection = http.client.HTTPConnection(served.host, served.port, timeout=30)
+    try:
+        connection.request(method, path, headers={} if host is None else {"Host": host})
+        response = connection.getresponse()
+        body = response.read()
+        return response.status, list(response.getheaders()), body
+    finally:
+        connection.close()
+
+
+def test_api_views_names_a_worker_only_for_a_view_that_sets_one(
+    served_two: ServedStudi0,
+) -> None:
+    status, _, body = served_two.get("/api/views")
+    assert status == 200
+    assert json.loads(body) == {
+        "schema": "s0ma-studi0-views@1",
+        "views": [
+            {
+                "name": DOOR,
+                "title": "Door",
+                "entry": f"{DOOR_ASSETS}/index.html",
+                "worker": WORKER,
+            },
+            {"name": "panel", "title": "Panel", "entry": f"{ASSETS}/index.html"},
+        ],
+        "refused": [],
+    }
+
+
+def test_a_view_that_names_a_worker_may_reach_it_from_its_own_files_and_nowhere_else(
+    served_two: ServedStudi0, two_views: Any
+) -> None:
+    """The widened policy is on the view's served files and on nothing else."""
+    for name in FIXTURE_VIEW_FILES:
+        status, headers, body = _raw(served_two, f"{DOOR_ASSETS}/{name}")
+        assert status == 200, name
+        assert dict(headers)["Content-Security-Policy"] == WIDENED, name
+        assert body == FIXTURE_VIEW_FILES[name].encode("utf-8"), name
+    # The same file under a name studi0 answers to is widened too.
+    _, headers, _ = _raw(served_two, f"{DOOR_ASSETS}/index.html", "studi0.localhost:5710")
+    assert dict(headers)["Content-Security-Policy"] == WIDENED
+
+    door = two_views.view(DOOR)
+    (door.directory / "unlisted.js").write_text("// not listed\n", encoding="utf-8")
+    (door.directory / "data.json").unlink()
+    narrow = {
+        "/": 200,
+        "/assets/app.css": 200,
+        "/assets/app.js": 200,
+        "/api/state": 200,
+        "/api/graph": 200,
+        "/api/views": 200,
+        f"{ASSETS}/index.html": 200,
+        f"{ASSETS}/view.js": 200,
+        f"{DOOR_ASSETS}/unlisted.js": 404,
+        f"{DOOR_ASSETS}/view.json": 404,
+        f"{DOOR_ASSETS}/data.json": 404,
+        f"{DOOR_ASSETS}/sub/index.html": 404,
+        f"/views/{DOOR}/docs/summary.json": 200,
+        f"/views/{DOOR}/docs/../x.json": 403,
+        f"{DOCS}/summary.json": 200,
+        "/views/other/assets/index.html": 404,
+        "/nope": 404,
+    }
+    for path, expected in narrow.items():
+        status, headers, _ = _raw(served_two, path)
+        assert status == expected, path
+        assert dict(headers)["Content-Security-Policy"] == POLICY, path
+    # A request under a foreign name is refused, and its policy is not widened.
+    status, headers, _ = _raw(served_two, f"{DOOR_ASSETS}/index.html", "example.test")
+    assert status == 403
+    assert dict(headers)["Content-Security-Policy"] == POLICY
+    # studi0 still answers GET only: no method but GET reaches the routes.
+    for method in ("POST", "PUT", "OPTIONS"):
+        status, headers, _ = _raw(served_two, f"{DOOR_ASSETS}/index.html", method=method)
+        assert status == 501, method
+        assert "Content-Security-Policy" not in dict(headers), method
+
+
+def test_the_policy_is_chosen_by_view_policy_alone(tmp_path: Path) -> None:
+    """The decision, without a socket: only a served file of a view with a worker."""
+    view = studi0_views.InstalledView(
+        name=DOOR,
+        title="Door",
+        entry="index.html",
+        assets=("index.html", "view.js"),
+        documents="door_docs",
+        directory=tmp_path,
+        worker=WORKER,
+    )
+    plain = studi0_views.InstalledView(
+        name="panel",
+        title="Panel",
+        entry="index.html",
+        assets=("index.html",),
+        documents="panel_docs",
+        directory=tmp_path,
+    )
+    registry = studi0_views.ViewRegistry(views=(view, plain))
+    policy = studi0_server.view_policy
+    assert policy(f"{DOOR_ASSETS}/index.html", None, registry, 200) == WIDENED
+    assert policy(f"{DOOR_ASSETS}/view.js", "127.0.0.1:5710", registry, 200) == WIDENED
+    for args in (
+        (f"{DOOR_ASSETS}/index.html", None, registry, 404),
+        (f"{DOOR_ASSETS}/index.html", None, registry, 403),
+        (f"{DOOR_ASSETS}/index.html", "example.test", registry, 200),
+        (f"{DOOR_ASSETS}/index.html", None, None, 200),
+        (f"{DOOR_ASSETS}/index.html", None, studi0_views.NO_VIEWS, 200),
+        (f"{DOOR_ASSETS}/other.js", None, registry, 200),
+        (f"{DOOR_ASSETS}/a/index.html", None, registry, 200),
+        (f"/views/{DOOR}/docs/index.html", None, registry, 200),
+        ("/views/panel/assets/index.html", None, registry, 200),
+        ("/", None, registry, 200),
+        ("/api/views", None, registry, 200),
+    ):
+        assert policy(*args) == POLICY, args
+    assert f"{studi0_server.CONTENT_SECURITY_POLICY}; connect-src 'self' {WORKER}" == WIDENED
+
+
+# ---------------------------------------------------------------------------
+# Stability: with no view, or only views that name no worker, nothing moved
+# ---------------------------------------------------------------------------
+
+#: Every route, a refusal of each kind, and paths off the table.
+STABLE_PATHS: dict[str, int] = {
+    "/": 200,
+    "/assets/app.css": 200,
+    "/assets/app.js": 200,
+    "/api/state": 200,
+    "/api/graph": 200,
+    "/api/views": 200,
+    f"{ASSETS}/index.html": 200,
+    f"{ASSETS}/view.css": 200,
+    f"{ASSETS}/view.js": 200,
+    f"{ASSETS}/mark.svg": 200,
+    f"{ASSETS}/data.json": 200,
+    f"{ASSETS}/unlisted.js": 404,
+    "/views/other/assets/index.html": 404,
+    f"{DOCS}/summary.json": 200,
+    f"{DOCS}/missing.json": 404,
+    f"{DOCS}/../x.json": 403,
+    "/nope": 404,
+    "/api/nope": 404,
+    "/assets/nope.js": 404,
+}
+
+#: The headers every answer carries, in the order studi0 sends them.
+STABLE_HEADERS = [
+    "Server",
+    "Date",
+    "Content-Type",
+    "Content-Length",
+    "Cache-Control",
+    "Content-Security-Policy",
+]
+
+
+@pytest.mark.parametrize("installed", ["no view", "a view that names no worker"])
+def test_with_no_view_or_a_view_that_names_no_worker_every_answer_is_what_it_was(
+    launch_studi0: Callable[..., ServedStudi0],
+    mutable_project: Path,
+    documents: Path,
+    fixture_view: Any,
+    installed: str,
+) -> None:
+    """Status, headers and body of every route, against the pinned policy.
+
+    The policy is compared with the literal POLICY, not with the constant
+    alone, so a change that widened CONTENT_SECURITY_POLICY would fail
+    here as well as in the constant's own test.
+    """
+    registry = studi0_views.NO_VIEWS if installed == "no view" else fixture_view
+    assert all(view.worker is None for view in registry.views)
+    assert studi0_server.CONTENT_SECURITY_POLICY == POLICY
+    served = launch_studi0(mutable_project, views=registry)
+    session = studi0_state.create_session(mutable_project)
+    for host in (None, "studi0.localhost:5710", "localhost", "example.test"):
+        for path, expected in STABLE_PATHS.items():
+            status, headers, body = _raw(served, path, host)
+            if host == "example.test":
+                expected = 403
+            elif not registry.views and path.startswith("/views/"):
+                expected = 404
+            assert status == expected, (host, path)
+            assert [name for name, _ in headers] == STABLE_HEADERS, (host, path)
+            found = dict(headers)
+            assert found["Server"] == "s0ma-studi0 ", (host, path)
+            assert found["Content-Security-Policy"] == POLICY, (host, path)
+            assert found["Cache-Control"] == "no-store", (host, path)
+            assert found["Content-Length"] == str(len(body)), (host, path)
+            if path in ("/api/state", "/api/graph"):
+                continue  # read from the watched session, compared below
+            answer = studi0_server.route_request(path, session, host, registry)
+            assert (status, found["Content-Type"], body) == (
+                answer["status"],
+                answer["content_type"],
+                answer["body"],
+            ), (host, path)
+    # /api/views is the same document, byte for byte, as before workers.
+    views_body = _raw(served, "/api/views")[2]
+    expected_views: dict[str, Any] = {"schema": "s0ma-studi0-views@1", "views": [], "refused": []}
+    if registry.views:
+        expected_views["views"] = [
+            {"name": "panel", "title": "Panel", "entry": f"{ASSETS}/index.html"}
+        ]
+    assert views_body == json.dumps(expected_views, sort_keys=True).encode("utf-8")
+    assert b"worker" not in views_body
+    state = json.loads(_raw(served, "/api/state")[2])
+    assert set(state) == set(studi0_state.STATE_DOCUMENT_KEYS)

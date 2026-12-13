@@ -70,7 +70,7 @@
           "end_line": 52,
           "start_line": 52
         },
-        "name": "VIEW_MANIFEST_KEYS",
+        "name": "VIEW_MANIFEST_WORKER_SCHEMA",
         "output": {
           "end_line": 72,
           "start_line": 64
@@ -90,7 +90,7 @@
           "end_line": 62,
           "start_line": 62
         },
-        "name": "VIEWS_SCHEMA",
+        "name": "VIEW_MANIFEST_KEYS",
         "output": {
           "end_line": 82,
           "start_line": 74
@@ -103,61 +103,61 @@
       },
       {
         "body_output": {
-          "end_line": 90,
+          "end_line": 84,
           "start_line": 84
         },
         "body_source": {
-          "end_line": 78,
+          "end_line": 72,
           "start_line": 72
         },
-        "name": "VIEW_ASSET_TYPES",
+        "name": "VIEW_WORKER_KEY",
         "output": {
-          "end_line": 97,
+          "end_line": 92,
           "start_line": 84
         },
         "source": {
-          "end_line": 78,
+          "end_line": 72,
           "start_line": 64
         },
         "type": "cell"
       },
       {
         "body_output": {
-          "end_line": 99,
-          "start_line": 99
+          "end_line": 94,
+          "start_line": 94
         },
         "body_source": {
-          "end_line": 88,
-          "start_line": 88
+          "end_line": 82,
+          "start_line": 82
         },
-        "name": "VIEW_FILE_MAX_BYTES",
+        "name": "VIEWS_SCHEMA",
         "output": {
-          "end_line": 107,
-          "start_line": 99
+          "end_line": 102,
+          "start_line": 94
         },
         "source": {
-          "end_line": 88,
-          "start_line": 80
+          "end_line": 82,
+          "start_line": 74
         },
         "type": "cell"
       },
       {
         "body_output": {
-          "end_line": 109,
-          "start_line": 109
+          "end_line": 110,
+          "start_line": 104
         },
         "body_source": {
           "end_line": 98,
-          "start_line": 98
+          "start_line": 92
         },
-        "name": "VIEW_DOCUMENT_MAX_DEPTH",
+        "name": "VIEW_ASSET_TYPES",
         "output": {
           "end_line": 117,
-          "start_line": 109
+          "start_line": 104
         },
         "source": {
           "end_line": 98,
-          "start_line": 90
+          "start_line": 84
         },
         "type": "cell"
       },
@@ -170,7 +170,7 @@
           "end_line": 108,
           "start_line": 108
         },
-        "name": "VIEW_TITLE_MAX_LENGTH",
+        "name": "VIEW_FILE_MAX_BYTES",
         "output": {
           "end_line": 127,
           "start_line": 119
@@ -183,177 +183,177 @@
       },
       {
         "body_output": {
-          "end_line": 137,
+          "end_line": 129,
           "start_line": 129
         },
         "body_source": {
-          "end_line": 126,
+          "end_line": 118,
           "start_line": 118
         },
-        "name": "VIEW_NOT_FOUND_ERROR",
+        "name": "VIEW_DOCUMENT_MAX_DEPTH",
         "output": {
-          "end_line": 144,
+          "end_line": 137,
           "start_line": 129
         },
         "source": {
-          "end_line": 126,
+          "end_line": 118,
           "start_line": 110
         },
         "type": "cell"
       },
       {
         "body_output": {
-          "end_line": 154,
-          "start_line": 146
+          "end_line": 139,
+          "start_line": 139
         },
         "body_source": {
-          "end_line": 144,
-          "start_line": 136
+          "end_line": 128,
+          "start_line": 128
+        },
+        "name": "VIEW_TITLE_MAX_LENGTH",
+        "output": {
+          "end_line": 147,
+          "start_line": 139
+        },
+        "source": {
+          "end_line": 128,
+          "start_line": 120
+        },
+        "type": "cell"
+      },
+      {
+        "body_output": {
+          "end_line": 157,
+          "start_line": 149
+        },
+        "body_source": {
+          "end_line": 146,
+          "start_line": 138
+        },
+        "name": "VIEW_NOT_FOUND_ERROR",
+        "output": {
+          "end_line": 164,
+          "start_line": 149
+        },
+        "source": {
+          "end_line": 146,
+          "start_line": 130
+        },
+        "type": "cell"
+      },
+      {
+        "body_output": {
+          "end_line": 174,
+          "start_line": 166
+        },
+        "body_source": {
+          "end_line": 164,
+          "start_line": 156
         },
         "name": "VIEW_ASSET_UNAVAILABLE_ERROR",
         "output": {
-          "end_line": 161,
-          "start_line": 146
+          "end_line": 181,
+          "start_line": 166
         },
         "source": {
-          "end_line": 144,
-          "start_line": 128
+          "end_line": 164,
+          "start_line": 148
         },
         "type": "cell"
       },
       {
         "body_output": {
-          "end_line": 168,
-          "start_line": 163
+          "end_line": 188,
+          "start_line": 183
         },
         "body_source": {
-          "end_line": 159,
-          "start_line": 154
+          "end_line": 179,
+          "start_line": 174
         },
         "name": "VIEW_DOCUMENT_NOT_FOUND_ERROR",
         "output": {
-          "end_line": 175,
-          "start_line": 163
+          "end_line": 195,
+          "start_line": 183
         },
         "source": {
-          "end_line": 159,
-          "start_line": 146
+          "end_line": 179,
+          "start_line": 166
         },
         "type": "cell"
       },
       {
         "body_output": {
-          "end_line": 187,
-          "start_line": 177
+          "end_line": 207,
+          "start_line": 197
         },
         "body_source": {
-          "end_line": 179,
-          "start_line": 169
+          "end_line": 199,
+          "start_line": 189
         },
         "name": "VIEW_DOCUMENT_REFUSED_ERROR",
         "output": {
-          "end_line": 194,
-          "start_line": 177
+          "end_line": 214,
+          "start_line": 197
         },
         "source": {
-          "end_line": 179,
-          "start_line": 161
-        },
-        "type": "cell"
-      },
-      {
-        "body_output": {
-          "end_line": 201,
-          "start_line": 196
-        },
-        "body_source": {
-          "end_line": 194,
-          "start_line": 189
-        },
-        "name": "VIEW_DOCUMENT_TOO_LARGE_ERROR",
-        "output": {
-          "end_line": 208,
-          "start_line": 196
-        },
-        "source": {
-          "end_line": 194,
+          "end_line": 199,
           "start_line": 181
         },
         "type": "cell"
       },
       {
         "body_output": {
-          "end_line": 215,
-          "start_line": 210
+          "end_line": 221,
+          "start_line": 216
         },
         "body_source": {
-          "end_line": 209,
-          "start_line": 204
+          "end_line": 214,
+          "start_line": 209
+        },
+        "name": "VIEW_DOCUMENT_TOO_LARGE_ERROR",
+        "output": {
+          "end_line": 228,
+          "start_line": 216
+        },
+        "source": {
+          "end_line": 214,
+          "start_line": 201
+        },
+        "type": "cell"
+      },
+      {
+        "body_output": {
+          "end_line": 235,
+          "start_line": 230
+        },
+        "body_source": {
+          "end_line": 229,
+          "start_line": 224
         },
         "name": "VIEW_DOCUMENT_INVALID_ERROR",
         "output": {
-          "end_line": 222,
-          "start_line": 210
-        },
-        "source": {
-          "end_line": 209,
-          "start_line": 196
-        },
-        "type": "cell"
-      },
-      {
-        "body_output": {
-          "end_line": 224,
-          "start_line": 224
-        },
-        "body_source": {
-          "end_line": 219,
-          "start_line": 219
-        },
-        "name": "_VIEW_JSON_CONTENT_TYPE",
-        "output": {
-          "end_line": 232,
-          "start_line": 224
-        },
-        "source": {
-          "end_line": 219,
-          "start_line": 211
-        },
-        "type": "cell"
-      },
-      {
-        "body_output": {
-          "end_line": 234,
-          "start_line": 234
-        },
-        "body_source": {
-          "end_line": 229,
-          "start_line": 229
-        },
-        "name": "_VIEW_NAME",
-        "output": {
-          "end_line": 241,
-          "start_line": 234
+          "end_line": 242,
+          "start_line": 230
         },
         "source": {
           "end_line": 229,
-          "start_line": 221
+          "start_line": 216
         },
         "type": "cell"
       },
       {
         "body_output": {
-          "end_line": 243,
-          "start_line": 243
+          "end_line": 244,
+          "start_line": 244
         },
         "body_source": {
           "end_line": 239,
           "start_line": 239
         },
-        "name": "_FILE_SEGMENT",
+        "name": "_VIEW_JSON_CONTENT_TYPE",
         "output": {
-          "end_line": 250,
-          "start_line": 243
+          "end_line": 252,
+          "start_line": 244
         },
         "source": {
           "end_line": 239,
@@ -363,17 +363,17 @@
       },
       {
         "body_output": {
-          "end_line": 252,
-          "start_line": 252
+          "end_line": 254,
+          "start_line": 254
         },
         "body_source": {
           "end_line": 249,
           "start_line": 249
         },
-        "name": "_DOCUMENTS_FOLDER",
+        "name": "_VIEW_NAME",
         "output": {
-          "end_line": 259,
-          "start_line": 252
+          "end_line": 261,
+          "start_line": 254
         },
         "source": {
           "end_line": 249,
@@ -383,17 +383,17 @@
       },
       {
         "body_output": {
-          "end_line": 261,
-          "start_line": 261
+          "end_line": 263,
+          "start_line": 263
         },
         "body_source": {
           "end_line": 259,
           "start_line": 259
         },
-        "name": "_PACKAGE_PART",
+        "name": "_FILE_SEGMENT",
         "output": {
-          "end_line": 268,
-          "start_line": 261
+          "end_line": 270,
+          "start_line": 263
         },
         "source": {
           "end_line": 259,
@@ -403,337 +403,397 @@
       },
       {
         "body_output": {
-          "end_line": 287,
-          "start_line": 278
+          "end_line": 272,
+          "start_line": 272
         },
         "body_source": {
-          "end_line": 278,
+          "end_line": 269,
           "start_line": 269
         },
-        "decorator_output": {
-          "end_line": 276,
-          "start_line": 270
-        },
-        "name": "InstalledView",
+        "name": "_DOCUMENTS_FOLDER",
         "output": {
-          "end_line": 287,
-          "start_line": 270
+          "end_line": 279,
+          "start_line": 272
         },
         "source": {
-          "end_line": 278,
+          "end_line": 269,
           "start_line": 261
         },
         "type": "cell"
       },
       {
         "body_output": {
-          "end_line": 309,
-          "start_line": 297
+          "end_line": 281,
+          "start_line": 281
         },
         "body_source": {
-          "end_line": 300,
-          "start_line": 288
+          "end_line": 279,
+          "start_line": 279
+        },
+        "name": "_PACKAGE_PART",
+        "output": {
+          "end_line": 288,
+          "start_line": 281
+        },
+        "source": {
+          "end_line": 279,
+          "start_line": 271
+        },
+        "type": "cell"
+      },
+      {
+        "body_output": {
+          "end_line": 290,
+          "start_line": 290
+        },
+        "body_source": {
+          "end_line": 289,
+          "start_line": 289
+        },
+        "name": "_WORKER_ADDRESS",
+        "output": {
+          "end_line": 297,
+          "start_line": 290
+        },
+        "source": {
+          "end_line": 289,
+          "start_line": 281
+        },
+        "type": "cell"
+      },
+      {
+        "body_output": {
+          "end_line": 317,
+          "start_line": 307
+        },
+        "body_source": {
+          "end_line": 309,
+          "start_line": 299
         },
         "decorator_output": {
-          "end_line": 295,
-          "start_line": 289
+          "end_line": 305,
+          "start_line": 299
+        },
+        "name": "InstalledView",
+        "output": {
+          "end_line": 317,
+          "start_line": 299
+        },
+        "source": {
+          "end_line": 309,
+          "start_line": 291
+        },
+        "type": "cell"
+      },
+      {
+        "body_output": {
+          "end_line": 339,
+          "start_line": 327
+        },
+        "body_source": {
+          "end_line": 331,
+          "start_line": 319
+        },
+        "decorator_output": {
+          "end_line": 325,
+          "start_line": 319
         },
         "name": "ViewRegistry",
         "output": {
-          "end_line": 309,
-          "start_line": 289
+          "end_line": 339,
+          "start_line": 319
         },
         "source": {
-          "end_line": 300,
-          "start_line": 280
+          "end_line": 331,
+          "start_line": 311
         },
         "type": "cell"
       },
       {
         "body_output": {
-          "end_line": 311,
-          "start_line": 311
+          "end_line": 341,
+          "start_line": 341
         },
         "body_source": {
-          "end_line": 310,
-          "start_line": 310
+          "end_line": 341,
+          "start_line": 341
         },
         "name": "NO_VIEWS",
         "output": {
-          "end_line": 318,
-          "start_line": 311
+          "end_line": 348,
+          "start_line": 341
         },
         "source": {
-          "end_line": 310,
-          "start_line": 302
+          "end_line": 341,
+          "start_line": 333
         },
         "type": "cell"
       },
       {
         "body_output": {
-          "end_line": 328,
-          "start_line": 322
+          "end_line": 358,
+          "start_line": 352
         },
         "body_source": {
-          "end_line": 321,
-          "start_line": 315
+          "end_line": 352,
+          "start_line": 346
         },
         "name": "_json_answer",
         "output": {
-          "end_line": 328,
-          "start_line": 320
+          "end_line": 358,
+          "start_line": 350
         },
         "source": {
-          "end_line": 321,
-          "start_line": 312
+          "end_line": 352,
+          "start_line": 343
         },
         "type": "helper"
       },
       {
         "body_output": {
-          "end_line": 334,
-          "start_line": 332
-        },
-        "body_source": {
-          "end_line": 328,
-          "start_line": 326
-        },
-        "name": "_is_plain_segment",
-        "output": {
-          "end_line": 334,
-          "start_line": 330
-        },
-        "source": {
-          "end_line": 328,
-          "start_line": 323
-        },
-        "type": "helper"
-      },
-      {
-        "body_output": {
-          "end_line": 344,
-          "start_line": 338
-        },
-        "body_source": {
-          "end_line": 339,
-          "start_line": 333
-        },
-        "name": "_inside",
-        "output": {
-          "end_line": 344,
-          "start_line": 336
-        },
-        "source": {
-          "end_line": 339,
-          "start_line": 330
-        },
-        "type": "helper"
-      },
-      {
-        "body_output": {
-          "end_line": 361,
-          "start_line": 348
-        },
-        "body_source": {
-          "end_line": 357,
-          "start_line": 344
-        },
-        "name": "_read_capped",
-        "output": {
-          "end_line": 361,
-          "start_line": 346
-        },
-        "source": {
-          "end_line": 357,
-          "start_line": 341
-        },
-        "type": "helper"
-      },
-      {
-        "body_output": {
-          "end_line": 367,
-          "start_line": 365
-        },
-        "body_source": {
           "end_line": 364,
           "start_line": 362
         },
-        "name": "_refuse_constant",
+        "body_source": {
+          "end_line": 359,
+          "start_line": 357
+        },
+        "name": "_is_plain_segment",
         "output": {
-          "end_line": 367,
-          "start_line": 363
+          "end_line": 364,
+          "start_line": 360
         },
         "source": {
-          "end_line": 364,
-          "start_line": 359
+          "end_line": 359,
+          "start_line": 354
         },
         "type": "helper"
       },
       {
         "body_output": {
-          "end_line": 404,
-          "start_line": 383
+          "end_line": 374,
+          "start_line": 368
         },
         "body_source": {
-          "end_line": 409,
-          "start_line": 387
+          "end_line": 370,
+          "start_line": 364
+        },
+        "name": "_inside",
+        "output": {
+          "end_line": 374,
+          "start_line": 366
+        },
+        "source": {
+          "end_line": 370,
+          "start_line": 361
+        },
+        "type": "helper"
+      },
+      {
+        "body_output": {
+          "end_line": 391,
+          "start_line": 378
+        },
+        "body_source": {
+          "end_line": 388,
+          "start_line": 375
+        },
+        "name": "_read_capped",
+        "output": {
+          "end_line": 391,
+          "start_line": 376
+        },
+        "source": {
+          "end_line": 388,
+          "start_line": 372
+        },
+        "type": "helper"
+      },
+      {
+        "body_output": {
+          "end_line": 397,
+          "start_line": 395
+        },
+        "body_source": {
+          "end_line": 395,
+          "start_line": 393
+        },
+        "name": "_refuse_constant",
+        "output": {
+          "end_line": 397,
+          "start_line": 393
+        },
+        "source": {
+          "end_line": 395,
+          "start_line": 390
+        },
+        "type": "helper"
+      },
+      {
+        "body_output": {
+          "end_line": 434,
+          "start_line": 413
+        },
+        "body_source": {
+          "end_line": 440,
+          "start_line": 418
         },
         "decorator_output": {
-          "end_line": 381,
-          "start_line": 369
+          "end_line": 411,
+          "start_line": 399
         },
         "name": "resolve_view_directory",
         "output": {
-          "end_line": 404,
-          "start_line": 369
+          "end_line": 434,
+          "start_line": 399
         },
         "source": {
-          "end_line": 409,
-          "start_line": 366
+          "end_line": 440,
+          "start_line": 397
         },
         "type": "nerve"
       },
       {
         "body_output": {
-          "end_line": 491,
-          "start_line": 420
+          "end_line": 542,
+          "start_line": 450
         },
         "body_source": {
-          "end_line": 507,
-          "start_line": 436
+          "end_line": 562,
+          "start_line": 470
         },
         "decorator_output": {
-          "end_line": 418,
-          "start_line": 406
+          "end_line": 448,
+          "start_line": 436
         },
         "name": "read_view_manifest",
         "output": {
-          "end_line": 491,
-          "start_line": 406
+          "end_line": 542,
+          "start_line": 436
         },
         "source": {
-          "end_line": 507,
-          "start_line": 411
+          "end_line": 562,
+          "start_line": 442
         },
         "type": "nerve"
       },
       {
         "body_output": {
-          "end_line": 542,
-          "start_line": 507
+          "end_line": 593,
+          "start_line": 558
         },
         "body_source": {
-          "end_line": 567,
-          "start_line": 532
+          "end_line": 622,
+          "start_line": 587
         },
         "decorator_output": {
-          "end_line": 505,
-          "start_line": 493
+          "end_line": 556,
+          "start_line": 544
         },
         "name": "discover_views",
         "output": {
-          "end_line": 542,
-          "start_line": 493
+          "end_line": 593,
+          "start_line": 544
         },
         "source": {
-          "end_line": 567,
-          "start_line": 509
+          "end_line": 622,
+          "start_line": 564
         },
         "type": "nerve"
       },
       {
         "body_output": {
-          "end_line": 566,
-          "start_line": 556
+          "end_line": 617,
+          "start_line": 607
         },
         "body_source": {
-          "end_line": 599,
-          "start_line": 589
+          "end_line": 654,
+          "start_line": 644
         },
         "decorator_output": {
-          "end_line": 554,
-          "start_line": 544
+          "end_line": 605,
+          "start_line": 595
         },
         "name": "view_lines",
         "output": {
-          "end_line": 566,
-          "start_line": 544
+          "end_line": 617,
+          "start_line": 595
         },
         "source": {
-          "end_line": 599,
-          "start_line": 569
+          "end_line": 654,
+          "start_line": 624
         },
         "type": "nerve"
       },
       {
         "body_output": {
-          "end_line": 595,
-          "start_line": 582
+          "end_line": 649,
+          "start_line": 633
         },
         "body_source": {
-          "end_line": 635,
-          "start_line": 622
+          "end_line": 694,
+          "start_line": 678
         },
         "decorator_output": {
-          "end_line": 580,
-          "start_line": 568
+          "end_line": 631,
+          "start_line": 619
         },
         "name": "views_document",
         "output": {
-          "end_line": 595,
-          "start_line": 568
+          "end_line": 649,
+          "start_line": 619
         },
         "source": {
-          "end_line": 635,
-          "start_line": 601
+          "end_line": 694,
+          "start_line": 656
         },
         "type": "nerve"
       },
       {
         "body_output": {
-          "end_line": 626,
-          "start_line": 611
+          "end_line": 680,
+          "start_line": 665
         },
         "body_source": {
-          "end_line": 675,
-          "start_line": 660
+          "end_line": 734,
+          "start_line": 719
         },
         "decorator_output": {
-          "end_line": 609,
-          "start_line": 597
+          "end_line": 663,
+          "start_line": 651
         },
         "name": "view_asset_answer",
         "output": {
-          "end_line": 626,
-          "start_line": 597
+          "end_line": 680,
+          "start_line": 651
         },
         "source": {
-          "end_line": 675,
-          "start_line": 637
+          "end_line": 734,
+          "start_line": 696
         },
         "type": "nerve"
       },
       {
         "body_output": {
-          "end_line": 669,
-          "start_line": 642
+          "end_line": 723,
+          "start_line": 696
         },
         "body_source": {
-          "end_line": 730,
-          "start_line": 703
+          "end_line": 789,
+          "start_line": 762
         },
         "decorator_output": {
-          "end_line": 640,
-          "start_line": 628
+          "end_line": 694,
+          "start_line": 682
         },
         "name": "view_document_answer",
         "output": {
-          "end_line": 669,
-          "start_line": 628
+          "end_line": 723,
+          "start_line": 682
         },
         "source": {
-          "end_line": 730,
-          "start_line": 677
+          "end_line": 789,
+          "start_line": 736
         },
         "type": "nerve"
       }

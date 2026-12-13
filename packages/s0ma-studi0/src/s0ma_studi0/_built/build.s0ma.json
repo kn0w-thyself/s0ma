@@ -44,10 +44,10 @@
       "logical_path": "studi0_server.s0ma",
       "name": "studi0_server",
       "output": "studi0_server.py",
-      "output_hash": "sha256:b33aae696c3ad3db61df92168eefa0e4753aa068d9cbb36beb9e4146c86d136c",
+      "output_hash": "sha256:7a4658b268a91db65e16b61906890a29a9a9675997ad335a5813cadc7adffd26",
       "role": "source",
       "source": "s0ma_src/studi0_server.s0ma",
-      "source_hash": "sha256:13c31a119ba33be572b6a4d2e258c278bdf2babb4cbe7738d13c904756e4f1e1",
+      "source_hash": "sha256:44d9d41ea2d68754556e2184b8c183cf54ef0f575bee970d1fcfc2134805a349",
       "source_map": "studi0_server.s0ma.map",
       "source_root": "s0ma_src"
     },
@@ -68,10 +68,10 @@
       "logical_path": "studi0_views.s0ma",
       "name": "studi0_views",
       "output": "studi0_views.py",
-      "output_hash": "sha256:59df781349394ef9c0966e26a43f08137c75e07df424bb7482ac5b37c900aa5a",
+      "output_hash": "sha256:7076dad60ec5dab3ce2cb7eeb900d11f58503d919b8d2a12228c528017f90fcf",
       "role": "source",
       "source": "s0ma_src/studi0_views.s0ma",
-      "source_hash": "sha256:e310e5a6ec9a46cb5ad10f79854e35558834c0698f8edb00e81f1fe066f7aa84",
+      "source_hash": "sha256:e5e117c95a8837ee14c365f10c03ac5f184a62f379591a224815a8d02245da1c",
       "source_map": "studi0_views.s0ma.map",
       "source_root": "s0ma_src"
     },
@@ -93,11 +93,11 @@
   "self_context": {
     "json": {
       "path": "self_context.json",
-      "sha256": "sha256:583244ac1ed59810f8f663f2295896b2e4a32d8ac60e388f16419bd34ad750dd"
+      "sha256": "sha256:a55426d869d9b76ebb67be2f2d02e06d1f5c3da8e94524e9c335a8bf198f9d22"
     },
     "prompt_card": {
       "path": "self_prompt_card.md",
-      "sha256": "sha256:396e601175f34423b302cd73d8a25210a47aaf572f747239b2b87c59d51c181e"
+      "sha256": "sha256:6dd7c07262aa0a3916ddfb449e8db592c2e268c802e7289c2e45cd401cef1270"
     }
   },
   "topological_import_order": [

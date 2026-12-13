@@ -39,7 +39,8 @@
         "covered_by": {
           "state": "value",
           "value": [
-            "tests/test_views.py — every answer carries the Content-Security-Policy"
+            "tests/test_views.py — every answer carries the Content-Security-Policy",
+            "tests/test_views.py — with no view or a view that names no worker, every answer is what it was"
           ]
         },
         "invariants": {
@@ -54,7 +55,7 @@
       },
       "intent": {
         "state": "value",
-        "value": "The Content-Security-Policy header studi0 sends with every answer, on every path, refusals included. It lets a page studi0 serves load scripts, styles, images, frames and data from studi0 itself and from nowhere else, so no script in that page, studi0's own or an installed view's, can send a request off this machine; it lets only studi0's own pages frame a page it serves, and it turns off form submission and a base address. Inline script and inline style are refused by it too, which is why studi0's page loads its script and stylesheet as files."
+        "value": "The Content-Security-Policy header studi0 sends with every answer, on every path, refusals included, except the served files of a view that names a worker, which carry this policy with one connect-src directive added (view_policy). It lets a page studi0 serves load scripts, styles, images, frames and data from studi0 itself and from nowhere else, so no script in that page, studi0's own or an installed view's, can send a request off this machine; it lets only studi0's own pages frame a page it serves, and it turns off form submission and a base address. Inline script and inline style are refused by it too, which is why studi0's page loads its script and stylesheet as files."
       },
       "kind": "CONSTANT",
       "location": {
@@ -75,7 +76,7 @@
         },
         "invariants": {
           "state": "value",
-          "value": "Every path here is a path route_request answers, and every path route_request answers is here — apart from the empty-string spelling of the root, which no HTTP request line can carry. A path with a placeholder is matched in route_request by route_parameters with this same template, written out as a literal, so the two can still be compared. Every path this table does NOT name answers NOT_FOUND: the fallback is what happens off the table, so it is not an entry on it. Every path, on the table or off it, answers FOREIGN_HOST to a request whose Host header names anything but a name in Studi0ServerConfig.answers_to: that refusal is decided before the path is read, alike for every path, so it is stated here once and is not in any entry's errors. Every answer, on every path, carries CONTENT_SECURITY_POLICY. answered_by names registered declarations of this package and nothing else."
+          "value": "Every path here is a path route_request answers, and every path route_request answers is here — apart from the empty-string spelling of the root, which no HTTP request line can carry. A path with a placeholder is matched in route_request by route_parameters with this same template, written out as a literal, so the two can still be compared. Every path this table does NOT name answers NOT_FOUND: the fallback is what happens off the table, so it is not an entry on it. Every path, on the table or off it, answers FOREIGN_HOST to a request whose Host header names anything but a name in Studi0ServerConfig.answers_to: that refusal is decided before the path is read, alike for every path, so it is stated here once and is not in any entry's errors. Every answer, on every path, carries the policy view_policy chooses: CONTENT_SECURITY_POLICY, and that policy with the view's worker added only for a successful answer on /views/{name}/assets/{file} of a view that names a worker. answered_by names registered declarations of this package and nothing else."
         },
         "schema": {
           "state": "value",
@@ -564,6 +565,72 @@
       "visibility": "PUBLIC"
     },
     {
+      "canonical_id": "studi0_server::view_policy",
+      "declaration_type": "nerve",
+      "fields": {
+        "consumes_via_dict": {
+          "state": "none"
+        },
+        "covered_by": {
+          "state": "value",
+          "value": [
+            "tests/test_views.py — a view that names a worker may reach it from its own files and nowhere else",
+            "tests/test_views.py — with no view or a view that names no worker, every answer is what it was"
+          ]
+        },
+        "declares_attributes": {
+          "state": "none"
+        },
+        "depends_on": {
+          "state": "none"
+        },
+        "evaluates_at": "FUNCTION_BOUNDARY",
+        "expected_exceptions": {
+          "state": "none"
+        },
+        "expects": {
+          "state": "value",
+          "value": "path, host and views are what route_request was given for the request; status is the status route_request answered with"
+        },
+        "forbids": {
+          "state": "value",
+          "value": "Never widens the policy of an answer that is not a view's own served file, and never names an address its view.json did not name."
+        },
+        "guarantees": {
+          "state": "value",
+          "value": "Returns CONTENT_SECURITY_POLICY followed by ; connect-src 'self' and the view's worker, separated by single spaces, when host is answered, status is 200, path fits /views/{name}/assets/{file}, name is a view in views whose worker is set, and file is one of that view's assets. Returns CONTENT_SECURITY_POLICY exactly for every other answer: the page and its assets, every /api route, every /views/{name}/docs answer, the files of a view that names no worker, every refusal and every path off the table. With views None, or no view that names a worker, every answer carries CONTENT_SECURITY_POLICY. Reads nothing from disk."
+        },
+        "interface": {
+          "state": "none"
+        },
+        "internal_helpers": {
+          "state": "none"
+        },
+        "latency_ms": {
+          "state": "none"
+        },
+        "provides": {
+          "state": "none"
+        },
+        "raises": {
+          "state": "none"
+        },
+        "returns": {
+          "state": "none"
+        }
+      },
+      "intent": {
+        "state": "value",
+        "value": "Chooses the Content-Security-Policy for one answer. Every answer carries CONTENT_SECURITY_POLICY, except a view's own file, served under /views/{name}/assets/{file}, of a view whose view.json names a worker: that answer carries the same policy with connect-src 'self' and the worker added, so that view's page may also reach its worker, and nothing else. studi0 only writes the address into a header; it never starts, checks or calls the worker."
+      },
+      "kind": "FUNCTION",
+      "location": {
+        "end_line": 499,
+        "start_line": 461
+      },
+      "visibility": "PUBLIC"
+    },
+    {
       "canonical_id": "studi0_server::bound_address",
       "declaration_type": "nerve",
       "fields": {
@@ -626,8 +693,8 @@
       },
       "kind": "FUNCTION",
       "location": {
-        "end_line": 484,
-        "start_line": 461
+        "end_line": 524,
+        "start_line": 501
       },
       "visibility": "PUBLIC"
     },
@@ -691,8 +758,8 @@
       },
       "kind": "FUNCTION",
       "location": {
-        "end_line": 509,
-        "start_line": 486
+        "end_line": 549,
+        "start_line": 526
       },
       "visibility": "PUBLIC"
     },
@@ -755,8 +822,8 @@
       },
       "kind": "FUNCTION",
       "location": {
-        "end_line": 545,
-        "start_line": 511
+        "end_line": 585,
+        "start_line": 551
       },
       "visibility": "PUBLIC"
     },
@@ -794,7 +861,7 @@
         },
         "guarantees": {
           "state": "value",
-          "value": "Returns a server bound to the loopback address only, serving nothing until it is run; requests are answered by the routing table, with their Host header and the launch's views, and never logged to stderr. Every answer carries Content-Type, Content-Length, Cache-Control: no-store and CONTENT_SECURITY_POLICY. A port another socket is listening on fails to bind on every platform, Windows included, rather than being shared."
+          "value": "Returns a server bound to the loopback address only, serving nothing until it is run; requests are answered by the routing table, with their Host header and the launch's views, and never logged to stderr. Every answer carries Content-Type, Content-Length, Cache-Control: no-store and the Content-Security-Policy view_policy chooses, which is CONTENT_SECURITY_POLICY on every answer but a view's own served file of a view that names a worker. Only do_GET is defined, so studi0 still answers no other method. A port another socket is listening on fails to bind on every platform, Windows included, rather than being shared."
         },
         "interface": {
           "state": "none"
@@ -821,8 +888,8 @@
       },
       "kind": "FUNCTION",
       "location": {
-        "end_line": 656,
-        "start_line": 547
+        "end_line": 696,
+        "start_line": 587
       },
       "visibility": "PUBLIC"
     },
@@ -891,8 +958,8 @@
       },
       "kind": "FUNCTION",
       "location": {
-        "end_line": 718,
-        "start_line": 668
+        "end_line": 758,
+        "start_line": 708
       },
       "visibility": "PUBLIC"
     },
@@ -958,8 +1025,8 @@
       },
       "kind": "FUNCTION",
       "location": {
-        "end_line": 757,
-        "start_line": 720
+        "end_line": 797,
+        "start_line": 760
       },
       "visibility": "PUBLIC"
     }
@@ -987,15 +1054,6 @@
         "target": "studi0_server::create_server"
       },
       {
-        "carries": "the policy every answer carries",
-        "coupling": "TIGHT",
-        "intent": "create_server READS CONTENT_SECURITY_POLICY: the policy every answer carries",
-        "origin": "inline_depends_on",
-        "relation": "READS",
-        "source": "studi0_server::create_server",
-        "target": "studi0_server::CONTENT_SECURITY_POLICY"
-      },
-      {
         "carries": "the loopback host to bind",
         "coupling": "TIGHT",
         "intent": "create_server READS Studi0ServerConfig: the loopback host to bind",
@@ -1012,6 +1070,15 @@
         "relation": "CALLS",
         "source": "studi0_server::create_server",
         "target": "studi0_server::route_request"
+      },
+      {
+        "carries": "the requested path, Host header, views and status",
+        "coupling": "TIGHT",
+        "intent": "create_server CALLS view_policy: the requested path, Host header, views and status",
+        "origin": "inline_depends_on",
+        "relation": "CALLS",
+        "source": "studi0_server::create_server",
+        "target": "studi0_server::view_policy"
       },
       {
         "carries": "the names studi0 answers to",
@@ -1165,6 +1232,33 @@
         "relation": "CALLS",
         "source": "studi0_server::serving_lines",
         "target": "studi0_server::project_display_name"
+      },
+      {
+        "carries": "the policy every other answer carries",
+        "coupling": "TIGHT",
+        "intent": "view_policy READS CONTENT_SECURITY_POLICY: the policy every other answer carries",
+        "origin": "inline_depends_on",
+        "relation": "READS",
+        "source": "studi0_server::view_policy",
+        "target": "studi0_server::CONTENT_SECURITY_POLICY"
+      },
+      {
+        "carries": "the request's Host header",
+        "coupling": "TIGHT",
+        "intent": "view_policy CALLS host_is_answered: the request's Host header",
+        "origin": "inline_depends_on",
+        "relation": "CALLS",
+        "source": "studi0_server::view_policy",
+        "target": "studi0_server::host_is_answered"
+      },
+      {
+        "carries": "the requested path and the view asset template",
+        "coupling": "TIGHT",
+        "intent": "view_policy CALLS route_parameters: the requested path and the view asset template",
+        "origin": "inline_depends_on",
+        "relation": "CALLS",
+        "source": "studi0_server::view_policy",
+        "target": "studi0_server::route_parameters"
       }
     ],
     "derived": [
@@ -1257,6 +1351,12 @@
         "relation": "TYPE_USES",
         "source": "studi0_server::route_request",
         "target": "studi0_views::views_document"
+      },
+      {
+        "origin": "function_signature",
+        "relation": "TYPE_USES",
+        "source": "studi0_server::view_policy",
+        "target": "studi0_views::ViewRegistry"
       }
     ],
     "verification": []
@@ -1275,6 +1375,7 @@
       "host_is_answered",
       "route_parameters",
       "route_request",
+      "view_policy",
       "bound_address",
       "named_url",
       "serving_lines",
@@ -1361,8 +1462,8 @@
       },
       "layer": "PRESENTATION",
       "location": {
-        "end_line": 666,
-        "start_line": 658
+        "end_line": 706,
+        "start_line": 698
       },
       "module": "studi0_server",
       "name": "_port_in_use",
@@ -1416,13 +1517,13 @@
   },
   "integrations": [],
   "module": {
-    "content_hash": "sha256:13c31a119ba33be572b6a4d2e258c278bdf2babb4cbe7738d13c904756e4f1e1",
+    "content_hash": "sha256:44d9d41ea2d68754556e2184b8c183cf54ef0f575bee970d1fcfc2134805a349",
     "exports_helpers": {
       "state": "none"
     },
     "intent": {
       "state": "value",
-      "value": "The studi0 local host: a loopback-only HTTP server that serves one page per s0ma project — the graph view of the project's own component graph — plus the read-only graph API the page polls, and the static files and JSON documents of any view another installed package added (FR-STUDI0-11). It binds 127.0.0.1 only, offers itself at http://studi0.localhost:5710/ by default, answers only requests addressed to its own names, answers GET only, sends one Content-Security-Policy on every answer so that no script it serves can reach past studi0 itself, and writes nothing at all: the one file studi0 ever puts in the project it is showing is the presence marker its launcher writes (studi0_narration.write_presence), and no request path touches disk."
+      "value": "The studi0 local host: a loopback-only HTTP server that serves one page per s0ma project — the graph view of the project's own component graph — plus the read-only graph API the page polls, and the static files and JSON documents of any view another installed package added (FR-STUDI0-11). It binds 127.0.0.1 only, offers itself at http://studi0.localhost:5710/ by default, answers only requests addressed to its own names, answers GET only, sends a Content-Security-Policy on every answer so that no script it serves can reach past studi0 itself, apart from the one worker address a view's own files may name (view_policy), and writes nothing at all. It never starts, checks or calls a worker: the one file studi0 ever puts in the project it is showing is the presence marker its launcher writes (studi0_narration.write_presence), and no request path touches disk."
     },
     "layer": "PRESENTATION",
     "name": "studi0_server",
@@ -1432,6 +1533,6 @@
     "version": "0.26.0"
   },
   "schema_version": "3.0.0",
-  "source_hash": "sha256:13c31a119ba33be5",
+  "source_hash": "sha256:44d9d41ea2d68754",
   "transpiler_version": "1.0.0"
 }
