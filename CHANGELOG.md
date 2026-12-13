@@ -11,6 +11,22 @@ Historical entries describe artifacts as they were named at the time.
 
 ## [Unreleased]
 
+### Changed
+
+- **The quick start covers Claude Code and Codex.** The README and quick
+  start name the agents tested so far and explain how to get started with
+  one line. The setup page checks which computer will receive the install,
+  covers approval requests and full paths in PowerShell, Command Prompt and
+  WSL, and gives a way to open studi0 from a terminal. The `s0ma` command
+  works throughout. Connecting the MCP server is optional. The demo
+  instructions check for an existing folder and choose a free name, resume
+  only a folder that is a s0ma project, and put a new folder beside an
+  existing project rather than inside it.
+- **New projects created outside Claude explain how to use the CLI.**
+  Their `AGENTS.md` now gives the `s0ma` commands first and reserves the MCP
+  steps for connected agents. Projects created in Claude keep the same
+  guidance with and without the plugin.
+
 ## [0.26.0] — 2026-12-10
 
 ### Added

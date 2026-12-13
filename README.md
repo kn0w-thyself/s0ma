@@ -145,13 +145,14 @@ left out of it. More languages are on the roadmap. Hardware starts at
 
 ## Install
 
-For Claude: paste one line into Claude Code, or into the Code tab of the Claude
-Desktop app, and Claude installs s0ma with uv and starts you on it in the same
-conversation. [The quick start](docs/quick-start.md) has the line. The s0ma
-plugin and the Desktop extension are there for what they add:
+[Paste one line into Claude Code or Codex](docs/quick-start.md) to install
+s0ma with uv and get started in the same conversation. We've tested this
+setup with Anthropic's Claude Code and OpenAI's Codex. We're testing it
+with other coding agents.
+
+In the Claude Desktop app, use the Code tab for the same steps.
 [Which one to install](docs/guides/claude-integration.md#which-one-to-install)
-says what each one brings. The rest of this section installs s0ma from the
-command line.
+explains the optional Claude Code plugin and the Claude Desktop extension.
 
 s0ma is on [PyPI](https://pypi.org/project/s0ma-lang/), as four packages that
 share one version and an umbrella, `s0ma-lang`, that installs all four. It runs
@@ -197,9 +198,6 @@ compiler and the `s0ma` command, `s0ma-lang-mcp` adds the authoring server, and
 `s0ma-lang-studi0` adds the visual environment. The optional extras of
 `s0ma-lang-core` are `[api]` for REST, `[mcp]` for the introspection MCP
 server, and `[all]`.
-
-To have Claude install s0ma for you from one line pasted into Claude Code, see
-[the quick start](docs/quick-start.md).
 
 <details>
 <summary><b>Or work from a checkout of this repository</b></summary>

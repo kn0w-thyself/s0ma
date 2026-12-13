@@ -9,6 +9,7 @@ here before, which run unchanged.
 
 from __future__ import annotations
 
+import hashlib
 import json
 import sys
 from typing import TYPE_CHECKING, Any
@@ -467,11 +468,21 @@ class TestClaudeWithoutThePlugin:
             "`s0ma inspect` and `s0ma docs show <topic>`."
         )
 
-    def test_agents_md_reads_the_same_with_the_plugin_or_without(self) -> None:
-        args = ("demo", "core", "core_domain", "on")
-        assert new_project._agents_md(*args, place=CLAUDE_WITHOUT_PLUGIN) == (
-            new_project._agents_md(*args, place=UNDER_PLUGIN)
-        )
+    @pytest.mark.parametrize(
+        ("authoring", "digest"),
+        [
+            ("on", "8b53645b72070fc21bcd9f1504dac9b63b40a45e709051aef71b3f46c3c7f5c8"),
+            ("off", "e900833f6dbf51a13fa7df57aaca59bebeb62fc878f9d53e3eb050962732a15c"),
+        ],
+    )
+    def test_claude_guide_is_unchanged_with_or_without_plugin(
+        self, authoring: str, digest: str
+    ) -> None:
+        # Full UTF-8 output from 21f1b1c1, before the terminal-only CLI guidance.
+        args = ("demo", "core", "core_domain", authoring)
+        guide = new_project._agents_md(*args, place=CLAUDE_WITHOUT_PLUGIN)
+        assert guide == new_project._agents_md(*args, place=UNDER_PLUGIN)
+        assert hashlib.sha256(guide.encode()).hexdigest() == digest
 
 
 # ---------------------------------------------------------------------------
@@ -492,17 +503,27 @@ class TestATerminal:
         assert CLAUDE_NOTE not in text
         assert text.rstrip("\n").splitlines()[-1].startswith("ok")
 
-    def test_agents_md_keeps_the_register_line(self) -> None:
-        args = ("demo", "core", "core_domain", "on")
+    @pytest.mark.parametrize("authoring", ["on", "off"])
+    def test_agents_md_works_without_mcp(self, authoring: str) -> None:
+        args = ("demo", "core", "core_domain", authoring)
         agents = new_project._agents_md(*args)
         assert agents == new_project._agents_md(*args, place=TERMINAL)
-        assert (
-            "Register the server with `claude mcp add s0ma -- s0ma-mcp` "
-            "if it is not already connected. The `s0ma-mcp` command comes "
-            "with the `s0ma-lang-mcp` package, so install that first if the "
-            "command is missing."
-        ) in agents
+        assert REGISTER not in agents
+        assert "install s0ma-lang-mcp" not in agents
         assert new_project.AGENTS_CLAUDE_LINE not in agents
+        cli, rest = agents.split("### If the MCP server is connected")
+        mcp, shared = rest.split("### With or without the MCP server")
+        for command in ("s0ma docs show", "s0ma inspect --all", "s0ma check", "s0ma build ."):
+            assert command in cli
+        assert "MCP server is optional" in cli
+        assert "project_status" not in cli
+        assert "project_status" in mcp and "scaffold_module" in mcp
+        assert (new_project.AUTHORING_HANDSHAKE in mcp) == (authoring == "on")
+        assert "If connected, read `s0ma://guide/self-prompting`" in shared
+        assert "to every MCP tool call" in shared
+        assert "s0ma feedback --help" in shared
+        assert "Authoring discipline" in shared
+        assert "never hand-edit" in shared
 
     def test_agents_md_does_not_depend_on_the_server_being_installed(
         self, monkeypatch: pytest.MonkeyPatch

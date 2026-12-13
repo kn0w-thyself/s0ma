@@ -1,57 +1,51 @@
-# Quick start: ask Claude to set s0ma up
+# Set up s0ma with Claude Code or Codex
 
-The fastest way to start with s0ma is to let Claude install it. You paste one
-line, Claude installs s0ma and says what it is doing as it goes, then asks
-what you want to do and carries on in the same conversation.
+Paste one line into your coding agent. It installs s0ma, then asks what
+you want to try. The s0ma team has tested this with Anthropic's Claude Code
+and OpenAI's Codex. Testing with other coding agents is under way.
 
 ## What you need
 
-- **Claude Code.** In a terminal, in your editor, or in the Code tab of the
-  Claude desktop app. The Chat tab cannot install software; see
-  [In the Chat tab](#in-the-chat-tab-of-the-claude-desktop-app) below.
+Open a session that runs commands on the computer where you want s0ma.
+You can use Claude Code in a terminal, in your editor or in the Code tab
+of the Claude Desktop app. You can also use a local Codex session.
+For the Chat tab of Claude Desktop, see [In the Chat tab](#in-the-chat-tab-of-the-claude-desktop-app).
 
-That is all. There is no account to create, and you do not have to install
-Python. Claude installs uv, the one small program s0ma needs, if you do not
-have it, and uv brings its own Python.
+You don't need a s0ma account or a separate Python install. Your agent
+installs uv if you need it, and uv brings its own Python.
 
-## Paste this into Claude
+## Paste this into your coding agent
 
 ```text
 Install s0ma with uv and get me started, using the instructions at https://raw.githubusercontent.com/kn0w-thyself/s0ma/refs/heads/main/docs/setup.md
 ```
 
-"With uv" is what lets Claude install without stopping to ask you how. The
-address is [the setup file](setup.md), a page of steps written for Claude to
-follow. You can read it first: it is short, and it is everything Claude is
-asked to do.
+Your agent may ask permission to read [the setup page](setup.md). If it
+cannot open the page, open it yourself and paste its contents into the
+same conversation.
 
 ## What happens
 
-1. **Claude says what it will install**: uv, if it is missing, and s0ma, both
-   in your home folder. Nothing in your projects changes.
-2. **Claude installs them**, uv first and then s0ma from PyPI, and tells you
-   what it did.
-3. **Claude asks what you want to do**, one of three things:
-   - **Walk through the support-agent demo.** Claude builds s0ma's own sample,
-     a small support agent, one step at a time, and opens studi0, a live map
-     of the project, beside the chat or as a link. If the pane beside the chat
-     is narrow, drag its edge to make it wider. Say "next" for each step, or
-     "finish" for the rest. At the end, ask it a question about the agent: the
-     answer comes from what the project declares about itself.
-   - **Sketch a new s0ma project.** Say in one sentence what you want to
-     build. Claude makes a new folder for it, writes it, checks it, builds it
-     and shows it in studi0.
-   - **Evaluate an existing project for s0ma.** Name a folder. Claude reads it
-     with `s0ma adopt scan`, which changes nothing, and tells you what it
-     found and where it would start.
+Your agent tells you what it will install in your home folder. It installs
+uv if needed, then s0ma from PyPI. Once s0ma is ready, choose what to do
+next in the same conversation.
 
-There is no new session to start and nothing to restart. s0ma works through
-Claude from the first answer.
+- **Walk through the support-agent demo.** Your agent builds a small support
+  agent while studi0 shows a live map of it. Say "next" to take one step
+  or "finish" to build the rest. Then ask a question about the sample.
+- **Sketch a new s0ma project.** Say what you want to build. Your agent
+  makes a new folder for it, writes it, checks it, builds it and shows
+  it in studi0.
+- **Evaluate an existing project for s0ma.** Name a folder. Your agent runs
+  `s0ma adopt scan` and tells you what it found and where it would start.
+  The scan leaves the project alone.
+
+You can use the `s0ma` command right away in this conversation.
 
 ## Check that it worked
 
-- Ask Claude to run `s0ma --version`. It prints a version.
-- After the demo, ask Claude a question about the sample. The answer names
+- Ask your agent to run `s0ma --version`. It prints a version.
+- After the demo, ask your agent a question about the sample. The answer names
   the part each fact is from.
 - `s0ma doctor` says what is installed and whether it is healthy.
 
@@ -60,13 +54,13 @@ was printed into what to do.
 
 ## Where things were put
 
-The two s0ma commands, `s0ma` and `s0ma-mcp`, are in `~/.local/bin`, or
-`%USERPROFILE%\.local\bin` on Windows. uv is there too if Claude installed
-it; if you already had uv, it stays where it was. uv keeps s0ma's own
-environment in its tools folder. A project Claude made for you is in the
-folder the session was in, and Claude said its path.
+uv usually puts `s0ma` and `s0ma-mcp` in `~/.local/bin` on macOS and Linux,
+or in `.local\bin` under your user folder on Windows. In WSL, look in
+your Linux home folder. Ask your agent to run `uv tool dir --bin` for the
+exact location. uv keeps s0ma's environment in its tools folder. If your
+agent made a project, it will tell you the full path.
 
-To take it off again, ask Claude to run `uv tool uninstall s0ma-lang`.
+To take it off again, ask your agent to run `uv tool uninstall s0ma-lang`.
 [Removing s0ma](uninstall.md) is the complete account.
 
 ## In the Chat tab of the Claude desktop app
