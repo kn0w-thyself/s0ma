@@ -185,7 +185,12 @@ INLINE_CODE = re.compile(r"`([^`\n]+)`")
 CHOICE = re.compile(r"(?<!\S)(\d)\) ")
 
 #: What each placeholder in a walk command stands for when it is parsed.
-PLACEHOLDERS = {"<folder>": "support", "<n>": "1", "<module>": "rules"}
+PLACEHOLDERS = {
+    "<folder>": "support",
+    "<name>": "support-2",
+    "<n>": "1",
+    "<module>": "rules",
+}
 
 
 def _one_line(text: str) -> str:

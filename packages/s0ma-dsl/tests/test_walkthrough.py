@@ -67,7 +67,6 @@ class TestTheCommand:
     ) -> None:
         assert printed.stderr == b""
         assert b"project discovery" not in printed.stdout
-        assert b"[tool.s0ma]" not in printed.stdout
 
     def test_it_is_listed_in_help(self, outside: Path) -> None:
         shown = _run(["--help"], outside)
@@ -85,3 +84,62 @@ class TestThePage:
 
     def test_it_names_the_command_that_prints_it(self) -> None:
         assert "`s0ma walkthrough` prints it." in PAGE.read_text(encoding="utf-8")
+
+
+def _part(page: str, heading: str) -> str:
+    """The page from ``heading`` up to the next heading of the same level."""
+    start = page.index(heading + "\n")
+    end = page.find("\n## ", start + 1)
+    return page[start:] if end == -1 else page[start:end]
+
+
+@pytest.fixture(scope="module")
+def page() -> str:
+    """The page as one line, so a sentence is found whatever its wrapping."""
+    return " ".join(PAGE.read_text(encoding="utf-8").split())
+
+
+@pytest.fixture(scope="module")
+def demo() -> str:
+    return " ".join(_part(PAGE.read_text(encoding="utf-8"), "## Part 2: The demo").split())
+
+
+class TestTheDemoLooksBeforeItWrites:
+    """The sample's first command writes into a folder of the sample's name.
+
+    It does so even when that folder is someone's unrelated work, so the page
+    has the model look first, as the setup file's own demo steps do.
+    """
+
+    def test_it_reads_the_folder_before_any_s0ma_command(self, demo: str) -> None:
+        look = "read its `pyproject.toml` before you run any `s0ma` command on it"
+        assert look in demo
+        assert demo.index(look) < demo.index("--step 0")
+
+    def test_only_a_s0ma_project_can_be_picked_up(self, demo: str) -> None:
+        assert "**It has a `[tool.s0ma]` table.**" in demo
+        assert "**Anything else.** The folder is unrelated. Leave it alone" in demo
+
+    def test_a_fresh_one_takes_a_free_name(self, demo: str) -> None:
+        assert "the first free name: the example's name with `-2` after it" in demo
+        assert "s0ma new project <name> --sample --step 0 --format json" in demo
+        assert "s0ma new project --sample --step 0 --format json" in demo
+
+    def test_the_orientation_says_where_the_name_comes_from(self, page: str) -> None:
+        from s0ma_dsl.cli.templates import FIRST_RUN_SAMPLE, get_archetype
+
+        assert "Its first word, before the comma, is the example's name." in page
+        name = get_archetype(FIRST_RUN_SAMPLE).default_project_name
+        assert "," not in name and " " not in name
+
+
+class TestStudi0WhereTheSessionCannotShowIt:
+    def test_the_person_can_run_it_in_a_terminal(self, page: str) -> None:
+        assert "cannot bind a local port" in page
+        assert "cannot give the person a link that works" in page
+        assert "They stop it with Ctrl+C in that terminal." in page
+
+    def test_the_address_is_read_from_its_own_line(self, page: str) -> None:
+        assert "Read the address from the line that starts `studi0 serving`." in page
+        assert "try the second address studi0 prints" in page
+        assert "Read the address from the first line it prints" not in page

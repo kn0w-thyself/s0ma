@@ -20,9 +20,12 @@ Historical entries describe artifacts as they were named at the time.
   project. Until now the sample walk was written twice, in the plugin's start
   skill and in the setup file, and the two had drifted. It ships inside s0ma,
   so it always matches the s0ma that is installed, and both of those run the
-  command and follow what it prints. The setup file is read from `main` while
-  the s0ma it installs is the last release, so it keeps its own question and
-  steps for a s0ma that has no `walkthrough` command yet.
+  command and follow what it prints. Before its demo writes anything it
+  looks for a folder of the sample's name, picks up only one that is a s0ma
+  project, and otherwise takes a free name, as the setup file's own steps
+  do. The setup file is read from `main` while the s0ma it installs is the
+  last release, so it keeps its own question and steps for a s0ma that has
+  no `walkthrough` command yet.
 - **`s0ma studi0 --sample` shows s0ma's own finished sample as an example.**
   It builds the sample in a temporary folder, removes that folder when studi0
   stops, and writes nothing in the folder you ran it from. It prints one line

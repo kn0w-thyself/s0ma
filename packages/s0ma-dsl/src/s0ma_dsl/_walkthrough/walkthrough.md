@@ -19,13 +19,21 @@ from its first step to its last.
   rest. When they ask something, answer it briefly and go on.
 - **Everything you say about the sample comes from what s0ma prints**, never
   from what you expect it to be. Run each command below from the folder this
-  session is in, and read what it prints.
+  session is in, and read what it prints. Where the page or skill that sent
+  you here chose a folder for a new project, the demo goes there instead.
 - **In the demo, always pass `--step`.** Without it the whole sample is built
   at once.
 - **If a command fails or refuses, stop the walk there** and say plainly what
   it printed. A command fails with an exit code other than 0, and refuses
   with `"ok": false` and an `error` in its JSON. The one exception is a sample
   that is already in this folder, in step 1 of the demo.
+- **If this session cannot show studi0**, because it cannot keep a command
+  running, cannot bind a local port, or cannot give the person a link that
+  works, give them the command to run in a terminal on the computer s0ma is
+  on, with full paths and without `--no-open`. Ask them to leave that
+  terminal open, and carry on when they can see the page. They stop it with
+  Ctrl+C in that terminal. For the example, ask them for the line that
+  starts `example:`.
 - **Call `s0ma` the way this session already does.** If the page or skill
   that sent you here calls it by a full path, use that path for every command
   below.
@@ -46,14 +54,17 @@ and start at "Part 2: The demo".
    and removes that folder when it stops. It writes nothing in the folder
    this session is in. Keep two of the lines it prints. The line that starts
    `example:` says what the example is, and the rest of that line goes in
-   place of `{example}` in step 4. The line that starts `studi0 serving` ends
-   with the address.
+   place of `{example}` in step 4. Its first word, before the comma, is the
+   example's name. The line that starts `studi0 serving` ends with the
+   address.
 
-   Open the address exactly as printed, with everything after its `#`. Where
+   Open the address exactly as printed, with everything after its `#`. If it
+   does not open, try the second address studi0 prints. Where
    the session can show a web page beside the chat, as the Claude Desktop app
    can, open it there. Leave the page at the pane's own size, and do not set
    a phone or tablet size on it. Where the session cannot show a page, give
-   the address as a link.
+   the address as a link if the person's browser can reach it. A browser on
+   another computer needs a way to reach that port.
 
    The page opens on a tab called "start here". It holds two pictures: what
    s0ma does, and how to read the map.
@@ -106,13 +117,32 @@ and start at "Part 2: The demo".
 
 ## Part 2: The demo
 
-1. **Lay down the bare project.**
+1. **Lay down the bare project.** Its folder takes the example's name.
+   Before you run any command, look for a folder of that name where the
+   project will go. If there is one, read its `pyproject.toml` before you
+   run any `s0ma` command on it.
+
+   - **It has a `[tool.s0ma]` table.** The folder is a s0ma project, most
+     likely this sample from an earlier walk. Ask whether to pick it up or
+     build a fresh one beside it.
+   - **Anything else.** The folder is unrelated. Leave it alone, and build a
+     fresh one beside it.
+
+   A fresh one beside it takes the first free name: the example's name with
+   `-2` after it, then `-3` and so on. Give that name as `<name>`:
+
+   ```bash
+   s0ma new project <name> --sample --step 0 --format json
+   ```
+
+   Where no folder has the example's name, or the person chose to pick the
+   earlier one up, run it without a name:
 
    ```bash
    s0ma new project --sample --step 0 --format json
    ```
 
-   It makes the sample's folder inside this one, with nothing built yet. Keep
+   It makes the sample's folder, with nothing built yet. Keep
    from its JSON: `project_root`, the folder every later command names;
    `project_name`, `noun` and `example_question`, which say what the sample
    is; and `step.of`, how many steps there are.
@@ -140,9 +170,9 @@ and start at "Part 2: The demo".
    s0ma studi0 --no-open <folder>
    ```
 
-   Read the address from the first line it prints. Show it where the
-   orientation showed the example: in the pane beside the chat, at the pane's
-   own size, or as a link where the session cannot show a page.
+   Read the address from the line that starts `studi0 serving`. Show it
+   where the orientation showed the example: in the pane beside the chat, at
+   the pane's own size, or as a link where the session cannot show a page.
 
    If studi0 is already open on that folder, do not open it again. Its page
    says nothing is built yet. That is right for now, so do not build the
@@ -227,6 +257,7 @@ and start at "Part 2: The demo".
    say that it does not.
 
 8. **Close** as the page or skill that sent you here says. If it says
-   nothing about a close, say:
+   nothing about stopping studi0, say that they can ask you to stop it. If
+   it says nothing about a close, say:
 
    > Tell me what to change, or ask how any part works. Or tell me what you want to build.
