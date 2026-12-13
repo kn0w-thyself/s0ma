@@ -5,7 +5,7 @@
 | **Product** | s0ma — software self-knowledge platform |
 | **Document** | `references/s0ma-prd.md` |
 | **Status** | Living document — canonical alignment reference for developers and coding agents |
-| **Version** | 1.25 (2026-12-10) |
+| **Version** | 1.26 (2026-12-13) |
 | **Owner** | Rob (kn0wthyself) |
 | **Applies to** | The consolidated `s0ma` monorepo: `s0ma-lang-core`, `s0ma-lang-dsl`, `s0ma-lang-mcp`, `s0ma-lang-studi0` |
 | **Related** | `plans/complete/s0ma-new-consolidation-1.md` (how we get here) · package docs under `packages/*/docs/` |
@@ -574,7 +574,8 @@ commercial settings rather than requirements, and this document does not state t
 - **FR-STUDI0-7** MUST be local-first: loopback-only HTTP, no telemetry, no network access in
   any path, no secret values displayed, and a fully self-contained page (no CDN or external
   asset). *(v1.24)* Every response carries a Content-Security-Policy that confines the page,
-  and any installed view (FR-STUDI0-11), to studi0's own origin.
+  and any installed view (FR-STUDI0-11), to studi0's own origin. *(v1.26)* A view's own files
+  may also let its page reach the one address on this machine its `view.json` names.
 - **FR-STUDI0-8** MUST eat its own dog food (INV-7; FR-MCP-11 pattern): the host is authored
   in the `.s0ma` DSL and ships committed deterministic build output plus a single handwritten
   bootstrap module; studi0's own web assets (HTML/CSS/JS) are s0ma-owned via `content: @file(...)`
@@ -603,9 +604,11 @@ commercial settings rather than requirements, and this document does not state t
   package directory holding a `view.json` (schema `s0ma-studi0-view@1`: the name, a plain-text
   title of at most 40 characters, an `.html` entry, the list of the view's files, each of a small
   closed set of kinds, and one folder of documents under the project's `.s0ma/`, never
-  `studi0/`). studi0 reads that entry-point metadata and those static files once, at launch, and
-  nothing else of the contributing package: it MUST NOT import or execute that package or load
-  its entry point. A view it cannot resolve, or whose `view.json` it does not accept, is refused:
+  `studi0/`). *(v1.26)* Schema `s0ma-studi0-view@2` adds one optional `worker`,
+  `http://127.0.0.1:<port>`, where the contributing package's own process listens. studi0 reads
+  that entry-point metadata and those static files once, at launch, and nothing else of the
+  contributing package: it MUST NOT import or execute that package or load its entry point. A
+  view it cannot resolve, or whose `view.json` it does not accept, is refused:
   not shown, and named with a one-sentence reason. Three read-only `GET` routes serve views:
   `/api/views`, the views shown and refused; `/views/{name}/assets/{file}`, only a file that
   view lists; and `/views/{name}/docs/{document}`, a JSON file under that view's folder, at most
@@ -614,10 +617,13 @@ commercial settings rather than requirements, and this document does not state t
   on every route. Every response studi0 sends carries the Content-Security-Policy `default-src
   'self'; img-src 'self' data:; frame-ancestors 'self'; base-uri 'none'; form-action 'none'`, so
   no script on a page studi0 serves, its own or a view's, can send a request anywhere but
-  studi0. The page shows each view under its own tab beside the graph, in a same-origin frame;
+  studi0. *(v1.26)* The answers under `/views/{name}/assets/` of a view that names a worker add
+  `connect-src 'self' <worker>`, so that view's page can also reach its worker and nothing else.
+  The page shows each view under its own tab beside the graph, in a same-origin frame;
   `/api/state` and `/api/graph` do not change, and a view reads its own documents. A view adds
-  no file studi0 writes, no model call and no network access. With no view installed, studi0
-  serves the same page and behaves exactly as it did before this requirement.
+  no file studi0 writes. *(v1.26)* studi0 never starts, checks or calls a worker; what a worker
+  does belongs to its package. With no view installed, studi0 serves the same page and behaves
+  exactly as it did before this requirement.
 
 ### 7.7 Feedback (FR-FB) **[NEW v1.9]**
 
@@ -801,7 +807,8 @@ commercial settings rather than requirements, and this document does not state t
 2. **An LLM inside s0ma.** No bundled model calls; s0ma is the substrate agents stand on (P-6).
    *(v1.24)* The add-on of FR-COM-6 forwards and can record the requests a user's own application
    makes to its model provider, and makes no model call of its own; s0ma still bundles none and
-   makes none.
+   makes none. *(v1.26)* At the user's own ask it can also send a recorded request again, on the
+   user's own key.
 3. **PyPI publication in 0.5.0.** *(Superseded in v1.1; restated in v1.10; resolved in v1.12;
    widened in v1.14 — all four packages publish to PyPI from the first release cut of the public
    repository, by owner decisions 2026-09-18 and 2026-10-04, under the `s0ma-lang` names of
@@ -906,3 +913,4 @@ commercial settings rather than requirements, and this document does not state t
 | 1.23 | 2026-11-30 | Owner ruling of 2026-11-30: "we aren't doing anything with license keys at the moment. It's OK to maintain them in the infrastructure, but no part of the UI, interface, or our internal processes should concern them at all." **§7.5 gains a note saying so:** the channel's machinery stays as infrastructure, and a requirement that names a key, `activate` or `S0MA_LICENSE_KEY` describes that infrastructure, not a surface. **FR-COM-1's built list follows:** the Desktop extension no longer has a key setting, and `activate` is listed in no help and named on no page. **FR-COM-4's closing parenthesis:** `doctor`'s license line is removed; its update line stays a placeholder. **NFR-8's distribution paragraph** records that the control plane, the keyed installer and the feedback function's enrolment are offered and described by no surface, and that until sending feedback has a way in that needs no account, the product drafts the report and points to the public issue tracker. The rest of FR-COM, NFR-6's launcher exception and FR-FB are unchanged. No principle and no invariant changes. |
 | 1.24 | 2026-12-06 | Owner rulings of 2026-12-06. **Installed views:** new FR-STUDI0-11 lets another installed package add a view to studi0, shown under its own tab beside the graph, as data and never as code studi0 runs: an entry point and a `view.json` read once at launch, the package never imported, three read-only routes with their limits, and a Content-Security-Policy on every response that confines every page studi0 serves to studi0 itself. FR-STUDI0-2, -3, -7 and -8 each gain one sentence so that they stay true beside it: an installed view is not the graph and not a graph contract, the policy is part of being local-first, and a view's files are served rather than embedded. With no view installed, studi0 behaves exactly as before. **A separately sold add-on:** the owner's decision that a subscription's first purchase beyond the channel is s0ma c0ntext tools, a closed-source add-on built and sold from its own repository, is recorded where it bears on this one. §7.5's v1.23 note is scoped to the surfaces this repository ships, its opening paragraph names the add-on beside the open source and the channel and scopes its sentence on distributions that run unconditionally to the ones this repository ships, and it names the add-on as the first answer to what a subscription buys beyond the channel, leaving the rest of that question open. The lapse note adds that a lapse stops the add-on's own tools and nothing else. FR-COM-1 adds that the entitlement service also answers whether the add-on may run, through the existing key check, and that the add-on, not this document, specifies how it uses it. FR-COM-2 binds every distribution this repository ships without exception, and names the add-on's online check of its own subscription as the one exception outside the repository, with no offline grace. New FR-COM-6 states the boundary as requirements on this repository: the open packages never import, require or look for the add-on, carry no entitlement code for it, and behave identically whether it is installed, absent or refused, apart from studi0 showing its view; it reaches studi0 only through FR-STUDI0-11, a lapse stops only its own tools, it never becomes a run-time dependency of a built application, and its refusals follow FR-COM-3. NFR-6 records that the add-on's own network use belongs to the add-on and that no package here gains network, credential or proxy code for it. NFR-8 says that every distribution this repository ships is complete and Apache-2.0, that nothing in them is withheld or switched off for the add-on, and that one closed add-on is sold beside them; the words "not open core" are withdrawn from it. Non-goal 2 says that the add-on forwards and can record a user's own requests to a model provider and makes no model call of its own. No principle and no invariant changes. |
 | 1.25 | 2026-12-10 | Owner ruling of 2026-12-10, in his words: "let the service issues a feedback token with no key and no account", and "I want this included in the next version we push". Since v1.23 no surface offers a license key, and under FR-FB-5 as written only a license key could obtain a feedback token, so every feedback surface drafted the report and pointed to the public issue tracker. **FR-FB-5:** a machine obtains its token with no command, no key and no account the first time its person approves a report; the token belongs to a device identifier with nothing about the person or the machine behind it, and its life extends while it is in use; no feedback surface mentions a license key or behaves differently by how its token was obtained; tokens issued to released clients keep working. **NFR-6's feedback exception** now names the three kinds of request the feedback function may make (obtaining the token, sending an approved report, listing or deleting one's own reports), each only inside something the person asked for and none in the background or at installation. **NFR-8's distribution paragraph** no longer says that sending a report needs an account; the channel, the keyed installer and the keyed enrolment are still offered by no surface, and §7.5's note on license keys is unchanged. §7.7's preamble names the contract's revision r7 and ADR-004 Amendment 1. FR-FB-10 and FR-FB-11 do not change. No principle and no invariant changes. |
+| 1.26 | 2026-12-13 | Owner ruling of 2026-12-13, in his words: "I agree with your recommendations, and go ahead with the s0ma edits (but make sure we keep it stable; we're going to do a public stable release and before this component goes out)". **A view's worker:** FR-STUDI0-11 gains schema `s0ma-studi0-view@2`, which adds one optional `worker`, `http://127.0.0.1:<port>`, where the contributing package's own process listens; the answers under `/views/{name}/assets/` of a view that names a worker carry the same Content-Security-Policy with `connect-src 'self' <worker>` added, so that view's page can also reach its worker and nothing else. FR-STUDI0-7 says so in one sentence. The last rule of FR-STUDI0-11 now reads that a view adds no file studi0 writes, and that studi0 never starts, checks or calls a worker, since what a worker does belongs to its package. studi0 still answers `GET` only and writes nothing. Every other answer keeps the policy of v1.24, and with no view, or only views under `s0ma-studi0-view@1`, studi0 answers exactly as before. **Non-goal 2** adds that, at the user's own ask, the add-on of FR-COM-6 can also send a recorded request again, on the user's own key; s0ma still bundles no model call and makes none. FR-COM-6 does not change: the `worker` key serves any view, the open packages never look for the add-on, and the add-on reaches studi0 only through FR-STUDI0-11. No principle and no invariant changes. |
