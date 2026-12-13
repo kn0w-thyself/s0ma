@@ -632,8 +632,10 @@ STUDI0_CONTRACTS: tuple[Contract, ...] = (
             "and its `view.json` as data and never imports or runs it; it "
             "serves only the files the view lists, and only JSON documents "
             "from one folder under the project's `.s0ma`, within the limits "
-            "below. With no view installed there is no tab and nothing "
-            "here is served."
+            "below. A view under the second schema may also name a worker, "
+            "one address on this machine that its own files may send "
+            "requests to; studi0 never starts, checks or calls it. With no "
+            "view installed there is no tab and nothing here is served."
         ),
     ),
 )
