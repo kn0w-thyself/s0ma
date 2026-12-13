@@ -4543,6 +4543,7 @@
       "component_refs": [
         "component:s0ma_studi0.studi0_server.route_parameters",
         "component:s0ma_studi0.studi0_server.route_request",
+        "component:s0ma_studi0.studi0_server.view_policy",
         "component:s0ma_studi0.studi0_views.view_asset_answer"
       ],
       "errors": [
@@ -4554,7 +4555,7 @@
         "authority:declared/studi0.serving-contract"
       ],
       "id": "studi0:action/views/{name}/assets/{file}",
-      "intent": "One of an installed view's own files, and only a file that view's view.json lists, served from disk with the type its extension names.",
+      "intent": "One of an installed view's own files, and only a file that view's view.json lists, served from disk with the type its extension names, and, for a view that names a worker, with a policy that also lets its page reach that worker.",
       "public_name": "/views/{name}/assets/{file}",
       "side_effects": [
         "read"
@@ -4592,6 +4593,6 @@
   "source": {
     "model_schema": "s0ma-docs-model@1",
     "release_version": "0.26.0",
-    "snapshot_hash": "sha256:b5394ba99eef7111"
+    "snapshot_hash": "sha256:cc084605f1ca60d2"
   }
 }
