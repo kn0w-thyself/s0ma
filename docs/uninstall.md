@@ -58,7 +58,9 @@ serving a page in a terminal and blocking that terminal. Press **Ctrl-C** there.
 On its way out it removes the small marker file it wrote into the project
 (`.s0ma/studi0/active.json`). If studi0 was killed rather than interrupted, that
 marker can be left behind; it is harmless, and step 5 removes it with everything
-else.
+else. Started with `--sample`, it wrote nothing in your project: it removes its
+temporary folder on its way out, and one killed instead can leave a
+`s0ma-sample-` folder in your system's temporary folder, which you can delete.
 
 **The authoring server.** You never start `s0ma-mcp` yourself — your coding
 agent starts it as a child process and stops it when the agent stops. Quitting

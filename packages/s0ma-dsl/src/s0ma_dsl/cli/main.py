@@ -16,6 +16,7 @@ Exit codes (documented for users in ``docs/troubleshooting.md``):
 from __future__ import annotations
 
 import argparse
+import contextlib
 import dataclasses
 import difflib
 import hashlib
@@ -3979,6 +3980,16 @@ class S0maCLI:
             action="store_true",
             help="Serve and print the URL without opening a browser",
         )
+        sp.add_argument(
+            "--sample",
+            action="store_true",
+            help=(
+                "Show s0ma's own finished sample as an example: it is "
+                "built in a temporary folder that is removed when studi0 "
+                "stops, and nothing is written in this folder. Takes no "
+                "folder."
+            ),
+        )
 
         # --- topo (M10 — feedback 5–6) ---
         # Print the project's topological module import order, one
@@ -5196,12 +5207,18 @@ class S0maCLI:
         # `walkthrough` joins them too. It prints a page that ships in this
         # package and reads no project, so it works from any folder, and
         # a discovery warning would be noise in front of the page.
+        #
+        # `studi0 --sample` joins them as well. It shows s0ma's own sample,
+        # built in a temporary folder, so the folder it was run in is
+        # irrelevant and a warning about it would be noise.
         self_managed_resolution = args.command in {
             "doctor",
             "feedback",
             "walkthrough",
         } or (
             args.command == "new" and getattr(args, "type", None) == "project"
+        ) or (
+            args.command == "studi0" and getattr(args, "sample", False)
         ) or (
             args.command == "adopt"
             and getattr(args, "adopt_command", None)
@@ -9549,9 +9566,19 @@ class S0maCLI:
         """
         import importlib
 
+        sample: bool = getattr(args, "sample", False)
+        if sample and args.project_root:
+            print(
+                "s0ma studi0: --sample shows s0ma's own sample and takes "
+                "no folder.",
+                file=sys.stderr,
+            )
+            return EXIT_USAGE_ERROR
+
         project_root = (
             Path(args.project_root) if args.project_root else Path.cwd()
         )
+        rerun = "--sample" if sample else project_root
 
         try:
             studi0 = importlib.import_module("s0ma_studi0")
@@ -9574,7 +9601,7 @@ class S0maCLI:
                 "`pip install s0ma-lang-studi0` (or `uv add "
                 "s0ma-lang-studi0` in a uv project); from a source "
                 "checkout, build and install the studi0 wheel.\n"
-                f"  - Then re-run `s0ma studi0 {project_root}`.",
+                f"  - Then re-run `s0ma studi0 {rerun}`.",
                 file=sys.stderr,
             )
             return EXIT_USAGE_ERROR
@@ -9587,6 +9614,8 @@ class S0maCLI:
         launch_options: dict[str, Any] = {"open_browser": not args.no_open}
         if args.port is not None:
             launch_options["port"] = args.port
+        if sample:
+            return _studi0_sample(studi0.launch, launch_options)
         exit_code: int = studi0.launch(project_root, **launch_options)
         return exit_code
 
@@ -10596,6 +10625,96 @@ class S0maCLI:
             )
             return [generated_ir]
         return []
+
+
+
+def _studi0_sample(
+    launch: Callable[..., int], launch_options: dict[str, Any]
+) -> int:
+    """Show s0ma's own finished sample in studi0 (``s0ma studi0 --sample``).
+
+    The sample is laid down and built in a temporary folder, the way
+    ``s0ma new project --sample`` does it, with that step's output kept
+    back. One line names the example, then studi0 opens on the part named
+    by the archetype's ``look_at``. The temporary folder is removed however
+    studi0 stops: it returns, Ctrl-C, an exception, or SIGTERM. Nothing is
+    written in the folder the command was run in.
+    """
+    import inspect
+    import shutil
+
+    from s0ma_dsl.cli.templates import FIRST_RUN_SAMPLE, get_archetype
+
+    archetype = get_archetype(FIRST_RUN_SAMPLE)
+    name = archetype.default_project_name
+    temp = Path(tempfile.mkdtemp(prefix="s0ma-sample-"))
+    restore = _remove_on_sigterm()
+    try:
+        folder = temp / name
+        out, err = io.StringIO(), io.StringIO()
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            try:
+                rc = S0maCLI().run(["new", "project", str(folder), "--sample"])
+            except SystemExit as exc:
+                raw = exc.code
+                rc = raw if isinstance(raw, int) else (0 if raw is None else 1)
+        if rc != EXIT_SUCCESS:
+            print(out.getvalue() + err.getvalue(), end="", file=sys.stderr)
+            return rc or EXIT_INTERNAL_ERROR
+
+        print(f"example: {name}, {archetype.about}", flush=True)
+
+        fragment = "view=start-here"
+        if archetype.look_at:
+            fragment = f"{fragment}&part={archetype.look_at}"
+        # A studi0 that predates ``fragment`` still opens the example, just
+        # without the starting view.
+        parameters: list[inspect.Parameter] = []
+        with contextlib.suppress(TypeError, ValueError):
+            parameters = list(inspect.signature(launch).parameters.values())
+        if any(
+            p.name == "fragment" or p.kind is inspect.Parameter.VAR_KEYWORD
+            for p in parameters
+        ):
+            launch_options = {**launch_options, "fragment": fragment}
+        exit_code: int = launch(folder, **launch_options)
+        return exit_code
+    finally:
+        restore()
+        shutil.rmtree(temp, ignore_errors=True)
+
+
+def _remove_on_sigterm() -> Callable[[], None]:
+    """Make SIGTERM unwind like an exit; return what puts things back.
+
+    Python runs no ``finally`` block on SIGTERM by default, and an agent
+    stops a background command with SIGTERM, so the sample's temporary
+    folder would be left behind. Where a handler cannot be set (no
+    SIGTERM on the platform, or not the main thread), nothing changes.
+    """
+    import signal
+
+    sigterm = getattr(signal, "SIGTERM", None)
+    if sigterm is None:
+        return lambda: None
+
+    def _exit(signum: int, frame: object) -> None:
+        raise SystemExit(128 + signum)
+
+    try:
+        previous = signal.signal(sigterm, _exit)
+    except (ValueError, OSError):
+        return lambda: None
+
+    def _restore() -> None:
+        # A handler set outside Python reads back as None; put the default
+        # back in its place.
+        with contextlib.suppress(ValueError, OSError):
+            signal.signal(
+                sigterm, signal.SIG_DFL if previous is None else previous
+            )
+
+    return _restore
 
 
 # ---------------------------------------------------------------------------

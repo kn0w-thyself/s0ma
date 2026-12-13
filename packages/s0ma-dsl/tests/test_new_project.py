@@ -1369,6 +1369,33 @@ class TestAgentTemplate:
             "what is this agent never allowed to do?"
         )
         assert agent.about == _AGENT_ABOUT
+        assert agent.look_at == "keep_the_rules"
+
+    def test_look_at_names_a_part_of_the_built_sample(
+        self,
+        cli: S0maCLI,
+        tmp_path: Path,
+        capsys: pytest.CaptureFixture[str],
+    ) -> None:
+        """studi0 opens the example on ``look_at``, so the built graph has it.
+
+        Read through ``s0ma graph --format json``, the export studi0 shows.
+        """
+        from s0ma_dsl.cli.templates import FIRST_RUN_SAMPLE, get_archetype
+
+        look_at = get_archetype(FIRST_RUN_SAMPLE).look_at
+        assert look_at
+        target = tmp_path / "sample"
+        assert cli.run(["new", "project", str(target), "--sample"]) == (
+            EXIT_SUCCESS
+        )
+        capsys.readouterr()
+        assert cli.run(["graph", str(target), "--format", "json"]) == (
+            EXIT_SUCCESS
+        )
+        graph = json.loads(capsys.readouterr().out)
+        names = [node.split("::", 1)[-1] for node in graph["nodes"]]
+        assert names.count(look_at) == 1, names
 
     def test_the_run_hint_lines_up_with_the_other_templates(self) -> None:
         """Every hint's command starts in the same column of the next steps."""

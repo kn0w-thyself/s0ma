@@ -556,10 +556,12 @@ _SIDE_EFFECTS: Mapping[str, tuple[tuple[str, ...], str]] = {
         "S0MA_VERIFY_CONTRACTS=0 or S0MA_DISPATCH_GANGLIA=0 is set.",
     ),
     "studi0": (
-        ("network", "read", "subprocess"),
+        ("network", "read", "subprocess", "write"),
         "It serves the viewer over a loopback socket for as long as it "
         "runs, reading build artifacts only, and opens a browser process "
-        "unless --no-open says not to.",
+        "unless --no-open says not to. With --sample it builds s0ma's own "
+        "sample in a temporary folder and removes that folder when studi0 "
+        "stops.",
     ),
     "test": (
         ("read", "subprocess", "write"),

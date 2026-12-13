@@ -16,15 +16,18 @@ subsequent import raise ``ImportError``.
 
 from __future__ import annotations
 
+import os
+import signal
+import subprocess
 import sys
+import tempfile
 import types
 from pathlib import Path
-from typing import TYPE_CHECKING, Any
+from typing import Any
+
+import pytest
 
 from s0ma_dsl.cli.main import EXIT_SUCCESS, EXIT_USAGE_ERROR, S0maCLI
-
-if TYPE_CHECKING:
-    import pytest
 
 STUDI0_MODULE = "s0ma_studi0"
 
@@ -234,3 +237,220 @@ def test_studi0_is_not_imported_by_other_commands(
     # path, which proves the CLI imported and dispatched fine without
     # ever touching s0ma_studi0.
     assert S0maCLI().run(["graph", str(tmp_path)]) == EXIT_USAGE_ERROR
+
+
+# ---------------------------------------------------------------------------
+# --sample: s0ma's own sample, built in a temporary folder
+# ---------------------------------------------------------------------------
+
+_SAMPLE_LINE = (
+    "example: support-agent, a customer support agent with one guardrail: "
+    "it must never promise a refund to a customer. A reply that would "
+    "promise one goes to a person instead.\n"
+)
+
+
+def _sample_setup(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> tuple[Path, Path]:
+    """Send temporary folders to ``temps`` and run from ``here``, not a project."""
+    temps = tmp_path / "temps"
+    here = tmp_path / "here"
+    temps.mkdir()
+    here.mkdir()
+    monkeypatch.setattr(tempfile, "tempdir", str(temps))
+    monkeypatch.chdir(here)
+    return temps, here
+
+
+def test_parser_sample_defaults_to_off() -> None:
+    args = S0maCLI().build_parser().parse_args(["studi0"])
+    assert args.sample is False
+    args = S0maCLI().build_parser().parse_args(["studi0", "--sample"])
+    assert args.sample is True
+
+
+def test_sample_with_a_folder_is_refused(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    recorder = _install_stub(monkeypatch)
+    temps, here = _sample_setup(monkeypatch, tmp_path)
+
+    assert S0maCLI().run(["studi0", "--sample", str(here)]) == EXIT_USAGE_ERROR
+
+    captured = capsys.readouterr()
+    assert captured.out == ""
+    assert captured.err == (
+        "s0ma studi0: --sample shows s0ma's own sample and takes no folder.\n"
+    )
+    assert recorder.calls == []
+    assert list(temps.iterdir()) == []
+    assert list(here.iterdir()) == []
+
+
+def test_sample_without_studi0_prints_the_hint_and_writes_nothing(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    _block_import(monkeypatch)
+    temps, here = _sample_setup(monkeypatch, tmp_path)
+
+    assert S0maCLI().run(["studi0", "--sample"]) == EXIT_USAGE_ERROR
+
+    err = capsys.readouterr().err
+    assert "Install `s0ma-lang-studi0` next to the other s0ma packages" in err
+    assert "Then re-run `s0ma studi0 --sample`." in err
+    assert list(temps.iterdir()) == []
+    assert list(here.iterdir()) == []
+
+
+def test_sample_launches_on_the_built_sample_and_removes_it(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """One line names the example, then studi0 opens on the built sample."""
+    temps, here = _sample_setup(monkeypatch, tmp_path)
+    seen: dict[str, Any] = {}
+
+    def _launch(project_root: Path, **kwargs: Any) -> int:
+        seen["root"] = project_root
+        seen["kwargs"] = kwargs
+        seen["out"] = capsys.readouterr().out
+        seen["built"] = (
+            project_root.is_dir()
+            and (project_root / "pyproject.toml").is_file()
+            and any((project_root / "build").rglob("*.s0ma.json"))
+        )
+        return EXIT_SUCCESS
+
+    module = types.ModuleType(STUDI0_MODULE)
+    module.launch = _launch  # type: ignore[attr-defined]
+    monkeypatch.setitem(sys.modules, STUDI0_MODULE, module)
+
+    rc = S0maCLI().run(["studi0", "--sample", "--no-open", "--port", "0"])
+
+    assert rc == EXIT_SUCCESS
+    root = seen["root"]
+    assert root.name == "support-agent"
+    assert root.parent.parent == temps
+    assert root.parent.name.startswith("s0ma-sample-")
+    assert seen["built"] is True
+    assert seen["kwargs"] == {
+        "open_browser": False,
+        "port": 0,
+        "fragment": "view=start-here&part=keep_the_rules",
+    }
+    # Only the example line: nothing from laying down the sample, and no
+    # warning about the folder the command ran in.
+    assert seen["out"] == _SAMPLE_LINE
+    captured = capsys.readouterr()
+    assert captured.out == ""
+    assert captured.err == ""
+    assert list(temps.iterdir()) == []
+    assert list(here.iterdir()) == []
+
+
+def test_sample_folder_is_removed_after_ctrl_c(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    temps, _ = _sample_setup(monkeypatch, tmp_path)
+    roots: list[Path] = []
+
+    def _launch(project_root: Path, **kwargs: Any) -> int:
+        roots.append(project_root)
+        assert project_root.is_dir()
+        raise KeyboardInterrupt
+
+    module = types.ModuleType(STUDI0_MODULE)
+    module.launch = _launch  # type: ignore[attr-defined]
+    monkeypatch.setitem(sys.modules, STUDI0_MODULE, module)
+
+    with pytest.raises(KeyboardInterrupt):
+        S0maCLI().run(["studi0", "--sample", "--no-open"])
+
+    assert len(roots) == 1
+    assert not roots[0].exists()
+    assert list(temps.iterdir()) == []
+
+
+def test_sample_opens_on_a_studi0_without_fragment(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """An older studi0 whose ``launch`` has no ``fragment`` still opens it."""
+    temps, _ = _sample_setup(monkeypatch, tmp_path)
+    calls: list[tuple[Path, bool]] = []
+
+    def _older_launch(
+        project_root: Path, *, port: int | None = None, open_browser: bool = True
+    ) -> int:
+        calls.append((project_root, open_browser))
+        return EXIT_SUCCESS
+
+    module = types.ModuleType(STUDI0_MODULE)
+    module.launch = _older_launch  # type: ignore[attr-defined]
+    monkeypatch.setitem(sys.modules, STUDI0_MODULE, module)
+
+    assert S0maCLI().run(["studi0", "--sample", "--no-open"]) == EXIT_SUCCESS
+    assert len(calls) == 1
+    assert calls[0][0].name == "support-agent"
+    assert calls[0][1] is False
+    assert capsys.readouterr().out == _SAMPLE_LINE
+    assert list(temps.iterdir()) == []
+
+
+_SIGTERM_CHILD = """
+import sys, time, types
+from s0ma_dsl.cli.main import S0maCLI
+
+def launch(project_root, **kwargs):
+    print("launched", project_root, flush=True)
+    while True:
+        time.sleep(0.1)
+
+module = types.ModuleType("s0ma_studi0")
+module.launch = launch
+sys.modules["s0ma_studi0"] = module
+sys.exit(S0maCLI().run(["studi0", "--sample", "--no-open"]))
+"""
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="SIGTERM is POSIX")
+def test_sample_folder_is_removed_on_sigterm(tmp_path: Path) -> None:
+    """An agent stops a background command with SIGTERM; the folder still goes."""
+    temps = tmp_path / "temps"
+    here = tmp_path / "here"
+    temps.mkdir()
+    here.mkdir()
+    env = {**os.environ, "TMPDIR": str(temps)}
+    child = subprocess.Popen(
+        [sys.executable, "-c", _SIGTERM_CHILD],
+        cwd=here,
+        env=env,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        text=True,
+    )
+    try:
+        assert child.stdout is not None
+        assert child.stdout.readline().startswith("example: support-agent, ")
+        line = child.stdout.readline()
+        assert line.startswith("launched "), line
+        root = Path(line.split(" ", 1)[1].strip())
+        assert root.is_dir()
+        child.send_signal(signal.SIGTERM)
+        assert child.wait(timeout=60) == 128 + signal.SIGTERM
+    finally:
+        if child.poll() is None:
+            child.kill()
+            child.wait()
+    assert not root.exists()
+    assert list(temps.iterdir()) == []
+    assert list(here.iterdir()) == []

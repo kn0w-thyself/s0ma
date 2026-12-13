@@ -32,6 +32,7 @@ s0ma studi0 path/to/project     # view a project elsewhere
 s0ma studi0 --port 8731         # that port, or an error if it is taken
 s0ma studi0 --port 0            # a port the system assigns
 s0ma studi0 --no-open           # serve and print the address without opening a browser
+s0ma studi0 --sample            # show s0ma's own finished sample as an example
 ```
 
 With no `--port`, studi0 serves at `http://studi0.localhost:5710/`. When port 5710 is in use, for example by another studi0, it takes a port the system assigns and says so. The server binds the loopback interface only. It prints the project and the address under studi0's own name first, then the same address on `127.0.0.1` for a browser that does not treat `.localhost` names as this machine, opens your browser at the first, and serves until you interrupt it:
@@ -50,6 +51,8 @@ studi0 serving my-project at http://studi0.localhost:52544/
 ```
 
 The first line keeps its shape, so a script can read the port from it. The name is written into the address and never looked up.
+
+`s0ma studi0 --sample` takes no project. It shows s0ma's own sample, finished, as an example to look around: it builds the sample in a temporary folder of its own, prints one `example:` line naming it, and removes that folder when studi0 stops, so nothing is written in the folder you ran it from. The page opens on the start-here tab, and the graph tab has one part's panel open. A process killed outright, which is how Windows ends a background command, cannot remove the folder, and it stays in the system's temporary folder as `s0ma-sample-...`.
 
 studi0 answers only requests addressed to `studi0.localhost`, `localhost`, or `127.0.0.1`, with any port, so a port forwarded on this machine still works. A request under any other name gets `403` and a `FOREIGN_HOST` error that names the addresses that work. A page elsewhere cannot point a name of its own at this machine and read your project through it. That includes a forwarded address under another domain.
 
