@@ -843,8 +843,9 @@ with its catalog and ledger rows. Net: `living-authored` 61 → 60, total
 
 The page `s0ma walkthrough` prints,
 `packages/s0ma-dsl/src/s0ma_dsl/_walkthrough/walkthrough.md`, is living-authored
-agent instructions: the steps a model follows to walk a person through s0ma's
-sample. It ships in the dsl wheel, so the walk always matches the s0ma that
+agent instructions: the steps a model follows to introduce s0ma to a person:
+what it is, a look around studi0 on a finished example, then a demo that
+builds s0ma's sample. It ships in the dsl wheel, so the walk always matches the s0ma that
 prints it, and the start skill and the setup file run the command rather than
 keep a copy. `integrations/claude/tests/test_show_me_walk.py` holds its
 sentences and commands. Net: `living-authored` 62 → 63, total 198 → 199.

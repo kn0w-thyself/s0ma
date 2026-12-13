@@ -1059,7 +1059,7 @@
     {
       "audience": "agent",
       "disposition": "living-authored",
-      "note": "The page `s0ma walkthrough` prints, shipped in the dsl wheel: the steps a model follows to walk a person through s0ma's sample, one step at a time. The plugin's start skill and the setup file run the command rather than keep a copy. integrations/claude/tests/test_show_me_walk.py holds its sentences and commands, and packages/s0ma-dsl/tests/test_walkthrough.py holds what the command prints.",
+      "note": "The page `s0ma walkthrough` prints, shipped in the dsl wheel: the steps a model follows to introduce s0ma to a person: what it is, a look around studi0 on a finished example, then a demo that builds s0ma's sample one step at a time. The plugin's start skill and the setup file run the command rather than keep a copy. integrations/claude/tests/test_show_me_walk.py holds its sentences and commands, and packages/s0ma-dsl/tests/test_walkthrough.py holds what the command prints.",
       "path": "packages/s0ma-dsl/src/s0ma_dsl/_walkthrough/walkthrough.md"
     },
     {

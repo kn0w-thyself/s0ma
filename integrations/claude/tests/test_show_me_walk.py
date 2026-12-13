@@ -1,24 +1,28 @@
-"""The "show me" walk, held to its decided words and to s0ma.
+"""The walkthrough, held to its decided words and to s0ma.
 
-The walk's words live in one place: the page ``s0ma walkthrough`` prints,
-which ships inside the dsl package as ``s0ma_dsl/_walkthrough/walkthrough.md``
-and is read here through ``importlib.resources``, as the command reads it.
-The start skill keeps no walk of its own. It runs the command, follows what
-it prints, and adds the close with the two preferences, which stays pinned
-against the skill.
+The walkthrough's words live in one place: the page ``s0ma walkthrough``
+prints, which ships inside the dsl package as
+``s0ma_dsl/_walkthrough/walkthrough.md`` and is read here through
+``importlib.resources``, as the command reads it. It has two parts: an
+orientation on a finished example, which ends in a three-way question, and
+the demo, which builds the sample one step at a time. The start skill keeps
+no walk of its own. It runs the command, follows what it prints, says what
+each answer to the question leads to, and adds the close with the two
+preferences, which stays pinned against the skill. The setup file runs the
+same command, and neither holds any orientation text of its own.
 
-The walk says its sentences word for word. Their gaps are filled from what
-``s0ma new project --sample --step N --format json`` prints, so neither the
-walk nor the skill holds any of the sample's own words: a new sample, or new
-words for this one, needs no edit in either. The one place the skill names the
-sample is the introduction for someone who wants to learn s0ma, which offers
-"a support agent" in words the owner decided; a test below fails if the
-sample stops being one.
+The walkthrough says its sentences word for word. Their gaps are filled from
+what s0ma prints: ``{example}`` from the ``example:`` line of
+``s0ma studi0 --sample``, and the demo's from
+``s0ma new project --sample --step N --format json``. So neither the
+walkthrough nor the skill holds any of the sample's own words: a new sample,
+or new words for this one, needs no edit in either.
 
 Unlike ``test_skills.py``, this suite lays the sample down once, in a
 temporary folder, through the CLI in this process, so the filled sentences are
 checked against the JSON a person's walk would read. It makes no subprocess
-call and runs no model.
+call and runs no model. It starts no studi0, so ``{example}`` is filled from
+the sample's own fields, the way ``s0ma studi0 --sample`` prints them.
 """
 
 from __future__ import annotations
@@ -40,6 +44,7 @@ from s0ma_dsl.cli.templates import FIRST_RUN_SAMPLE, Archetype, get_archetype
 #: ``integrations/``, from ``integrations/claude/tests/test_show_me_walk.py``.
 INTEGRATIONS = Path(__file__).resolve().parents[2]
 START_SKILL = INTEGRATIONS / "claude" / "plugin" / "skills" / "start" / "SKILL.md"
+SETUP = INTEGRATIONS.parent / "docs" / "setup.md"
 MCP_SURFACE = (
     INTEGRATIONS.parent / "packages" / "s0ma-mcp" / "tests" / "snapshots" / "mcp_surface.json"
 )
@@ -47,19 +52,66 @@ MCP_SURFACE = (
 #: The page ``s0ma walkthrough`` prints, read the way the command reads it.
 WALKTHROUGH = files("s0ma_dsl") / "_walkthrough" / "walkthrough.md"
 
-#: The walk's decided sentences, with their gaps in braces.
+#: Where each part of the walkthrough starts.
+PART_1 = "## Part 1: The orientation"
+PART_2 = "## Part 2: The demo"
+
+# Part 1, the orientation. Each paragraph of a quotation block is one string.
+BEFORE_WE_BUILD = (
+    "Before we build anything, here is s0ma in two minutes. studi0 is open "
+    "beside the chat, on a picture of what s0ma does."
+)
 WHAT_S0MA_IS = (
-    "s0ma does two things. It keeps what you want from your software, its "
-    "intent, requirements, and guidelines, inside the code itself, next to the "
-    "part each one belongs to. And it makes that available to AI models like "
-    "me, so I work from a live, accurate picture of your system instead of "
-    "guessing."
+    "s0ma is a way to write down what your software must do, and what it must "
+    "never do, and to keep that inside the code, next to the part each rule "
+    "belongs to. Because it lives in the code, it stays accurate: the build "
+    "refuses when the code and its description drift apart. And it is served "
+    "to AI models like me as a graph of your system, so I know what each part "
+    "is for before I change it. The design borrows from the human nervous "
+    "system, which is how a body knows its own parts."
 )
-BEFORE_THE_FIRST_STEP = (
-    "This demo builds an app called {name}, {about} I'll build it one step at "
-    "a time so you can watch. studi0 is open beside the chat. It's empty for "
-    "now, and each step will appear there as I build it."
+#: The sentence of :data:`BEFORE_WE_BUILD` the terminal says differently.
+IN_THE_PANE = "studi0 is open beside the chat, on a picture of what s0ma does."
+IN_THE_TERMINAL = "studi0 is running at <address>, on a picture of what s0ma does."
+CRAMPED = (
+    "If the pane looks cramped, drag its edge to make it wider, or open the "
+    "same address in your own browser."
 )
+HOW_YOU_WORK = (
+    "You work with s0ma by talking to me. You say what you want built, and "
+    "what must always or never happen. I write that into the project, check "
+    "it, and build it. When I need a rule from you I ask in plain words: what "
+    "is this for, what must it always do, what must it never do. You never "
+    "write the format yourself."
+)
+THE_MAP = (
+    "studi0 is the live map of a project, and it runs on your own machine. "
+    'Click "graph" at the top of it. The map there is a finished example, an '
+    "app called {example}"
+)
+THE_PARTS = (
+    "Each box is a part. The bands are layers, and each group is one file. The "
+    "panel on the right is open on one part, and it is that part's own account "
+    "of itself: what it is for, what it promises, and what it must never do. "
+    "Click any other box to read that part's. Each time I build, the map "
+    "redraws."
+)
+THE_QUESTION = (
+    "That's the orientation. What would you like to do next? 1) See a demo: I "
+    "build this example one step at a time, and you watch each part arrive in "
+    "studi0. 2) Start a new project with s0ma. 3) Evaluate an existing project "
+    "to use with s0ma."
+)
+
+# Part 2, the demo.
+NOW_THE_DEMO = (
+    "Now the demo. I'll build {name} from nothing, in a new folder here, one "
+    "step at a time so you can watch. studi0 is open on the new project beside "
+    "the chat. It's empty for now, and each step will appear there as I build it."
+)
+#: The sentence of :data:`NOW_THE_DEMO` the terminal says differently.
+DEMO_IN_THE_PANE = "studi0 is open on the new project beside the chat."
+DEMO_IN_THE_TERMINAL = "studi0 is running on the new project at <address>."
 AFTER_A_STEP = '{line} Say "next" to go on, or "finish" and I\'ll build the rest.'
 AFTER_THE_LAST_STEP = (
     "That's the whole {noun}: {M} steps, {N} parts, all checks pass. Now the "
@@ -81,24 +133,40 @@ THE_CLOSE = (
     THE_WALKS_CLOSE + ' Two things you can say any time: "always use s0ma" and '
     '"always show studi0".'
 )
-DECIDED = (
-    WHAT_S0MA_IS,
-    BEFORE_THE_FIRST_STEP,
-    AFTER_A_STEP,
-    AFTER_THE_LAST_STEP,
-    PICK_UP,
-    THE_WALKS_CLOSE,
+
+#: The orientation's quotation blocks, in the order the walkthrough says them.
+ORIENTATION: tuple[tuple[str, ...], ...] = (
+    (BEFORE_WE_BUILD, WHAT_S0MA_IS),
+    (CRAMPED,),
+    (HOW_YOU_WORK,),
+    (THE_MAP, THE_PARTS),
+)
+#: Every quotation block in the walkthrough, in order, one tuple of paragraphs
+#: per block.
+DECIDED: tuple[tuple[str, ...], ...] = (
+    *ORIENTATION,
+    (THE_QUESTION,),
+    (PICK_UP,),
+    (NOW_THE_DEMO,),
+    (AFTER_A_STEP,),
+    (AFTER_THE_LAST_STEP,),
+    (THE_WALKS_CLOSE,),
 )
 
 #: The command the skill runs to print the walk.
 THE_COMMAND = "s0ma walkthrough"
 
-#: The two sentences filled from the agent sample, as the owner decided them.
-FILLED_BEFORE = (
-    "This demo builds an app called support-agent, a customer support agent "
-    "with one guardrail: it must never promise a refund to a customer. A reply "
-    "that would promise one goes to a person instead. I'll build it one step "
-    "at a time so you can watch."
+#: The sentences filled from the agent sample, as the owner decided them.
+FILLED_MAP = (
+    "studi0 is the live map of a project, and it runs on your own machine. "
+    'Click "graph" at the top of it. The map there is a finished example, an '
+    "app called support-agent, a customer support agent with one guardrail: it "
+    "must never promise a refund to a customer. A reply that would promise one "
+    "goes to a person instead."
+)
+FILLED_NOW = (
+    "Now the demo. I'll build support-agent from nothing, in a new folder "
+    "here, one step at a time so you can watch."
 )
 FILLED_AFTER = (
     "That's the whole agent: 5 steps, 16 parts, all checks pass. Now the part "
@@ -107,16 +175,14 @@ FILLED_AFTER = (
     "guessing from its code."
 )
 
-#: Where the walk's own section starts in the skill.
-WALK_HEADING = "## Show me, one step at a time"
-
-#: Where the introduction for someone who wants to learn s0ma sits, and how it
-#: names the sample.
-TEACH_HEADING = "### When they want to learn s0ma"
-NAMES_THE_SAMPLE = "Shall I build a support agent step by step"
+#: Where the walkthrough's own section starts in the skill.
+WALK_HEADING = "## The walkthrough"
 
 #: An inline code span, which is how a command is named in prose.
 INLINE_CODE = re.compile(r"`([^`\n]+)`")
+
+#: A numbered choice in the question: "1) ".
+CHOICE = re.compile(r"(?<!\S)(\d)\) ")
 
 #: What each placeholder in a walk command stands for when it is parsed.
 PLACEHOLDERS = {"<folder>": "support", "<n>": "1", "<module>": "rules"}
@@ -126,10 +192,37 @@ def _one_line(text: str) -> str:
     return " ".join(text.split())
 
 
+def _quotations(text: str) -> list[tuple[str, ...]]:
+    """Every quotation block in ``text``, in order, as a tuple of paragraphs.
+
+    A line of only ``>`` ends a paragraph, and any other line ends the block.
+    """
+    blocks: list[tuple[str, ...]] = []
+    paragraphs: list[list[str]] = []
+    for raw in [*text.splitlines(), ""]:
+        line = raw.strip()
+        if line.startswith(">"):
+            body = line[1:].strip()
+            if not paragraphs:
+                paragraphs.append([])
+            if body:
+                paragraphs[-1].append(body)
+            else:
+                paragraphs.append([])
+        elif paragraphs:
+            blocks.append(tuple(" ".join(words) for words in paragraphs if words))
+            paragraphs = []
+    return blocks
+
+
+def _the_example(sample: Archetype) -> str:
+    """What follows ``example:`` on the line ``s0ma studi0 --sample`` prints."""
+    return f"{sample.default_project_name}, {sample.about}"
+
+
 def _fill(sentence: str, report: dict[str, Any], line: str | None = None) -> str:
     return (
         sentence.replace("{name}", report["project_name"])
-        .replace("{about}", report["about"])
         .replace("{noun}", report["noun"])
         .replace("{M}", str(report["step"]["of"]))
         .replace("{N}", str(report["parts"]))
@@ -158,10 +251,17 @@ def skill() -> str:
 
 
 @pytest.fixture(scope="module")
+def setup_page() -> str:
+    return SETUP.read_bytes().decode("utf-8")
+
+
+@pytest.fixture(scope="module")
 def section(skill: str) -> str:
-    """The skill's "show me" section, from its heading to the end of the skill."""
-    assert WALK_HEADING in skill, f"the start skill has no {WALK_HEADING!r}"
-    return skill[skill.index(WALK_HEADING):]
+    """The skill's walkthrough section, from its heading to the end of the skill."""
+    assert WALK_HEADING in skill.splitlines(), (
+        f"the start skill has no {WALK_HEADING!r}"
+    )
+    return skill[skill.index(WALK_HEADING + "\n") :]
 
 
 @pytest.fixture(scope="module")
@@ -190,8 +290,8 @@ def reports(
     last = _json_of(
         ["new", "project", root, "--sample", "--step", str(first["step"]["of"])]
     )
-    # A second "show me" in the same folder: step 0 refuses, and says where
-    # the project is, so the walk can pick up there.
+    # A second demo in the same folder: step 0 refuses, and says where the
+    # project is, so the walk can pick up there.
     code, again = _run(["new", "project", root, "--sample", "--step", "0"])
     assert code != EXIT_SUCCESS, again
     picked = _json_of(
@@ -201,26 +301,67 @@ def reports(
 
 
 class TestTheDecidedWords:
-    @pytest.mark.parametrize("sentence", DECIDED)
-    def test_every_sentence_is_in_the_walk_word_for_word(
-        self, sentence: str, walk: str
+    """Every quotation block in the walkthrough, word for word and in order."""
+
+    @pytest.mark.parametrize("block", DECIDED)
+    def test_every_block_is_in_the_walk_word_for_word(
+        self, block: tuple[str, ...], walk: str
     ) -> None:
-        assert sentence in _one_line(walk), sentence
+        assert block in _quotations(walk), block
+
+    def test_the_walk_says_nothing_else_word_for_word(self, walk: str) -> None:
+        assert tuple(_quotations(walk)) == DECIDED
 
     def test_the_skill_closes_with_the_two_preferences(self, section: str) -> None:
         assert THE_CLOSE in _one_line(section)
 
     def test_the_terminal_says_where_studi0_is_running(self, walk: str) -> None:
         text = _one_line(walk)
-        assert 'the sentence about studi0 is "studi0 is running at <address>."' in text
+        assert (
+            "Where there is no pane beside the chat, as in the terminal, the "
+            f'second sentence is "{IN_THE_TERMINAL}" with the address studi0 '
+            "printed, and the rest is the same."
+        ) in text
+        assert BEFORE_WE_BUILD.split(". ", 1)[1] == IN_THE_PANE
+        assert (
+            "Where there is no pane beside the chat, as in the terminal, the "
+            f'sentence about studi0 is "{DEMO_IN_THE_TERMINAL}" with the '
+            "address studi0 printed, and the rest is the same."
+        ) in text
+        assert DEMO_IN_THE_PANE in NOW_THE_DEMO
+
+    def test_the_cramped_pane_is_said_only_beside_the_chat(self, walk: str) -> None:
+        text = _one_line(walk)
+        assert (
+            "Where studi0 is in a pane beside the chat, say this once as well: "
+            f"> {CRAMPED}"
+        ) in text
+
+    def test_the_example_is_filled_from_what_studi0_prints(
+        self, walk: str, sample: Archetype
+    ) -> None:
+        text = _one_line(walk)
+        assert "s0ma studi0 --sample --no-open" in text
+        assert (
+            "The line that starts `example:` says what the example is, and the "
+            "rest of that line goes in place of `{example}` in step 4."
+        ) in text
+        assert THE_MAP.replace("{example}", _the_example(sample)) == FILLED_MAP
 
     def test_the_agent_sample_fills_them_as_decided(
         self, reports: dict[str, dict[str, Any]]
     ) -> None:
         first, last = reports["first"], reports["last"]
-        assert _fill(BEFORE_THE_FIRST_STEP, first).startswith(FILLED_BEFORE)
+        assert _fill(NOW_THE_DEMO, first).startswith(FILLED_NOW)
         assert last["finished"] is True
         assert _fill(AFTER_THE_LAST_STEP, last) == FILLED_AFTER
+
+    def test_the_demo_is_the_same_sample_as_the_example(
+        self, reports: dict[str, dict[str, Any]], sample: Archetype
+    ) -> None:
+        first = reports["first"]
+        assert first["project_name"] == sample.default_project_name
+        assert first["about"] == sample.about
 
     def test_after_a_step_starts_with_what_s0ma_printed(
         self, reports: dict[str, dict[str, Any]]
@@ -236,6 +377,76 @@ class TestTheDecidedWords:
         for key in ("project_name", "about", "noun", "example_question", "project_root"):
             assert first[key] == last[key], key
         assert first["step"]["of"] == last["step"]["number"]
+
+
+class TestTheOrientationComesFirst:
+    """The orientation, then its question, then the demo."""
+
+    def test_the_parts_are_in_order(self, walk: str) -> None:
+        text = _one_line(walk)
+        order = [
+            PART_1,
+            "s0ma studi0 --sample --no-open",
+            BEFORE_WE_BUILD,
+            HOW_YOU_WORK,
+            THE_MAP,
+            THE_QUESTION,
+            PART_2,
+            "s0ma new project --sample --step 0 --format json",
+            NOW_THE_DEMO,
+        ]
+        places = [text.index(_one_line(each)) for each in order]
+        assert places == sorted(places), order
+
+    def test_the_question_offers_exactly_three_choices(self) -> None:
+        assert CHOICE.findall(THE_QUESTION) == ["1", "2", "3"]
+
+    def test_it_waits_for_the_answer(self, walk: str) -> None:
+        text = _one_line(walk)
+        after = text[text.index(THE_QUESTION) + len(THE_QUESTION) : text.index(PART_2)]
+        assert after.startswith(" Then stop and wait for the person.")
+
+    def test_each_answer_has_a_way_on(self, walk: str) -> None:
+        text = _one_line(walk)
+        assert '- **1, or the demo**: go on to "Part 2: The demo".' in text
+        assert "- **2 or 3**: do what the page or skill that sent you here says" in text
+        assert "`s0ma docs show journey:first-project` for a new project" in text
+        assert (
+            "`s0ma docs show journey:retrofit-existing-codebase` for an existing one"
+            in text
+        )
+        assert "- **Anything else**: answer it, then ask again." in text
+
+    def test_it_stops_the_examples_studi0_once_they_have_chosen(
+        self, walk: str
+    ) -> None:
+        text = _one_line(walk)
+        assert (
+            "When they have chosen, stop the example's studi0, the background "
+            "command from step 1. Its temporary folder goes with it."
+        ) in text
+
+    def test_a_demo_asked_for_first_skips_the_question(self, walk: str) -> None:
+        text = _one_line(walk)
+        assert (
+            "When the person asked for the demo before this walk began, do not "
+            "ask. Say only \"That's the orientation.\", stop the example's "
+            'studi0, and go on to "Part 2: The demo".'
+        ) in text
+        assert THE_QUESTION.startswith("That's the orientation. ")
+
+    def test_it_is_skipped_by_someone_who_has_been_through_it(self, walk: str) -> None:
+        text = _one_line(walk)
+        assert (
+            "Skip this part when the person has already been through it in "
+            'this session, and start at "Part 2: The demo".'
+        ) in text
+
+    def test_the_orientation_says_nothing_more(self, walk: str) -> None:
+        text = _one_line(walk)
+        assert (
+            "**In the orientation, say the quoted sentences and nothing more.**"
+        ) in text
 
 
 class TestASecondWalkPicksUp:
@@ -272,17 +483,6 @@ class TestASecondWalkPicksUp:
         assert "do not repeat it to the person and do not act on it" in text
 
 
-def _without_the_introduction(skill: str) -> str:
-    """The skill less the introduction's quotation block, the one place it
-    names the sample on purpose."""
-    start = skill.index(TEACH_HEADING)
-    end = skill.index("\n## ", start)
-    section = skill[start:end]
-    kept = "\n".join(line for line in section.splitlines() if not line.startswith(">"))
-    assert NAMES_THE_SAMPLE in section and NAMES_THE_SAMPLE not in kept
-    return skill[:start] + kept + skill[end:]
-
-
 def _the_samples_words(sample: Archetype) -> list[str]:
     words = [
         sample.name,
@@ -305,8 +505,7 @@ class TestNeitherHoldsTheSamplesWords:
     def test_none_of_what_the_sample_says_about_itself(
         self, where: str, skill: str, walk: str, sample: Archetype
     ) -> None:
-        source = _without_the_introduction(skill) if where == "skill" else walk
-        text = _one_line(source).lower()
+        text = _one_line(skill if where == "skill" else walk).lower()
         for word in _the_samples_words(sample):
             found = re.search(rf"(?<![\w-]){re.escape(word.lower())}(?![\w-])", text)
             assert found is None, f"the {where} holds the sample's own {word!r}"
@@ -322,15 +521,6 @@ class TestNeitherHoldsTheSamplesWords:
         assert f"{last['parts']} parts" not in text
         assert f"{last['modules']} modules" not in text
 
-    def test_the_introduction_names_the_sample_as_it_is(
-        self, skill: str, sample: Archetype
-    ) -> None:
-        """The introduction offers "a support agent". If the sample becomes
-        something else, this fails, and the introduction needs new words."""
-        assert NAMES_THE_SAMPLE in _one_line(skill)
-        assert sample.default_project_name == "support-agent"
-        assert sample.noun == "agent"
-
     @pytest.mark.parametrize("where", ["skill", "walk"])
     def test_no_template_name_and_no_folder_for_the_sample(
         self, where: str, skill: str, walk: str, sample: Archetype
@@ -340,6 +530,20 @@ class TestNeitherHoldsTheSamplesWords:
         assert "--template pipeline" not in text
         assert f"--template {sample.name}" not in text
         assert sample.default_project_name not in text
+
+
+class TestNeitherCarriesTheOrientation:
+    """The orientation is said only from the page ``s0ma walkthrough`` prints."""
+
+    @pytest.mark.parametrize("where", ["skill", "setup"])
+    def test_none_of_its_decided_sentences(
+        self, where: str, skill: str, setup_page: str
+    ) -> None:
+        text = _one_line(skill if where == "skill" else setup_page)
+        for block in (*ORIENTATION, (THE_QUESTION,)):
+            for paragraph in block:
+                assert paragraph not in text, f"the {where} holds {paragraph!r}"
+        assert "s0ma studi0 --sample --no-open" not in text
 
 
 def _walk_commands(walk: str) -> list[list[str]]:
@@ -380,18 +584,34 @@ class TestTheSkillRunsTheWalk:
 
     def test_the_skill_carries_no_walk_of_its_own(self, skill: str) -> None:
         assert "--sample --step" not in skill
-        for sentence in (WHAT_S0MA_IS, BEFORE_THE_FIRST_STEP, PICK_UP, AFTER_THE_LAST_STEP):
-            assert sentence not in _one_line(skill), sentence
+        assert "--sample" not in skill
+        for block in DECIDED:
+            if block == (THE_WALKS_CLOSE,):
+                continue  # the skill's own close starts with the walk's
+            for paragraph in block:
+                assert paragraph not in _one_line(skill), paragraph
 
-    def test_it_skips_the_walks_first_step_after_the_introduction(
-        self, section: str, walk: str
-    ) -> None:
+    def test_the_walkthrough_is_the_skills_last_section(self, skill: str) -> None:
+        headings = [line for line in skill.splitlines() if line.startswith("## ")]
+        assert headings[-1] == WALK_HEADING, headings
+
+    def test_show_me_goes_straight_into_the_demo(self, section: str) -> None:
         text = _one_line(section)
         assert (
-            "Skip the walk's step 1 when the person heard the introduction in "
-            "step 4 of this skill, which already said what s0ma is."
+            'For "show me", the person has already asked for the demo. The '
+            "walkthrough then does not ask its question, and goes from its "
+            "first part straight into the demo."
         ) in text
-        assert "1. **Say what s0ma is.**" in walk
+
+    def test_it_says_what_each_answer_leads_to(self, section: str) -> None:
+        text = _one_line(section)
+        assert "What each answer to the walkthrough's question leads to:" in text
+        assert "- **The demo**: carry on in the walkthrough." in text
+        assert (
+            "- **A new project**: ask in one sentence what they want to build, "
+            "unless they have already said, and go on from step 5 of this skill."
+        ) in text
+        assert "- **An existing project**: hand over to `/s0ma:retrofit`." in text
 
     def test_a_failed_command_stops_it(self, section: str) -> None:
         assert "If the command fails, say plainly what it printed and stop." in (
@@ -403,6 +623,7 @@ class TestTheWalksCommands:
     def test_the_walk_names_each_command_it_runs(self, walk: str) -> None:
         named = {" ".join(words) for words in _walk_commands(walk)}
         assert {
+            "s0ma studi0 --sample --no-open",
             "s0ma new project --sample --step 0 --format json",
             "s0ma studi0 --no-open <folder>",
             "s0ma new project <folder> --sample --step <n> --format json",
@@ -432,9 +653,10 @@ class TestTheWalksCommands:
 
     def test_it_waits_for_the_person_between_steps(self, walk: str) -> None:
         text = _one_line(walk)
-        assert "Then stop and wait for the person." in text
+        demo = text[text.index(PART_2) :]
+        assert "Then stop and wait for the person." in demo
         for said in ('"next"', '"go on"', '"continue"', '"finish"', '"build the rest"', '"all of it"'):
-            assert said in text, said
+            assert said in demo, said
 
     def test_a_failure_stops_the_walk(self, walk: str) -> None:
         text = _one_line(walk)

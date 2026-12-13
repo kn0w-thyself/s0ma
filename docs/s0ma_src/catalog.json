@@ -1978,7 +1978,7 @@
       "kind": "guide",
       "prose_locator": "packages/s0ma-dsl/src/s0ma_dsl/_walkthrough/walkthrough.md",
       "status": "living",
-      "title": "The s0ma walkthrough - the steps a model follows to walk a person through the sample"
+      "title": "The s0ma walkthrough - the steps a model follows to introduce s0ma and walk a person through the sample"
     },
     {
       "audiences": [

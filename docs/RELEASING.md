@@ -239,7 +239,7 @@ The [quick start](quick-start.md) has a person paste one line into Claude, and C
 
 Write down the host, the system, the Claude version and the s0ma version for each pass. The pasted line is not published anywhere until this passes.
 
-**Once, after the first release that carries `s0ma walkthrough`.** When that release is on PyPI and this run passes on it, take the sub-section "With a s0ma that has no walkthrough command" out of `docs/setup.md`, with the sentence above it that sends an older s0ma there. The s0ma that page installs has the command from then on.
+**Once, after the first release that carries `s0ma walkthrough`.** When that release is on PyPI and this run passes on it, take out of `docs/setup.md` what it keeps for an older s0ma: in its step 3, the paragraph that starts "If the installed s0ma has no `walkthrough` command", with the question under it and the sentence after that question, and the whole section "1) The support-agent demo". The s0ma that page installs has the command from then on, and the walkthrough asks the question itself.
 
 ## ☐ OWNER: publish the plugin to the catalog
 

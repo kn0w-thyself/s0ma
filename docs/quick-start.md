@@ -1,8 +1,8 @@
 # Quick start: ask Claude to set s0ma up
 
 The fastest way to start with s0ma is to let Claude install it. You paste one
-line, Claude installs s0ma and says what it is doing as it goes, then asks
-what you want to do and carries on in the same conversation.
+line, Claude installs s0ma and says what it is doing as it goes, then shows
+you around, asks what you want to do, and carries on in the same conversation.
 
 ## What you need
 
@@ -31,19 +31,23 @@ asked to do.
    in your home folder. Nothing in your projects changes.
 2. **Claude installs them**, uv first and then s0ma from PyPI, and tells you
    what it did.
-3. **Claude asks what you want to do**, one of three things:
-   - **Walk through the support-agent demo.** Claude builds s0ma's own sample,
-     a small support agent, one step at a time, and opens studi0, a live map
-     of the project, beside the chat or as a link. If the pane beside the chat
-     is narrow, drag its edge to make it wider. Say "next" for each step, or
-     "finish" for the rest. At the end, ask it a question about the agent: the
-     answer comes from what the project declares about itself.
-   - **Sketch a new s0ma project.** Say in one sentence what you want to
-     build. Claude makes a new folder for it, writes it, checks it, builds it
-     and shows it in studi0.
-   - **Evaluate an existing project for s0ma.** Name a folder. Claude reads it
-     with `s0ma adopt scan`, which changes nothing, and tells you what it
-     found and where it would start.
+3. **Claude shows you around.** It opens studi0, a live map of a project,
+   beside the chat or as a link, on a finished example: s0ma's own sample, a
+   small support agent. In a few sentences it says what s0ma is, how you will
+   work with it, and what you are looking at in studi0. If the pane beside
+   the chat is narrow, drag its edge to make it wider.
+4. **Claude asks what you want to do next**, one of three things:
+   - **See a demo.** Claude builds the example you just saw in a new folder,
+     one step at a time, and each step appears in studi0 as it lands. Say
+     "next" for each step, or "finish" for the rest. At the end, ask it a
+     question about the agent: the answer comes from what the project
+     declares about itself.
+   - **Start a new project.** Say in one sentence what you want to build.
+     Claude makes a new folder for it, writes it, checks it, builds it and
+     shows it in studi0.
+   - **Evaluate an existing project.** Name a folder. Claude reads it with
+     `s0ma adopt scan`, which changes nothing, and tells you what it found
+     and where it would start.
 
 There is no new session to start and nothing to restart. s0ma works through
 Claude from the first answer.

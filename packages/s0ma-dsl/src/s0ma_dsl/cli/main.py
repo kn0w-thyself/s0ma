@@ -4030,14 +4030,18 @@ class S0maCLI:
         )
 
         # --- walkthrough ---
-        # Print the steps an AI model follows to walk a person through
-        # s0ma's sample. The steps ship in this package, so they always
-        # match the s0ma that prints them. No project is needed.
+        # Print the steps an AI model follows to introduce s0ma to a
+        # person: what it is, a look around studi0 on a finished example,
+        # then a demo that builds s0ma's sample. The steps ship in this
+        # package, so they always match the s0ma that prints them. No
+        # project is needed.
         subparsers.add_parser(
             "walkthrough",
             help=(
-                "Print the steps an AI model follows to walk a person "
-                "through s0ma's sample, one step at a time"
+                "Print the steps an AI model follows to introduce s0ma to "
+                "a person: what it is, a look around studi0 on a finished "
+                "example, then a demo that builds s0ma's sample one step "
+                "at a time"
             ),
         )
 

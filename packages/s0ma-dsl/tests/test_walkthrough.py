@@ -1,4 +1,4 @@
-"""``s0ma walkthrough``: the page an AI model follows for the sample's walk.
+"""``s0ma walkthrough``: the page an AI model follows to walk a person through s0ma.
 
 The page ships inside the package, at ``s0ma_dsl/_walkthrough/walkthrough.md``,
 so the walk always matches the s0ma that prints it. The plugin's start skill

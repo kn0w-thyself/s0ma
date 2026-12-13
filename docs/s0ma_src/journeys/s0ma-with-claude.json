@@ -28,19 +28,25 @@
       {
         "approval_boundary": "",
         "expected_outcome": "A page that starts \"The s0ma walkthrough\" and names each command Claude runs next. It needs no project, so it prints the same page from any folder.",
-        "purpose": "Say \"show me\", or choose the demo when Claude asks what you want to do. Claude first prints the steps it follows to walk you through the sample. They ship inside s0ma, so they match the s0ma you have.",
+        "purpose": "Ask Claude to show you s0ma, or paste the setup line. Claude first prints the steps it follows: what s0ma is, a look around studi0 on a finished example, and a demo that builds the sample one step at a time. They ship inside s0ma, so they match the s0ma you have.",
         "surface": "cli:s0ma/walkthrough"
       },
       {
         "approval_boundary": "",
+        "expected_outcome": "studi0 opens on a \"start here\" tab with two pictures: what s0ma does, and how to read the map. The graph tab shows the finished sample, with one part's panel open. s0ma builds the example in a temporary folder and removes it when studi0 stops, so nothing is written in your folder.",
+        "purpose": "Claude opens studi0 on a finished example, s0ma's own sample, and says what s0ma is, how you will work with it, and what studi0 shows. Then it asks what you want next: a demo, a new project, or a look at an existing project.",
+        "surface": "cli:s0ma/studi0"
+      },
+      {
+        "approval_boundary": "",
         "expected_outcome": "The sample at step 0: its project file and no module, with nothing built yet. Claude keeps what the command printed: the folder, what the sample is, and how many steps it has, which is five.",
-        "purpose": "Claude lays down s0ma's own sample, a small support agent, in a new folder inside the one the session is in.",
+        "purpose": "For the demo, Claude lays down s0ma's own sample, a small support agent, in a new folder inside the one the session is in.",
         "surface": "cli:s0ma/new"
       },
       {
         "approval_boundary": "",
         "expected_outcome": "studi0 opens beside the chat where the session can show a page, and as a link where it cannot. It runs on your own machine and never runs the agent.",
-        "purpose": "Claude starts studi0 on the new folder, so you can watch each step arrive.",
+        "purpose": "Claude stops the example's studi0 and starts studi0 on the new folder, so you can watch each step arrive.",
         "surface": "cli:s0ma/studi0"
       },
       {
