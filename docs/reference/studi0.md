@@ -32,7 +32,7 @@ Every fact on this page is read from studi0's own built source when the document
 | `/assets/app.css` | `studi0:action/assets/app.css` | `GET` | The studi0 page's stylesheet, served as the build embedded it. | none | — |
 | `/assets/app.js` | `studi0:action/assets/app.js` | `GET` | The studi0 page's script, served as the build embedded it — the whole of the viewer's behaviour. | none | — |
 | `/` | `studi0:action/index` | `GET` | The studi0 page itself — the one document studi0 hands a browser, which then learns everything it draws from the graph API. | none | — |
-| `/views/{name}/assets/{file}` | `studi0:action/views/{name}/assets/{file}` | `GET` | One of an installed view's own files, and only a file that view's view.json lists, served from disk with the type its extension names. | read | VIEW_ASSET_UNAVAILABLE, VIEW_NOT_FOUND |
+| `/views/{name}/assets/{file}` | `studi0:action/views/{name}/assets/{file}` | `GET` | One of an installed view's own files, and only a file that view's view.json lists, served from disk with the type its extension names, and, for a view that names a worker, with a policy that also lets its page reach that worker. | read | VIEW_ASSET_UNAVAILABLE, VIEW_NOT_FOUND |
 | `/views/{name}/docs/{document}` | `studi0:action/views/{name}/docs/{document}` | `GET` | One JSON document from the folder an installed view reads, under the project's .s0ma folder, served byte for byte and only if it stays inside that folder, is at most 8 MiB and parses as JSON. | read | VIEW_DOCUMENT_INVALID, VIEW_DOCUMENT_NOT_FOUND, VIEW_DOCUMENT_REFUSED, VIEW_DOCUMENT_TOO_LARGE, VIEW_NOT_FOUND |
 
 ## The contracts its build declares
@@ -133,7 +133,7 @@ Id `authority:declared/studi0.presence-marker`, declared as `PRESENCE_PATH_PARTS
 
 ### Views another package adds
 
-Another installed package may add a page of its own, shown under a tab beside the graph. studi0 reads that package's entry point and its `view.json` as data and never imports or runs it; it serves only the files the view lists, and only JSON documents from one folder under the project's `.s0ma`, within the limits below. With no view installed there is no tab and nothing here is served.
+Another installed package may add a page of its own, shown under a tab beside the graph. studi0 reads that package's entry point and its `view.json` as data and never imports or runs it; it serves only the files the view lists, and only JSON documents from one folder under the project's `.s0ma`, within the limits below. A view under the second schema may also name a worker, one address on this machine that its own files may send requests to; studi0 never starts, checks or calls it. With no view installed there is no tab and nothing here is served.
 
 Id `authority:declared/studi0.installed-views`, declared as `VIEW_ENTRY_POINT_GROUP` in [`packages/s0ma-studi0/src/s0ma_studi0/_built/studi0_views.py`](../../packages/s0ma-studi0/src/s0ma_studi0/_built/studi0_views.py).
 
@@ -150,4 +150,6 @@ Id `authority:declared/studi0.installed-views`, declared as `VIEW_ENTRY_POINT_GR
 | `max_depth` | `3` |
 | `route` | `/api/views` |
 | `schema` | `s0ma-studi0-views@1` |
+| `worker_key` | `worker` |
+| `worker_schema` | `s0ma-studi0-view@2` |
 | `writes` | `none` |

@@ -4,29 +4,29 @@
       "s0ma-lang-core": 63,
       "s0ma-lang-dsl": 10,
       "s0ma-lang-mcp": 40,
-      "s0ma-lang-studi0": 87
+      "s0ma-lang-studi0": 92
     },
     "by_kind": {
       "ADAPTER": 2,
       "CONFIG": 2,
-      "CONSTANT": 45,
+      "CONSTANT": 48,
       "FRAMEWORK": 64,
-      "FUNCTION": 79,
+      "FUNCTION": 81,
       "MODEL": 6,
       "ORCHESTRATOR": 1,
       "SERVICE": 1
     },
     "by_layer": {
-      "APPLICATION": 65,
+      "APPLICATION": 69,
       "FRAMEWORK": 74,
-      "PRESENTATION": 61
+      "PRESENTATION": 62
     },
     "by_visibility": {
       "(not declared)": 75,
-      "INTERNAL": 10,
-      "PUBLIC": 115
+      "INTERNAL": 11,
+      "PUBLIC": 119
     },
-    "components": 200
+    "components": 205
   },
   "entries": [
     {
@@ -1184,7 +1184,7 @@
     {
       "distribution": "s0ma-lang-studi0",
       "id": "component:s0ma_studi0.studi0_server.CONTENT_SECURITY_POLICY",
-      "intent": "The Content-Security-Policy header studi0 sends with every answer, on every path, refusals included. It lets a page studi0 serves load scripts, styles, images, frames and data from studi0 itself and from nowhere else, so no script in that page, studi0's own or an installed view's, can send a request off this machine; it lets only studi0's own pages frame a page it serves, and it turns off form submission and a base address. Inline script and inline style are refused by it too, which is why studi0's page loads its script and stylesheet as files.",
+      "intent": "The Content-Security-Policy header studi0 sends with every answer, on every path, refusals included, except the served files of a view that names a worker, which carry this policy with one connect-src directive added (view_policy). It lets a page studi0 serves load scripts, styles, images, frames and data from studi0 itself and from nowhere else, so no script in that page, studi0's own or an installed view's, can send a request off this machine; it lets only studi0's own pages frame a page it serves, and it turns off form submission and a base address. Inline script and inline style are refused by it too, which is why studi0's page loads its script and stylesheet as files.",
       "kind": "CONSTANT",
       "layer": "PRESENTATION",
       "read_from": "packages/s0ma-studi0/src/s0ma_studi0/_built/*.s0ma.json",
@@ -1363,6 +1363,15 @@
     },
     {
       "distribution": "s0ma-lang-studi0",
+      "id": "component:s0ma_studi0.studi0_server.view_policy",
+      "intent": "Chooses the Content-Security-Policy for one answer. Every answer carries CONTENT_SECURITY_POLICY, except a view's own file, served under /views/{name}/assets/{file}, of a view whose view.json names a worker: that answer carries the same policy with connect-src 'self' and the worker added, so that view's page may also reach its worker, and nothing else. studi0 only writes the address into a header; it never starts, checks or calls the worker.",
+      "kind": "FUNCTION",
+      "layer": "PRESENTATION",
+      "read_from": "packages/s0ma-studi0/src/s0ma_studi0/_built/*.s0ma.json",
+      "visibility": "PUBLIC"
+    },
+    {
+      "distribution": "s0ma-lang-studi0",
       "id": "component:s0ma_studi0.studi0_state.BUILD_STATUS_MISSING",
       "intent": "The build status studi0 reports when it cannot find a build to judge: nothing is built, or the build manifest is unreadable, so freshness is a question studi0 has no evidence to answer. The other two statuses — fresh and stale — are never decided here; they arrive verbatim from the graph document's own freshness block, which is the only place source hashes are compared.",
       "kind": "CONSTANT",
@@ -1517,7 +1526,7 @@
     {
       "distribution": "s0ma-lang-studi0",
       "id": "component:s0ma_studi0.studi0_views.InstalledView",
-      "intent": "One view studi0 shows, as its view.json described it and its entry point placed it: its name, its tab's title, the file that is its page, every file it may serve, the folder of documents it reads, and the directory its files are in.",
+      "intent": "One view studi0 shows, as its view.json described it and its entry point placed it: its name, its tab's title, the file that is its page, every file it may serve, the folder of documents it reads, the directory its files are in, and the worker its page may reach, when it names one.",
       "kind": "MODEL",
       "layer": "APPLICATION",
       "read_from": "packages/s0ma-studi0/src/s0ma_studi0/_built/*.s0ma.json",
@@ -1625,7 +1634,7 @@
     {
       "distribution": "s0ma-lang-studi0",
       "id": "component:s0ma_studi0.studi0_views.VIEW_MANIFEST_KEYS",
-      "intent": "Every field a view.json carries, and no others. Any other field is refused rather than ignored, because a field studi0 does not read is a promise the view's author believes is kept and is not.",
+      "intent": "Every field a view.json carries, and no others, apart from the one optional VIEW_WORKER_KEY a description under VIEW_MANIFEST_WORKER_SCHEMA may add. Any other field is refused rather than ignored, because a field studi0 does not read is a promise the view's author believes is kept and is not.",
       "kind": "CONSTANT",
       "layer": "APPLICATION",
       "read_from": "packages/s0ma-studi0/src/s0ma_studi0/_built/*.s0ma.json",
@@ -1643,7 +1652,16 @@
     {
       "distribution": "s0ma-lang-studi0",
       "id": "component:s0ma_studi0.studi0_views.VIEW_MANIFEST_SCHEMA",
-      "intent": "The versioned name a view.json carries in its schema key, so a description written for a later shape is refused by name rather than read as this one.",
+      "intent": "The versioned name a view.json carries in its schema key when it has exactly VIEW_MANIFEST_KEYS, so a description written for a later shape is refused by name rather than read as this one. VIEW_MANIFEST_WORKER_SCHEMA is the one other name studi0 accepts.",
+      "kind": "CONSTANT",
+      "layer": "APPLICATION",
+      "read_from": "packages/s0ma-studi0/src/s0ma_studi0/_built/*.s0ma.json",
+      "visibility": "PUBLIC"
+    },
+    {
+      "distribution": "s0ma-lang-studi0",
+      "id": "component:s0ma_studi0.studi0_views.VIEW_MANIFEST_WORKER_SCHEMA",
+      "intent": "The versioned name a view.json carries when it may also name a worker. A description under this name has exactly VIEW_MANIFEST_KEYS and may add VIEW_WORKER_KEY; a description under VIEW_MANIFEST_SCHEMA that adds it is refused, as any other extra key is.",
       "kind": "CONSTANT",
       "layer": "APPLICATION",
       "read_from": "packages/s0ma-studi0/src/s0ma_studi0/_built/*.s0ma.json",
@@ -1662,6 +1680,15 @@
       "distribution": "s0ma-lang-studi0",
       "id": "component:s0ma_studi0.studi0_views.VIEW_TITLE_MAX_LENGTH",
       "intent": "The longest title a view may give its tab, in characters, so a tab label stays a label.",
+      "kind": "CONSTANT",
+      "layer": "APPLICATION",
+      "read_from": "packages/s0ma-studi0/src/s0ma_studi0/_built/*.s0ma.json",
+      "visibility": "PUBLIC"
+    },
+    {
+      "distribution": "s0ma-lang-studi0",
+      "id": "component:s0ma_studi0.studi0_views.VIEW_WORKER_KEY",
+      "intent": "The one optional key a view.json under VIEW_MANIFEST_WORKER_SCHEMA may add: the address on this machine where the contributing package's own process listens. Its value is http://127.0.0.1: and a port, and nothing else, so the one address a view's page may reach besides studi0 is on this machine and names no path.",
       "kind": "CONSTANT",
       "layer": "APPLICATION",
       "read_from": "packages/s0ma-studi0/src/s0ma_studi0/_built/*.s0ma.json",
@@ -1723,6 +1750,15 @@
     },
     {
       "distribution": "s0ma-lang-studi0",
+      "id": "component:s0ma_studi0.studi0_views._WORKER_ADDRESS",
+      "intent": "What a view's worker may be: http://127.0.0.1: and a decimal port of one to five ASCII digits with no leading zero, and nothing before or after it. The port's upper bound, 65535, is checked on the number.",
+      "kind": "CONSTANT",
+      "layer": "APPLICATION",
+      "read_from": "packages/s0ma-studi0/src/s0ma_studi0/_built/*.s0ma.json",
+      "visibility": "INTERNAL"
+    },
+    {
+      "distribution": "s0ma-lang-studi0",
       "id": "component:s0ma_studi0.studi0_views.discover_views",
       "intent": "Reads the view entry-point group once, when studi0 starts, and decides for each entry whether studi0 shows it. Only the entry point's name and value are read: the value is resolved to a directory without importing anything, and the directory's view.json decides the rest. A name studi0 does not accept, a name more than one installed package claims, a value that cannot be resolved and a description that is not accepted are each refused with one sentence.",
       "kind": "FUNCTION",
@@ -1732,8 +1768,17 @@
     },
     {
       "distribution": "s0ma-lang-studi0",
+      "id": "component:s0ma_studi0.studi0_views.is_worker_address",
+      "intent": "Says whether a value is a worker studi0 accepts: http://127.0.0.1: and a port from 1 to 65535 with no leading zero, and nothing else. read_view_manifest refuses a view.json whose worker is not one, and studi0_server.view_policy writes a worker into a header only when it is one, so an InstalledView built by hand cannot put anything else there.",
+      "kind": "FUNCTION",
+      "layer": "APPLICATION",
+      "read_from": "packages/s0ma-studi0/src/s0ma_studi0/_built/*.s0ma.json",
+      "visibility": "PUBLIC"
+    },
+    {
+      "distribution": "s0ma-lang-studi0",
       "id": "component:s0ma_studi0.studi0_views.read_view_manifest",
-      "intent": "Reads one view's view.json and accepts it only when every part of it is what studi0 serves: the schema it names, exactly the keys it may have, a name that is the entry point's own, a plain-text title short enough for a tab, an .html entry among its assets, every asset a plain file name of an accepted kind that is really a file in the directory, and a folder of documents studi0 does not keep for itself.",
+      "intent": "Reads one view's view.json and accepts it only when every part of it is what studi0 serves: one of the two schemas it names, exactly the keys that schema may have, a name that is the entry point's own, a plain-text title short enough for a tab, an .html entry among its assets, every asset a plain file name of an accepted kind that is really a file in the directory, a folder of documents studi0 does not keep for itself, and, under VIEW_MANIFEST_WORKER_SCHEMA, a worker that is one loopback address and port when it names one. A description under VIEW_MANIFEST_SCHEMA is read and refused exactly as it was before the second schema existed.",
       "kind": "FUNCTION",
       "layer": "APPLICATION",
       "read_from": "packages/s0ma-studi0/src/s0ma_studi0/_built/*.s0ma.json",
@@ -1778,7 +1823,7 @@
     {
       "distribution": "s0ma-lang-studi0",
       "id": "component:s0ma_studi0.studi0_views.views_document",
-      "intent": "Renders the answer to GET /api/views: the views studi0 shows, each with its name, its tab's title and the address of its page, and the ones it refused, each with its reason. The page builds its tabs from this and from nothing else.",
+      "intent": "Renders the answer to GET /api/views: the views studi0 shows, each with its name, its tab's title, the address of its page and, for a view that names one, its worker, and the ones it refused, each with its reason. The page builds its tabs from this and from nothing else.",
       "kind": "FUNCTION",
       "layer": "APPLICATION",
       "read_from": "packages/s0ma-studi0/src/s0ma_studi0/_built/*.s0ma.json",
@@ -1838,8 +1883,8 @@
       "source": "packages/s0ma-mcp/src/s0ma_mcp/_built/*.s0ma.json"
     },
     {
-      "components": 87,
-      "content_sha256": "38de36fd430fdeb29fad1ff5182e8015edf96754892841bc658dca692ca26ad6",
+      "components": 92,
+      "content_sha256": "a06c5215eb75d260135a38c9d1c0a0bf7eee43df1545ca459c7f150a2ab6a739",
       "source": "packages/s0ma-studi0/src/s0ma_studi0/_built/*.s0ma.json"
     },
     {
@@ -1857,6 +1902,6 @@
   "source": {
     "model_schema": "s0ma-docs-model@1",
     "release_version": "0.26.0",
-    "snapshot_hash": "sha256:2b1637cc9eae5a84"
+    "snapshot_hash": "sha256:f85c8d13892e74ca"
   }
 }

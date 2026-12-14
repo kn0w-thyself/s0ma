@@ -146,7 +146,7 @@ Effects are read from the thing itself wherever the thing declares them: `none`,
 | /assets/app.css | `studi0:action/assets/app.css` | The studi0 page's stylesheet, served as the build embedded it. | none | bound |
 | /assets/app.js | `studi0:action/assets/app.js` | The studi0 page's script, served as the build embedded it — the whole of the viewer's behaviour. | none | bound |
 | / | `studi0:action/index` | The studi0 page itself — the one document studi0 hands a browser, which then learns everything it draws from the graph API. | none | bound |
-| /views/{name}/assets/{file} | `studi0:action/views/{name}/assets/{file}` | One of an installed view's own files, and only a file that view's view.json lists, served from disk with the type its extension names. | read | bound |
+| /views/{name}/assets/{file} | `studi0:action/views/{name}/assets/{file}` | One of an installed view's own files, and only a file that view's view.json lists, served from disk with the type its extension names, and, for a view that names a worker, with a policy that also lets its page reach that worker. | read | bound |
 | /views/{name}/docs/{document} | `studi0:action/views/{name}/docs/{document}` | One JSON document from the folder an installed view reads, under the project's .s0ma folder, served byte for byte and only if it stays inside that folder, is at most 8 MiB and parses as JSON. | read | bound |
 
 ## The self-description interface

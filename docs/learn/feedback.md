@@ -65,4 +65,4 @@ Do not describe a feedback report as anonymous; it is pseudonymous and locally r
 
 - Topic id: `concept:feedback`
 - Release: `0.26.0 (preview)`
-- Documentation snapshot: `sha256:2b1637cc9eae5a84`
+- Documentation snapshot: `sha256:f85c8d13892e74ca`

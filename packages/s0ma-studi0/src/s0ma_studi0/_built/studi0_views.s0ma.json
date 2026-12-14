@@ -81,12 +81,43 @@
       },
       "intent": {
         "state": "value",
-        "value": "The versioned name a view.json carries in its schema key, so a description written for a later shape is refused by name rather than read as this one."
+        "value": "The versioned name a view.json carries in its schema key when it has exactly VIEW_MANIFEST_KEYS, so a description written for a later shape is refused by name rather than read as this one. VIEW_MANIFEST_WORKER_SCHEMA is the one other name studi0 accepts."
       },
       "kind": "CONSTANT",
       "location": {
         "end_line": 42,
         "start_line": 34
+      },
+      "visibility": "PUBLIC"
+    },
+    {
+      "canonical_id": "studi0_views::VIEW_MANIFEST_WORKER_SCHEMA",
+      "declaration_type": "cell",
+      "fields": {
+        "covered_by": {
+          "state": "value",
+          "value": [
+            "tests/test_views.py — a view.json that names a worker is accepted",
+            "tests/test_views.py — every way a view.json can be wrong is refused with a reason"
+          ]
+        },
+        "invariants": {
+          "state": "none"
+        },
+        "schema": {
+          "state": "value",
+          "value": "str constant. Value: s0ma-studi0-view@2."
+        },
+        "value": "s0ma-studi0-view@2"
+      },
+      "intent": {
+        "state": "value",
+        "value": "The versioned name a view.json carries when it may also name a worker. A description under this name has exactly VIEW_MANIFEST_KEYS and may add VIEW_WORKER_KEY; a description under VIEW_MANIFEST_SCHEMA that adds it is refused, as any other extra key is."
+      },
+      "kind": "CONSTANT",
+      "location": {
+        "end_line": 52,
+        "start_line": 44
       },
       "visibility": "PUBLIC"
     },
@@ -118,12 +149,43 @@
       },
       "intent": {
         "state": "value",
-        "value": "Every field a view.json carries, and no others. Any other field is refused rather than ignored, because a field studi0 does not read is a promise the view's author believes is kept and is not."
+        "value": "Every field a view.json carries, and no others, apart from the one optional VIEW_WORKER_KEY a description under VIEW_MANIFEST_WORKER_SCHEMA may add. Any other field is refused rather than ignored, because a field studi0 does not read is a promise the view's author believes is kept and is not."
       },
       "kind": "CONSTANT",
       "location": {
-        "end_line": 52,
-        "start_line": 44
+        "end_line": 62,
+        "start_line": 54
+      },
+      "visibility": "PUBLIC"
+    },
+    {
+      "canonical_id": "studi0_views::VIEW_WORKER_KEY",
+      "declaration_type": "cell",
+      "fields": {
+        "covered_by": {
+          "state": "value",
+          "value": [
+            "tests/test_views.py — a view.json that names a worker is accepted",
+            "tests/test_views.py — a worker that is not one loopback address and port is refused"
+          ]
+        },
+        "invariants": {
+          "state": "none"
+        },
+        "schema": {
+          "state": "value",
+          "value": "str constant. Value: worker."
+        },
+        "value": "worker"
+      },
+      "intent": {
+        "state": "value",
+        "value": "The one optional key a view.json under VIEW_MANIFEST_WORKER_SCHEMA may add: the address on this machine where the contributing package's own process listens. Its value is http://127.0.0.1: and a port, and nothing else, so the one address a view's page may reach besides studi0 is on this machine and names no path."
+      },
+      "kind": "CONSTANT",
+      "location": {
+        "end_line": 72,
+        "start_line": 64
       },
       "visibility": "PUBLIC"
     },
@@ -152,8 +214,8 @@
       },
       "kind": "CONSTANT",
       "location": {
-        "end_line": 62,
-        "start_line": 54
+        "end_line": 82,
+        "start_line": 74
       },
       "visibility": "PUBLIC"
     },
@@ -182,8 +244,8 @@
       },
       "kind": "CONSTANT",
       "location": {
-        "end_line": 78,
-        "start_line": 64
+        "end_line": 98,
+        "start_line": 84
       },
       "visibility": "PUBLIC"
     },
@@ -212,8 +274,8 @@
       },
       "kind": "CONSTANT",
       "location": {
-        "end_line": 88,
-        "start_line": 80
+        "end_line": 108,
+        "start_line": 100
       },
       "visibility": "PUBLIC"
     },
@@ -242,8 +304,8 @@
       },
       "kind": "CONSTANT",
       "location": {
-        "end_line": 98,
-        "start_line": 90
+        "end_line": 118,
+        "start_line": 110
       },
       "visibility": "PUBLIC"
     },
@@ -272,8 +334,8 @@
       },
       "kind": "CONSTANT",
       "location": {
-        "end_line": 108,
-        "start_line": 100
+        "end_line": 128,
+        "start_line": 120
       },
       "visibility": "PUBLIC"
     },
@@ -301,8 +363,8 @@
       },
       "kind": "CONSTANT",
       "location": {
-        "end_line": 126,
-        "start_line": 110
+        "end_line": 146,
+        "start_line": 130
       },
       "visibility": "PUBLIC"
     },
@@ -330,8 +392,8 @@
       },
       "kind": "CONSTANT",
       "location": {
-        "end_line": 144,
-        "start_line": 128
+        "end_line": 164,
+        "start_line": 148
       },
       "visibility": "PUBLIC"
     },
@@ -359,8 +421,8 @@
       },
       "kind": "CONSTANT",
       "location": {
-        "end_line": 159,
-        "start_line": 146
+        "end_line": 179,
+        "start_line": 166
       },
       "visibility": "PUBLIC"
     },
@@ -388,8 +450,8 @@
       },
       "kind": "CONSTANT",
       "location": {
-        "end_line": 179,
-        "start_line": 161
+        "end_line": 199,
+        "start_line": 181
       },
       "visibility": "PUBLIC"
     },
@@ -417,8 +479,8 @@
       },
       "kind": "CONSTANT",
       "location": {
-        "end_line": 194,
-        "start_line": 181
+        "end_line": 214,
+        "start_line": 201
       },
       "visibility": "PUBLIC"
     },
@@ -446,8 +508,8 @@
       },
       "kind": "CONSTANT",
       "location": {
-        "end_line": 209,
-        "start_line": 196
+        "end_line": 229,
+        "start_line": 216
       },
       "visibility": "PUBLIC"
     },
@@ -473,8 +535,8 @@
       },
       "kind": "CONSTANT",
       "location": {
-        "end_line": 219,
-        "start_line": 211
+        "end_line": 239,
+        "start_line": 231
       },
       "visibility": "INTERNAL"
     },
@@ -499,8 +561,8 @@
       },
       "kind": "CONSTANT",
       "location": {
-        "end_line": 229,
-        "start_line": 221
+        "end_line": 249,
+        "start_line": 241
       },
       "visibility": "INTERNAL"
     },
@@ -525,8 +587,8 @@
       },
       "kind": "CONSTANT",
       "location": {
-        "end_line": 239,
-        "start_line": 231
+        "end_line": 259,
+        "start_line": 251
       },
       "visibility": "INTERNAL"
     },
@@ -551,8 +613,8 @@
       },
       "kind": "CONSTANT",
       "location": {
-        "end_line": 249,
-        "start_line": 241
+        "end_line": 269,
+        "start_line": 261
       },
       "visibility": "INTERNAL"
     },
@@ -577,8 +639,37 @@
       },
       "kind": "CONSTANT",
       "location": {
-        "end_line": 259,
-        "start_line": 251
+        "end_line": 279,
+        "start_line": 271
+      },
+      "visibility": "INTERNAL"
+    },
+    {
+      "canonical_id": "studi0_views::_WORKER_ADDRESS",
+      "declaration_type": "cell",
+      "fields": {
+        "covered_by": {
+          "state": "value",
+          "value": [
+            "tests/test_views.py — a worker that is not one loopback address and port is refused"
+          ]
+        },
+        "invariants": {
+          "state": "none"
+        },
+        "schema": {
+          "state": "value",
+          "value": "re.Pattern[str] constant, matched whole, whose one group is the port."
+        }
+      },
+      "intent": {
+        "state": "value",
+        "value": "What a view's worker may be: http://127.0.0.1: and a decimal port of one to five ASCII digits with no leading zero, and nothing before or after it. The port's upper bound, 65535, is checked on the number."
+      },
+      "kind": "CONSTANT",
+      "location": {
+        "end_line": 289,
+        "start_line": 281
       },
       "visibility": "INTERNAL"
     },
@@ -598,17 +689,17 @@
         },
         "schema": {
           "state": "value",
-          "value": "Frozen dataclass. name: str — the entry point's name; title: str — plain text, at most VIEW_TITLE_MAX_LENGTH characters; entry: str — one of assets, an .html file; assets: tuple[str, ...] — the file names it may serve, in view.json's order; documents: str — the folder under <project>/.s0ma/ its documents are read from; directory: Path — the resolved directory that holds view.json."
+          "value": "Frozen dataclass. name: str — the entry point's name; title: str — plain text, at most VIEW_TITLE_MAX_LENGTH characters; entry: str — one of assets, an .html file; assets: tuple[str, ...] — the file names it may serve, in view.json's order; documents: str — the folder under <project>/.s0ma/ its documents are read from; directory: Path — the resolved directory that holds view.json; worker: str | None — http://127.0.0.1:<port> when its view.json names a worker, None otherwise."
         }
       },
       "intent": {
         "state": "value",
-        "value": "One view studi0 shows, as its view.json described it and its entry point placed it: its name, its tab's title, the file that is its page, every file it may serve, the folder of documents it reads, and the directory its files are in."
+        "value": "One view studi0 shows, as its view.json described it and its entry point placed it: its name, its tab's title, the file that is its page, every file it may serve, the folder of documents it reads, the directory its files are in, and the worker its page may reach, when it names one."
       },
       "kind": "MODEL",
       "location": {
-        "end_line": 278,
-        "start_line": 261
+        "end_line": 309,
+        "start_line": 291
       },
       "visibility": "PUBLIC"
     },
@@ -636,8 +727,8 @@
       },
       "kind": "MODEL",
       "location": {
-        "end_line": 300,
-        "start_line": 280
+        "end_line": 331,
+        "start_line": 311
       },
       "visibility": "PUBLIC"
     },
@@ -665,8 +756,8 @@
       },
       "kind": "CONSTANT",
       "location": {
-        "end_line": 310,
-        "start_line": 302
+        "end_line": 341,
+        "start_line": 333
       },
       "visibility": "PUBLIC"
     },
@@ -731,13 +822,13 @@
       },
       "kind": "FUNCTION",
       "location": {
-        "end_line": 409,
-        "start_line": 366
+        "end_line": 440,
+        "start_line": 397
       },
       "visibility": "PUBLIC"
     },
     {
-      "canonical_id": "studi0_views::read_view_manifest",
+      "canonical_id": "studi0_views::is_worker_address",
       "declaration_type": "nerve",
       "fields": {
         "consumes_via_dict": {
@@ -746,8 +837,8 @@
         "covered_by": {
           "state": "value",
           "value": [
-            "tests/test_views.py — a valid view.json is accepted",
-            "tests/test_views.py — every way a view.json can be wrong is refused with a reason"
+            "tests/test_views.py — a worker that is not one loopback address and port is refused",
+            "tests/test_views.py — a hand-built view whose worker is not one loopback address and port gets the usual policy"
           ]
         },
         "declares_attributes": {
@@ -762,15 +853,15 @@
         },
         "expects": {
           "state": "value",
-          "value": "name is the entry point's name; directory is the directory resolve_view_directory found"
+          "value": "value is any value, from a parsed view.json or from an InstalledView"
         },
         "forbids": {
           "state": "value",
-          "value": "Never executes anything it reads, and never accepts a description it had to repair."
+          "value": "Never accepts a value with any character outside the address, so a carriage return, a line feed or a semicolon never passes."
         },
         "guarantees": {
           "state": "value",
-          "value": "Returns an InstalledView when the description is accepted, and otherwise the one-sentence reason it was refused. Reads view.json and checks that each listed asset exists, and reads nothing else."
+          "value": "Returns True only for a str that _WORKER_ADDRESS matches whole and whose port is at most 65535, and False for everything else, a value of another type included. Reads nothing."
         },
         "interface": {
           "state": "none"
@@ -793,12 +884,81 @@
       },
       "intent": {
         "state": "value",
-        "value": "Reads one view's view.json and accepts it only when every part of it is what studi0 serves: the schema it names, exactly the keys it may have, a name that is the entry point's own, a plain-text title short enough for a tab, an .html entry among its assets, every asset a plain file name of an accepted kind that is really a file in the directory, and a folder of documents studi0 does not keep for itself."
+        "value": "Says whether a value is a worker studi0 accepts: http://127.0.0.1: and a port from 1 to 65535 with no leading zero, and nothing else. read_view_manifest refuses a view.json whose worker is not one, and studi0_server.view_policy writes a worker into a header only when it is one, so an InstalledView built by hand cannot put anything else there."
       },
       "kind": "FUNCTION",
       "location": {
-        "end_line": 507,
-        "start_line": 411
+        "end_line": 468,
+        "start_line": 442
+      },
+      "visibility": "PUBLIC"
+    },
+    {
+      "canonical_id": "studi0_views::read_view_manifest",
+      "declaration_type": "nerve",
+      "fields": {
+        "consumes_via_dict": {
+          "state": "none"
+        },
+        "covered_by": {
+          "state": "value",
+          "value": [
+            "tests/test_views.py — a valid view.json is accepted",
+            "tests/test_views.py — a view.json that names a worker is accepted",
+            "tests/test_views.py — every way a view.json can be wrong is refused with a reason",
+            "tests/test_views.py — a worker that is not one loopback address and port is refused",
+            "tests/test_views.py — studi0 never connects to a view's worker"
+          ]
+        },
+        "declares_attributes": {
+          "state": "none"
+        },
+        "depends_on": {
+          "state": "none"
+        },
+        "evaluates_at": "FUNCTION_BOUNDARY",
+        "expected_exceptions": {
+          "state": "none"
+        },
+        "expects": {
+          "state": "value",
+          "value": "name is the entry point's name; directory is the directory resolve_view_directory found"
+        },
+        "forbids": {
+          "state": "value",
+          "value": "Never executes anything it reads, and never accepts a description it had to repair."
+        },
+        "guarantees": {
+          "state": "value",
+          "value": "Returns an InstalledView when the description is accepted, and otherwise the one-sentence reason it was refused. The InstalledView's worker is the worker the description names, or None. Reads view.json and checks that each listed asset exists, and reads nothing else; never connects to the worker."
+        },
+        "interface": {
+          "state": "none"
+        },
+        "internal_helpers": {
+          "state": "none"
+        },
+        "latency_ms": {
+          "state": "none"
+        },
+        "provides": {
+          "state": "none"
+        },
+        "raises": {
+          "state": "none"
+        },
+        "returns": {
+          "state": "none"
+        }
+      },
+      "intent": {
+        "state": "value",
+        "value": "Reads one view's view.json and accepts it only when every part of it is what studi0 serves: one of the two schemas it names, exactly the keys that schema may have, a name that is the entry point's own, a plain-text title short enough for a tab, an .html entry among its assets, every asset a plain file name of an accepted kind that is really a file in the directory, a folder of documents studi0 does not keep for itself, and, under VIEW_MANIFEST_WORKER_SCHEMA, a worker that is one loopback address and port when it names one. A description under VIEW_MANIFEST_SCHEMA is read and refused exactly as it was before the second schema existed."
+      },
+      "kind": "FUNCTION",
+      "location": {
+        "end_line": 589,
+        "start_line": 470
       },
       "visibility": "PUBLIC"
     },
@@ -813,7 +973,8 @@
           "state": "value",
           "value": [
             "tests/test_views.py — discovery reads the entry-point group and never loads it",
-            "tests/test_views.py — an entry point that cannot be resolved is refused"
+            "tests/test_views.py — an entry point that cannot be resolved is refused",
+            "tests/test_views.py — studi0 never connects to a view's worker"
           ]
         },
         "declares_attributes": {
@@ -863,8 +1024,8 @@
       },
       "kind": "FUNCTION",
       "location": {
-        "end_line": 567,
-        "start_line": 509
+        "end_line": 649,
+        "start_line": 591
       },
       "visibility": "PUBLIC"
     },
@@ -927,8 +1088,8 @@
       },
       "kind": "FUNCTION",
       "location": {
-        "end_line": 599,
-        "start_line": 569
+        "end_line": 681,
+        "start_line": 651
       },
       "visibility": "PUBLIC"
     },
@@ -943,7 +1104,8 @@
           "state": "value",
           "value": [
             "tests/test_views.py — /api/views lists what was shown and what was refused",
-            "tests/test_views.py — with nothing installed both lists are empty"
+            "tests/test_views.py — with nothing installed both lists are empty",
+            "tests/test_views.py — /api/views names a worker only for a view that sets one"
           ]
         },
         "declares_attributes": {
@@ -966,7 +1128,7 @@
         },
         "guarantees": {
           "state": "value",
-          "value": "Returns {'schema': VIEWS_SCHEMA, 'views': [{'name', 'title', 'entry'}], 'refused': [{'name', 'reason'}]}, where entry is /views/<name>/assets/<entry>; with nothing installed both lists are empty."
+          "value": "Returns {'schema': VIEWS_SCHEMA, 'views': [{'name', 'title', 'entry'}], 'refused': [{'name', 'reason'}]}, where entry is /views/<name>/assets/<entry>, and a view whose worker is set also carries 'worker'; a view with no worker carries exactly the three keys, so the document for views that name none is the same as it was before workers existed. With nothing installed both lists are empty."
         },
         "interface": {
           "state": "none"
@@ -989,12 +1151,12 @@
       },
       "intent": {
         "state": "value",
-        "value": "Renders the answer to GET /api/views: the views studi0 shows, each with its name, its tab's title and the address of its page, and the ones it refused, each with its reason. The page builds its tabs from this and from nothing else."
+        "value": "Renders the answer to GET /api/views: the views studi0 shows, each with its name, its tab's title, the address of its page and, for a view that names one, its worker, and the ones it refused, each with its reason. The page builds its tabs from this and from nothing else."
       },
       "kind": "FUNCTION",
       "location": {
-        "end_line": 635,
-        "start_line": 601
+        "end_line": 721,
+        "start_line": 683
       },
       "visibility": "PUBLIC"
     },
@@ -1065,8 +1227,8 @@
       },
       "kind": "FUNCTION",
       "location": {
-        "end_line": 675,
-        "start_line": 637
+        "end_line": 761,
+        "start_line": 723
       },
       "visibility": "PUBLIC"
     },
@@ -1138,8 +1300,8 @@
       },
       "kind": "FUNCTION",
       "location": {
-        "end_line": 730,
-        "start_line": 677
+        "end_line": 816,
+        "start_line": 763
       },
       "visibility": "PUBLIC"
     }
@@ -1174,6 +1336,15 @@
         "relation": "CALLS",
         "source": "studi0_views::discover_views",
         "target": "studi0_views::resolve_view_directory"
+      },
+      {
+        "carries": "what a worker may be",
+        "coupling": "TIGHT",
+        "intent": "is_worker_address READS _WORKER_ADDRESS: what a worker may be",
+        "origin": "inline_depends_on",
+        "relation": "READS",
+        "source": "studi0_views::is_worker_address",
+        "target": "studi0_views::_WORKER_ADDRESS"
       },
       {
         "carries": "the kinds of file a view may list",
@@ -1212,6 +1383,15 @@
         "target": "studi0_views::VIEW_MANIFEST_SCHEMA"
       },
       {
+        "carries": "the schema under which a description may name a worker",
+        "coupling": "TIGHT",
+        "intent": "read_view_manifest READS VIEW_MANIFEST_WORKER_SCHEMA: the schema under which a description may name a worker",
+        "origin": "inline_depends_on",
+        "relation": "READS",
+        "source": "studi0_views::read_view_manifest",
+        "target": "studi0_views::VIEW_MANIFEST_WORKER_SCHEMA"
+      },
+      {
         "carries": "the longest title",
         "coupling": "TIGHT",
         "intent": "read_view_manifest READS VIEW_TITLE_MAX_LENGTH: the longest title",
@@ -1219,6 +1399,24 @@
         "relation": "READS",
         "source": "studi0_views::read_view_manifest",
         "target": "studi0_views::VIEW_TITLE_MAX_LENGTH"
+      },
+      {
+        "carries": "the one optional key",
+        "coupling": "TIGHT",
+        "intent": "read_view_manifest READS VIEW_WORKER_KEY: the one optional key",
+        "origin": "inline_depends_on",
+        "relation": "READS",
+        "source": "studi0_views::read_view_manifest",
+        "target": "studi0_views::VIEW_WORKER_KEY"
+      },
+      {
+        "carries": "the worker the description names",
+        "coupling": "TIGHT",
+        "intent": "read_view_manifest CALLS is_worker_address: the worker the description names",
+        "origin": "inline_depends_on",
+        "relation": "CALLS",
+        "source": "studi0_views::read_view_manifest",
+        "target": "studi0_views::is_worker_address"
       },
       {
         "carries": "what a part of the dotted path may be",
@@ -1318,6 +1516,15 @@
         "relation": "READS",
         "source": "studi0_views::views_document",
         "target": "studi0_views::VIEWS_SCHEMA"
+      },
+      {
+        "carries": "the key a view's worker is listed under",
+        "coupling": "TIGHT",
+        "intent": "views_document READS VIEW_WORKER_KEY: the key a view's worker is listed under",
+        "origin": "inline_depends_on",
+        "relation": "READS",
+        "source": "studi0_views::views_document",
+        "target": "studi0_views::VIEW_WORKER_KEY"
       }
     ],
     "derived": [
@@ -1385,7 +1592,9 @@
       "VIEW_ENTRY_POINT_GROUP",
       "VIEW_MANIFEST_NAME",
       "VIEW_MANIFEST_SCHEMA",
+      "VIEW_MANIFEST_WORKER_SCHEMA",
       "VIEW_MANIFEST_KEYS",
+      "VIEW_WORKER_KEY",
       "VIEWS_SCHEMA",
       "VIEW_ASSET_TYPES",
       "VIEW_FILE_MAX_BYTES",
@@ -1401,6 +1610,7 @@
       "ViewRegistry",
       "NO_VIEWS",
       "resolve_view_directory",
+      "is_worker_address",
       "read_view_manifest",
       "discover_views",
       "view_lines",
@@ -1424,8 +1634,8 @@
       },
       "layer": "APPLICATION",
       "location": {
-        "end_line": 321,
-        "start_line": 312
+        "end_line": 352,
+        "start_line": 343
       },
       "module": "studi0_views",
       "name": "_json_answer",
@@ -1445,8 +1655,8 @@
       },
       "layer": "APPLICATION",
       "location": {
-        "end_line": 328,
-        "start_line": 323
+        "end_line": 359,
+        "start_line": 354
       },
       "module": "studi0_views",
       "name": "_is_plain_segment",
@@ -1466,8 +1676,8 @@
       },
       "layer": "APPLICATION",
       "location": {
-        "end_line": 339,
-        "start_line": 330
+        "end_line": 370,
+        "start_line": 361
       },
       "module": "studi0_views",
       "name": "_inside",
@@ -1487,8 +1697,8 @@
       },
       "layer": "APPLICATION",
       "location": {
-        "end_line": 357,
-        "start_line": 341
+        "end_line": 388,
+        "start_line": 372
       },
       "module": "studi0_views",
       "name": "_read_capped",
@@ -1508,8 +1718,8 @@
       },
       "layer": "APPLICATION",
       "location": {
-        "end_line": 364,
-        "start_line": 359
+        "end_line": 395,
+        "start_line": 390
       },
       "module": "studi0_views",
       "name": "_refuse_constant",
@@ -1546,13 +1756,13 @@
   },
   "integrations": [],
   "module": {
-    "content_hash": "sha256:e310e5a6ec9a46cb5ad10f79854e35558834c0698f8edb00e81f1fe066f7aa84",
+    "content_hash": "sha256:db3d175e19934944e6457ad2b6694baebad521f549e494cccbcf9bab7c0634e0",
     "exports_helpers": {
       "state": "none"
     },
     "intent": {
       "state": "value",
-      "value": "Installed views: a second page another installed package may add to studi0, shown under its own tab beside the graph (FR-STUDI0-11). A view is data, never code studi0 runs: an entry point in the s0ma_studi0.views group names a package directory, and that directory holds a view.json that lists the static files the view is made of and names the one folder under the project's .s0ma/ whose JSON documents it reads. studi0 reads the entry point's name and value and those files, and nothing else: it never imports the contributing package and never calls anything in it. A view that cannot be resolved, or whose view.json is not what this module accepts, is refused: it is not shown, and it is named with one sentence saying why."
+      "value": "Installed views: a second page another installed package may add to studi0, shown under its own tab beside the graph (FR-STUDI0-11). A view is data, never code studi0 runs: an entry point in the s0ma_studi0.views group names a package directory, and that directory holds a view.json that lists the static files the view is made of and names the one folder under the project's .s0ma/ whose JSON documents it reads. studi0 reads the entry point's name and value and those files, and nothing else: it never imports the contributing package and never calls anything in it. A view.json may also name a worker: one address on this machine where the contributing package's own process listens, which studi0 records and passes to the policy its server sends with that view's own files, and never starts, checks or calls. A view that cannot be resolved, or whose view.json is not what this module accepts, is refused: it is not shown, and it is named with one sentence saying why."
     },
     "layer": "APPLICATION",
     "name": "studi0_views",
@@ -1562,6 +1772,6 @@
     "version": "0.26.0"
   },
   "schema_version": "3.0.0",
-  "source_hash": "sha256:e310e5a6ec9a46cb",
+  "source_hash": "sha256:db3d175e19934944",
   "transpiler_version": "1.0.0"
 }

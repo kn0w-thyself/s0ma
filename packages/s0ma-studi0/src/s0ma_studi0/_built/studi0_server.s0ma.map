@@ -3,21 +3,21 @@
     "declarations": [
       {
         "body_output": {
-          "end_line": 64,
-          "start_line": 58
+          "end_line": 65,
+          "start_line": 59
         },
         "body_source": {
           "end_line": 28,
           "start_line": 22
         },
         "decorator_output": {
-          "end_line": 56,
-          "start_line": 50
+          "end_line": 57,
+          "start_line": 51
         },
         "name": "Studi0ServerConfig",
         "output": {
-          "end_line": 64,
-          "start_line": 50
+          "end_line": 65,
+          "start_line": 51
         },
         "source": {
           "end_line": 28,
@@ -27,8 +27,8 @@
       },
       {
         "body_output": {
-          "end_line": 69,
-          "start_line": 66
+          "end_line": 70,
+          "start_line": 67
         },
         "body_source": {
           "end_line": 41,
@@ -36,8 +36,8 @@
         },
         "name": "CONTENT_SECURITY_POLICY",
         "output": {
-          "end_line": 77,
-          "start_line": 66
+          "end_line": 78,
+          "start_line": 67
         },
         "source": {
           "end_line": 41,
@@ -47,8 +47,8 @@
       },
       {
         "body_output": {
-          "end_line": 152,
-          "start_line": 79
+          "end_line": 153,
+          "start_line": 80
         },
         "body_source": {
           "end_line": 124,
@@ -56,8 +56,8 @@
         },
         "name": "ROUTE_TABLE",
         "output": {
-          "end_line": 159,
-          "start_line": 79
+          "end_line": 160,
+          "start_line": 80
         },
         "source": {
           "end_line": 124,
@@ -67,8 +67,8 @@
       },
       {
         "body_output": {
-          "end_line": 170,
-          "start_line": 161
+          "end_line": 171,
+          "start_line": 162
         },
         "body_source": {
           "end_line": 143,
@@ -76,8 +76,8 @@
         },
         "name": "NOT_BUILT_ERROR",
         "output": {
-          "end_line": 177,
-          "start_line": 161
+          "end_line": 178,
+          "start_line": 162
         },
         "source": {
           "end_line": 143,
@@ -87,8 +87,8 @@
       },
       {
         "body_output": {
-          "end_line": 184,
-          "start_line": 179
+          "end_line": 185,
+          "start_line": 180
         },
         "body_source": {
           "end_line": 158,
@@ -96,8 +96,8 @@
         },
         "name": "NOT_FOUND_ERROR",
         "output": {
-          "end_line": 191,
-          "start_line": 179
+          "end_line": 192,
+          "start_line": 180
         },
         "source": {
           "end_line": 158,
@@ -107,8 +107,8 @@
       },
       {
         "body_output": {
-          "end_line": 203,
-          "start_line": 193
+          "end_line": 204,
+          "start_line": 194
         },
         "body_source": {
           "end_line": 178,
@@ -116,8 +116,8 @@
         },
         "name": "FOREIGN_HOST_ERROR",
         "output": {
-          "end_line": 210,
-          "start_line": 193
+          "end_line": 211,
+          "start_line": 194
         },
         "source": {
           "end_line": 178,
@@ -127,8 +127,8 @@
       },
       {
         "body_output": {
-          "end_line": 212,
-          "start_line": 212
+          "end_line": 213,
+          "start_line": 213
         },
         "body_source": {
           "end_line": 188,
@@ -136,8 +136,8 @@
         },
         "name": "_HTML_CONTENT_TYPE",
         "output": {
-          "end_line": 220,
-          "start_line": 212
+          "end_line": 221,
+          "start_line": 213
         },
         "source": {
           "end_line": 188,
@@ -147,8 +147,8 @@
       },
       {
         "body_output": {
-          "end_line": 222,
-          "start_line": 222
+          "end_line": 223,
+          "start_line": 223
         },
         "body_source": {
           "end_line": 198,
@@ -156,8 +156,8 @@
         },
         "name": "_JSON_CONTENT_TYPE",
         "output": {
-          "end_line": 230,
-          "start_line": 222
+          "end_line": 231,
+          "start_line": 223
         },
         "source": {
           "end_line": 198,
@@ -167,8 +167,8 @@
       },
       {
         "body_output": {
-          "end_line": 232,
-          "start_line": 232
+          "end_line": 233,
+          "start_line": 233
         },
         "body_source": {
           "end_line": 208,
@@ -176,8 +176,8 @@
         },
         "name": "_CSS_CONTENT_TYPE",
         "output": {
-          "end_line": 240,
-          "start_line": 232
+          "end_line": 241,
+          "start_line": 233
         },
         "source": {
           "end_line": 208,
@@ -187,8 +187,8 @@
       },
       {
         "body_output": {
-          "end_line": 242,
-          "start_line": 242
+          "end_line": 243,
+          "start_line": 243
         },
         "body_source": {
           "end_line": 218,
@@ -196,8 +196,8 @@
         },
         "name": "_JS_CONTENT_TYPE",
         "output": {
-          "end_line": 250,
-          "start_line": 242
+          "end_line": 251,
+          "start_line": 243
         },
         "source": {
           "end_line": 218,
@@ -207,8 +207,8 @@
       },
       {
         "body_output": {
-          "end_line": 256,
-          "start_line": 254
+          "end_line": 257,
+          "start_line": 255
         },
         "body_source": {
           "end_line": 225,
@@ -216,8 +216,8 @@
         },
         "name": "_json_bytes",
         "output": {
-          "end_line": 256,
-          "start_line": 252
+          "end_line": 257,
+          "start_line": 253
         },
         "source": {
           "end_line": 225,
@@ -227,8 +227,8 @@
       },
       {
         "body_output": {
-          "end_line": 266,
-          "start_line": 260
+          "end_line": 267,
+          "start_line": 261
         },
         "body_source": {
           "end_line": 236,
@@ -236,8 +236,8 @@
         },
         "name": "_text_response",
         "output": {
-          "end_line": 266,
-          "start_line": 258
+          "end_line": 267,
+          "start_line": 259
         },
         "source": {
           "end_line": 236,
@@ -247,8 +247,8 @@
       },
       {
         "body_output": {
-          "end_line": 276,
-          "start_line": 270
+          "end_line": 277,
+          "start_line": 271
         },
         "body_source": {
           "end_line": 247,
@@ -256,8 +256,8 @@
         },
         "name": "_json_response",
         "output": {
-          "end_line": 276,
-          "start_line": 268
+          "end_line": 277,
+          "start_line": 269
         },
         "source": {
           "end_line": 247,
@@ -267,21 +267,21 @@
       },
       {
         "body_output": {
-          "end_line": 297,
-          "start_line": 290
+          "end_line": 298,
+          "start_line": 291
         },
         "body_source": {
           "end_line": 277,
           "start_line": 269
         },
         "decorator_output": {
-          "end_line": 288,
-          "start_line": 278
+          "end_line": 289,
+          "start_line": 279
         },
         "name": "project_display_name",
         "output": {
-          "end_line": 297,
-          "start_line": 278
+          "end_line": 298,
+          "start_line": 279
         },
         "source": {
           "end_line": 277,
@@ -291,21 +291,21 @@
       },
       {
         "body_output": {
-          "end_line": 329,
-          "start_line": 313
+          "end_line": 330,
+          "start_line": 314
         },
         "body_source": {
           "end_line": 317,
           "start_line": 300
         },
         "decorator_output": {
-          "end_line": 311,
-          "start_line": 299
+          "end_line": 312,
+          "start_line": 300
         },
         "name": "host_is_answered",
         "output": {
-          "end_line": 329,
-          "start_line": 299
+          "end_line": 330,
+          "start_line": 300
         },
         "source": {
           "end_line": 317,
@@ -315,21 +315,21 @@
       },
       {
         "body_output": {
-          "end_line": 365,
-          "start_line": 343
+          "end_line": 366,
+          "start_line": 344
         },
         "body_source": {
           "end_line": 362,
           "start_line": 339
         },
         "decorator_output": {
-          "end_line": 341,
-          "start_line": 331
+          "end_line": 342,
+          "start_line": 332
         },
         "name": "route_parameters",
         "output": {
-          "end_line": 365,
-          "start_line": 331
+          "end_line": 366,
+          "start_line": 332
         },
         "source": {
           "end_line": 362,
@@ -339,21 +339,21 @@
       },
       {
         "body_output": {
-          "end_line": 444,
-          "start_line": 381
+          "end_line": 445,
+          "start_line": 382
         },
         "body_source": {
           "end_line": 459,
           "start_line": 395
         },
         "decorator_output": {
-          "end_line": 379,
-          "start_line": 367
+          "end_line": 380,
+          "start_line": 368
         },
         "name": "route_request",
         "output": {
-          "end_line": 444,
-          "start_line": 367
+          "end_line": 445,
+          "start_line": 368
         },
         "source": {
           "end_line": 459,
@@ -363,185 +363,209 @@
       },
       {
         "body_output": {
-          "end_line": 461,
-          "start_line": 458
+          "end_line": 478,
+          "start_line": 461
         },
         "body_source": {
-          "end_line": 484,
-          "start_line": 481
+          "end_line": 501,
+          "start_line": 484
         },
         "decorator_output": {
-          "end_line": 456,
-          "start_line": 446
+          "end_line": 459,
+          "start_line": 447
         },
-        "name": "bound_address",
+        "name": "view_policy",
         "output": {
-          "end_line": 461,
-          "start_line": 446
+          "end_line": 478,
+          "start_line": 447
         },
         "source": {
-          "end_line": 484,
+          "end_line": 501,
           "start_line": 461
         },
         "type": "nerve"
       },
       {
         "body_output": {
-          "end_line": 479,
-          "start_line": 477
+          "end_line": 495,
+          "start_line": 492
         },
         "body_source": {
-          "end_line": 509,
-          "start_line": 507
+          "end_line": 526,
+          "start_line": 523
         },
         "decorator_output": {
-          "end_line": 475,
-          "start_line": 463
+          "end_line": 490,
+          "start_line": 480
+        },
+        "name": "bound_address",
+        "output": {
+          "end_line": 495,
+          "start_line": 480
+        },
+        "source": {
+          "end_line": 526,
+          "start_line": 503
+        },
+        "type": "nerve"
+      },
+      {
+        "body_output": {
+          "end_line": 513,
+          "start_line": 511
+        },
+        "body_source": {
+          "end_line": 551,
+          "start_line": 549
+        },
+        "decorator_output": {
+          "end_line": 509,
+          "start_line": 497
         },
         "name": "named_url",
         "output": {
-          "end_line": 479,
-          "start_line": 463
+          "end_line": 513,
+          "start_line": 497
         },
         "source": {
-          "end_line": 509,
-          "start_line": 486
+          "end_line": 551,
+          "start_line": 528
         },
         "type": "nerve"
       },
       {
         "body_output": {
-          "end_line": 505,
-          "start_line": 494
+          "end_line": 539,
+          "start_line": 528
         },
         "body_source": {
-          "end_line": 545,
-          "start_line": 534
+          "end_line": 587,
+          "start_line": 576
         },
         "decorator_output": {
-          "end_line": 492,
-          "start_line": 481
+          "end_line": 526,
+          "start_line": 515
         },
         "name": "serving_lines",
         "output": {
-          "end_line": 505,
-          "start_line": 481
+          "end_line": 539,
+          "start_line": 515
         },
         "source": {
-          "end_line": 545,
-          "start_line": 511
+          "end_line": 587,
+          "start_line": 553
         },
         "type": "nerve"
       },
       {
         "body_output": {
-          "end_line": 605,
-          "start_line": 521
+          "end_line": 639,
+          "start_line": 555
         },
         "body_source": {
-          "end_line": 656,
-          "start_line": 570
+          "end_line": 698,
+          "start_line": 612
         },
         "decorator_output": {
-          "end_line": 519,
-          "start_line": 507
+          "end_line": 553,
+          "start_line": 541
         },
         "name": "create_server",
         "output": {
-          "end_line": 605,
-          "start_line": 507
+          "end_line": 639,
+          "start_line": 541
         },
         "source": {
-          "end_line": 656,
-          "start_line": 547
+          "end_line": 698,
+          "start_line": 589
         },
         "type": "nerve"
       },
       {
         "body_output": {
-          "end_line": 614,
-          "start_line": 609
+          "end_line": 648,
+          "start_line": 643
         },
         "body_source": {
-          "end_line": 666,
-          "start_line": 661
+          "end_line": 708,
+          "start_line": 703
         },
         "name": "_port_in_use",
         "output": {
-          "end_line": 614,
-          "start_line": 607
+          "end_line": 648,
+          "start_line": 641
         },
         "source": {
-          "end_line": 666,
-          "start_line": 658
+          "end_line": 708,
+          "start_line": 700
         },
         "type": "helper"
       },
       {
         "body_output": {
-          "end_line": 657,
-          "start_line": 630
+          "end_line": 691,
+          "start_line": 664
         },
         "body_source": {
-          "end_line": 718,
-          "start_line": 690
+          "end_line": 760,
+          "start_line": 732
         },
         "decorator_output": {
-          "end_line": 628,
-          "start_line": 616
+          "end_line": 662,
+          "start_line": 650
         },
         "name": "bind_server",
         "output": {
-          "end_line": 657,
-          "start_line": 616
+          "end_line": 691,
+          "start_line": 650
         },
         "source": {
-          "end_line": 718,
-          "start_line": 668
+          "end_line": 760,
+          "start_line": 710
         },
         "type": "nerve"
       },
       {
         "body_output": {
-          "end_line": 687,
-          "start_line": 672
+          "end_line": 721,
+          "start_line": 706
         },
         "body_source": {
-          "end_line": 757,
-          "start_line": 741
+          "end_line": 799,
+          "start_line": 783
         },
         "decorator_output": {
-          "end_line": 670,
-          "start_line": 659
+          "end_line": 704,
+          "start_line": 693
         },
         "name": "run_server",
         "output": {
-          "end_line": 687,
-          "start_line": 659
+          "end_line": 721,
+          "start_line": 693
         },
         "source": {
-          "end_line": 757,
-          "start_line": 720
+          "end_line": 799,
+          "start_line": 762
         },
         "type": "nerve"
       }
     ],
     "module_header": {
       "output_all": {
-        "end_line": 40,
-        "start_line": 40
+        "end_line": 41,
+        "start_line": 41
       },
       "output_header": {
         "end_line": 5,
         "start_line": 1
       },
       "output_imports": {
-        "end_line": 38,
+        "end_line": 39,
         "start_line": 6
       },
       "output_registration": {
-        "end_line": 48,
-        "start_line": 42
+        "end_line": 49,
+        "start_line": 43
       },
       "source": {
         "end_line": 12,

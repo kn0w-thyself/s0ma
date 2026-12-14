@@ -878,8 +878,9 @@ class Studi0Provider:
 
         What another package may add to studi0, and what studi0 does with
         it: an entry point read as metadata, a description read as data,
-        files of a closed set of kinds, and documents under one folder of
-        the project, bounded in size and depth. ``imports`` is the
+        files of a closed set of kinds, documents under one folder of the
+        project, bounded in size and depth, and the second schema under
+        which a description may name a worker, with the key it names it by. ``imports`` is the
         registered guarantee of ``discover_views`` and of the module,
         stated as a fact of this record rather than derived.
         """
@@ -898,6 +899,8 @@ class Studi0Provider:
                 "manifest": _text(constants, "VIEW_MANIFEST_NAME", source.path),
                 "manifest_schema": _text(constants, "VIEW_MANIFEST_SCHEMA", source.path),
                 "manifest_keys": ",".join(_words(constants, "VIEW_MANIFEST_KEYS", source.path)),
+                "worker_schema": _text(constants, "VIEW_MANIFEST_WORKER_SCHEMA", source.path),
+                "worker_key": _text(constants, "VIEW_WORKER_KEY", source.path),
                 "schema": _text(constants, "VIEWS_SCHEMA", source.path),
                 "route": "/api/views",
                 "asset_types": ",".join(sorted(str(key) for key in asset_types)),

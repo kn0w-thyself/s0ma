@@ -180,7 +180,16 @@ viewer reads that package's entry point and its `view.json` as data and never
 imports it, serves only the files the view lists and only documents that stay
 inside that folder, and sends a Content-Security-Policy with every answer, so
 no script on a page it serves, its own or a view's, can send anything anywhere
-but the viewer. Your browser runs a view's script; the viewer does not.
+but the viewer. A view whose `view.json` names a worker, one address on this
+machine where its package's own process listens, changes one thing: the
+policy on that view's own files lets them send requests to that address too.
+That is not a wall around the worker. Every page the viewer serves shares one
+origin, so the viewer's own page or any other view can reach the worker
+through that view's page, for example by calling `fetch` on a frame that
+holds it. A worker must therefore check its callers itself, and must not
+trust a request because it came from the viewer's address. The viewer never
+starts, checks or calls a worker. Your browser runs a view's script; the
+viewer does not.
 [The viewer's own page](../packages/s0ma-studi0/README.md#views-another-package-adds)
 says what a view may contribute and what is refused.
 
@@ -189,9 +198,15 @@ which asserts both the running session's address and the server's own
 configured default,
 `packages/s0ma-studi0/tests/test_launch.py::test_a_foreign_name_is_refused`,
 which sends a request under another name to the page, an asset, the API routes
-and the view routes and asserts each one is refused, and
+and the view routes and asserts each one is refused,
 `packages/s0ma-studi0/tests/test_views.py::test_every_answer_carries_the_content_security_policy`,
-which reads the policy off every route and every refusal.
+which reads the policy off every route and every refusal,
+`packages/s0ma-studi0/tests/test_views.py::test_only_the_files_of_a_view_that_names_a_worker_carry_the_wider_policy`,
+which reads the wider policy off that view's files and the usual one off
+every other answer, and
+`packages/s0ma-studi0/tests/test_views.py::test_studi0_never_connects_to_a_views_worker`,
+which names a listening socket as a view's worker, asks the viewer for every
+route, and asserts that nothing ever connects to that socket.
 
 **The authoring server** — the one a coding agent talks to — does not listen on
 a network at all. It speaks over the standard input and output of a program your

@@ -66,4 +66,4 @@ Do not use drift gate for the condition it detects — the divergence itself is 
 
 - Topic id: `concept:drift-gate`
 - Release: `0.26.0 (preview)`
-- Documentation snapshot: `sha256:2b1637cc9eae5a84`
+- Documentation snapshot: `sha256:f85c8d13892e74ca`

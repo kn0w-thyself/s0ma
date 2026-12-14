@@ -180,6 +180,9 @@ POINTERS: tuple[str, ...] = (
     "packages/s0ma-studi0/tests/test_views.py",
     "packages/s0ma-studi0/tests/test_views.py"
     "::test_every_answer_carries_the_content_security_policy",
+    "packages/s0ma-studi0/tests/test_views.py"
+    "::test_only_the_files_of_a_view_that_names_a_worker_carry_the_wider_policy",
+    "packages/s0ma-studi0/tests/test_views.py::test_studi0_never_connects_to_a_views_worker",
     "scripts/check_docs_application.py",
 )
 
