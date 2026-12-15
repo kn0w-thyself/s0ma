@@ -77,5 +77,5 @@ module <name>
 ## Identity
 
 - Topic id: `concept:module`
-- Release: `0.26.1`
+- Release: `0.26.1 (preview)`
 - Documentation snapshot: `sha256:d8e9084657949279`
