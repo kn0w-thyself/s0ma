@@ -534,23 +534,23 @@
     "packages": [
       {
         "distribution": "s0ma-lang",
-        "version": "0.26.0"
+        "version": "0.26.1"
       },
       {
         "distribution": "s0ma-lang-core",
-        "version": "0.26.0"
+        "version": "0.26.1"
       },
       {
         "distribution": "s0ma-lang-dsl",
-        "version": "0.26.0"
+        "version": "0.26.1"
       },
       {
         "distribution": "s0ma-lang-mcp",
-        "version": "0.26.0"
+        "version": "0.26.1"
       },
       {
         "distribution": "s0ma-lang-studi0",
-        "version": "0.26.0"
+        "version": "0.26.1"
       }
     ],
     "read_from": [
@@ -560,10 +560,10 @@
       "python:s0ma_dsl.semantic_state"
     ],
     "readable": "docs/reference/quick-reference-readable.md",
-    "release": "0.26.0 (preview)",
-    "release_version": "0.26.0",
+    "release": "0.26.1 (preview)",
+    "release_version": "0.26.1",
     "revised": "2026-12-08",
-    "snapshot_hash": "sha256:f85c8d13892e74ca",
+    "snapshot_hash": "sha256:d8e9084657949279",
     "specification": {
       "id": "doc:normative/s0ma-dsl-spec-v0-17-0",
       "path": "packages/s0ma-dsl/docs/s0ma-dsl-spec-v0.17.0.md",

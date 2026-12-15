@@ -3,8 +3,8 @@
     "channel": "preview",
     "journey": "journey:watch-an-app-being-built",
     "published_by": "doc:guide/watch-an-app-being-built",
-    "release": "0.26.0 (preview)",
-    "snapshot": "sha256:f85c8d13892e74ca"
+    "release": "0.26.1 (preview)",
+    "snapshot": "sha256:d8e9084657949279"
   },
   "package": {
     "audience": [

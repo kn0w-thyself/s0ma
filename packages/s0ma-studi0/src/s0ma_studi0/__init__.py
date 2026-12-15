@@ -77,7 +77,7 @@ if TYPE_CHECKING:
     from s0ma_studi0._built import studi0_views as studi0_views
     from s0ma_studi0._built import studi0_watch as studi0_watch
 
-__version__ = "0.26.0"
+__version__ = "0.26.1"
 
 __all__ = [
     "__version__",

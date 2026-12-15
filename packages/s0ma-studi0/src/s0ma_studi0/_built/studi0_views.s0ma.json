@@ -1756,7 +1756,7 @@
   },
   "integrations": [],
   "module": {
-    "content_hash": "sha256:db3d175e19934944e6457ad2b6694baebad521f549e494cccbcf9bab7c0634e0",
+    "content_hash": "sha256:7a7452f45e1b7a09bcd7f8a7b4151bbe00e05e198ccf9065abba36e0d938329d",
     "exports_helpers": {
       "state": "none"
     },
@@ -1769,9 +1769,9 @@
     "source_file": "s0ma_src/studi0_views.s0ma",
     "tags": [],
     "transpiled_file": "studi0_views.py",
-    "version": "0.26.0"
+    "version": "0.26.1"
   },
   "schema_version": "3.0.0",
-  "source_hash": "sha256:db3d175e19934944",
+  "source_hash": "sha256:7a7452f45e1b7a09",
   "transpiler_version": "1.0.0"
 }

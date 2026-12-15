@@ -6,7 +6,7 @@ Every component s0ma registers about itself: 205 of them, across 4 distributions
 
 By layer: 74 framework, 69 application, 62 presentation. 119 of the 205 declare themselves public and 75 declare no visibility at all, which is the honest answer for a component registered from hand-written Python: visibility is a field of the s0ma language, and a Python registration has nowhere to put one.
 
-This page describes the build stamped `sha256:f85c8d13892e74ca` at version `0.26.0`. The same rows in a form a program can read, with the reading each fact came from, are in [`docs/_generated/inventory-components.json`](../_generated/inventory-components.json).
+This page describes the build stamped `sha256:d8e9084657949279` at version `0.26.1`. The same rows in a form a program can read, with the reading each fact came from, are in [`docs/_generated/inventory-components.json`](../_generated/inventory-components.json).
 
 ## Contents
 

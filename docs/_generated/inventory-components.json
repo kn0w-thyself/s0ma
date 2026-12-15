@@ -1901,7 +1901,7 @@
   "schema": "s0ma-docs-inventory@1",
   "source": {
     "model_schema": "s0ma-docs-model@1",
-    "release_version": "0.26.0",
-    "snapshot_hash": "sha256:f85c8d13892e74ca"
+    "release_version": "0.26.1",
+    "snapshot_hash": "sha256:d8e9084657949279"
   }
 }

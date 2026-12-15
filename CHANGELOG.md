@@ -11,6 +11,8 @@ Historical entries describe artifacts as they were named at the time.
 
 ## [Unreleased]
 
+## [0.26.1] — 2026-12-15
+
 ### Added
 
 - **`s0ma walkthrough` prints the steps a coding agent follows to introduce
