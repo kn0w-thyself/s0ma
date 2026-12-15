@@ -1,9 +1,9 @@
 {
   "identity": {
-    "channel": "preview",
+    "channel": "release",
     "journey": "journey:first-project",
     "published_by": "doc:guide/first-project",
-    "release": "0.26.1 (preview)",
+    "release": "0.26.1",
     "snapshot": "sha256:d8e9084657949279"
   },
   "package": {

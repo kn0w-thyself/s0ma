@@ -1,9 +1,9 @@
 {
   "identity": {
-    "channel": "preview",
+    "channel": "release",
     "journey": "journey:drift-recovery",
     "published_by": "doc:guide/drift-recovery",
-    "release": "0.26.1 (preview)",
+    "release": "0.26.1",
     "snapshot": "sha256:d8e9084657949279"
   },
   "package": {
