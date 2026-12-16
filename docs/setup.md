@@ -183,14 +183,6 @@ about temporary folders stands: you still make none.
 **Done when** the person has answered the walkthrough's question, and what
 they chose is done as its part of the walkthrough, or its section below, says.
 
-If the installed s0ma has no `walkthrough` command, it is older than this
-page. Ask this instead, word for word:
-
-> s0ma is ready. Do you want to 1) walk through the support-agent demo, 2) sketch a new s0ma project, or 3) evaluate an existing project for s0ma?
-
-Wait for their answer. Then follow the section below that has their answer's
-number.
-
 For more detail on the route they chose, read what ships inside the install.
 
 ```text
@@ -204,129 +196,6 @@ If you use another agent, skip Claude's setup commands wherever you see
 them, including in command output and a project's `AGENTS.md`. Keep the
 project's s0ma authoring rules. Where the server's tools are missing, use
 the `s0ma` command.
-
-## 1) The support-agent demo
-
-With a s0ma that has the `walkthrough` command, the demo is the
-walkthrough's second part, and there is nothing to follow in this section.
-
-### With a s0ma that has no walkthrough command
-
-Build s0ma's own sample one step at a time while studi0 shows each step land.
-The person sets the pace. Everything you say about the sample comes from what
-s0ma prints. If a command fails or its JSON has `"ok": false`, say what it
-printed and stop. The one exception is resuming the sample in step 1.
-
-**Always pass `--step`.** Without it the whole sample is built at once.
-
-1. Check whether `support-agent` exists in the chosen parent folder before
-   running any project command. If it exists, read its `pyproject.toml`
-   before you run any `s0ma` command on it. The folder is an earlier copy of
-   this demo only if that file has a `[tool.s0ma]` table. If it has, offer
-   to resume it. Any other folder of that name is unrelated. Leave it alone.
-   If the name is free, run this from the parent folder.
-
-   ```text
-   s0ma new project --sample --step 0 --format json
-   ```
-
-   For a fresh demo, leave existing paths alone. If the name is taken,
-   use the first free name, `support-agent-2`, `support-agent-3` and so
-   on. Give that name in place of `<name>`.
-
-   ```text
-   s0ma new project <name> --sample --step 0 --format json
-   ```
-
-   If the person chose to resume the demo, use its path as `<name>` above.
-   If step 0 refuses because the sample is further along, use the
-   `project_root` and `at_step` in its JSON. Run step 3's command with
-   `at_step` as `<n>`. It changes nothing. Stop on any other refusal.
-
-   Keep `project_root`, `called`, `example_question`, `step.number` and `step.of` from the
-   successful command. Use that `project_root` throughout. Show studi0,
-   then carry on from the next step. If `finished` is true, go straight
-   from step 2 to step 4.
-
-2. Start studi0 on that folder, as a command that keeps running in the
-   background:
-
-   ```text
-   s0ma studi0 --no-open <project_root>
-   ```
-
-   Read the address from the line that begins `studi0 serving`. If that
-   address does not open, try the second address it prints. Where the session
-   can show a web page beside the chat, as the Claude Desktop app can, open
-   it there. Once you see the page, say this once:
-
-   > studi0 is open beside the chat. If it looks cramped, drag the pane's edge to make it wider, or open the same address in your own browser.
-
-   Leave the page at the pane's own size. Do not set a phone or tablet size on
-   it. Where the session cannot show a page, give the address as a link
-   if the person's browser can reach it. A browser on another computer
-   needs a way to reach that port. Before the first build, the
-   empty page and a warning about a missing bootstrap file are expected.
-   Do not pass the warning on.
-
-   If your session cannot keep studi0 running, cannot bind a local port, or
-   cannot give the person a link that works, give them the command to run in
-   a terminal on the computer where the project lives. Use the full paths to
-   s0ma and the project folder. Tell them to leave the terminal open. Carry
-   on when they can see the page.
-
-   When the demo ends, tell them how to stop studi0. If they started it,
-   tell them to press Ctrl+C in that terminal. If you started it, they
-   can ask you to stop it.
-
-3. Say that you will build `called` one step at a time, and that each step
-   appears in studi0 as it lands. Start at 1 for a fresh demo. When
-   resuming, start at the step after `step.number`. Run this for each
-   remaining step `<n>`.
-
-   ```text
-   s0ma new project <project_root> --sample --step <n> --format json
-   ```
-
-   After each step but the last, say the JSON's `line`, then this, and wait:
-
-   > Say "next" to go on, or "finish" and I'll build the rest.
-
-   On "finish", run the command once with `step.of` as `<n>`. The last step's
-   JSON says `"finished": true`.
-
-4. After the last step, from `project_root`:
-
-   ```text
-   s0ma check
-   s0ma build .
-   s0ma inspect --all
-   ```
-
-   Say "all checks pass" only when `s0ma check` printed "No errors." and the
-   build printed no error and no warning. Otherwise say what was printed.
-
-   The build ends with `verify: python bootstrap/main.py`. If the person
-   wants to see the agent answer, run it through uv, from `project_root`:
-
-   ```text
-   uv run python bootstrap/main.py "What are your hours?"
-   ```
-
-   The first time, uv makes a `.venv` folder in the project and installs what
-   the project needs into it.
-
-5. Invite the person to ask a question about it, offering
-   `example_question`. Answer from what the project declares about itself:
-
-   ```text
-   s0ma inspect <module> --format json
-   ```
-
-   for each module the question touches. Do not read the `.s0ma` sources or
-   the `build/` folder to answer. Say which part each fact comes from.
-
-**Done when** the question is answered from `s0ma inspect`.
 
 ## 2) A new project
 
@@ -350,7 +219,8 @@ printed and stop. The one exception is resuming the sample in step 1.
    s0ma build .
    ```
 
-6. Show studi0 on it, as in step 2 of the demo, and say what was built.
+6. Show studi0 on it, as in step 2 of the walkthrough's demo, and say what
+   was built.
 
 **Done when** the build passes and studi0 shows the project.
 
@@ -405,6 +275,7 @@ To remove s0ma: `uv tool uninstall s0ma-lang`. Problems go to
 |---|---|
 | uv would not install | Show what the installer printed. The person can install uv by hand from <https://docs.astral.sh/uv/getting-started/installation/>, and you carry on from step 2. |
 | `uv` or `s0ma` is not found after it installed | Use the full path for your shell in step 1 or 2. |
+| `s0ma walkthrough` is not a command | s0ma was installed here before, at a version older than 0.26.1, and `uv tool install` left it as it was. Ask the person if you may update it. If they say yes, run `uv tool upgrade s0ma-lang`, then step 3 again. |
 | A project's Python failed with `No module named 's0ma'` | It was run with a `python` that does not have s0ma. Run it from the project folder as `uv run python ...`. |
 | `uv tool install s0ma-lang` failed | Show what it printed, and stop. |
 | Your sandbox or approval prompt held a command | Follow the sandbox rule above. Check whether approval already ran the command. If approval is unavailable or refused, stop and say what remains. |
