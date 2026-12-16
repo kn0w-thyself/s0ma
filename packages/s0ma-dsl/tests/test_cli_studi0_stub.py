@@ -244,9 +244,8 @@ def test_studi0_is_not_imported_by_other_commands(
 # ---------------------------------------------------------------------------
 
 _SAMPLE_LINE = (
-    "example: support-agent, a customer support agent with one guardrail: "
-    "it must never promise a refund to a customer. A reply that would "
-    "promise one goes to a person instead.\n"
+    "example: support-agent, a support agent that can use an FAQ and an "
+    "order lookup together to answer a customer.\n"
 )
 
 
@@ -342,7 +341,7 @@ def test_sample_launches_on_the_built_sample_and_removes_it(
     assert seen["kwargs"] == {
         "open_browser": False,
         "port": 0,
-        "fragment": "view=start-here&part=keep_the_rules",
+        "fragment": "view=start-here&part=decide",
     }
     # Only the example line: nothing from laying down the sample, and no
     # warning about the folder the command ran in.

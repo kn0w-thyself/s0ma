@@ -1289,9 +1289,8 @@ class TestArchetypeTemplates:
 #: The decided name and one-line intent of each agent step, word for word.
 #: What the agent sample says it is, as the owner decided it.
 _AGENT_ABOUT = (
-    "a customer support agent with one guardrail: it must never promise a "
-    "refund to a customer. A reply that would promise one goes to a person "
-    "instead."
+    "a support agent that can use an FAQ and an order lookup together "
+    "to answer a customer."
 )
 
 _AGENT_STEPS: tuple[tuple[str, str], ...] = (
@@ -1301,7 +1300,7 @@ _AGENT_STEPS: tuple[tuple[str, str], ...] = (
     ),
     (
         "What it must and must never do",
-        "It answers or hands off to a person, and it never promises a refund.",
+        "A reply can answer the customer or ask a person to help.",
     ),
     (
         "Its tools",
@@ -1309,9 +1308,8 @@ _AGENT_STEPS: tuple[tuple[str, str], ...] = (
     ),
     (
         "How it decides",
-        "It picks one of three: answer from the list, look up the order, or "
-        "hand off to a person. A scripted stand-in plays the model, so it "
-        "runs with no account.",
+        "The agent can combine both tools for an address question. "
+        "A script plays the model locally.",
     ),
     (
         "The check that watches it",
@@ -1324,8 +1322,8 @@ _AGENT_FIRST_LINE = {
     1: "heard: Where is my order A1234? (order number: A1234)",
     2: "heard: Where is my order A1234? (order number: A1234)",
     3: "heard: Where is my order A1234? (order number: A1234)",
-    4: "answer: Order A1234 is shipped on Monday.",
-    5: "answer: Order A1234 is shipped on Monday.",
+    4: "answer: Order A1234 shipped on Monday.",
+    5: "answer: Order A1234 shipped on Monday.",
 }
 
 
@@ -1368,10 +1366,10 @@ class TestAgentTemplate:
         assert agent.called == "a small agent"
         assert agent.noun == "agent"
         assert agent.example_question == (
-            "what is this agent never allowed to do?"
+            "Which tools help me answer an address question, and when can I skip one?"
         )
         assert agent.about == _AGENT_ABOUT
-        assert agent.look_at == "keep_the_rules"
+        assert agent.look_at == "decide"
 
     def test_look_at_names_a_part_of_the_built_sample(
         self,
@@ -1536,7 +1534,7 @@ class TestAgentTemplate:
         assert report["called"] == "a small agent"
         assert report["noun"] == "agent"
         assert report["example_question"] == (
-            "what is this agent never allowed to do?"
+            "Which tools help me answer an address question, and when can I skip one?"
         )
         assert report["about"] == _AGENT_ABOUT
         assert report["steps"] == [

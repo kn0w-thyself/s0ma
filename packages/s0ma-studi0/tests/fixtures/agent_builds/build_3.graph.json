@@ -294,7 +294,7 @@
         },
         "guarantees": {
           "state": "value",
-          "value": "Gives back the written answer whose topic word is in the message, or nothing when none is."
+          "value": "Returns a topic and its written answer, or nothing for an unknown topic. The change_until_shipped policy applies to address questions."
         },
         "interface": {
           "state": "none"
@@ -360,7 +360,7 @@
         },
         "guarantees": {
           "state": "value",
-          "value": "Gives back the order's status from a short built-in list, or nothing for a number it does not know."
+          "value": "Returns the shipping state and its description from a built-in list, or nothing for an unknown order."
         },
         "interface": {
           "state": "none"
@@ -388,7 +388,7 @@
       "kind": "ADAPTER",
       "layer": "INFRASTRUCTURE",
       "location": {
-        "end_line": 69,
+        "end_line": 72,
         "file": "src/tools/tools.s0ma",
         "line": 46,
         "start_line": 46
@@ -424,7 +424,7 @@
       "kind": null,
       "layer": "INFRASTRUCTURE",
       "location": {
-        "end_line": 24,
+        "end_line": 28,
         "file": "tests/tools/tools_tests.s0ma",
         "line": 13,
         "start_line": 13
@@ -477,7 +477,7 @@
     "manifest_found": true,
     "stale_modules": [],
     "status": "fresh",
-    "transpiler_version": "0.24.0"
+    "transpiler_version": "0.26.1"
   },
   "ganglion_watchers": {
     "counts": {

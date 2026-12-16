@@ -190,7 +190,7 @@ class TestStep3AsPrinted:
         assert code == EXIT_SUCCESS
         assert _step_3(capsys.readouterr().out) == (
             "  3. Ask the agent something:      uv run python bootstrap/main.py "
-            '"What are your hours?"'
+            '"Can I still change the address on order A5678?"'
         )
 
     def test_nothing_written_into_the_project_changes(

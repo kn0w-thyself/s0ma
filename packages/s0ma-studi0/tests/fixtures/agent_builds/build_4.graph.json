@@ -363,7 +363,7 @@
         },
         "guarantees": {
           "state": "value",
-          "value": "Picks order when the message has an order number, faq when it asks a common question, and person otherwise. The same message always gets the same pick."
+          "value": "Picks the address route for a question about changing an address, order for tracking, faq for common topics, and person for requests it cannot fulfill."
         },
         "interface": {
           "state": "none"
@@ -391,7 +391,7 @@
       "kind": "ADAPTER",
       "layer": "INFRASTRUCTURE",
       "location": {
-        "end_line": 41,
+        "end_line": 52,
         "file": "src/stand_in/scripted_model.s0ma",
         "line": 13,
         "start_line": 13
@@ -422,12 +422,12 @@
       },
       "intent": {
         "state": "value",
-        "value": "The stand-in picks order, faq, or person by its written rules, and every pick is one the port allows."
+        "value": "The stand-in separates address questions from requests to edit orders and ordinary tracking."
       },
       "kind": null,
       "layer": "INFRASTRUCTURE",
       "location": {
-        "end_line": 24,
+        "end_line": 26,
         "file": "tests/stand_in/scripted_model_tests.s0ma",
         "line": 13,
         "start_line": 13
@@ -465,7 +465,7 @@
         },
         "guarantees": {
           "state": "value",
-          "value": "Gives back the written answer whose topic word is in the message, or nothing when none is."
+          "value": "Returns a topic and its written answer, or nothing for an unknown topic. The change_until_shipped policy applies to address questions."
         },
         "interface": {
           "state": "none"
@@ -531,7 +531,7 @@
         },
         "guarantees": {
           "state": "value",
-          "value": "Gives back the order's status from a short built-in list, or nothing for a number it does not know."
+          "value": "Returns the shipping state and its description from a built-in list, or nothing for an unknown order."
         },
         "interface": {
           "state": "none"
@@ -559,7 +559,7 @@
       "kind": "ADAPTER",
       "layer": "INFRASTRUCTURE",
       "location": {
-        "end_line": 69,
+        "end_line": 72,
         "file": "src/tools/tools.s0ma",
         "line": 46,
         "start_line": 46
@@ -595,7 +595,7 @@
       "kind": null,
       "layer": "INFRASTRUCTURE",
       "location": {
-        "end_line": 24,
+        "end_line": 28,
         "file": "tests/tools/tools_tests.s0ma",
         "line": 13,
         "start_line": 13
@@ -633,7 +633,7 @@
         },
         "guarantees": {
           "state": "value",
-          "value": "Gives back one reply that has passed the rules: an answer from the list, the order's status, or a hand-off to a person."
+          "value": "Use order status for tracking. For address questions, also check the FAQ and ask for a missing or unknown number. Hand off edits and unfamiliar results. Check every reply."
         },
         "interface": {
           "state": "none"
@@ -656,12 +656,12 @@
       },
       "intent": {
         "state": "value",
-        "value": "Decides what to do with one message and writes the reply, then checks it against the rules."
+        "value": "Answer the customer's question using the tools that can help."
       },
       "kind": "ORCHESTRATOR",
       "layer": "APPLICATION",
       "location": {
-        "end_line": 51,
+        "end_line": 71,
         "file": "src/triage/triage.s0ma",
         "line": 13,
         "start_line": 13
@@ -691,12 +691,12 @@
       },
       "intent": {
         "state": "value",
-        "value": "An order question gets the order's status, a common question gets the written answer, and anything else goes to a person."
+        "value": "Tracking uses the order lookup, address questions also need the FAQ, and unsupported answers go to a person."
       },
       "kind": null,
       "layer": "APPLICATION",
       "location": {
-        "end_line": 33,
+        "end_line": 50,
         "file": "tests/triage/triage_tests.s0ma",
         "line": 13,
         "start_line": 13
@@ -813,7 +813,7 @@
     "manifest_found": true,
     "stale_modules": [],
     "status": "fresh",
-    "transpiler_version": "0.24.0"
+    "transpiler_version": "0.26.1"
   },
   "ganglion_watchers": {
     "counts": {
@@ -1330,7 +1330,7 @@
       },
       "intent": {
         "state": "value",
-        "value": "This file is how the agent decides: answer from the list, look up the order, or hand off to a person."
+        "value": "This file is how the agent uses its tools to answer a customer or get a person to help."
       },
       "layer": "APPLICATION",
       "name": "triage",

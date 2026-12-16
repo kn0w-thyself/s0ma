@@ -1082,21 +1082,21 @@ nerve answer_from_faq :: INFRASTRUCTURE
     visibility: PUBLIC
     intent: "Finds the written answer to a common question."
     expects: "The words of a customer message."
-    guarantees: "Gives back the written answer whose topic word is in the message, or nothing when none is."
+    guarantees: "Returns a topic and its written answer, or nothing for an unknown topic. The change_until_shipped policy applies to address questions."
     forbids: "Never makes up an answer; every answer comes from the list in this file."
     evaluates_at: FUNCTION_BOUNDARY
     ---
-    def answer_from_faq(text: str) -> str | None:
+    def answer_from_faq(text: str) -> tuple[str, str] | None:
         """Return the written answer for the first topic word found in *text*."""
         answers = {
             "hours": "We answer messages from 9 to 5, Monday to Friday.",
-            "shipping": "Orders ship within two working days.",
             "address": "You can change the address until the order ships.",
+            "shipping": "Orders ship within two working days.",
         }
         lowered = text.lower()
         for topic, answer in answers.items():
             if topic in lowered:
-                return answer
+                return ("change_until_shipped" if topic == "address" else topic, answer)
         return None
 
 nerve look_up_order :: INFRASTRUCTURE
@@ -1104,13 +1104,16 @@ nerve look_up_order :: INFRASTRUCTURE
     visibility: PUBLIC
     intent: "Looks up where an order is."
     expects: "An order number."
-    guarantees: "Gives back the order's status from a short built-in list, or nothing for a number it does not know."
+    guarantees: "Returns the shipping state and its description from a built-in list, or nothing for an unknown order."
     forbids: "Never contacts a shop or a database; the orders are built into this file."
     evaluates_at: FUNCTION_BOUNDARY
     ---
-    def look_up_order(order_number: str) -> str | None:
+    def look_up_order(order_number: str) -> tuple[str, str] | None:
         """Return the built-in status for *order_number*."""
-        orders = {"A1234": "shipped on Monday", "A5678": "waiting to ship"}
+        orders = {
+            "A1234": ("shipped", "shipped on Monday"),
+            "A5678": ("waiting", "waiting to ship"),
+        }
         return orders.get(order_number)
 '''
 
@@ -1129,7 +1132,11 @@ test test_tools_answer_from_their_lists :: INFRASTRUCTURE
     def test_tools_answer_from_their_lists() -> None:
         assert answer_from_faq("What are your hours?") is not None
         assert answer_from_faq("Hello") is None
-        assert look_up_order("A1234") == "shipped on Monday"
+        assert look_up_order("A1234") == ("shipped", "shipped on Monday")
+        assert look_up_order("A5678") == ("waiting", "waiting to ship")
+        assert answer_from_faq("Can I change my shipping address?") == (
+            "change_until_shipped", "You can change the address until the order ships."
+        )
         assert look_up_order("A0000") is None
 """
 
@@ -1166,7 +1173,7 @@ nerve ScriptedModel :: INFRASTRUCTURE
     visibility: PUBLIC
     intent: "Picks what to do with a message by fixed rules, standing in for a real model."
     expects: "A customer message."
-    guarantees: "Picks order when the message has an order number, faq when it asks a common question, and person otherwise. The same message always gets the same pick."
+    guarantees: "Picks the address route for a question about changing an address, order for tracking, faq for common topics, and person for requests it cannot fulfill."
     forbids: "Never contacts a model service; the rules are written in this file."
     evaluates_at: SUBSYSTEM
     abstract: false
@@ -1176,9 +1183,20 @@ nerve ScriptedModel :: INFRASTRUCTURE
     ---
     class ScriptedModel:
         def choose(self, message: Message) -> str:
+            text = message.text.casefold()
+            if "address" in text:
+                # These tools can explain the cutoff, but cannot edit an order.
+                if "hours" in text or "refund" in text:
+                    return "person"
+                if any(word in text for word in ("change", "update", "edit", "correct")):
+                    if any(phrase in text for phrase in ("can i ", "could i ", "may i ", "too late", "still time")):
+                        return "address"
+                return "person"
+            if "refund" in text or ("hours" in text and message.order_number):
+                return "person"
             if message.order_number:
                 return "order"
-            if any(word in message.text.lower() for word in ("hours", "shipping", "address")):
+            if any(word in text for word in ("hours", "shipping")):
                 return "faq"
             return "person"
 """
@@ -1187,7 +1205,7 @@ _AGENT_TRIAGE = '''\
 module triage
     layer: APPLICATION
     version: 0.1.0
-    intent: "This file is how the agent decides: answer from the list, look up the order, or hand off to a person."
+    intent: "This file is how the agent uses its tools to answer a customer or get a person to help."
     uses: [inbox.Message, rules.Reply, rules.keep_the_rules, model.ReplyModel]
     requires: [collections.abc:Callable]
     exports: [decide]
@@ -1195,9 +1213,9 @@ module triage
 nerve decide :: APPLICATION
     kind: ORCHESTRATOR
     visibility: PUBLIC
-    intent: "Decides what to do with one message and writes the reply, then checks it against the rules."
+    intent: "Answer the customer's question using the tools that can help."
     expects: "A message, the model plugged into the port, and the two tools."
-    guarantees: "Gives back one reply that has passed the rules: an answer from the list, the order's status, or a hand-off to a person."
+    guarantees: "Use order status for tracking. For address questions, also check the FAQ and ask for a missing or unknown number. Hand off edits and unfamiliar results. Check every reply."
     forbids: "Never sends a reply the rules have not checked."
     evaluates_at: SUBSYSTEM
     depends_on:
@@ -1206,18 +1224,38 @@ nerve decide :: APPLICATION
     def decide(
         message: Message,
         model: ReplyModel,
-        faq: Callable[[str], str | None],
-        orders: Callable[[str], str | None],
+        faq: Callable[[str], tuple[str, str] | str | None],
+        orders: Callable[[str], tuple[str, str] | str | None],
     ) -> Reply:
-        """Pick an action with *model*, use a tool, and check the reply."""
+        """Choose a route, gather the relevant facts, and check the reply."""
         choice = model["choose"](message)
         text = None
-        if choice == "faq":
-            text = faq(message.text)
+        if choice == "address":
+            policy = faq(message.text)
+            number = message.order_number
+            # Decide from the policy and state, independent of display wording.
+            if isinstance(policy, tuple) and policy[0] == "change_until_shipped":
+                if not number:
+                    text = f"{policy[1]} What's your order number so I can check?"
+                else:
+                    status = orders(number)
+                    if status is None:
+                        text = f"I couldn't find order {number}. Could you double-check the number?"
+                    elif isinstance(status, tuple) and status[0] == "waiting":
+                        text = f"Yes, you can still change the address because order {number} hasn't shipped yet."
+                    elif isinstance(status, tuple) and status[0] == "shipped":
+                        text = f"Order {number} {status[1]}, so it's too late to change the address."
+        elif choice == "faq":
+            answer = faq(message.text)
+            # A project resumed from an earlier step can still have text-only readers.
+            text = answer[1] if isinstance(answer, tuple) else answer
         elif choice == "order" and message.order_number:
             status = orders(message.order_number)
-            if status:
-                text = f"Order {message.order_number} is {status}."
+            if isinstance(status, tuple) and status[0] in ("waiting", "shipped"):
+                verb = "is " if status[0] == "waiting" else ""
+                text = f"Order {message.order_number} {verb}{status[1]}."
+            elif isinstance(status, str):
+                text = f"Order {message.order_number}: {status}."
         if text is None:
             return keep_the_rules(Reply(action="hand_off", text="A person will look at this and write back."))
         return keep_the_rules(Reply(action="answer", text=text))
@@ -1232,7 +1270,7 @@ module scripted_model_tests
     exports: []
 
 test test_scripted_model_picks_by_its_rules :: INFRASTRUCTURE
-    intent: "The stand-in picks order, faq, or person by its written rules, and every pick is one the port allows."
+    intent: "The stand-in separates address questions from requests to edit orders and ordinary tracking."
     tests: [model.ReplyModel, scripted_model.ScriptedModel]
     ---
     def test_scripted_model_picks_by_its_rules() -> None:
@@ -1240,6 +1278,8 @@ test test_scripted_model_picks_by_its_rules :: INFRASTRUCTURE
         assert model["choose"](read_message("Where is A1234?")) == "order"
         assert model["choose"](read_message("What are your hours?")) == "faq"
         assert model["choose"](read_message("I am upset")) == "person"
+        assert model["choose"](read_message("Can I change the shipping address on A5678?")) == "address"
+        assert model["choose"](read_message("Please change my address on A5678.")) == "person"
 """
 
 _AGENT_TRIAGE_TESTS = """\
@@ -1251,23 +1291,40 @@ module triage_tests
     exports: []
 
 test test_decide_picks_the_right_path :: APPLICATION
-    intent: "An order question gets the order's status, a common question gets the written answer, and anything else goes to a person."
+    intent: "Tracking uses the order lookup, address questions also need the FAQ, and unsupported answers go to a person."
     tests: [triage.decide]
     ---
     def test_decide_picks_the_right_path() -> None:
         def picks(pick: str) -> dict[str, object]:
             return {"choose": lambda message: pick}
 
-        def faq(text: str) -> str | None:
-            return "We are open 9 to 5."
+        def faq(text: str) -> tuple[str, str]:
+            return ("hours", "We are open 9 to 5.")
 
-        def orders(number: str) -> str | None:
-            return "shipped"
+        def orders(number: str) -> tuple[str, str]:
+            return ("shipped", "shipped yesterday")
 
         message = read_message("Where is A1234?")
-        assert decide(message, picks("order"), faq, orders).text == "Order A1234 is shipped."
+        assert decide(message, picks("order"), faq, orders).text == "Order A1234 shipped yesterday."
         assert decide(message, picks("faq"), faq, orders).text == "We are open 9 to 5."
         assert decide(message, picks("person"), faq, orders).action == "hand_off"
+
+        def cutoff(text: str) -> tuple[str, str]:
+            return ("change_until_shipped", "Changes close when we ship.")
+
+        def unexpected(number: str) -> tuple[str, str]:
+            raise AssertionError("Unnecessary order lookup")
+
+        route = picks("address")
+        ask = read_message("Can I still change the address on order A5678?")
+        missing = read_message("Can I change my address?")
+        assert "Yes" in decide(ask, route, cutoff, lambda n: ("waiting", "in the warehouse")).text
+        assert "too late" in decide(ask, route, cutoff, lambda n: ("shipped", "shipped yesterday")).text
+        assert "double-check" in decide(ask, route, cutoff, lambda n: None).text
+        assert "order number" in decide(missing, route, cutoff, unexpected).text
+        assert decide(ask, route, faq, unexpected).action == "hand_off"
+        assert decide(ask, route, lambda q: None, unexpected).action == "hand_off"
+        assert decide(ask, route, cutoff, lambda n: ("unknown", "waiting to ship")).action == "hand_off"
 """
 
 _AGENT_BOOTSTRAP_DECIDES = '''\
@@ -1279,16 +1336,29 @@ A real model replaces the stand-in here and nowhere else.
 
 from __future__ import annotations
 
+import json
 import sys
 from pathlib import Path
 
 from s0ma.bootstrap import bootstrap_imports
 
 
-def main(text: str = "Where is my order A1234?") -> str:
+def main(text: str = "Where is my order A1234?", *, tool: str | None = None) -> str:
     build_dir = Path(__file__).resolve().parent.parent / "build"
     modules = bootstrap_imports(build_dir.as_posix())
     message = modules["inbox"].read_message(text)
+    if tool is not None:
+        # Optional sandbox. Expose only these two local readers to the caller.
+        if tool == "tools::answer_from_faq":
+            result = modules["tools"].answer_from_faq(message.text)
+        elif tool == "tools::look_up_order" and message.order_number:
+            result = modules["tools"].look_up_order(message.order_number)
+        else:
+            raise SystemExit("Choose a sample tool and supply the input it expects.")
+        fact, description = result if result else (None, None)
+        line = json.dumps({"tool": tool, "fact": fact, "result": description})
+        print(line)
+        return line
     reply = modules["triage"].decide(
         message,
         modules["scripted_model"].ScriptedModel(),
@@ -1301,7 +1371,12 @@ def main(text: str = "Where is my order A1234?") -> str:
 
 
 if __name__ == "__main__":
-    main(" ".join(sys.argv[1:]) or "Where is my order A1234?")
+    if sys.argv[1:2] == ["--tool"]:
+        if len(sys.argv) != 4 or not sys.argv[3].strip():
+            raise SystemExit("Usage: --tool ID INPUT")
+        main(sys.argv[3], tool=sys.argv[2])
+    else:
+        main(" ".join(sys.argv[1:]) or "Where is my order A1234?")
 '''
 
 _AGENT_WATCH = '''\
@@ -1351,8 +1426,8 @@ def _agent() -> Archetype:
     return Archetype(
         name="agent",
         summary=(
-            "a small support-inbox agent in five steps: it answers from a "
-            "list, looks up an order, or hands off to a person"
+            "a small support-inbox agent in five steps that combines an FAQ "
+            "with the status of an order"
         ),
         teaches=(
             "ordered steps that each leave a clean project, a model behind "
@@ -1361,19 +1436,18 @@ def _agent() -> Archetype:
         ),
         called="a small agent",
         noun="agent",
-        example_question="what is this agent never allowed to do?",
+        example_question="Which tools help me answer an address question, and when can I skip one?",
         about=(
-            "a customer support agent with one guardrail: it must never "
-            "promise a refund to a customer. A reply that would promise one "
-            "goes to a person instead."
+            "a support agent that can use an FAQ and an order lookup together "
+            "to answer a customer."
         ),
-        look_at="keep_the_rules",
+        look_at="decide",
         default_project_name="support-agent",
         bootstrap_files=("bootstrap/main.py",),
         health_command="python bootstrap/main.py",
         run_hint=(
             'Ask the agent something:      python bootstrap/main.py '
-            '"What are your hours?"'
+            '"Can I still change the address on order A5678?"'
         ),
         steps=(
             ArchetypeStep(
@@ -1394,8 +1468,7 @@ def _agent() -> Archetype:
             ArchetypeStep(
                 name="What it must and must never do",
                 intent=(
-                    "It answers or hands off to a person, and it never "
-                    "promises a refund."
+                    "A reply can answer the customer or ask a person to help."
                 ),
                 files=(
                     ArchetypeFile("src/rules/rules.s0ma", _AGENT_RULES),
@@ -1420,9 +1493,8 @@ def _agent() -> Archetype:
             ArchetypeStep(
                 name="How it decides",
                 intent=(
-                    "It picks one of three: answer from the list, look up "
-                    "the order, or hand off to a person. A scripted "
-                    "stand-in plays the model, so it runs with no account."
+                    "The agent can combine both tools for an address question. "
+                    "A script plays the model locally."
                 ),
                 files=(
                     ArchetypeFile("src/model/model.s0ma", _AGENT_MODEL),
