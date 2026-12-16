@@ -11,6 +11,19 @@ Historical entries describe artifacts as they were named at the time.
 
 ## [Unreleased]
 
+### Added
+
+- A guided support-agent example in studi0 shows how a customer question
+  changes which tools an agent needs. Explore the declarations, compare
+  recorded replies, then optionally try a new message with your coding agent.
+- The local graph has a focused neighborhood, part search, and a compact
+  layout for working beside chat.
+
+### Changed
+
+- The first session offers a choice before starting a sample. The scripted
+  support agent can now combine its FAQ and order lookup for address questions.
+
 ## [0.26.1] — 2026-12-15
 
 ### Added

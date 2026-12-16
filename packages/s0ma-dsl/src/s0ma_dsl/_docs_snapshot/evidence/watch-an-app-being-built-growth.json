@@ -144,7 +144,7 @@
         "stdout": [
           {
             "match": "line",
-            "text": "Step 2 of 5: What it must and must never do. It answers or hands off to a person, and it never promises a refund."
+            "text": "Step 2 of 5: What it must and must never do. A reply can answer the customer or ask a person to help."
           },
           {
             "match": "line",
@@ -272,7 +272,7 @@
         "stdout": [
           {
             "match": "line",
-            "text": "Step 4 of 5: How it decides. It picks one of three: answer from the list, look up the order, or hand off to a person. A scripted stand-in plays the model, so it runs with no account."
+            "text": "Step 4 of 5: How it decides. The agent can combine both tools for an address question. A script plays the model locally."
           },
           {
             "match": "line",

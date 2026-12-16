@@ -167,12 +167,12 @@ follow it from its first step:
 s0ma walkthrough
 ```
 
-It ships inside s0ma, so it always matches the s0ma that is installed. It
-says what s0ma is and how the person will work with it, shows them around
-studi0 on a finished example, and then asks which of three things they want:
+The installed version supplies the steps. Let the person choose their path
+before opening an example. If they already chose, follow that path.
 
-- **A demo.** That is the walkthrough's second part, so carry on in it. Run
-  its first command from the chosen parent folder.
+- **A demo.** Follow the guided example in studi0. Only create a project
+  if they choose the build or the sandbox. Run the first build command
+  from the chosen parent folder.
 - **A new project.** Follow "2) A new project" below.
 - **An existing project.** Follow "3) Evaluate an existing project" below.
 

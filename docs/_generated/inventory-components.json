@@ -1049,7 +1049,7 @@
     {
       "distribution": "s0ma-lang-studi0",
       "id": "component:s0ma_studi0.studi0_assets.APP_CSS",
-      "intent": "The stylesheet served at /assets/app.css: the whole visual language of the studi0 page. A near-white canvas, or a near-black one when the system's dark setting is on, muted layer bands, and one accent hue. Amber marks stale, and in the inspector the named-only watch state; the two never show together, because no watch line is drawn while the build is stale. It also holds the materialize beat and its reduced-motion variant, and the deliberately unlike-the-graph treatment of the narration pane (sunken surface, dashed edges, no glyphs and no accent) that keeps agent self-report visually separable from canonical truth.",
+      "intent": "The stylesheet served at /assets/app.css: the whole visual language of the studi0 page. A paper and ink palette, teal contours for the steps in the walkthrough, muted layer bands and a dark view of direct connections. Amber marks stale, and in the inspector the named-only watch state; the two never show together, because no watch line is drawn while the build is stale. It also holds the materialize beat and its reduced-motion variant, and the deliberately unlike-the-graph treatment of the narration pane (sunken surface, dashed edges, no glyphs and no accent) that keeps agent self-report visually separable from canonical truth.",
       "kind": "CONSTANT",
       "layer": "PRESENTATION",
       "read_from": "packages/s0ma-studi0/src/s0ma_studi0/_built/*.s0ma.json",
@@ -1058,7 +1058,7 @@
     {
       "distribution": "s0ma-lang-studi0",
       "id": "component:s0ma_studi0.studi0_assets.APP_JS",
-      "intent": "The script served at /assets/app.js: the whole graph viewer — layout, inspection, the live poll of the graph API, the delta beat that shows what a landing build changed, the narration pane that shows what an agent says it is doing beside it, s0ma's own definitions of the words the page prints, opened from those words, and, under each forbids sentence, whether a ganglion watches it. One file, no imports, no build step.",
+      "intent": "The script served at /assets/app.js: the recorded support example and the graph viewer with part search, focus on direct relationships, layout, inspection, the live poll of the graph API, the delta beat that shows what a landing build changed, the narration pane that shows what an agent says it is doing beside it, s0ma's own definitions of the words the page prints, opened from those words, and, under each forbids sentence, whether a ganglion watches it. The guide uses bundled data and never runs the open project.",
       "kind": "CONSTANT",
       "layer": "PRESENTATION",
       "read_from": "packages/s0ma-studi0/src/s0ma_studi0/_built/*.s0ma.json",
@@ -1067,7 +1067,7 @@
     {
       "distribution": "s0ma-lang-studi0",
       "id": "component:s0ma_studi0.studi0_assets.INDEX_HTML",
-      "intent": "The document served at the root: a standalone HTML5 page that mounts the graph viewer and pulls its stylesheet and script from studi0's own /assets routes. It reaches for nothing off this machine — no CDN, no web font, no remote image (FR-STUDI0-7).",
+      "intent": "The document served at the root: a standalone HTML5 page that hosts the guided support example and mounts the graph viewer and pulls its stylesheet and script from studi0's own /assets routes. It reaches for nothing off this machine — no CDN, no web font, no remote image (FR-STUDI0-7).",
       "kind": "CONSTANT",
       "layer": "PRESENTATION",
       "read_from": "packages/s0ma-studi0/src/s0ma_studi0/_built/*.s0ma.json",
@@ -1884,7 +1884,7 @@
     },
     {
       "components": 92,
-      "content_sha256": "a06c5215eb75d260135a38c9d1c0a0bf7eee43df1545ca459c7f150a2ab6a739",
+      "content_sha256": "fcb70e5d771e67f3467f400f6a5701a76eec35d891bdac21b3d21c1e346a57dc",
       "source": "packages/s0ma-studi0/src/s0ma_studi0/_built/*.s0ma.json"
     },
     {
@@ -1902,6 +1902,6 @@
   "source": {
     "model_schema": "s0ma-docs-model@1",
     "release_version": "0.26.1",
-    "snapshot_hash": "sha256:d8e9084657949279"
+    "snapshot_hash": "sha256:f5c2367de6c53184"
   }
 }

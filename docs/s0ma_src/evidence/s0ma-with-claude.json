@@ -9,7 +9,7 @@
       "cli:s0ma/walkthrough"
     ],
     "id": "example:transcript/s0ma-with-claude",
-    "intent": "Walk the sample the way Claude does after \"show me\", as far as a machine honestly can. The walkthrough command prints the steps Claude follows, the same page from any folder. The finished example Claude opens in studi0 next is a server, so it is not replayed here. The scaffold lays down step 0, as the walk begins, and the graph command shows that nothing is built yet. Steps 1 and 2 are laid down one at a time, as two answers of \"next\" would, and step 5 lays down the rest in one command, as \"finish\" would. Then the finished sample is checked, built and inspected, and the module that answers its example question is read back. Nothing here runs a model: these are the commands Claude runs, and their output is what it reads.",
+    "intent": "Walk the sample the way Claude does after \"show me\", as far as a machine honestly can. The walkthrough command prints the steps Claude follows, the same page from any folder. The finished example Claude opens in studi0 next is a server, so it is not replayed here. The scaffold lays down step 0, as the walk begins, and the graph command shows that nothing is built yet. Steps 1 and 2 are laid down one at a time, as two answers of \"next\" would, and step 5 lays down the rest in one command, as \"finish\" would. Then the finished sample is checked, built and inspected, and the decision and its two tools are read back. Nothing here runs a model: these are the commands Claude runs, and their output is what it reads.",
     "journey": "journey:s0ma-with-claude",
     "not_covered": [
       {
@@ -137,7 +137,7 @@
           },
           {
             "match": "line",
-            "text": "  \"example_question\": \"what is this agent never allowed to do?\","
+            "text": "  \"example_question\": \"Which tools help me answer an address question, and when can I skip one?\","
           },
           {
             "match": "line",
@@ -207,7 +207,7 @@
           },
           {
             "match": "line",
-            "text": "  \"line\": \"Step 2 of 5: What it must and must never do. It answers or hands off to a person, and it never promises a refund.\","
+            "text": "  \"line\": \"Step 2 of 5: What it must and must never do. A reply can answer the customer or ask a person to help.\","
           },
           {
             "match": "line",
@@ -420,7 +420,7 @@
         "argv": [
           "s0ma",
           "inspect",
-          "rules",
+          "triage",
           "--format",
           "json"
         ],
@@ -434,27 +434,57 @@
         "stdout": [
           {
             "match": "contains",
-            "text": "\"canonical_id\": \"rules::keep_the_rules\""
+            "text": "\"canonical_id\": \"triage::decide\""
           },
           {
             "match": "contains",
-            "text": "\"value\": \"Never lets out a reply that promises a refund.\""
+            "text": "\"value\": \"Never sends a reply the rules have not checked.\""
           },
           {
             "match": "contains",
-            "text": "\"value\": \"Gives back the reply unchanged when it keeps the rules, and a hand-off to a person when it does not.\""
+            "text": "\"value\": \"Use order status for tracking. For address questions, also check the FAQ and ask for a missing or unknown number. Hand off edits and unfamiliar results. Check every reply.\""
           },
           {
             "match": "contains",
-            "text": "\"value\": \"Checks a reply against the rules before it goes out.\""
+            "text": "\"value\": \"Answer the customer's question using the tools that can help.\""
+          },
+          {
+            "match": "absent",
+            "text": "Traceback"
+          }
+        ]
+      },
+      {
+        "argv": [
+          "s0ma",
+          "inspect",
+          "tools",
+          "--format",
+          "json"
+        ],
+        "exit_code": 0,
+        "stderr": [
+          {
+            "match": "absent",
+            "text": "Traceback"
+          }
+        ],
+        "stdout": [
+          {
+            "match": "contains",
+            "text": "\"canonical_id\": \"tools::answer_from_faq\""
           },
           {
             "match": "contains",
-            "text": "\"value\": \"This file holds what the agent must do and what it must never do.\""
+            "text": "\"value\": \"The words of a customer message.\""
           },
           {
             "match": "contains",
-            "text": "\"name\": \"rules\""
+            "text": "\"canonical_id\": \"tools::look_up_order\""
+          },
+          {
+            "match": "contains",
+            "text": "\"value\": \"An order number.\""
           },
           {
             "match": "absent",

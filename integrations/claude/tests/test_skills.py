@@ -1169,10 +1169,8 @@ LEARN_HEADING = "### When they want to learn s0ma"
 #: The question the walkthrough ends its first part with, as the owner decided
 #: it. ``test_show_me_walk.py`` pins the rest of the walkthrough's words.
 THE_WALKTHROUGHS_QUESTION = (
-    "That's the orientation. What would you like to do next? 1) See a demo: I "
-    "build this example one step at a time, and you watch each part arrive in "
-    "studi0. 2) Start a new project with s0ma. 3) Evaluate an existing project "
-    "to use with s0ma."
+    "Would you like to 1) try a demo, 2) start a new project, "
+    "or 3) explore an existing one?"
 )
 
 

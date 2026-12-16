@@ -35,8 +35,11 @@ s0ma new project example --sample
 This makes a folder called `example` and builds it once. `--sample` lays down
 s0ma's own sample app, a small support-inbox agent. It reads a customer's
 message and picks out the order number, if there is one. Then it answers from a
-short list of common answers, looks up the order, or hands the message to a
-person, and it checks every reply against its rules before it goes out. A
+short list of common answers, looks up the order, or uses both tools
+together. A customer asking to track a package needs the order status.
+To tell them whether they can still change the address, the agent also
+needs the policy from the FAQ. It can ask for a missing number or hand a
+message to a person, and it checks every reply before returning it. A
 watcher counts how many messages go to a person. It is written to judge many
 calls at once (`SUBSYSTEM`), so s0ma does not call it while the app runs; its
 test does. It contacts nothing: a
@@ -67,6 +70,11 @@ has seven on the page: `triage` and `watch` at the top, `inbox`, `model` and
 `rules` in the middle, and `scripted_model` and `tools` at the bottom. The
 status line reads "10 of 16 components shown". The other six are the agent's
 tests, which stay hidden until you press `tests and docs`.
+
+**Find the decision.** Choose **Find a part** and search for `decide`.
+Read its intent and what it promises. Choose **Focus here** to explore its
+direct connections. The graph shows declared relationships. The two tools
+are supplied to the decision as inputs when the program starts.
 
 **Click `keep_the_rules`.** It is in the `rules` module. A panel opens with the
 part's own account of itself. Each line starts with the s0ma word for it, and a
@@ -180,7 +188,7 @@ reads "Build 3 · added 2 parts" and names `answer_from_faq` and
 ### Request 4: how it decides
 
 ```text
-Now add how the agent decides. Add a model file with a port for the model that picks what to do with a message, and a scripted stand-in for that model, so the agent runs with no account and no network. Add a triage file with a part that decides what to do with one message: answer from the list, look up the order, or hand it to a person. Every reply it writes goes through the rules. Check the project and build it.
+Now add how the agent decides. Add a model file with a port for the model that picks what to do with a message, and a scripted stand-in for that model, so the agent runs with no account and no network. Add a triage file with a part that chooses the tools a message needs. Look up an order for tracking. For an address question, use both the policy in the FAQ and the order status. Ask for missing information or hand the message to a person when needed. Every reply it writes goes through the rules. Check the project and build it.
 ```
 
 **What to look for.** This build adds parts to three modules at once, and the

@@ -340,7 +340,7 @@
     },
     {
       "authority_class": "declared",
-      "content_sha256": "7cc481a1ee7ebf1e0e8835ea6cb8babf65f4d40749a95ffc3b4aa5a8db961446",
+      "content_sha256": "28ef4c0eb4864305d589658b7d6b418745221461aa9b26da966039cba12399a1",
       "delegates": [],
       "id": "authority:declared/release",
       "section": "[0.26.1] — 2026-12-15",
@@ -5684,25 +5684,25 @@
         {
           "approval_boundary": "",
           "expected_outcome": "A page that starts \"The s0ma walkthrough\" and names each command Claude runs next. It needs no project, so it prints the same page from any folder.",
-          "purpose": "Ask Claude to show you s0ma, or paste the setup line. Claude first prints the steps it follows: what s0ma is, a look around studi0 on a finished example, and a demo that builds the sample one step at a time. They ship inside s0ma, so they match the s0ma you have.",
+          "purpose": "Ask Claude to show you s0ma, or paste the setup line. Claude reads the steps that ship with s0ma. Choose the demo if you have not already asked for it.",
           "surface": "cli:s0ma/walkthrough"
         },
         {
           "approval_boundary": "",
-          "expected_outcome": "studi0 opens on a \"start here\" tab with two pictures: what s0ma does, and how to read the map. The graph tab shows the finished sample, with one part's panel open. s0ma builds the example in a temporary folder and removes it when studi0 stops, so nothing is written in your folder.",
-          "purpose": "Claude opens studi0 on a finished example, s0ma's own sample, and says what s0ma is, how you will work with it, and what studi0 shows. Then it asks what you want next: a demo, a new project, or a look at an existing project.",
+          "expected_outcome": "studi0 opens on \"start here\". Follow Goal, Tools and Decision and compare the recorded replies. The graph tab opens on the decision. The finished sample uses a temporary folder that s0ma removes when studi0 stops.",
+          "purpose": "See how a support agent can combine an FAQ with an order lookup to tell a customer whether there is still time to change an address. Try tracking the same order.",
           "surface": "cli:s0ma/studi0"
         },
         {
           "approval_boundary": "",
           "expected_outcome": "The sample at step 0: its project file and no module, with nothing built yet. Claude keeps what the command printed: the folder, what the sample is, and how many steps it has, which is five.",
-          "purpose": "For the demo, Claude lays down s0ma's own sample, a small support agent, in a new folder inside the one the session is in.",
+          "purpose": "Choose the step-by-step build. Claude stops the temporary example and creates the sample in a new folder.",
           "surface": "cli:s0ma/new"
         },
         {
           "approval_boundary": "",
           "expected_outcome": "studi0 opens beside the chat where the session can show a page, and as a link where it cannot. It runs on your own machine and never runs the agent.",
-          "purpose": "Claude stops the example's studi0 and starts studi0 on the new folder, so you can watch each step arrive.",
+          "purpose": "Claude starts studi0 on the new folder so you can watch each step arrive.",
           "surface": "cli:s0ma/studi0"
         },
         {
@@ -5737,8 +5737,8 @@
         },
         {
           "approval_boundary": "",
-          "expected_outcome": "The parts the question touches, each with what it is for, what it guarantees and what it forbids. For that question, one part never lets out a reply that promises a refund.",
-          "purpose": "Claude asks you to ask a question about the agent, such as what it is never allowed to do, and answers from what the sample declares about itself. In the session that installed s0ma, it reads that with this command.",
+          "expected_outcome": "The decision declares when to check the FAQ. The tools describe their inputs. Ask Claude to try a fictional message in the optional sandbox to see which tools it chooses.",
+          "purpose": "Ask which tools help answer an address question and which one the agent can skip for tracking. Claude inspects the decision and both tools in the built project.",
           "surface": "cli:s0ma/inspect"
         }
       ]
@@ -5928,7 +5928,7 @@
     "build_channel": "preview",
     "release_version": "0.26.1",
     "schema": "s0ma-docs-model@1",
-    "snapshot_hash": "sha256:d8e9084657949279"
+    "snapshot_hash": "sha256:f5c2367de6c53184"
   },
   "surfaces": [
     {

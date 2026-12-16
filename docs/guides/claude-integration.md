@@ -310,28 +310,28 @@ for you between its steps. In the order you meet it:
 You can also begin by asking what s0ma is or how to use it. In place of the
 question in step 4, Claude then takes you through the walkthrough.
 
-The walkthrough starts with an orientation. Claude opens studi0 on a finished
-example, s0ma's own sample: an app called support-agent, a customer support
-agent with one guardrail, which is that it must never promise a refund to a
-customer. s0ma builds the example in a temporary folder and removes it
-afterward, so nothing is written in your folder. In a few sentences Claude
-says what s0ma is, how you will work with it, and what you are looking at in
-studi0. The page opens on a "start here" tab with two pictures of the same:
-what s0ma does, and how to read the map. Then Claude asks what you want next:
-a demo, a new project, or a look at an existing project.
+Choose a demo, a new project or a look at an existing project. If you
+already said "show me", Claude opens the demo directly. The steps ship
+with the installed version and you can read them with `s0ma walkthrough`.
 
-The demo builds the same sample in a new folder, one step at a time. Claude
-says what each step adds, and waits for you: say "next" to go on, or "finish"
-to build the rest at once. Each step appears in studi0 as it lands. When the
-last step is built and checked, it asks you to ask a question about the
-sample, and answers from the project's own model, the intent and rules the
-project declares, not from its code. Ask for the demo again in the same
-folder and it picks up at the step the sample is on.
+In studi0, a customer wants to know if there is still time to change the
+address on an order. Follow **Goal**, **Tools** and **Decision** to see
+how support-agent uses its FAQ and order lookup together. Try tracking
+the same order. Which tool can it skip? The replies are recorded examples
+from the sample. You can explore the graph without creating a project in
+your folder.
 
-If you say "show me" in step 4, you have already asked for the demo, so
-Claude goes through the orientation and then straight into the demo without
-asking. The steps Claude follows ship inside s0ma, so they match the s0ma you
-have, and `s0ma walkthrough` prints them.
+To keep going, choose either path.
+
+- Ask Claude to build the sample in a new folder. Each step appears in
+  studi0. Say "next" to continue or "finish" to build the rest. You can
+  resume a previous build and ask Claude about the intent and behavior
+  declared in the project.
+- Say "let's try the sandbox" and give Claude a fictional message. In a
+  fresh local sample, Claude reads the tools' declarations, picks the
+  readers that can help and shows their results with a draft in chat.
+  The sample uses built-in data and never sends the reply. The first run
+  with uv may install dependencies in the sample folder.
 
 s0ma's own tools in Claude arrive with your next session. Until then, Claude
 works through the `s0ma` command, so nothing waits on a restart.

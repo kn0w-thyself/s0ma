@@ -352,7 +352,7 @@
     "build_channel": "preview",
     "model_schema": "s0ma-docs-model@1",
     "release_version": "0.26.1",
-    "snapshot_hash": "sha256:d8e9084657949279"
+    "snapshot_hash": "sha256:f5c2367de6c53184"
   },
   "topics": [
     {
@@ -4655,16 +4655,16 @@
           "fact": "step_purposes",
           "heading": "Why each step",
           "items": [
-            "Ask Claude to show you s0ma, or paste the setup line. Claude first prints the steps it follows: what s0ma is, a look around studi0 on a finished example, and a demo that builds the sample one step at a time. They ship inside s0ma, so they match the s0ma you have.",
-            "Claude opens studi0 on a finished example, s0ma's own sample, and says what s0ma is, how you will work with it, and what studi0 shows. Then it asks what you want next: a demo, a new project, or a look at an existing project.",
-            "For the demo, Claude lays down s0ma's own sample, a small support agent, in a new folder inside the one the session is in.",
-            "Claude stops the example's studi0 and starts studi0 on the new folder, so you can watch each step arrive.",
+            "Ask Claude to show you s0ma, or paste the setup line. Claude reads the steps that ship with s0ma. Choose the demo if you have not already asked for it.",
+            "See how a support agent can combine an FAQ with an order lookup to tell a customer whether there is still time to change an address. Try tracking the same order.",
+            "Choose the step-by-step build. Claude stops the temporary example and creates the sample in a new folder.",
+            "Claude starts studi0 on the new folder so you can watch each step arrive.",
             "The page asks for the graph of the last build, which is what it draws.",
             "Claude lays down step 1 and builds it, says what the step added, and waits. Say \"next\" for each step after it, or \"finish\" for all the rest in one command.",
             "The page asks, about once a second, whether a new build has landed.",
             "After the last step, Claude checks the whole sample.",
             "Claude builds the finished sample and reads the result from what the build printed.",
-            "Claude asks you to ask a question about the agent, such as what it is never allowed to do, and answers from what the sample declares about itself. In the session that installed s0ma, it reads that with this command."
+            "Ask which tools help answer an address question and which one the agent can skip for tracking. Claude inspects the decision and both tools in the built project."
           ]
         },
         {
@@ -4672,7 +4672,7 @@
           "heading": "What you should see",
           "items": [
             "A page that starts \"The s0ma walkthrough\" and names each command Claude runs next. It needs no project, so it prints the same page from any folder.",
-            "studi0 opens on a \"start here\" tab with two pictures: what s0ma does, and how to read the map. The graph tab shows the finished sample, with one part's panel open. s0ma builds the example in a temporary folder and removes it when studi0 stops, so nothing is written in your folder.",
+            "studi0 opens on \"start here\". Follow Goal, Tools and Decision and compare the recorded replies. The graph tab opens on the decision. The finished sample uses a temporary folder that s0ma removes when studi0 stops.",
             "The sample at step 0: its project file and no module, with nothing built yet. Claude keeps what the command printed: the folder, what the sample is, and how many steps it has, which is five.",
             "studi0 opens beside the chat where the session can show a page, and as a link where it cannot. It runs on your own machine and never runs the agent.",
             "Nothing is built yet, so the page says so and stays empty. That is expected at step 0.",
@@ -4680,7 +4680,7 @@
             "Each step appears in studi0 as it lands, with no reload.",
             "No errors in any of its fourteen files.",
             "All fourteen modules are built with no error and no warning, so Claude says that all checks pass.",
-            "The parts the question touches, each with what it is for, what it guarantees and what it forbids. For that question, one part never lets out a reply that promises a refund."
+            "The decision declares when to check the FAQ. The tools describe their inputs. Ask Claude to try a fictional message in the optional sandbox to see which tools it chooses."
           ]
         },
         {

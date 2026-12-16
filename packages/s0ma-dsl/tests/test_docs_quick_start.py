@@ -6,8 +6,7 @@ raw address on GitHub. ``docs/setup.md`` is the page for the agent, written for
 any coding agent that can run shell commands and run with Claude Code and with
 Codex: the steps that install uv if it is missing and s0ma with
 ``uv tool install s0ma-lang``, then walk the person through s0ma with
-``s0ma walkthrough``, in the same session. The walkthrough ends its first part
-by asking which of three things to do.
+``s0ma walkthrough``, in the same session. The walkthrough offers three ways to start.
 
 Both pages restate facts that live elsewhere, so this suite holds each one to
 its home, the way :mod:`test_docs_guide_bindings` holds the guides:
@@ -110,7 +109,7 @@ DEMO_IS_THE_WALKTHROUGH = (
 #: What each answer to the walkthrough's question leads to, in Step 3, and the
 #: section each names.
 ANSWERS = (
-    ("- **A demo.** That is the walkthrough's second part, so carry on in it.", None),
+    ("- **A demo.** Follow the guided example in studi0.", None),
     ('- **A new project.** Follow "2) A new project" below.', "## 2) A new project"),
     (
         '- **An existing project.** Follow "3) Evaluate an existing project" below.',

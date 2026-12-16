@@ -97,8 +97,7 @@ steps 5 to 7.
 Someone may ask what s0ma is, how to use it, or to be taught or shown it,
 rather than ask to build something. Steps 1 to 3 run for them as they do for
 anyone. Then, in place of the question above, follow "The walkthrough" at the
-end of this skill. It says what s0ma is and how to work with it, shows them
-around studi0, and ends its first part with a question of its own, so do not
+end of this skill. It offers a choice of paths, so do not
 ask the question above as well.
 
 ## 5. Create and build, without another question
@@ -160,10 +159,9 @@ of those two things, do what the `/s0ma:preferences` skill says.
 
 ## The walkthrough
 
-The walkthrough says what s0ma is and how the person will work with it, shows
-them around studi0 on a finished example, and asks which of three things they
-want next. One of the three is the demo: s0ma's own sample, built one step at
-a time while studi0 shows each step land, with the person setting the pace.
+The walkthrough offers a demo in studi0, a new project, or a look at an
+existing one. The demo lets the person try a recorded example before
+choosing a stepped build or an optional sandbox in chat.
 The walkthrough's steps ship inside s0ma, so they always match the s0ma that
 is installed. Print them, and follow them from the first step:
 
@@ -173,7 +171,8 @@ s0ma walkthrough
 
 If the command fails, say plainly what it printed and stop.
 
-For "show me", the person has already asked for the demo. The walkthrough
+For "show me", skip the opening question and start the example. Wait for
+their choice before building a project or trying the sandbox. The walkthrough
 then does not ask its question, and goes from its first part straight into
 the demo.
 
