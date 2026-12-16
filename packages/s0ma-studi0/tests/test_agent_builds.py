@@ -53,6 +53,7 @@ from __future__ import annotations
 import copy
 import json
 import re
+import subprocess
 import sys
 import tempfile
 from pathlib import Path
@@ -348,6 +349,98 @@ def test_the_server_serves_that_graph_as_fresh(built: dict[str, Path], name: str
     assert state["status"] == 200
     expected = dict(unbuilt["/api/state"]["body"], build_status="fresh")
     assert state["body"] == expected
+
+
+def test_the_guided_example_replays_the_finished_sample(built: dict[str, Path]) -> None:
+    """Compare the recorded cases to the built code, including skipped calls.
+
+    Load the sample in its own interpreter so bootstrap cannot register its
+    modules in the viewer's process. No network or model account is needed.
+    """
+    root = built["build_5"]
+    script = read(PACKAGE_ROOT / "s0ma_src/assets/app.js")
+    story, _ = json.JSONDecoder().raw_decode(script.split("var SUPPORT_EXAMPLE = ", 1)[1])
+    components = collect(root)["components"]
+    decision = components["triage::decide"]
+    assert story["intent"] == decision["intent"]["value"]
+    assert story["goal"] == decision["fields"]["guarantees"]["value"]
+    for tool in story["tools"]:
+        part = components["tools::" + tool["id"]]
+        assert tool["intent"] == part["intent"]["value"]
+        assert tool["expects"] == part["fields"]["expects"]["value"]
+
+    replay = """
+import json
+import sys
+from pathlib import Path
+
+from s0ma.bootstrap import bootstrap_imports
+
+app = bootstrap_imports(Path("build").resolve().as_posix())
+records = []
+for question in json.load(sys.stdin):
+    calls = []
+    def record(name):
+        def reader(value):
+            result = getattr(app["tools"], name)(value)
+            calls.append([name, value, result[1] if result is not None else None])
+            return result
+        return reader
+    message = app["inbox"].read_message(question)
+    reply = app["triage"].decide(message, app["scripted_model"].ScriptedModel(),
+                                 record("answer_from_faq"), record("look_up_order"))
+    records.append([message.order_number, reply.action, reply.text, calls])
+print(json.dumps(records))
+"""
+    cases = story["cases"]
+    run = subprocess.run(
+        [sys.executable, "-c", replay], cwd=root, capture_output=True, text=True,
+        input=json.dumps([case["q"] for case in cases]), timeout=30,
+    )
+    assert run.returncode == 0, run.stderr
+    assert len(cases) == 5
+    for case, actual in zip(cases, json.loads(run.stdout), strict=True):
+        expected = [
+            [name, case["q"] if name == "answer_from_faq" else case["order"], result]
+            for name, result in case["calls"]
+        ]
+        assert actual == [case["order"], "answer", case["reply"], expected]
+
+
+@pytest.mark.parametrize(
+    ("tool", "value", "fact", "result"),
+    [
+        ("tools::answer_from_faq", "Can I update my shipping address?", "change_until_shipped",
+         "You can change the address until the order ships."),
+        ("tools::look_up_order", "A1234", "shipped", "shipped on Monday"),
+        ("tools::look_up_order", "A0000", None, None),
+    ],
+)
+def test_sandbox_uses_the_local_readers(
+    built: dict[str, Path], tool: str, value: str, fact: str | None, result: str | None
+) -> None:
+    run = subprocess.run(
+        [sys.executable, "bootstrap/main.py", "--tool", tool, value],
+        cwd=built["build_5"], capture_output=True, text=True, timeout=30,
+    )
+    assert run.returncode == 0, run.stderr
+    assert json.loads(run.stdout) == {"tool": tool, "fact": fact, "result": result}
+
+
+@pytest.mark.parametrize("args", [
+    ["triage::decide", "A1234"], ["tools::look_up_order", "no number"],
+    ["tools::answer_from_faq", ""], ["tools::answer_from_faq"],
+])
+def test_sandbox_rejects_unavailable_actions_and_missing_inputs(
+    built: dict[str, Path], args: list[str]
+) -> None:
+    run = subprocess.run(
+        [sys.executable, "bootstrap/main.py", "--tool", *args],
+        cwd=built["build_5"], capture_output=True, text=True, timeout=30,
+    )
+    assert run.returncode != 0
+    assert not run.stdout
+    assert "Usage:" in run.stderr or "Choose a sample tool" in run.stderr
 
 
 def test_the_builds_grow_as_described() -> None:

@@ -228,33 +228,38 @@ def test_every_stylesheet_colour_is_a_token() -> None:
 
 
 DARK_PALETTE = {
-    "--canvas": "#14171b",
-    "--surface": "#1b1f24",
-    "--surface-sunken": "#101215",
-    "--ink": "#e6e9ed",
-    "--ink-soft": "#aab2bc",
-    "--ink-faint": "#858e99",
-    "--line": "#343b44",
-    "--line-soft": "#272d34",
-    "--line-strong": "#545d69",
-    "--accent": "#5b93f5",
-    "--accent-ink": "#8fb8ff",
-    "--accent-soft": "#172a4a",
-    "--accent-line": "#2b4a7f",
-    "--amber": "#e6b450",
-    "--amber-mark": "#d9a01f",
-    "--amber-soft": "#2c2310",
-    "--amber-line": "#5b4514",
-    "--band-presentation": "#171c23",
-    "--band-application": "#161d1c",
-    "--band-domain": "#1b1c17",
-    "--band-infrastructure": "#1e1a17",
-    "--band-framework": "#1a1a1f",
-    "--edge": "#737c88",
-    "--edge-derived": "#646d79",
-    "--edge-verification": "#656e7a",
-    "--overlay": "rgba(20, 23, 27, 0.92)",
-    "--shadow": "rgba(0, 0, 0, 0.5)",
+    "--canvas": "#0b1c20",
+    "--surface": "#14272a",
+    "--surface-sunken": "#0a191c",
+    "--ink": "#f4f5e8",
+    "--ink-soft": "#c4d8d4",
+    "--ink-faint": "#9db7b6",
+    "--line": "#365053",
+    "--line-soft": "#294246",
+    "--line-strong": "#516b6e",
+    "--accent": "#09c6d2",
+    "--accent-ink": "#6fe2e8",
+    "--accent-soft": "#15393e",
+    "--accent-line": "#347379",
+    "--amber": "#ffc880",
+    "--amber-mark": "#f3ad4a",
+    "--amber-soft": "#342915",
+    "--amber-line": "#805831",
+    "--band-presentation": "#11272b",
+    "--band-application": "#112d2e",
+    "--band-domain": "#1a2b2a",
+    "--band-infrastructure": "#202a29",
+    "--band-framework": "#132628",
+    "--edge": "#86a8aa",
+    "--edge-derived": "#78999a",
+    "--edge-verification": "#749294",
+    "--overlay": "rgba(11, 28, 32, 0.96)",
+    "--shadow": "rgba(0, 0, 0, 0.4)",
+    "--press": "#0b1c20",
+    "--paper": "#f4f5e8",
+    "--aqua": "#09c6d2",
+    "--tin": "#a5c1c1",
+    "--wire": "#87b2b7",
 }
 
 
@@ -363,20 +368,14 @@ OUTLINE_PAIRS = (
     ("--accent-line", "--accent-soft"),
 )
 
-# Pairs the light palette already had under target before the dark set
-# was added. They are left as they are here.
-LIGHT_UNDER_TARGET = frozenset(
-    {
-        *(("--ink-faint", ground) for ground in (*GROUNDS, OVER_CANVAS)),
-        *(("--amber-mark", ground) for ground in ("--surface", *BANDS)),
-        *((edge, ground) for edge in EDGES for ground in ("--canvas", "--surface", *BANDS)),
-        *((edge, OVER_CANVAS) for edge in EDGES),
-        *OUTLINE_PAIRS,
-    }
-)
+# Only quiet outlines sit below the mark threshold. Text, status marks
+# and the three edge families must meet it in both themes.
+LIGHT_UNDER_TARGET = frozenset(OUTLINE_PAIRS)
 # The outlines and borders stay quiet in the dark set too, by the owner's
 # decision. Every other dark pair meets its target.
-DARK_UNDER_TARGET = frozenset(OUTLINE_PAIRS)
+DARK_UNDER_TARGET = frozenset(OUTLINE_PAIRS).difference(
+    {("--line-strong", "--surface-sunken"), ("--line-strong", OVER_CANVAS)}
+)
 
 
 def _channels(value: str) -> tuple[float, float, float, float]:
@@ -2165,29 +2164,10 @@ def test_the_address_names_the_chosen_view() -> None:
 
 #: The words of the start-here tab, exactly as decided.
 START_HERE_COPY = (
-    "Start here",
-    "s0ma keeps what your software is for inside its code, and serves it "
-    "to the AI model working on it.",
-    "What s0ma does",
-    "You say what it must do",
-    "And what it must never do. In plain words, to the AI model you work with.",
-    "s0ma keeps it in the code",
-    "Next to the part each rule belongs to. The build refuses when the code "
-    "and its description drift apart.",
-    "The model reads it as a graph",
-    "So it knows what each part is for, and what it must never do, before it "
-    "changes anything.",
-    "Ask what the system does, and the answer comes from the system itself.",
-    "The design borrows from the human nervous system, which is how a body "
-    "knows its own parts.",
-    "How to read the map",
-    "Each box is a part.",
-    "Each band is a layer.",
-    "Each group is a module: one file.",
-    "Click a part, and a panel opens with its own account of itself: what it "
-    "is for, what it promises, and what it must never do.",
-    "A line between two parts means one leans on the other.",
-    "go to the map",
+    "Inside support-agent",
+    "Recorded example",
+    "No messages sent",
+    "Open graph",
 )
 
 
@@ -2218,9 +2198,11 @@ def test_the_start_here_tab_is_made_only_when_the_address_asks() -> None:
     boot = _between(app_js, "function boot(", "\n}\n")
     # Read once, before either boot mode, so the dev harness shows it too.
     assert "var asked = readAddress();" in boot
-    assert "if (asked.view === START_HERE) {\n    openStartHere();" in boot
-    assert boot.index("openStartHere();") < boot.index("return;")
-    assert app_js.count("openStartHere();") == 1
+    assert "if (asked.view === START_HERE ||" in boot
+    assert 'indexOf("tour=agent")' in boot
+    assert 'kept.push("tour=agent")' in app_js
+    assert boot.index("openStartHere(asked.view === START_HERE);") < boot.index("return;")
+    assert app_js.count("openStartHere(asked.view === START_HERE);") == 1
     known = _between(app_js, "function knownView(", "\n}\n")
     assert "return installedViews.startHere ? START_HERE_VIEW : null;" in known
 
@@ -2262,36 +2244,77 @@ def test_the_start_here_markup_is_plain() -> None:
     assert not re.search(r"\son[a-z]+=", template)
     assert "\u2014" not in template
     assert "<iframe" not in template
-    assert template.count("<figure") == 2
-    assert 'role="img" aria-labelledby="start-here-map-title start-here-map-desc"' in (
-        template
-    )
-    assert '<desc id="start-here-map-desc">' in template
-    assert '<figure class="start-here-figure" aria-label=' in template
-    assert '<button type="button" class="btn start-here-go" data-start-here-go>' in (
-        template
-    )
+    assert 'aria-label="Walkthrough steps"' in template
+    assert 'aria-live="polite"' in template
+    assert 'data-start-here-go' in template
 
 
-def test_the_map_sketch_uses_the_graphs_own_shapes() -> None:
-    """The group's corner, a nerve's and a cell's glyph, the edge and its head."""
-    template = _start_here_template()
-    assert 'class="start-here-map-group" x="24" y="42" width="352" height="154" rx="10"' in (
-        template
-    )
-    assert 'width="46" height="30" rx="9"' in template
-    assert 'r="16"' in template
-    assert 'd="M 0 0 L 7 3 L 0 6 z"' in template
-    app_css = read(APP_CSS)
+def test_the_guide_has_a_complete_path_without_the_artwork() -> None:
+    app_js = read(APP_JS)
+    guide = _between(app_js, "function showSupportExample(", "\n}\n")
+    assert '["Goal", "Tools", "Decision"]' in guide
+    for words in (
+        "Look inside the agent", "In the code", "What AI can read",
+        "Check both tools", "See the reply", "Track A5678", "Start over",
+        "Try a question with your AI",
+    ):
+        assert words in guide
+    assert "aria-current" in guide
+    assert "aria-pressed" in guide
+    assert "fetch(" not in guide and "state.graph" not in guide
+    assert "postMessage" not in guide and "sessionStorage" not in guide
 
 
-    def body(rule: str) -> str:
-        return _between(app_css, rule + " {", "\n}\n").split("{", 1)[1]
+def test_guide_shortcuts_require_the_matching_fresh_declarations() -> None:
+    script = read(APP_JS)
+    predicate = _between(script, "function hasSupportBuild(", "\n}\n")
+    assert 'state.buildStatus !== "fresh"' in predicate
+    assert 'parts["triage::decide"]' in predicate
+    assert "SUPPORT_EXAMPLE.goal" in predicate
+    assert "SUPPORT_EXAMPLE.tools.every" in predicate
+    assert "tool.intent" in predicate and "tool.expects" in predicate
+    panel = _between(script, "function buildStartHerePanel(", "\n}\n")
+    assert "if (!shortcut || !hasSupportBuild()) return;" in panel
+    assert "inspectPart(shortcut.dataset.inspect)" in panel
+    assert 'data-do="copy"' in script
+    assert "navigator.clipboard.writeText(prompt.textContent)" in script
+    assert "clipboard.read" not in script
 
-    assert body(".start-here-map-edge") == body(".edge-line")
-    assert body(".start-here-map-group") == body(".organ-body")
-    glyph = _between(app_css, ".start-here-map-glyph {", "\n}\n")
-    assert "stroke: var(--line-strong);" in glyph
+
+def test_search_is_ranked_and_uses_text_nodes_for_project_values() -> None:
+    script = read(APP_JS)
+    finder = _between(script, "function searchParts(", "\n}\n")
+    assert "shortName(name) === term" in finder
+    assert "intent.toLowerCase().includes(term)" in finder
+    assert "matches.sort((a, b) => a.rank - b.rank)" in finder
+    assert "Show tests and docs" in finder and "Show framework" in finder
+    assert "isStaleModule(part.module)" in finder and "inspectPart(id)" in finder
+    assert "innerHTML" not in finder
+    assert "if (ui.finder.open) return;" in script
+
+
+def test_focus_uses_each_edge_without_collapsing_parallel_relationships() -> None:
+    script = read(APP_JS)
+    model = _between(script, "function buildModel(", "\n}\n")
+    assert "adjacent.get(id).push(edge)" in model
+    assert "if (i && id === edge.source) return" in model
+    focus = _between(script, "function renderFocus(", "\n}\n")
+    assert "state.model.adjacent.get(id)" in focus
+    assert "row.dataset.family = edge.family" in focus
+    assert "state.layout.visible[e.source]" in focus
+    assert "state.layout.visible[e.target]" in focus
+    assert "focusEdge(edge)" in focus
+    assert "isStaleModule(component.module)" in focus
+    assert "innerHTML" not in focus
+    assert "fitToView" not in focus and "viewBox =" not in focus
+    zoom = _between(script, "function zoomToPart(", "\n}\n")
+    assert "stopFollowing();" in zoom and "easeViewTo(" in zoom
+    assert "collapseOverrides[part.module] = false" in zoom
+    assert "selection.edge !== state.model.edges[state.selection.id]" in focus
+    assert "state.model.components[focusView.anchor]" in script
+    css = read(APP_CSS)
+    assert ".stage.show-activity" in css and ".switch-pane" in css
+    assert ".focus-pane button:focus-visible" in css
 
 
 def test_a_part_named_in_the_address_is_selected_by_the_click_path() -> None:

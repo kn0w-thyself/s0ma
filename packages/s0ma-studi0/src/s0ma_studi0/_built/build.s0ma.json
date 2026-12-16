@@ -2,15 +2,15 @@
   "build_dir": "src/s0ma_studi0/_built",
   "external_content_files": {
     "studi0_assets::APP_CSS": {
-      "hash": "sha256:0dfdf473f5fea398c30f2c3bfbccc47e9fde0591f562dece1b2278fb07b3791e",
+      "hash": "sha256:7a00a82d140f46956fef85c137454f19fc81690a435c06bea42919b719d24523",
       "path": "assets/app.css"
     },
     "studi0_assets::APP_JS": {
-      "hash": "sha256:48d8bdd261adccfe39caa66d0e426db26b03ffdb2b38638dedac7499e1569100",
+      "hash": "sha256:bf9ca93d829dee013bfe35e8dca8956ad753c124c93edd77066906c20c3a5a48",
       "path": "assets/app.js"
     },
     "studi0_assets::INDEX_HTML": {
-      "hash": "sha256:39c67979bbd4bb8cffa2027c8ba3685f292e8101080f0ec0249fb98815a48668",
+      "hash": "sha256:6d6b429e192784b43235d18aeb85c9adc3dd569c6d3fad2fb61e261be39efd8e",
       "path": "assets/index.html"
     }
   },
@@ -20,10 +20,10 @@
       "logical_path": "studi0_assets.s0ma",
       "name": "studi0_assets",
       "output": "studi0_assets.py",
-      "output_hash": "sha256:72d58adf809135581ca384ff88e9dfea08aed24565e91cd9ada765d613a498c4",
+      "output_hash": "sha256:fa8ad17e66a033a8c55110f440f31ac17960fc1c29f4e23a0630c7275231af44",
       "role": "source",
       "source": "s0ma_src/studi0_assets.s0ma",
-      "source_hash": "sha256:425015ec8d93991be840d9826699464c04709508c0a419fc6bd3bd01c40d8c58",
+      "source_hash": "sha256:71168a2dd828986f03f6ff70b263c47444bc4020e12565113ad7510097c1c585",
       "source_map": "studi0_assets.s0ma.map",
       "source_root": "s0ma_src"
     },
@@ -93,7 +93,7 @@
   "self_context": {
     "json": {
       "path": "self_context.json",
-      "sha256": "sha256:84071d55ece13d1b012cf86e806686346003706ef3fe9fb10b69ac21d2c1d4d4"
+      "sha256": "sha256:a2428706640f123fbb991a72a69b36f587fcc653e4a0b9cf5b8368fb3c602b25"
     },
     "prompt_card": {
       "path": "self_prompt_card.md",

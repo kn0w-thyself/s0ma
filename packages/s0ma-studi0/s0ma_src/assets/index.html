@@ -22,93 +22,130 @@
     </noscript>
     <!-- The start-here tab, shown only when the address asks for it with
          #view=start-here. app.js clones this into the tab's panel. -->
+    <template id="studi0-wordmark"
+      ><svg
+        viewBox="0 0 206 34"
+        role="img"
+        aria-label="s0ma studi0"
+        fill="none"
+        stroke="currentColor"
+        stroke-linejoin="round"
+      >
+        <g stroke-width="5.2">
+          <path
+            d="M17 14C15 8 4 8 4 14.5C4 20 17 16 17 22C17 28 5 29 3 23M41 12V20C41 30 24 30 24 20V12C24 1 41 1 41 12Z M25.8 7.3L39 24.5"
+          />
+          <path
+            d="M49.5 8v20M49.5 16C49.5 7 62 7 62 15v13M62 16c0-9 12.5-9 12.5-1v13M82 14c0-6.5 14-6 14 1v13M96 17c-5 0-15-1-15 5 0 7 15 6 15-2"
+          />
+        </g>
+        <g stroke-width="2.9">
+          <path
+            d="M124 14c-2-6-13-6-13 0 0 5.5 13 2.4 13 8 0 6.5-12 6.5-14 1M132 4v19q0 4 6 4M127.5 10h11M144 9v11c0 10 14 8 14-2V9M158 19v9M177 3v25M177 18C177 7 163 6 163 18.5 163 30 177 29 177 18M184 9v19M184 3v3M204 12v8c0 10-14 10-14 0v-8c0-10 14-10 14 0ZM191 7l12 18"
+          />
+        </g></svg
+    ></template>
     <template id="studi0-start-here">
-      <div class="start-here-column">
-        <h1 class="start-here-heading">Start here</h1>
-        <p class="start-here-lead">s0ma keeps what your software is for inside its code, and serves it to the AI model working on it.</p>
-
-        <h2 class="start-here-subheading">What s0ma does</h2>
-        <figure class="start-here-figure" aria-label="What s0ma does, in three steps that come back to the first">
-          <div class="start-here-loop">
-            <ol class="start-here-steps">
-              <li class="start-here-step">
-                <span class="start-here-number" aria-hidden="true">1</span>
-                <h3 class="start-here-step-title">You say what it must do</h3>
-                <p class="start-here-step-body">And what it must never do. In plain words, to the AI model you work with.</p>
-              </li>
-              <li class="start-here-step">
-                <span class="start-here-number" aria-hidden="true">2</span>
-                <h3 class="start-here-step-title">s0ma keeps it in the code</h3>
-                <p class="start-here-step-body">Next to the part each rule belongs to. The build refuses when the code and its description drift apart.</p>
-              </li>
-              <li class="start-here-step">
-                <span class="start-here-number" aria-hidden="true">3</span>
-                <h3 class="start-here-step-title">The model reads it as a graph</h3>
-                <p class="start-here-step-body">So it knows what each part is for, and what it must never do, before it changes anything.</p>
-              </li>
-            </ol>
-            <div class="start-here-return" aria-hidden="true"></div>
-          </div>
-          <p class="start-here-return-label"><span class="visually-hidden">Then from step 3 back to step 1: </span>Ask what the system does, and the answer comes from the system itself.</p>
-          <figcaption class="start-here-caption">The design borrows from the human nervous system, which is how a body knows its own parts.</figcaption>
-        </figure>
-
-        <h2 class="start-here-subheading">How to read the map</h2>
-        <figure class="start-here-figure">
-          <svg class="start-here-map" viewBox="0 0 640 220" role="img" aria-labelledby="start-here-map-title start-here-map-desc">
-            <title id="start-here-map-title">A sketch of the map</title>
-            <desc id="start-here-map-desc">A band named DOMAIN holds a group named orders. The group holds two parts, check_order and Order, with a line from check_order to Order. Beside it, the panel a click on a part opens, with three rows: intent, guarantees and forbids. Numbered marks point at a part (1), the band (2), the group (3) and the panel (4).</desc>
-            <defs>
-              <marker id="start-here-arrow" markerWidth="7" markerHeight="7" refX="6.2" refY="3" orient="auto" markerUnits="userSpaceOnUse">
-                <path class="start-here-map-arrow" d="M 0 0 L 7 3 L 0 6 z" />
-              </marker>
-            </defs>
-            <rect class="start-here-map-band" x="0" y="0" width="400" height="220" />
-            <text class="start-here-map-band-label" x="16" y="26">DOMAIN</text>
-            <rect class="start-here-map-group" x="24" y="42" width="352" height="154" rx="10" />
-            <line class="start-here-map-rule" x1="24" y1="86" x2="376" y2="86" />
-            <text class="start-here-map-caret" x="44" y="69">▼</text>
-            <text class="start-here-map-group-name" x="58" y="69">orders</text>
-            <rect class="start-here-map-glyph" x="87" y="106" width="46" height="30" rx="9" />
-            <text class="start-here-map-letter" x="110" y="125">N</text>
-            <text class="start-here-map-label" x="110" y="152">check_order</text>
-            <circle class="start-here-map-glyph" cx="290" cy="121" r="16" />
-            <text class="start-here-map-letter" x="290" y="125">C</text>
-            <text class="start-here-map-label" x="290" y="152">Order</text>
-            <path class="start-here-map-edge" d="M 176 135 C 204 135, 196 135, 224 135" marker-end="url(#start-here-arrow)" />
-            <rect class="start-here-map-panel" x="420" y="0" width="220" height="220" />
-            <text class="start-here-map-panel-title" x="436" y="30">check_order</text>
-            <text class="start-here-map-row-label" x="436" y="66">intent</text>
-            <rect class="start-here-map-row-text" x="436" y="74" width="180" height="7" rx="3" />
-            <rect class="start-here-map-row-text" x="436" y="86" width="130" height="7" rx="3" />
-            <text class="start-here-map-row-label" x="436" y="122">guarantees</text>
-            <rect class="start-here-map-row-text" x="436" y="130" width="168" height="7" rx="3" />
-            <rect class="start-here-map-row-text" x="436" y="142" width="110" height="7" rx="3" />
-            <text class="start-here-map-row-label" x="436" y="178">forbids</text>
-            <rect class="start-here-map-row-text" x="436" y="186" width="150" height="7" rx="3" />
-            <circle class="start-here-map-mark" cx="66" cy="121" r="10" />
-            <text class="start-here-map-mark-number" x="66" y="125">1</text>
-            <circle class="start-here-map-mark" cx="114" cy="21" r="10" />
-            <text class="start-here-map-mark-number" x="114" y="25">2</text>
-            <circle class="start-here-map-mark" cx="354" cy="64" r="10" />
-            <text class="start-here-map-mark-number" x="354" y="68">3</text>
-            <circle class="start-here-map-mark" cx="618" cy="25" r="10" />
-            <text class="start-here-map-mark-number" x="618" y="29">4</text>
+      <div class="start-here-column" id="kt-agent-story">
+        <h1 class="visually-hidden">Inside support-agent</h1>
+        <div class="kt-body">
+          <section class="kt-plate" aria-label="Walkthrough steps">
+            <div class="kt-cap">
+              <span class="kt-markhead">Look inside</span
+              ><span class="kt-scope">support-agent</span>
+            </div>
+            <div class="kt-diagram"><div class="kt-figure"></div></div>
+          </section>
+          <section class="kt-right" aria-live="polite" aria-label="Walkthrough"></section>
+        </div>
+        <footer class="kt-foot">
+          <span class="kt-status">Recorded example · No messages sent</span>
+          <button type="button" class="btn start-here-go" data-start-here-go>Open graph</button>
+          <svg class="kt-parent" aria-label="kn0wthyself" role="img" viewBox="0 0 6406 1250">
+            <g transform="translate(90 897) scale(1 -1)">
+              <path
+                transform="translate(0 0)"
+                d="M76 0V700H179V301H195L389 493H526L277 254L534 0H398L195 205H179V0Z"
+                fill="currentColor"
+                fill-rule="nonzero"
+              />
+              <path
+                transform="translate(565 0)"
+                d="M76 0V493H177V419H193Q207 449 243.0 475.0Q279 501 350 501Q406 501 449.5 476.0Q493 451 518.0 405.5Q543 360 543 296V0H440V288Q440 352 408.0 382.5Q376 413 320 413Q256 413 217.5 371.0Q179 329 179 249V0Z"
+                fill="currentColor"
+                fill-rule="nonzero"
+              />
+              <path
+                transform="translate(1194 0)"
+                d="M322 -14Q200 -14 127.5 55.5Q55 125 55 265V435Q55 572 127.5 643.0Q200 714 322 714Q445 714 517.5 643.0Q590 572 590 435V265Q590 125 517.5 55.5Q445 -14 322 -14ZM322 80Q405 80 445.0 127.5Q485 175 485 261V441Q485 527 442.0 573.5Q399 620 322 620Q244 620 202.0 572.5Q160 525 160 441V261Q160 173 200.5 126.5Q241 80 322 80Z"
+                fill="currentColor"
+                fill-rule="nonzero"
+              />
+              <path
+                transform="translate(1853 0)"
+                d="M130 0 46 493H149L211 69H227L313 493H480L565 69H581L643 493H746L662 0H489L404 423H388L303 0Z"
+                fill="currentColor"
+                fill-rule="nonzero"
+              />
+              <path
+                transform="translate(2659 0)"
+                d="M261 0Q216 0 189.5 27.0Q163 54 163 99V406H27V493H163V656H266V493H413V406H266V117Q266 87 294 87H397V0Z"
+                fill="currentColor"
+                fill-rule="nonzero"
+              />
+              <path
+                transform="translate(3131 0)"
+                d="M76 0V700H179V423H195Q205 442 223.5 460.0Q242 478 272.5 489.5Q303 501 350 501Q406 501 449.5 476.0Q493 451 518.0 405.5Q543 360 543 296V0H440V288Q440 352 408.0 382.5Q376 413 320 413Q256 413 217.5 371.0Q179 329 179 249V0Z"
+                fill="currentColor"
+                fill-rule="nonzero"
+              />
+              <path
+                transform="translate(3752 0)"
+                d="M133 -200V-110H408Q436 -110 436 -80V72H420Q411 52 392.5 33.5Q374 15 343.0 3.0Q312 -9 265 -9Q209 -9 165.0 16.0Q121 41 96.0 87.0Q71 133 71 196V493H174V204Q174 140 206.0 109.5Q238 79 295 79Q358 79 396.5 121.0Q435 163 435 243V493H538V-101Q538 -146 511.5 -173.0Q485 -200 439 -200Z"
+                fill="currentColor"
+                fill-rule="nonzero"
+              />
+              <path
+                transform="translate(4380 0)"
+                d="M278 -14Q184 -14 122.0 28.0Q60 70 46 155L142 178Q150 137 169.0 113.0Q188 89 216.5 79.0Q245 69 278 69Q327 69 353.5 88.0Q380 107 380 137Q380 167 355.0 181.0Q330 195 281 204L247 210Q197 219 156.0 236.0Q115 253 91.0 283.0Q67 313 67 360Q67 430 119.0 468.5Q171 507 257 507Q340 507 393.5 469.5Q447 432 463 368L367 341Q358 386 329.0 404.5Q300 423 257 423Q215 423 191.0 407.5Q167 392 167 364Q167 334 190.5 320.0Q214 306 254 299L289 293Q342 284 386.0 268.0Q430 252 455.5 222.0Q481 192 481 142Q481 68 426.0 27.0Q371 -14 278 -14Z"
+                fill="currentColor"
+                fill-rule="nonzero"
+              />
+              <path
+                transform="translate(4919 0)"
+                d="M302 -14Q227 -14 171.0 17.5Q115 49 83.5 106.5Q52 164 52 240V252Q52 329 83.0 386.5Q114 444 169.5 475.5Q225 507 298 507Q369 507 422.5 475.5Q476 444 506.0 388.0Q536 332 536 257V218H157Q159 153 200.5 114.5Q242 76 304 76Q362 76 391.5 102.0Q421 128 437 162L522 118Q508 90 481.5 59.0Q455 28 412.0 7.0Q369 -14 302 -14ZM158 297H431Q427 353 391.0 384.5Q355 416 297 416Q239 416 202.5 384.5Q166 353 158 297Z"
+                fill="currentColor"
+                fill-rule="nonzero"
+              />
+              <path
+                transform="translate(5517 0)"
+                d="M76 0V700H179V0Z"
+                fill="currentColor"
+                fill-rule="nonzero"
+              />
+              <path
+                transform="translate(5787 0)"
+                d="M165 0V406H27V493H165V601Q165 646 192.0 673.0Q219 700 264 700H391V613H297Q268 613 268 583V493H410V406H268V0Z"
+                fill="currentColor"
+                fill-rule="nonzero"
+              />
+              <g transform="translate(1194 0)">
+                <path
+                  transform="rotate(90 322.25 350.0) translate(184.19 200.05) scale(0.4284)"
+                  d="M322 -14Q200 -14 127.5 55.5Q55 125 55 265V435Q55 572 127.5 643.0Q200 714 322 714Q445 714 517.5 643.0Q590 572 590 435V265Q590 125 517.5 55.5Q445 -14 322 -14ZM322 80Q405 80 445.0 127.5Q485 175 485 261V441Q485 527 442.0 573.5Q399 620 322 620Q244 620 202.0 572.5Q160 525 160 441V261Q160 173 200.5 126.5Q241 80 322 80Z"
+                  fill="#09c6d2"
+                  fill-rule="nonzero"
+                />
+                <path
+                  transform="translate(264.33 287.09) scale(0.1797)"
+                  d="M322 -14Q200 -14 127.5 55.5Q55 125 55 265V435Q55 572 127.5 643.0Q200 714 322 714Q445 714 517.5 643.0Q590 572 590 435V265Q590 125 517.5 55.5Q445 -14 322 -14ZM322 80Q405 80 445.0 127.5Q485 175 485 261V441Q485 527 442.0 573.5Q399 620 322 620Q244 620 202.0 572.5Q160 525 160 441V261Q160 173 200.5 126.5Q241 80 322 80Z"
+                  fill="currentColor"
+                  fill-rule="nonzero"
+                />
+              </g>
+            </g>
           </svg>
-          <figcaption class="start-here-callouts-wrap">
-            <ol class="start-here-callouts">
-              <li><span class="start-here-number" aria-hidden="true">1</span>Each box is a part.</li>
-              <li><span class="start-here-number" aria-hidden="true">2</span>Each band is a layer.</li>
-              <li><span class="start-here-number" aria-hidden="true">3</span>Each group is a module: one file.</li>
-              <li><span class="start-here-number" aria-hidden="true">4</span>Click a part, and a panel opens with its own account of itself: what it is for, what it promises, and what it must never do.</li>
-            </ol>
-            <p class="start-here-note">A line between two parts means one leans on the other.</p>
-          </figcaption>
-        </figure>
-
-        <p class="start-here-actions">
-          <button type="button" class="btn start-here-go" data-start-here-go>go to the map</button>
-        </p>
+        </footer>
       </div>
     </template>
     <script type="module" src="/assets/app.js"></script>

@@ -678,6 +678,16 @@ function buildModel(graph) {
     }
   }
 
+  // Preserve every record, including parallel links and verification links.
+  var adjacent = new Map();
+  edges.forEach(function (edge) {
+    [edge.source, edge.target].forEach(function (id, i) {
+      if (i && id === edge.source) return;
+      if (!adjacent.has(id)) adjacent.set(id, []);
+      adjacent.get(id).push(edge);
+    });
+  });
+
   var integrations = graph && graph.integrations ? graph.integrations : [];
   var integrationsByModule = {};
   var integrationsById = {};
@@ -700,6 +710,7 @@ function buildModel(graph) {
     modules: modules,
     moduleNames: moduleNames,
     edges: edges,
+    adjacent: adjacent,
     integrations: integrations,
     integrationsByModule: integrationsByModule,
     integrationsById: integrationsById,
@@ -1385,7 +1396,12 @@ function buildShell(mount) {
 
   var topbar = el("header", "topbar");
   var brand = el("div", "brand");
-  brand.appendChild(el("span", "brand-mark", "s0ma studi0"));
+  var wordmark = document.getElementById("studi0-wordmark");
+  if (wordmark && wordmark.content) {
+    brand.appendChild(document.importNode(wordmark.content, true));
+  } else {
+    brand.appendChild(el("span", "brand-mark", "s0ma studi0"));
+  }
   brand.appendChild(
     el("span", "brand-sub", "Component graph")
   );
@@ -1477,6 +1493,11 @@ function buildShell(mount) {
   toolbar.appendChild(ui.termsButton);
   topbar.appendChild(toolbar);
   ui.toolbar = toolbar;
+  Array.from(toolbar.querySelectorAll(".btn")).forEach(function (button) {
+    if (button === fit || button.textContent === "expand all" || button.textContent === "collapse all") {
+      button.classList.add("map-only");
+    }
+  });
   /* The build's polite announcement while the list of changes is
    * closed: a hidden list announces nothing, so this line says the
    * entry's heading instead. It sits in the top bar, which is never
@@ -1594,6 +1615,7 @@ function buildShell(mount) {
   root.appendChild(ui.stage);
   mount.appendChild(root);
   ui.root = root;
+  makeExplorer(toolbar);
 
   attachCanvasInteraction();
   document.addEventListener("keydown", onDocumentKeyDown);
@@ -1604,6 +1626,324 @@ function toolbarButton(label, handler) {
   button.type = "button";
   button.addEventListener("click", handler);
   return button;
+}
+
+/* Focus is a projection of the same graph. Keep the full map mounted, so
+ * inspecting a neighbor never changes its camera or its collapse state. */
+var focusView = null;
+function makeExplorer(toolbar) {
+  ui.find = toolbarButton("Find a part", openFinder);
+  toolbar.prepend(ui.find);
+  ui.finder = el("dialog", "part-finder");
+  ui.finder.setAttribute("aria-label", "Find a part");
+  const label = el("label", "search-label", "Find a part");
+  ui.query = el("input", "search-input");
+  ui.query.type = "search";
+  ui.query.placeholder = "Name, module or purpose";
+  ui.query.addEventListener("input", searchParts);
+  label.appendChild(ui.query);
+  ui.matches = el("div", "part-matches");
+  ui.results = el("p", "match-count");
+  ui.results.setAttribute("role", "status");
+  const close = toolbarButton("Close", () => ui.finder.close());
+  ui.finder.append(close, label, ui.results, ui.matches);
+  ui.root.appendChild(ui.finder);
+  ui.focusPane = el("section", "focus-pane");
+  ui.focusPane.hidden = true;
+  ui.focusPane.setAttribute("aria-label", "Direct connections");
+  ui.canvasWrap.appendChild(ui.focusPane);
+  ui.switchPane = toolbarButton("Activity", () => {
+    showActivity(!ui.stage.classList.contains("show-activity"));
+    (ui.stage.classList.contains("show-activity") ? ui.sideColumn : ui.inspector).focus();
+  });
+  ui.switchPane.classList.add("switch-pane");
+  ui.sideColumn.tabIndex = -1;
+  ui.stage.appendChild(ui.switchPane);
+}
+function showActivity(shown) {
+  ui.stage.classList.toggle("show-activity", shown);
+  ui.switchPane.textContent = shown ? "Details" : "Activity";
+}
+function openFinder() {
+  ui.finder.showModal();
+  ui.query.focus();
+  ui.query.select();
+  searchParts();
+}
+function searchParts() {
+  clear(ui.matches);
+  const term = ui.query.value.trim().toLowerCase();
+  const model = state.model;
+  const matches = [];
+  for (const id of model ? model.componentIds : []) {
+    const part = model.components[id];
+    const intent = projectToLine(part.intent, "");
+    const name = id.toLowerCase();
+    const rank =
+      !term || name === term || shortName(name) === term
+        ? 0
+        : name.includes(term)
+          ? 1
+          : intent.toLowerCase().includes(term)
+            ? 2
+            : -1;
+    if (rank >= 0) matches.push({ id, rank, part, intent });
+  }
+  matches.sort((a, b) => a.rank - b.rank);
+  ui.results.textContent =
+    matches.length === 0
+      ? "No matching parts"
+      : matches.length +
+        (matches.length === 1 ? " part" : " parts") +
+        (matches.length > 60 ? " · first 60 shown, type to narrow" : "");
+  for (const { id, part, intent } of matches.slice(0, 60)) {
+    const hints = [];
+    if (TEST_AND_DOC_TYPES[part.declaration_type] && !state.toggles.tests)
+      hints.push("Show tests and docs");
+    if (part.layer === "FRAMEWORK" && !state.toggles.framework) hints.push("Show framework");
+    const button = toolbarButton("", () => {
+      ui.finder.close();
+      inspectPart(id);
+    });
+    button.appendChild(el("strong", null, id));
+    if (hints.length) button.appendChild(el("small", null, hints.join(" · ")));
+    if (isStaleModule(part.module)) button.appendChild(el("small", null, "stale"));
+    if (intent) button.appendChild(el("span", null, intent));
+    ui.matches.appendChild(button);
+  }
+}
+/* A new search or a jump from the guide starts a new visit. The full map
+ * keeps its camera and will open on this result, even after following peers. */
+function inspectPart(id) {
+  settleView();
+  finishReveal(false);
+  const part = state.model?.components[id];
+  if (!part || state.buildStatus === "missing") return;
+  if (focusView) leaveFocus(false);
+  const filtered = !isComponentVisible(part) || !isModuleVisible(part.module);
+  if (filtered) {
+    if (TEST_AND_DOC_TYPES[part.declaration_type]) state.toggles.tests = true;
+    if (part.layer === "FRAMEWORK" || !isModuleVisible(part.module)) state.toggles.framework = true;
+  }
+  render();
+  if (filtered) followTheLayout();
+  enterFocus(id);
+}
+function enterFocus(id) {
+  settleView();
+  finishReveal(true);
+  if (!state.model || !state.model.components[id]) return;
+  if (!focusView) focusView = { back: { type: "node", id }, anchor: id };
+  focusView.anchor = id;
+  focusView.limit = 12;
+  select({ type: "node", id });
+  renderFocus();
+  ui.focusPane.scrollTop = 0;
+  ui.focusPane.querySelector("button").focus();
+}
+function leaveFocus(restore) {
+  if (!focusView) return;
+  const back = focusView.back;
+  focusView = null;
+  ui.canvasWrap.classList.remove("focused");
+  ui.root.classList.remove("in-focus");
+  ui.focusPane.hidden = true;
+  clear(ui.focusPane);
+  if (restore && selectionStillExists(back)) {
+    select(back);
+    const opener = ui.inspector.querySelector(".open-focus");
+    if (opener) opener.focus();
+  } else if (state.selection?.type === "focus-link") {
+    clearSelection();
+  } else if (state.selection?.type === "node") {
+    renderInspector();
+  }
+}
+function syncFocusSelection() {
+  if (!focusView) return;
+  for (const b of ui.focusPane.querySelectorAll("[data-peer]")) {
+    b.setAttribute(
+      "aria-pressed",
+      String(state.selection?.type === "node" && b.dataset.peer === state.selection.id),
+    );
+  }
+  for (const b of ui.focusPane.querySelectorAll("[data-link]")) {
+    b.setAttribute(
+      "aria-pressed",
+      String(state.selection?.type === "focus-link" && b.dataset.link === state.selection.id),
+    );
+  }
+}
+function focusEdge(edge) {
+  const item = state.model.edges[edge.index];
+  if (item === edge) select({ type: "focus-link", id: String(edge.index), edge });
+}
+function renderFocus() {
+  if (ui.finder?.open) searchParts();
+  if (!focusView) return;
+  const id = focusView.anchor;
+  const part = state.model?.components[id];
+  if (!part || !isComponentVisible(part)) {
+    leaveFocus(false);
+    return;
+  }
+  if (
+    state.selection?.type === "focus-link" &&
+    (state.selection.edge !== state.model.edges[state.selection.id] ||
+      !state.layout.visible[state.selection.edge.source] ||
+      !state.layout.visible[state.selection.edge.target])
+  ) {
+    select({ type: "node", id });
+  }
+  const panel = ui.focusPane;
+  const previous = panel.scrollTop;
+  clear(panel);
+  ui.canvasWrap.classList.add("focused");
+  ui.root.classList.add("in-focus");
+  panel.hidden = false;
+  const header = el("div", "focus-head");
+  header.append(
+    toolbarButton("← Full map", () => leaveFocus(true)),
+    el("span", null, "Direct connections"),
+  );
+  panel.appendChild(header);
+  const hub = toolbarButton("", () => select({ type: "node", id }));
+  hub.className = "focus-hub";
+  hub.dataset.peer = id;
+  hub.appendChild(recursiveMark());
+  const name = el("span", "hub-title");
+  name.append(
+    el("small", null, part.module + " · " + (part.kind || part.declaration_type)),
+    el("strong", null, shortName(id)),
+  );
+  if (isStaleModule(part.module))
+    name.appendChild(el("small", "focus-stale", "stale · last build"));
+  hub.appendChild(name);
+  panel.appendChild(hub);
+  const edges = state.model.adjacent.get(id) || [];
+  const visible = edges.filter(
+    (e) =>
+      state.layout.visible[e.source] &&
+      state.layout.visible[e.target] &&
+      (e.family !== "verification" || state.toggles.tests),
+  );
+  // Show callers before outgoing links within each family. Never reorder
+  // the canonical array or coalesce parallel edges.
+  visible.sort((a, b) => a.family === b.family
+    ? Number(b.target === id) - Number(a.target === id)
+    : a.index - b.index);
+  const body = el("div", "focus-links");
+  for (const edge of visible.slice(0, focusView.limit)) {
+    const inbound = edge.target === id;
+    const peer = inbound ? edge.source : edge.target;
+    const row = el("div", "focus-row");
+    row.dataset.family = edge.family;
+    const other = toolbarButton("", () => select({ type: "node", id: peer }));
+    other.className = "focus-peer";
+    other.dataset.peer = peer;
+    const component = state.model.components[peer];
+    other.append(el("strong", null, shortName(peer)), el("small", null, component.module));
+    if (isStaleModule(component.module)) other.append(el("small", "focus-stale", "stale"));
+    const verb = String(
+      edge.relation || (edge.family === "verification" ? "tests" : edge.family),
+    )
+      .toLowerCase()
+      .replace(/_/g, " ");
+    const relation = toolbarButton("", () => focusEdge(edge));
+    relation.className = "focus-relation";
+    relation.dataset.link = String(edge.index);
+    relation.setAttribute(
+      "aria-label",
+      edge.source + " " + verb + " " + edge.target + " · " + edge.family,
+    );
+    relation.append(
+      el("span", null, (inbound ? "← " : "") + verb + (inbound ? "" : " →")),
+      el("small", null, edge.family),
+    );
+    row.append(relation, other);
+    body.appendChild(row);
+  }
+  if (!visible.length)
+    body.appendChild(
+      el(
+        "p",
+        null,
+        edges.length
+          ? "These connections are hidden by the current filters."
+          : "No direct connections recorded.",
+      ),
+    );
+  panel.appendChild(body);
+  if (visible.length > focusView.limit)
+    panel.appendChild(
+      toolbarButton("Show " + (visible.length - focusView.limit) + " more connections", () => {
+        focusView.limit = visible.length;
+        renderFocus();
+      }),
+    );
+  if (edges.length > visible.length) {
+    const filters = el("div", "focus-filters");
+    filters.appendChild(el("span", null, edges.length - visible.length + " hidden"));
+    if (!state.toggles.tests && edges.some((e) => e.family === "verification"))
+      filters.appendChild(toolbarButton("Show tests and docs", () => ui.toggleTests.click()));
+    if (
+      !state.toggles.framework &&
+      edges.some((e) =>
+        [e.source, e.target].some((end) => state.model.components[end]?.layer === "FRAMEWORK"),
+      )
+    )
+      filters.appendChild(toolbarButton("Show framework", () => ui.toggleFramework.click()));
+    panel.appendChild(filters);
+  }
+  syncFocusSelection();
+  panel.scrollTop = previous;
+}
+/* The same three nested zeros as the tour, simplified for a small anchor. */
+function recursiveMark() {
+  const svg = svgEl("svg", { viewBox: "0 0 100 120", "aria-hidden": "true" });
+  for (let i = 0; i < 7; i++) {
+    svg.appendChild(
+      svgEl("rect", {
+        x: 10 + i * 1.7,
+        y: 5 + i * 2,
+        width: 80 - i * 3.4,
+        height: 110 - i * 4,
+        rx: 37 - i * 1.55,
+        fill: "none",
+        stroke: "currentColor",
+        "stroke-width": 0.9,
+        transform: "rotate(" + i * 1.5 + " 50 60)",
+      }),
+    );
+  }
+  svg.appendChild(
+    svgEl("rect", {
+      x: 25,
+      y: 43,
+      width: 50,
+      height: 34,
+      rx: 16,
+      fill: "none",
+      stroke: "var(--aqua)",
+      "stroke-width": 3,
+    }),
+  );
+  svg.appendChild(
+    svgEl("path", { d: "M10 4L90 116", stroke: "var(--press)", "stroke-width": 6 }),
+  );
+  svg.appendChild(
+    svgEl("rect", {
+      x: 44,
+      y: 51,
+      width: 12,
+      height: 18,
+      rx: 6,
+      fill: "none",
+      stroke: "currentColor",
+      "stroke-width": 3,
+    }),
+  );
+  return svg;
 }
 
 function buildDefs() {
@@ -1698,6 +2038,7 @@ function render() {
     return;
   }
   syncViewToggles();
+  ui.root.classList.toggle("has-sample", hasSupportBuild());
 
   renderBanners();
   renderChanges();
@@ -1707,6 +2048,8 @@ function render() {
      * wait for a paint that would replay it out of its moment. */
     state.beatPending = false;
     state.delta = emptyDelta();
+    leaveFocus(false);
+    if (ui.finder.open) searchParts();
     renderEmptyState();
     return;
   }
@@ -1724,6 +2067,7 @@ function render() {
   }
   renderNodes(state.layout);
   renderStatusLine(state.layout);
+  renderFocus();
 
   /* The first graph is fitted. After that the view is the reader's or
    * the follower's, and whoever painted decides it (see "The view
@@ -2376,7 +2720,7 @@ function renderStatusLine(layout) {
   }
   var parts = [
     layout.visibleCount - waiting + " of " + total + " components shown",
-    organsDrawn + " modules",
+    organsDrawn + (organsDrawn === 1 ? " module" : " modules"),
     drawn + " of " + state.model.edges.length + " edges drawn",
   ];
   var freshness = state.model.freshness;
@@ -2995,9 +3339,11 @@ function select(selection) {
      * and the terms button lets go. */
     closeDictionaryState();
   }
+  showActivity(false);
   state.selection = selection;
   applySelection();
   renderInspector();
+  ui.inspector.scrollTop = 0;
 }
 
 function clearSelection() {
@@ -3010,6 +3356,7 @@ function clearSelection() {
 }
 
 function applySelection() {
+  syncFocusSelection();
   var nodes = ui.layerNodes.childNodes;
   var edges = ui.layerEdges.childNodes;
   var organs = ui.layerOrgans.childNodes;
@@ -3106,6 +3453,12 @@ function renderInspector() {
     renderComponentInspector(state.model.components[selection.id]);
   } else if (selection.type === "integration") {
     renderIntegrationInspector(state.model.integrationsById[selection.id]);
+  } else if (selection.type === "focus-link") {
+    var edge = selection.edge;
+    inspectorHead(FAMILY_LABEL[edge.family] + " edge", edge.source + " → " + edge.target);
+    var links = el("ul", "rel-list");
+    links.appendChild(edgeListItem(edge, null));
+    inspectorSection("Relationship").appendChild(links);
   } else if (selection.type === "edge") {
     renderEdgeInspector(selection.key);
   } else if (selection.type === "module") {
@@ -3149,6 +3502,22 @@ function renderComponentInspector(component) {
     state.disclosure = { key: canonicalId, more: false, undeclared: false };
   }
   componentHead(component);
+  if (isComponentVisible(component)) {
+    var focus = toolbarButton(
+      focusView && focusView.anchor === canonicalId ? "← Full map" : "Focus here",
+      function () {
+        if (focusView && focusView.anchor === canonicalId) leaveFocus(true);
+        else enterFocus(canonicalId);
+      }
+    );
+    focus.classList.add("open-focus");
+    var actions = el("div", "part-actions");
+    var zoom = toolbarButton("Zoom to part", function () {
+      zoomToPart(canonicalId);
+    });
+    actions.append(focus, zoom);
+    ui.inspector.appendChild(actions);
+  }
 
   var fields = component.fields || {};
   var declarationType = component.declaration_type;
@@ -3537,7 +3906,7 @@ function isEmptyValue(value) {
  * `covered_by`. */
 function relationshipsOf(canonicalId, direction) {
   var out = [];
-  var edges = state.model.edges;
+  var edges = state.model.adjacent.get(canonicalId) || [];
   for (var i = 0; i < edges.length; i += 1) {
     var edge = edges[i];
     if (edge.family !== "authored" && edge.family !== "derived") {
@@ -4858,6 +5227,7 @@ function closeDictionaryState() {
  * view when one is named. A part selected at that moment is kept as
  * the place "back to" returns to. */
 function openDictionary(entryId) {
+  showActivity(false);
   if (state.terms.entries.length === 0) {
     return;
   }
@@ -4909,6 +5279,9 @@ function compareEntryNames(a, b) {
 }
 
 function selectionStillExists(selection) {
+  if (selection && selection.type === "focus-link") {
+    return Boolean(focusView && state.model && state.model.edges[selection.id] === selection.edge);
+  }
   if (!selection || !state.model) {
     return false;
   }
@@ -4931,6 +5304,7 @@ function selectionStillExists(selection) {
 }
 
 function selectionName(selection) {
+  if (selection.type === "focus-link") return "relationship";
   if (selection.type === "node") {
     return shortName(selection.id);
   }
@@ -5199,6 +5573,7 @@ function changePartInView(part) {
 
 function toggleChanges() {
   state.changes.shown = !state.changes.shown;
+  showActivity(state.changes.shown);
   renderChanges();
 }
 
@@ -5336,6 +5711,18 @@ function changeEntryItem(entry) {
   }
   var hiddenCount = Object.keys(hidden).length;
   if (hiddenCount > 0) {
+    var hiddenTests = entry.added.concat(entry.changed, entry.removed).filter(function (part) {
+      return hidden[part.id] && TEST_AND_DOC_TYPES[part.declarationType];
+    });
+    if (hiddenTests.length && !state.toggles.tests) {
+      var revealTests = toolbarButton("Show tests and docs", function () {
+        ui.toggleTests.click();
+      });
+      item.appendChild(el("p", "changes-hidden",
+        hiddenTests.length + (hiddenTests.length === 1 ? " test or doc" : " tests or docs") +
+        " in this change"));
+      item.appendChild(revealTests);
+    }
     item.appendChild(
       el(
         "p",
@@ -5455,7 +5842,9 @@ function syncNarrationFocus() {
   state.narrationFocused = ordinal;
   var subject = firstKnownSubject(newest.subjects);
   if (subject) {
+    var readingActivity = ui.stage.classList.contains("show-activity");
     select({ type: "node", id: subject });
+    if (readingActivity) showActivity(true);
   }
 }
 
@@ -5680,6 +6069,30 @@ function sameBox(a, b) {
     Math.abs(a.w - b.w) < 0.5 &&
     Math.abs(a.h - b.h) < 0.5
   );
+}
+
+/* Zoom is explicit. Inspecting a part or hearing about it in the narration
+ * must never pull the camera away from a place the reader chose. */
+function zoomToPart(id) {
+  settleView();
+  const part = state.model?.components[id];
+  if (!part || !state.layout || !isComponentVisible(part)) return;
+  if (focusView) leaveFocus(false);
+  finishReveal(true);
+  if (state.layout.organsByModule[part.module]?.collapsed) {
+    state.collapseOverrides[part.module] = false;
+    render();
+  }
+  select({ type: "node", id });
+  const node = state.layout.nodesById[id];
+  const rect = canvasRect();
+  if (!rect || !node) return;
+  stopFollowing();
+  const scale = Math.min(1.2, rect.width / (node.w + 32), rect.height / (node.h + 32));
+  const w = rect.width / scale;
+  const h = rect.height / scale;
+  easeViewTo({ x: node.x + (node.w - w) / 2, y: node.y + (node.h - h) / 2, w, h }, null);
+  ui.canvas.focus({ preventScroll: true });
 }
 
 /* The frame that holds a whole layout. */
@@ -6359,6 +6772,7 @@ function panBy(dxFraction, dyFraction) {
 }
 
 function onDocumentKeyDown(event) {
+  if (ui.finder.open) return;
   var target = event.target;
   if (
     target &&
@@ -6374,6 +6788,11 @@ function onDocumentKeyDown(event) {
   }
 
   if (event.key === "Escape") {
+    if (focusView && !state.dictionary.open) {
+      leaveFocus(true);
+      event.preventDefault();
+      return;
+    }
     if (state.selection || state.dictionary.open) {
       clearSelection();
       event.preventDefault();
@@ -6413,6 +6832,12 @@ function onDocumentKeyDown(event) {
     return;
   }
 
+  if (event.key === "/") {
+    openFinder();
+    event.preventDefault();
+    return;
+  }
+  if (focusView) return;
   switch (event.key) {
     case "ArrowLeft":
       panBy(-0.08, 0);
@@ -6507,6 +6932,10 @@ function applyGraph(graph, stateDoc) {
     if (!state.model.components[state.selection.id]) {
       state.selection = null;
     }
+  }
+  if (state.selection && state.selection.type === "focus-link") {
+    state.selection = focusView && state.model.components[focusView.anchor]
+      ? { type: "node", id: focusView.anchor } : null;
   }
   if (state.selection && state.selection.type === "module") {
     if (!state.model.modules[state.selection.id]) {
@@ -7062,6 +7491,7 @@ function chooseView(name) {
       : buildViewPanel(view);
   }
   /* The graph's stage, its banners and its controls go together. */
+  ui.root.classList.toggle("in-guide", Boolean(view && view.builtin));
   ui.stage.hidden = Boolean(view);
   ui.banners.hidden = Boolean(view);
   ui.toolbar.hidden = Boolean(view);
@@ -7113,6 +7543,9 @@ function keepAddressInStep() {
   if (installedViews.current) {
     kept.unshift("view=" + installedViews.current);
   }
+  if (installedViews.startHere && kept.indexOf("tour=agent") === -1) {
+    kept.push("tour=agent");
+  }
   var wanted = kept.length ? "#" + kept.join("&") : "";
   if ((window.location.hash || "") === wanted) {
     return;
@@ -7124,17 +7557,620 @@ function keepAddressInStep() {
 /* ------------------------------------------------------------------ *
  * Start here
  *
- * An orientation for someone new to s0ma: what s0ma does, and how to
- * read the map. Its markup is static, in a <template> in index.html, so
- * the words are in the page's own assets; this clones it into a tab
- * panel and wires its one button. It is shown only when the address
- * the page was loaded with says `view=start-here`.
+ * The optional tour stays available when someone returns to the graph.
+ * It never grants access to the project or changes the graph payload.
  * ------------------------------------------------------------------ */
 
-function openStartHere() {
+/* Recorded by running the bundled sample. The package parity test
+ * checks the declarations, tool calls and replies against the build. */
+var SUPPORT_EXAMPLE = {
+  "cases": [
+    {
+      "q": "Can I still change the address on order A5678?",
+      "reply": "Yes, you can still change the address because order A5678 hasn't shipped yet.",
+      "order": "A5678",
+      "calls": [
+        [
+          "answer_from_faq",
+          "You can change the address until the order ships."
+        ],
+        [
+          "look_up_order",
+          "waiting to ship"
+        ]
+      ]
+    },
+    {
+      "q": "Can I still change the address on order A1234?",
+      "reply": "Order A1234 shipped on Monday, so it's too late to change the address.",
+      "order": "A1234",
+      "calls": [
+        [
+          "answer_from_faq",
+          "You can change the address until the order ships."
+        ],
+        [
+          "look_up_order",
+          "shipped on Monday"
+        ]
+      ]
+    },
+    {
+      "q": "Can I still change the address on order A0000?",
+      "reply": "I couldn't find order A0000. Could you double-check the number?",
+      "order": "A0000",
+      "calls": [
+        [
+          "answer_from_faq",
+          "You can change the address until the order ships."
+        ],
+        [
+          "look_up_order",
+          null
+        ]
+      ]
+    },
+    {
+      "q": "Can I still change the address on my order?",
+      "reply": "You can change the address until the order ships. What's your order number so I can check?",
+      "order": null,
+      "calls": [
+        [
+          "answer_from_faq",
+          "You can change the address until the order ships."
+        ]
+      ]
+    },
+    {
+      "q": "Where is my order A5678?",
+      "reply": "Order A5678 is waiting to ship.",
+      "order": "A5678",
+      "calls": [
+        [
+          "look_up_order",
+          "waiting to ship"
+        ]
+      ]
+    }
+  ],
+  "tools": [
+    {
+      "id": "look_up_order",
+      "label": "Order lookup",
+      "intent": "Looks up where an order is.",
+      "expects": "An order number."
+    },
+    {
+      "id": "answer_from_faq",
+      "label": "Support FAQ",
+      "intent": "Finds the written answer to a common question.",
+      "expects": "The words of a customer message."
+    }
+  ],
+  "goal": "Use order status for tracking. For address questions, also check the FAQ and ask for a missing or unknown number. Hand off edits and unfamiliar results. Check every reply.",
+  "intent": "Answer the customer's question using the tools that can help."
+};
+
+/* A project can ask for the guide independently of its own content. Only
+ * offer shortcuts into a matching, fresh build. Its data stays in the
+ * inspector and never goes into the markup of the recorded story. */
+function hasSupportBuild() {
+  if (!installedViews.startHere || !state.model || state.buildStatus !== "fresh") return false;
+  const parts = state.model.components;
+  const decide = parts["triage::decide"];
+  return decide && projectToLine(decide.intent, "") === SUPPORT_EXAMPLE.intent &&
+    projectToLine(decide.fields?.guarantees, "") === SUPPORT_EXAMPLE.goal &&
+    SUPPORT_EXAMPLE.tools.every((tool) => {
+      const part = parts["tools::" + tool.id];
+      return part && projectToLine(part.intent, "") === tool.intent &&
+        projectToLine(part.fields?.expects, "") === tool.expects;
+    });
+}
+
+/* The reader uses only these bundled, tested records. Never interpolate
+ * text from the open project, a URL or an agent into this markup. */
+function showSupportExample(panel) {
+  const host = panel.querySelector("#kt-agent-story");
+  const $ = (s) => host.querySelector(s);
+  const figure = $(".kt-figure"),
+    page = $(".kt-right");
+  const st = { layer: 0, index: 0, reader: 0, more: false };
+  const guide = { hatching: 26, angle: 55, split: 8 };
+  const steps = ["Goal", "Tools", "Decision"];
+  const { cases, tools, goal, intent } = SUPPORT_EXAMPLE;
+  const shape =
+    "M322 -14Q200 -14 127.5 55.5Q55 125 55 265V435Q55 572 127.5 643.0Q200 714 322 714Q445 714 517.5 643.0Q590 572 590 435V265Q590 125 517.5 55.5Q445 -14 322 -14ZM322 80Q405 80 445.0 127.5Q485 175 485 261V441Q485 527 442.0 573.5Q399 620 322 620Q244 620 202.0 572.5Q160 525 160 441V261Q160 173 200.5 126.5Q241 80 322 80Z";
+  const outline = shape.split("ZM")[0] + "Z";
+  const press = "var(--press)",
+    white = "var(--paper)",
+    aqua = "var(--aqua)",
+    tin = "var(--tin)";
+  const zero = (size, paint, weight = 1, opacity = 1, solid = false, squash = 1) =>
+    '<path d="' +
+    (solid ? shape : outline) +
+    '" transform="scale(' +
+    size * squash +
+    " " +
+    -size +
+    ') translate(-322 -350)" fill="' +
+    (solid ? paint : "none") +
+    '" stroke="' +
+    (solid ? "none" : paint) +
+    '" stroke-width="' +
+    weight +
+    '" opacity="' +
+    opacity +
+    '" vector-effect="non-scaling-stroke"/>';
+  const ticks =
+    '<path class="kt-tick" d="M23 20h14m-7-7v14m433-7h14m-7-7v14M23 405h14m-7-7v14m433-7h14m-7-7v14"/>';
+  const arrow =
+    '<svg viewBox="0 0 27 23" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><path d="M1 11.5h23M17 2l7.3 9.5L17 21"/></svg>';
+  const mini = (i) =>
+    '<svg viewBox="-16 -18 32 36" aria-hidden="true">' +
+    zero(0.043, "currentColor", 1.2, i === 0 ? 1 : 0.44, false) +
+    '<g transform="rotate(90)">' +
+    zero(0.022, "currentColor", 1.4, i === 1 ? 1 : 0.4) +
+    "</g>" +
+    zero(0.009, "currentColor", 1.35, i === 2 ? 1 : 0.4) +
+    "</svg>";
+  function cutaway(depth, small = false) {
+    const suffix = small ? "-s" : "-l",
+      k = guide.angle,
+      n = small ? 10 : guide.hatching,
+      cut = small ? 6 : guide.split;
+    const split = cut + [0, 9, 15][depth];
+    let drawing =
+      '<defs><clipPath id="kt-up' +
+      suffix +
+      '"><rect x="-355" y="-335" width="710" height="335" transform="rotate(' +
+      k +
+      ')"/></clipPath><clipPath id="kt-down' +
+      suffix +
+      '"><rect x="-355" y="0" width="710" height="335" transform="rotate(' +
+      k +
+      ')"/></clipPath></defs>';
+    const sx = split * Math.sin((k * Math.PI) / 180),
+      sy = split * Math.cos((k * Math.PI) / 180);
+    for (let side = 0; side < 2; side++) {
+      const dir = side ? -1 : 1;
+      const color = side ? "var(--aqua)" : white;
+      const bright = depth === 0 ? 1 : depth === 1 ? 0.54 : 0.31;
+      drawing +=
+        '<g transform="translate(' +
+        dir * sx +
+        " " +
+        -dir * sy +
+        ')" opacity="' +
+        bright +
+        '"><g clip-path="url(#kt-' +
+        (side ? "down" : "up") +
+        suffix +
+        ')">';
+      for (let j = 0; j <= n; j++) {
+        const p = j / n;
+        const u = 0.506 - 0.164 * p;
+        const alpha = 0.52 + 0.48 * Math.pow(Math.cos(p * 4.8), 2);
+        drawing +=
+          '<g transform="translate(' +
+          -dir * p * 4 +
+          " " +
+          dir * p * 8 +
+          ") rotate(" +
+          dir * 13 * Math.sin(p * 3.14159) +
+          ')">' +
+          zero(
+            u,
+            color,
+            j === 0 || j === n ? 1.6 : small ? 0.85 : 0.77,
+            alpha,
+            false,
+            1 + 0.035 * Math.sin(p * 5),
+          ) +
+          "</g>";
+      }
+      drawing += "</g></g>";
+    }
+    const mid = depth === 1 ? 0.266 : depth === 2 ? 0.252 : 0.213;
+    drawing += '<g transform="rotate(90)" opacity="' + (depth === 2 ? 0.61 : 1) + '">';
+    for (let j = 0; j <= (small ? 4 : 11); j++) {
+      const i = small ? j * 2.75 : j;
+      drawing += zero(
+        mid * (1 - i * 0.0275),
+        aqua,
+        i % 11 === 0 ? 1.3 : 0.73,
+        1 - i * 0.025,
+        false,
+        1 - i * 0.013,
+      );
+    }
+    drawing += "</g>";
+    const inner = depth === 2 ? 0.104 : 0.074;
+    drawing += zero(inner, white, 0, 1, true);
+    if (depth === 2) drawing += zero(0.069, aqua, 1.2);
+    if (!small)
+      drawing +=
+        '<g transform="rotate(' +
+        k +
+        ')" stroke="' +
+        tin +
+        '" fill="none"><path d="M-228 0H-103M103 0H228" stroke-width="1"/><path d="M-220 -5v10m7-8v6m7-6v6M220-5v10m-7-8v6m-7-6v6" stroke-width="1.4"/></g>';
+    return drawing;
+  }
+  function sections(small) {
+    const paths = small
+      ? ["M150 41 175 27H259", "M138 83H259", "M110 89 174 139H259"]
+      : ["M156 103 120 66H37", "M318 188 371 135H463", "M253 233 340 348H466"];
+    const targets = small
+      ? [
+          [150, 41],
+          [138, 83],
+          [110, 89],
+        ]
+      : [
+          [156, 103],
+          [318, 188],
+          [253, 233],
+        ];
+    const base = small ? "translate(108 83) scale(.39)" : "translate(250 212)";
+    const line = paths
+      .map(
+        (p, i) =>
+          '<g class="kt-annot" stroke="' +
+          (i === st.layer ? aqua : tin) +
+          '" fill="none" stroke-width="' +
+          (i === st.layer ? 1.65 : 1.2) +
+          '"><path d="' +
+          p +
+          '" stroke="' +
+          press +
+          '" stroke-width="4"/><path d="' +
+          p +
+          '"/><circle cx="' +
+          targets[i][0] +
+          '" cy="' +
+          targets[i][1] +
+          '" r="' +
+          (small ? 3 : 4.2) +
+          '" fill="' +
+          (i === st.layer ? aqua : press) +
+          '"/></g>',
+      )
+      .join("");
+    const outlineHits =
+      '<g class="kt-hits"><rect class="kt-sector" data-go="0" x="-150" y="-191" width="300" height="382" rx="118"/><rect class="kt-sector" data-go="1" x="-94" y="-79" width="188" height="158" rx="65"/><rect class="kt-sector" data-go="2" x="-32" y="-42" width="64" height="84" rx="29"/></g>';
+    return (
+      '<svg class="kt-canvas ' +
+      (small ? "kt-mini" : "kt-full") +
+      '" aria-hidden="true" viewBox="0 0 ' +
+      (small ? "392 166" : "500 425") +
+      '">' +
+      (small ? "" : ticks) +
+      '<g transform="' +
+      base +
+      '">' +
+      cutaway(st.layer, small) +
+      outlineHits +
+      "</g>" +
+      line +
+      "</svg>"
+    );
+  }
+  function art() {
+    figure.innerHTML =
+      sections(false) +
+      sections(true) +
+      steps
+        .map(
+          (label, i) =>
+            '<button type="button" class="kt-locate kt-click" data-layer="' +
+            i +
+            '" aria-label="Step ' +
+            (i + 1) +
+            ", " +
+            label +
+            '" aria-pressed="' +
+            (i === st.layer) +
+            '" ' +
+            (i === st.layer ? 'aria-current="step"' : "") +
+            "><span><b>" +
+            (i + 1) +
+            "</b>" +
+            label +
+            "</span></button>",
+        )
+        .join("");
+  }
+  function progress() {
+    return (
+      '<div class="kt-meta">' +
+      mini(st.layer) +
+      steps[st.layer] +
+      '<span class="kt-progress">Step ' +
+      (st.layer + 1) +
+      ' of 3<span class="kt-strides" aria-hidden="true">' +
+      steps.map((_, i) => "<i " + (i <= st.layer ? "data-reached" : "") + "></i>").join("") +
+      "</span></div>"
+    );
+  }
+  const btn = (label, action, main = true) =>
+    '<button type="button" class="' +
+    (main ? "kt-next" : "kt-back") +
+    '" data-do="' +
+    action +
+    '">' +
+    label +
+    (main ? arrow : "") +
+    "</button>";
+  const actions = (primary, p, secondary, s) =>
+    '<div class="kt-action">' +
+    btn(primary, p) +
+    (secondary ? btn(secondary, s, false) : "") +
+    "</div>";
+
+  const icon = (id) =>
+    '<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">' +
+    (id === "look_up_order"
+      ? '<path d="M3 9 15 3l12 6v10M3 9l12 6 12-6M3 9v13l11 6V15M9 6l12 6v4"/><ellipse cx="22.5" cy="22.5" rx="4.4" ry="5.4"/><path d="m25.8 26 4 4"/>'
+      : '<path d="M3 6q7-3 13 2 6-5 13-2v19q-7-3-13 2-6-5-13-2ZM16 8v19M7 11q3-1 5 1M7 16q3-1 5 1M20 12q3-2 5-1M20 17q3-2 5-1"/>') +
+    "</svg>";
+  const choose = (list, key, active, label) =>
+    '<div role="group" aria-label="' +
+    label +
+    '" class="' +
+    (key === "order" ? "kt-sets" : "kt-toggle") +
+    '">' +
+    list
+      .map(
+        (t, i) =>
+          '<button type="button" data-' +
+          key +
+          '="' +
+          i +
+          '" aria-pressed="' +
+          (i === active) +
+          '">' +
+          t +
+          "</button>",
+      )
+      .join("") +
+    "</div>";
+  function first() {
+    const c = cases[0];
+    return (
+      progress() +
+      '<p class="kt-person">A customer asks</p><h2 class="kt-request">“' +
+      c.q.replace("change the address", "<em>change the address</em>") +
+      "”</h2>" +
+      '<div class="kt-original"><h3 class="kt-person">With order lookup alone</h3><p>“' +
+      cases[4].reply +
+      "”</p></div>" +
+      '<p class="kt-note">The agent found the order, but the customer still needs a yes or no. What else could the agent use?</p>' +
+      actions("Look inside the agent", "tools")
+    );
+  }
+  function second() {
+    const c = cases[st.index],
+      output = st.reader === 1,
+      code = st.reader === 2;
+    const rows = tools
+      .map((t) => {
+        const call = c.calls.find((x) => x[0] === t.id);
+        let body = "<p>" + t.intent + '</p><p class="kt-needs">Input · ' + t.expects + "</p>";
+        let tag = t.id;
+        if (code)
+          body =
+            '<p class="kt-field">intent <em>“' +
+            t.intent +
+            '”</em></p><p class="kt-field">expects <em>“' +
+            t.expects +
+            "”</em></p>";
+        if (output) {
+          tag = call ? (t.id === "look_up_order" ? c.order : "Customer message") : "Skipped";
+          let result = !call
+            ? st.index === 4
+              ? "Tracking only needs the order status."
+              : "The customer gave no order number."
+            : call[1] === null
+              ? "No matching order."
+              : t.id === "look_up_order"
+                ? "<strong>" + call[1] + "</strong>"
+                : call[1].replace(
+                    "until the order ships",
+                    "<strong>until the order ships</strong>",
+                  );
+          body = "<p>" + result + "</p>";
+        }
+        return (
+          '<div class="kt-tool">' +
+          icon(t.id) +
+          "<div><h3>" +
+          t.label +
+          "<code>" +
+          tag +
+          "</code></h3>" +
+          body +
+          "</div></div>"
+        );
+      })
+      .join("");
+    const label = output ? "What did the tools find?" : "What can the agent use?";
+    const note = output
+      ? [
+          "The agent checks when the shop allows an address change and whether A5678 has shipped.",
+          "The agent checks the shipping date against the answer in the FAQ.",
+          "The FAQ explains when a change is possible, but the order lookup can’t confirm whether A0000 has shipped.",
+          "The FAQ gives the customer a general answer. The agent still needs an order number to check this shipment.",
+          "For a tracking question, the order lookup has everything the customer needs.",
+        ][st.index]
+      : "With s0ma, you describe each tool’s purpose and inputs in the code itself. Your AI can ask the project for those details.";
+    return (
+      progress() +
+      '<h2 class="kt-reveal">' +
+      label +
+      '</h2><p class="kt-lead">' +
+      note +
+      '</p><div class="kt-reading">' +
+      '<div role="group" aria-label="View of the tools" class="kt-toggle">' +
+      [2, 0, 1]
+        .map(
+          (i) =>
+            '<button type="button" data-reader="' +
+            i +
+            '" aria-pressed="' +
+            (st.reader === i) +
+            '">' +
+            ["What AI can read", "Tool results", "In the code"][i] +
+            "</button>",
+        )
+        .join("") +
+      "</div>" +
+      '<div class="kt-table">' +
+      rows +
+      '</div><p class="kt-call">' +
+      (output
+        ? "Recorded calls · Local sample"
+        : code
+          ? "src/tools/tools.s0ma · excerpt"
+          : "self_inspect · intent + expects") +
+      "</p></div>" +
+      (output
+        ? actions("See the reply", "decision", "Review tools", "read")
+        : actions(
+            c.calls.length === 1 ? "Check one tool" : "Check both tools",
+            "results",
+            "Back to goal",
+            "goal",
+          ))
+    );
+  }
+  function last() {
+    const c = cases[st.index],
+      tracking = st.index === 4;
+    const used = c.calls
+      .map(([id]) => "<span>" + icon(id) + tools.find((t) => t.id === id).label + "</span>")
+      .join(" + ");
+    const orders = tracking
+      ? '<p class="kt-return">For the same order, a tracking question needs only the order lookup.</p>'
+      : '<div class="kt-picker"><p>Try another order</p>' +
+        choose(
+          ["Waiting", "Shipped", "Unknown", "No number"],
+          "order",
+          st.index,
+          "Order for the address question",
+        ) +
+        "</div>";
+    const more = st.more
+      ? '<div class="kt-details" id="kt-agent-source"><div class="kt-excerpt"><small>triage.s0ma · decide</small><span class="kt-key">intent</span><p>' +
+        intent +
+        '</p><span class="kt-key">guarantees</span><p>' +
+        goal +
+        '</p></div><p class="kt-caption">A script chooses the route. The sample passes the tools into decide as inputs, so the graph shows no direct calls from decide to those tools.</p>' +
+        '<div class="kt-jumps" role="group" aria-label="Inspect these parts in the graph">' +
+        '<span>Inspect in graph</span>' +
+        '<button type="button" data-inspect="triage::decide">Decision</button>' +
+        '<button type="button" data-inspect="tools::answer_from_faq">FAQ</button>' +
+        '<button type="button" data-inspect="tools::look_up_order">Order lookup</button></div></div>'
+      : "";
+    return (
+      progress() +
+      '<div class="kt-flip">' +
+      choose(
+        ["Address question", "Track A5678"],
+        "question",
+        tracking ? 1 : 0,
+        "Customer goal",
+      ) +
+      "</div>" +
+      '<p class="kt-question">“' +
+      c.q +
+      '”</p><h3 class="kt-person">Agent reply</h3><h2 class="kt-answer">“' +
+      c.reply +
+      "”</h2>" +
+      '<div class="kt-inline">Used ' +
+      used +
+      "</div>" +
+      orders +
+      '<div class="kt-last-actions"><button type="button" class="kt-more" data-do="more" aria-expanded="' +
+      st.more +
+      '">Where is this in the code?</button>' +
+      btn("Start over", "goal", false) +
+      "</div>" +
+      more +
+      '<details class="kt-sandbox"><summary>Try a question with your AI</summary>' +
+      '<p>Paste this into your coding chat or substitute a fictional message. Your AI will use a local sample folder and may install dependencies there.</p>' +
+      '<blockquote>Let’s try the sandbox in <code>s0ma walkthrough</code>. Discover the sample’s tools, choose which to use and show me the results with a draft reply. The customer asks, “What are your support hours, and has order A1234 shipped?”</blockquote>' +
+      '<button type="button" class="kt-back" data-do="copy">Copy request</button>' +
+      '<span class="kt-copy-status" role="status"></span></details>'
+    );
+  }
+  function render() {
+    art();
+    page.dataset.depth = String(st.layer);
+    page.innerHTML = [first, second, last][st.layer]();
+    $(".kt-markhead").textContent = "Look inside";
+    $(".kt-scope").textContent = ["support-agent", "tools.s0ma", "triage.s0ma"][st.layer];
+  }
+  host.addEventListener("click", async (e) => {
+    const b = e.target.closest("button,[data-go]");
+    if (!b) return;
+    const d = b.dataset;
+    if (d.do === "copy") {
+      const prompt = $(".kt-sandbox blockquote");
+      const status = $(".kt-copy-status");
+      try {
+        await navigator.clipboard.writeText(prompt.textContent);
+        status.textContent = "Copied";
+      } catch {
+        window.getSelection()?.selectAllChildren(prompt);
+        status.textContent = "Select and copy the request above.";
+      }
+      return;
+    }
+    let next = "";
+    if (d.reader !== undefined || d.do === "results" || d.do === "read") {
+      st.reader = d.reader !== undefined ? +d.reader : d.do === "results" ? 1 : 0;
+      next = d.reader !== undefined ? '[data-reader="' + st.reader + '"]' : ".kt-next";
+    } else if (d.order !== undefined) {
+      st.index = +d.order;
+      next = '[data-order="' + st.index + '"]';
+    } else if (d.question !== undefined) {
+      if ((st.index === 4) === Boolean(+d.question)) return;
+      st.index = +d.question ? 4 : 0;
+      next = '[data-question="' + d.question + '"]';
+    } else if (d.do === "more") {
+      st.more = !st.more;
+      next = ".kt-more";
+    } else {
+      const destination = d.go ?? d.layer ?? { goal: 0, tools: 1, decision: 2 }[d.do];
+      if (destination === undefined || +destination === st.layer) return;
+      st.layer = +destination;
+      st.more = false;
+      if (st.layer === 0) st.index = 0;
+      if (st.layer === 0) st.reader = 0;
+      next =
+        d.layer !== undefined
+          ? '[data-layer="' + st.layer + '"]'
+          : st.layer === 2
+            ? '[data-question][aria-pressed="true"]'
+            : ".kt-next";
+    }
+    render();
+    if (e.detail === 0) $(next)?.focus({ preventScroll: true });
+    if (d.do === "more") {
+      if (st.more) $(".kt-details").scrollIntoView({ block: "nearest" });
+    } else if (d.do || d.layer || d.go) panel.scrollTop = 0;
+    if (e.detail === 0) $(next)?.scrollIntoView({ block: "nearest" });
+  });
+
+  render();
+}
+
+function openStartHere(show) {
   installedViews.startHere = true;
   buildViewTabs(installedViews.list);
-  chooseView(START_HERE);
+  if (show) {
+    chooseView(START_HERE);
+  }
   window.addEventListener("hashchange", chooseFromAddress);
 }
 
@@ -7146,6 +8182,13 @@ function buildStartHerePanel() {
   var template = document.getElementById("studi0-start-here");
   if (template && template.content) {
     panel.appendChild(document.importNode(template.content, true));
+    showSupportExample(panel);
+    panel.addEventListener("click", function (event) {
+      const shortcut = event.target.closest("[data-inspect]");
+      if (!shortcut || !hasSupportBuild()) return;
+      chooseView(null);
+      inspectPart(shortcut.dataset.inspect);
+    });
   }
   var go = panel.querySelector("[data-start-here-go]");
   if (go) {
@@ -7212,8 +8255,8 @@ function boot() {
   /* What the address asked for when the page was loaded, read once. */
   var asked = readAddress();
   addressPart = asked.part;
-  if (asked.view === START_HERE) {
-    openStartHere();
+  if (asked.view === START_HERE || (window.location.hash || "").slice(1).split("&").indexOf("tour=agent") !== -1) {
+    openStartHere(asked.view === START_HERE);
   }
 
   var fixture = window.__S0MA_FIXTURE__;
