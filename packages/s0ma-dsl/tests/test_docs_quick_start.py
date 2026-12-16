@@ -18,10 +18,10 @@ its home, the way :mod:`test_docs_guide_bindings` holds the guides:
   copy and not two that could drift apart, and it is the line this suite
   states;
 * the setup file names ``uv tool install s0ma-lang``, runs
-  ``s0ma walkthrough`` before it asks anything, keeps the three-way question
-  word for word for a s0ma with no ``walkthrough`` command, and carries no
-  plugin install command: the plugin is optional, and the Claude guide is
-  where its commands live;
+  ``s0ma walkthrough`` and leaves the question and the demo to it, says how to
+  update a s0ma too old to have that command, and carries no plugin install
+  command: the plugin is optional, and the Claude guide is where its commands
+  live;
 * the quick start's plugin section points at the Claude guide, and the guide's
   catalog repository and plugin id are the ones the marketplace file declares;
 * the uv installer lines are the Claude guide's, byte for byte;
@@ -72,40 +72,14 @@ PASTED_LINE = (
     "https://raw.githubusercontent.com/kn0w-thyself/s0ma/refs/heads/main/docs/setup.md"
 )
 
-#: The install command the setup file runs.
+#: The install command the setup file runs, and the one that updates a s0ma
+#: uv had already installed.
 INSTALL_COMMAND = "uv tool install s0ma-lang"
+UPGRADE_COMMAND = "uv tool upgrade s0ma-lang"
 
-#: The question the setup file asks, word for word, when the installed s0ma
-#: has no ``walkthrough`` command to ask it.
-THREE_WAY_QUESTION = (
-    "s0ma is ready. Do you want to 1) walk through the support-agent demo, "
-    "2) sketch a new s0ma project, or 3) evaluate an existing project for s0ma?"
-)
-
-#: What the setup file's own demo steps say before the first step. They run
-#: only for a s0ma with no ``walkthrough`` command, and the JSON of such a
-#: s0ma has no ``about``, so they name the sample by its ``called``. A s0ma
-#: that has the walkthrough hears what the sample is in the orientation.
-FALLBACK_NAMES_THE_SAMPLE = (
-    "Say that you will build `called` one step at a time, and that each step "
-    "appears in studi0 as it lands."
-)
-
-#: The setup file's Step 3 and the command it runs there, and its demo
-#: section with the sub-heading that keeps its own steps for a s0ma with no
-#: such command.
+#: The setup file's Step 3 and the command it runs there.
 STEP_3_SECTION = "## Step 3: Walk them through s0ma"
 WALKTHROUGH_COMMAND = "s0ma walkthrough"
-DEMO_SECTION = "## 1) The support-agent demo"
-FALLBACK_HEADING = "### With a s0ma that has no walkthrough command"
-WITHOUT_WALKTHROUGH = (
-    "If the installed s0ma has no `walkthrough` command, it is older than this "
-    "page. Ask this instead, word for word:"
-)
-DEMO_IS_THE_WALKTHROUGH = (
-    "With a s0ma that has the `walkthrough` command, the demo is the "
-    "walkthrough's second part, and there is nothing to follow in this section."
-)
 
 #: What each answer to the walkthrough's question leads to, in Step 3, and the
 #: section each names.
@@ -237,11 +211,6 @@ class TestTheSetupFileInstallsWithUv:
     def test_the_setup_file_names_the_uv_tool_install(self, setup_page: str) -> None:
         assert INSTALL_COMMAND in _fenced_lines(setup_page)
 
-    def test_the_setup_file_asks_the_three_way_question_word_for_word(
-        self, setup_page: str
-    ) -> None:
-        assert f"> {THREE_WAY_QUESTION}" in setup_page.splitlines()
-
     @pytest.mark.parametrize("command", PLUGIN_COMMANDS)
     def test_the_setup_file_carries_no_plugin_install_command(
         self, setup_page: str, command: str
@@ -250,11 +219,6 @@ class TestTheSetupFileInstallsWithUv:
 
 
 class TestTheDemoSaysWhatItIs:
-    def test_the_fallback_names_the_sample_before_its_first_step(self, setup_page: str) -> None:
-        text = " ".join(_section(setup_page, FALLBACK_HEADING).split())
-        assert FALLBACK_NAMES_THE_SAMPLE in text
-        assert text.index(FALLBACK_NAMES_THE_SAMPLE) < text.index("--sample --step <n>")
-
     def test_the_words_are_the_samples_and_not_the_pages(self, setup_page: str) -> None:
         from s0ma_dsl.cli.templates import FIRST_RUN_SAMPLE, get_archetype
 
@@ -266,36 +230,32 @@ class TestTheDemoSaysWhatItIs:
 class TestTheDemoRunsTheWalkthrough:
     """Step 3 prints the walkthrough, which ships inside s0ma.
 
-    The setup file is read from ``main``, while the s0ma it installs is the
-    last release, which may have no ``walkthrough`` command. So it keeps the
-    three-way question and the demo's own steps for that case.
+    The walkthrough asks the question and holds the demo, so the setup file
+    keeps no copy of either. ``uv tool install`` leaves a s0ma that is already
+    installed as it is, so one from before 0.26.1 has no such command, and the
+    setup file says how to update it.
     """
 
-    def test_step_3_runs_the_walkthrough_before_it_asks_anything(self, setup_page: str) -> None:
+    def test_step_3_runs_the_walkthrough_and_asks_nothing_itself(self, setup_page: str) -> None:
         step3 = _section(setup_page, STEP_3_SECTION)
         assert _fenced_lines(step3)[0] == WALKTHROUGH_COMMAND
-        before = step3[: step3.index(WALKTHROUGH_COMMAND)]
-        assert "?" not in before, before
-        assert not [line for line in before.splitlines() if line.startswith(">")]
+        assert "?" not in step3, step3
+        assert not [line for line in step3.splitlines() if line.startswith(">")]
 
-    def test_it_names_the_command_before_the_fallback(self, setup_page: str) -> None:
-        step3 = _section(setup_page, STEP_3_SECTION)
-        text = " ".join(step3.split())
-        assert WITHOUT_WALKTHROUGH in text
-        assert (
-            text.index(WALKTHROUGH_COMMAND)
-            < text.index(WITHOUT_WALKTHROUGH)
-            < text.index(THREE_WAY_QUESTION)
-        )
-        assert f"> {THREE_WAY_QUESTION}" in step3.splitlines()
-        assert "Then follow the section below that has their answer's number." in text
+    def test_the_setup_file_has_no_demo_steps_of_its_own(self, setup_page: str) -> None:
+        assert "new project --sample" not in setup_page
+        assert "--step" not in setup_page
+
+    def test_an_older_s0ma_is_updated_once_the_person_agrees(self, setup_page: str) -> None:
+        rows = _section(setup_page, "## If something goes wrong").splitlines()
+        row = next(line for line in rows if line.startswith(f"| `{WALKTHROUGH_COMMAND}` "))
+        assert row.index("Ask the person") < row.index(f"`{UPGRADE_COMMAND}`")
 
     def test_it_says_what_each_answer_leads_to(self, setup_page: str) -> None:
         step3 = _section(setup_page, STEP_3_SECTION)
         text = " ".join(step3.split())
         for answer, heading in ANSWERS:
             assert answer in text, answer
-            assert text.index(answer) < text.index(WITHOUT_WALKTHROUGH)
             if heading is not None:
                 assert heading in setup_page.splitlines(), heading
 
@@ -303,18 +263,6 @@ class TestTheDemoRunsTheWalkthrough:
         text = " ".join(_section(setup_page, STEP_3_SECTION).split())
         assert f"The walkthrough opens its example with `{EXAMPLE_COMMAND}`." in text
         assert "you still make none." in text
-
-    def test_the_demo_section_sends_a_newer_s0ma_to_the_walkthrough(self, setup_page: str) -> None:
-        demo = _section(setup_page, DEMO_SECTION)
-        text = " ".join(demo.split())
-        assert DEMO_IS_THE_WALKTHROUGH in text
-        assert FALLBACK_HEADING in demo.splitlines()
-        assert text.index(DEMO_IS_THE_WALKTHROUGH) < text.index(FALLBACK_HEADING)
-
-    def test_the_fallback_keeps_the_steps(self, setup_page: str) -> None:
-        fallback = _section(setup_page, FALLBACK_HEADING)
-        assert "**Always pass `--step`.**" in fallback
-        assert "s0ma new project --sample --step 0 --format json" in fallback
 
     @pytest.mark.parametrize("command", [WALKTHROUGH_COMMAND, EXAMPLE_COMMAND])
     def test_the_command_is_one_s0ma_has(self, command: str) -> None:
@@ -404,28 +352,6 @@ class TestTheSetupFileIsForAnyCodingAgent:
         assert rf'PowerShell:    & "$env:USERPROFILE\.local\bin\{program}.exe" --version' in lines
         assert rf'cmd.exe:       "%USERPROFILE%\.local\bin\{program}.exe" --version' in lines
         assert "In WSL, follow the Linux instructions" in setup_page
-
-    def test_demo_checks_the_name_before_step_zero(self, setup_page: str) -> None:
-        demo = _section(setup_page, "## 1) The support-agent demo")
-        assert demo.index("Check whether `support-agent` exists") < demo.index("--step 0")
-        assert "support-agent-2" in demo
-        assert "s0ma new project <name> --sample --step 0 --format json" in demo
-        assert "`studi0 serving`" in demo
-        assert "second address" in demo
-
-    def test_demo_resumes_only_a_s0ma_project(self, setup_page: str) -> None:
-        demo = " ".join(_section(setup_page, "## 1) The support-agent demo").split())
-        test = "only if that file has a `[tool.s0ma]` table"
-        assert test in demo
-        assert "read its `pyproject.toml` before you run any `s0ma` command on it" in demo
-        assert demo.index(test) < demo.index("--step 0")
-        assert "Any other folder of that name is unrelated" in demo
-
-    def test_studi0_fallback_names_what_the_session_cannot_do(self, setup_page: str) -> None:
-        demo = " ".join(_section(setup_page, "## 1) The support-agent demo").split())
-        assert "cannot bind a local port" in demo
-        assert "cannot give the person a link that works" in demo
-        assert "keep studi0 running, bind a local port" not in demo
 
     def test_a_new_folder_goes_beside_an_existing_project(self, setup_page: str) -> None:
         rules = " ".join(_section(setup_page, "## Rules you keep").split())

@@ -11,6 +11,14 @@ Historical entries describe artifacts as they were named at the time.
 
 ## [Unreleased]
 
+### Changed
+
+- **The setup file leaves the demo to `s0ma walkthrough`.** It kept a question
+  and demo steps of its own for a s0ma that had no `walkthrough` command. The
+  release it installs has had that command since 0.26.1, so they are gone. If
+  an older s0ma was already installed with uv, the file says to ask first, and
+  then to update it with `uv tool upgrade s0ma-lang`.
+
 ## [0.26.1] — 2026-12-15
 
 ### Added

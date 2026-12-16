@@ -222,15 +222,15 @@ Write down the host, the system, the Claude version and the s0ma version for eac
 
 ## ☐ OWNER — the first run from the pasted line, by hand
 
-The [quick start](quick-start.md) has a person paste one line into Claude, and Claude follows [`docs/setup.md`](setup.md): it installs uv and s0ma with `uv tool install s0ma-lang`, then asks what the person wants to do, in the same session and with no plugin. No workflow runs a model, so nothing but this checklist proves that route. Run it after the release is on PyPI, once per host, the Desktop app's Code tab and the terminal, each on macOS and on Windows. Start each pass from a clean account as the section above defines it. No plugin is installed at any point.
+The [quick start](quick-start.md) has a person paste one line into Claude, and Claude follows [`docs/setup.md`](setup.md): it installs uv and s0ma with `uv tool install s0ma-lang`, then runs `s0ma walkthrough`, which shows the person s0ma and asks what they want to do next, in the same session and with no plugin. No workflow runs a model, so nothing but this checklist proves that route. Run it after the release is on PyPI, once per host, the Desktop app's Code tab and the terminal, each on macOS and on Windows. Start each pass from a clean account as the section above defines it. No plugin is installed at any point.
 
 **The steps**, and what to look for at each:
 
 1. **Paste the quick start's line**, word for word, into a new session in an empty folder. No system dialog appears, such as the one macOS opens for its command line developer tools, and Claude does not ask how to get Python.
 2. **Consent and install.** Claude says in one sentence what it will install and where, then installs uv and s0ma with no second question.
 3. **The version.** `s0ma --version` answers with this release's version.
-4. **The question.** Claude asks, word for word: "s0ma is ready. Do you want to 1) walk through the support-agent demo, 2) sketch a new s0ma project, or 3) evaluate an existing project for s0ma?"
-5. **Each of the three choices** behaves as `docs/setup.md` says. Take a pass for each, or answer the question again in the same session.
+4. **The walkthrough and its question.** Claude runs `s0ma walkthrough`, opens studi0 on the finished example, and says what s0ma is and how you work with it. Then it asks, word for word: "That's the orientation. What would you like to do next? 1) See a demo: I build this example one step at a time, and you watch each part arrive in studi0. 2) Start a new project with s0ma. 3) Evaluate an existing project to use with s0ma."
+5. **Each of the three choices** behaves as the walkthrough and `docs/setup.md` say. Take a pass for each, or answer the question again in the same session.
    - **The demo**: the same observable checks as the bullets under the plugin section's step 4, "Say "show me"", apart from the two sentences about what s0ma is and the run of `/s0ma:start` again. The checks on hooks and on edits under the build folder are the plugin's and do not apply. Claude passes `--step` from the first command: the sample is never built in one go before you say "finish".
    - **A new project**: Claude asks one question, names a new folder inside the session's folder, and `s0ma check` and `s0ma build .` pass there. studi0 shows it.
    - **Evaluating**: Claude asks which folder and runs `s0ma adopt scan` there. `git status` in that folder shows no change afterwards. Claude does not run `s0ma adopt init` unasked.
@@ -238,8 +238,6 @@ The [quick start](quick-start.md) has a person paste one line into Claude, and C
 7. **Remove it** with `uv tool uninstall s0ma-lang`. Afterwards the clean-account conditions hold again, except that uv stays.
 
 Write down the host, the system, the Claude version and the s0ma version for each pass. The pasted line is not published anywhere until this passes.
-
-**Once, after the first release that carries `s0ma walkthrough`.** When that release is on PyPI and this run passes on it, take out of `docs/setup.md` what it keeps for an older s0ma: in its step 3, the paragraph that starts "If the installed s0ma has no `walkthrough` command", with the question under it and the two sentences after that question, and the whole section "1) The support-agent demo". The walkthrough's demo makes the same checks that section makes, so nothing is lost with it, and the tests that hold the section, in `packages/s0ma-dsl/tests/test_docs_quick_start.py`, go with it. The s0ma that page installs has the command from then on, and the walkthrough asks the question itself.
 
 ## ☐ OWNER: publish the plugin to the catalog
 

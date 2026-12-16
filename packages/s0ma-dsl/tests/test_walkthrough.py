@@ -108,7 +108,7 @@ class TestTheDemoLooksBeforeItWrites:
     """The sample's first command writes into a folder of the sample's name.
 
     It does so even when that folder is someone's unrelated work, so the page
-    has the model look first, as the setup file's own demo steps do.
+    has the model look first.
     """
 
     def test_it_reads_the_folder_before_any_s0ma_command(self, demo: str) -> None:
