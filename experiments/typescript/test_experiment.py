@@ -1,13 +1,11 @@
 """End-to-end checks. Run explicitly with pytest from this directory."""
 
-import importlib
 import json
 import os
 import shutil
 import subprocess
 import sys
 from pathlib import Path
-from unittest.mock import patch
 
 import pytest
 from probe import (
@@ -18,10 +16,11 @@ from probe import (
     compute_file_hash,
     encoded,
     parse,
+    project,
+    view,
 )
 from s0ma.bootstrap import ManifestSchemaError, bootstrap_imports
 from s0ma.runtime import SelfInspectAdapter, self_inspect_adapter
-from s0ma_dsl.codegen.build_manifest import BuildManifest, ModuleManifestEntry
 from s0ma_dsl.parser.s0ma_parser import _split_declarations
 from s0ma_studi0 import studi0_state
 
@@ -218,23 +217,14 @@ def test_reproducible_and_freshness(tmp_path):
     assert build(other, other / "build") == manifest
     assert manifest["schema"] == SCHEMA
     old = check_inspection(dest)
-    # Test-only reader substitution. Keep the Python bootstrap and CLI untouched.
-    reader = importlib.import_module("s0ma_dsl.codegen.build_manifest")
-    metadata = BuildManifest(
-        SCHEMA,
-        "shop",
-        "build",
-        "experiment",
-        modules=tuple(ModuleManifestEntry(**e) for e in manifest["modules"]),
+    fresh = view(root, dest)
+    assert fresh["freshness"]["status"] == "fresh"
+    assert fresh == json.loads(
+        run(sys.executable, HERE / "probe.py", "view", root / CATALOG)
     )
-    with patch.object(reader, "load_manifest", return_value=metadata):
-        assert studi0_state.read_graph(dest)["freshness"]["status"] == "fresh"
-        change(root / CATALOG, "Compute the line price", "Calculate the line price")
-        facts = studi0_state.read_graph(dest)["freshness"]
-        assert (facts["status"], facts["stale_modules"]) == (
-            "stale",
-            ["catalog_domain"],
-        )
+    change(root / CATALOG, "Compute the line price", "Calculate the line price")
+    facts = view(root, dest)["freshness"]
+    assert (facts["status"], facts["stale_modules"]) == ("stale", ["catalog_domain"])
     build(root, root / "new")
     current = check_inspection(root / "new")
     assert old.handle("component price_of") != current.handle("component price_of")
@@ -468,3 +458,78 @@ example place_order
         root / "bad/app_map.example.place_order.mjs",
         error="incorrect order total",
     )
+
+
+def test_nearest_explicit_project_and_conflicts(tmp_path):
+    root = fixture(tmp_path)
+    leaf = root / CATALOG
+    nested = leaf.parent / "package.json"
+    nested.write_text('{"private":true}')
+    assert project(leaf) == root
+    nested.write_text('{"s0ma":{"language":"unsupported"}}')
+    with pytest.raises(ValueError, match="unsupported"):
+        project(leaf)
+    shutil.copyfile(root / "package.json", nested)
+    assert project(leaf) == leaf.parent
+    (nested.parent / "pyproject.toml").write_text("[tool.s0ma]")
+    with pytest.raises(ValueError, match="conflicting"):
+        project(leaf)
+    nested.write_text("{}")
+    with pytest.raises(ValueError, match="Python project"):
+        project(leaf)
+
+
+def test_alias_resolves_to_the_same_export(tmp_path):
+    root = fixture(tmp_path)
+    ordering = root / "src/ordering_application.s0ma"
+    change(ordering, "catalog_domain.price_of]", "catalog_domain.price_of as cost]")
+    change(ordering, "= price_of(product, quantity)", "= cost(product, quantity)")
+    dest = root / "build"
+    build(root, dest)
+    assert (
+        read(dest / "ordering_application.s0ma.json")["edges"]["authored"][0]["target"]
+        == "catalog_domain::price_of"
+    )
+    node(dest, "shop")
+
+
+def test_legacy_and_foreign_targets_are_rejected(tmp_path):
+    root = fixture(tmp_path)
+    dest = root / "build"
+    manifest = build(root, dest)
+    meta = dest / "build.s0ma.json"
+    for key, value in (
+        ("schema", "s0ma-build-manifest@1"),
+        ("runtime", "python"),
+        ("language", "python"),
+    ):
+        meta.write_text(encoded({**manifest, key: value}))
+        node(dest, "start", error="wrong target")
+        with pytest.raises(ValueError, match="wrong target"):
+            view(root, dest)
+    manifest["modules"][0]["source"] = "../outside.s0ma"
+    meta.write_text(encoded(manifest))
+    with pytest.raises(ValueError, match="source path"):
+        view(root, dest)
+
+
+def test_generated_app_runs_without_python_or_authoring_packages(tmp_path):
+    root = fixture(tmp_path)
+    dest = tmp_path / "deployed"
+    build(root, dest)
+    executable = shutil.which("node")
+    assert executable
+    answer = run(
+        executable,
+        "--input-type=module",
+        "-e",
+        f"""
+        import {{start}} from {json.dumps((dest / "host.mjs").as_uri())};
+        const {{registry}} = await start();
+        const price = registry.get("catalog_domain::price_of").value;
+        console.log(price({{unit_price_cents: 250}}, 3));
+    """,
+        PATH="",
+        NODE_PATH="",
+    )
+    assert answer.strip() == "750"

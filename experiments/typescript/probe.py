@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import importlib
 import json
+import tomllib
 import re
 import shutil
 import subprocess
@@ -10,7 +12,11 @@ from pathlib import Path
 from unittest.mock import patch
 
 from s0ma_dsl.ast_nodes.enums import Relation
-from s0ma_dsl.codegen.build_manifest import ModuleManifestEntry, compute_file_hash
+from s0ma_dsl.codegen.build_manifest import (
+    BuildManifest,
+    ModuleManifestEntry,
+    compute_file_hash,
+)
 from s0ma_dsl.codegen.self_context import emit_self_context_artifacts
 from s0ma_dsl.ir.builder import build_ir
 from s0ma_dsl.parser import body_extractor as bodies
@@ -145,7 +151,39 @@ def unit(path, text, m, modules):
     )
 
 
+def project(source):
+    """Only the two binding keys and fixed layout are supported in this probe."""
+    path = source.resolve(strict=True)
+    for folder in (path, *path.parents):
+        if not folder.is_dir():
+            continue
+        package = folder / "package.json"
+        config = folder / "pyproject.toml"
+        js = (
+            json.loads(package.read_text(encoding="utf-8")) if package.is_file() else {}
+        )
+        py = (
+            tomllib.loads(config.read_text(encoding="utf-8"))
+            if config.is_file()
+            else {}
+        )
+        if "s0ma" in py.get("tool", {}):
+            if "s0ma" in js:
+                raise ValueError(f"{folder}: conflicting project configurations")
+            raise ValueError(f"{folder}: Python project, use s0ma directly")
+        if "s0ma" in js:
+            if js.get("type") != "module" or js["s0ma"] != {
+                "language": "typescript",
+                "runtime": "node",
+            }:
+                raise ValueError(f"{folder}: unsupported experiment settings")
+            return folder
+    raise ValueError(f"{source}: no TypeScript project")
+
+
 def compile_project(root):
+    if project(root) != root.resolve():
+        raise ValueError("expected a project root")
     modules, sources = {}, {}
     for folder in ("src", "tests"):
         for f in sorted((root / folder).rglob("*.s0ma")):
@@ -265,15 +303,69 @@ def build(root, dest):
     return manifest
 
 
+def view(root, dest):
+    """Read the experiment as data in a single-use process.
+
+    Lift just the inventory into the graph exporter's existing freshness
+    calculation. Never hand the shim to the executable Python bootstrap.
+    """
+    from s0ma_studi0 import studi0_state
+
+    root, dest = root.resolve(), dest.resolve()
+    if dest.parent != root:
+        raise ValueError("view expects a build directly under its project")
+    raw = json.loads((dest / "build.s0ma.json").read_text(encoding="utf-8"))
+    if (raw["schema"], raw["language"], raw["runtime"]) != (
+        SCHEMA,
+        "typescript",
+        "node",
+    ):
+        raise ValueError("wrong target")
+    modules = tuple(ModuleManifestEntry(**data) for data in raw["modules"])
+    if not modules or len({m.name for m in modules}) != len(modules):
+        raise ValueError("invalid module inventory")
+    for m in modules:
+        src = Path(m.source)
+        if (
+            m.role not in ("source", "test")
+            or src.is_absolute()
+            or ".." in src.parts
+            or not (root / src).resolve().is_relative_to(root)
+            or src.parts[0] != ("src" if m.role == "source" else "tests")
+            or src.suffix != ".s0ma"
+        ):
+            raise ValueError("invalid source path or role")
+    if {m.ir for m in modules} != {
+        p.name for p in dest.glob("*.s0ma.json") if p.name != "build.s0ma.json"
+    }:
+        raise ValueError("unmanaged IR")
+    for m in modules:
+        path = dest / m.ir
+        if (
+            path.is_symlink()
+            or compute_file_hash(path.read_bytes()) != raw["hashes"][m.ir]
+        ):
+            raise ValueError("IR drift")
+    metadata = BuildManifest(
+        SCHEMA, root.name, dest.name, "experiment", modules=modules
+    )
+    reader = importlib.import_module("s0ma_dsl.codegen.build_manifest")
+    with patch.object(reader, "load_manifest", return_value=metadata):
+        return studi0_state.read_graph(dest)
+
+
 def main():
     import argparse
 
     cli = argparse.ArgumentParser(description=__doc__)
-    cli.add_argument("operation", choices=("check", "build"))
+    cli.add_argument("operation", choices=("check", "build", "view"))
     cli.add_argument("source", type=Path)
     cli.add_argument("output", nargs="?", type=Path)
     args = cli.parse_args()
-    if args.operation == "check":
+    args.source = project(args.source)
+    if args.operation == "view":
+        print(encoded(view(args.source, args.output or args.source / "build")), end="")
+    elif args.operation == "check":
         entries, _ = compile_project(args.source)
         print(f"Checked {len(entries)} modules")
     elif args.output is None:

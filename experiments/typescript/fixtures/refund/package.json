@@ -1,0 +1,9 @@
+{
+  "name": "s0ma-refund-fixture",
+  "private": true,
+  "type": "module",
+  "s0ma": {
+    "language": "typescript",
+    "runtime": "node"
+  }
+}
