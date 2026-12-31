@@ -218,14 +218,14 @@ def _collect_modules(
                 module, source_path, mode, requires_python=requires_python,
             )
         )
-        _derived, derived_errors = _analyze_derived_edges(
-            module, source_path, mode,
-        )
-        diagnostics.extend(derived_errors)
         modules[name] = module
         filenames[name] = str(source_path)
         if source_path.resolve() in production_paths:
             production_names.add(name)
+
+    for name, parsed in modules.items():
+        _, derived_errors = _analyze_derived_edges(parsed, Path(filenames[name]), mode, modules)
+        diagnostics.extend(derived_errors)
 
     return modules, filenames, production_names, diagnostics
 

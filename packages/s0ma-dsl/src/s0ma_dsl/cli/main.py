@@ -1520,37 +1520,19 @@ def _validate_single_module(
     ))
 
 
-def _project_constant_targets(
-    project_modules: dict[str, S0maModule] | None,
-) -> frozenset[str] | None:
-    """The canonical ids of every CONSTANT cell across the parsed project.
-
-    ``None`` when the caller has no project view (a single-file
-    transpile), in which case only a module's own constants derive READS
-    edges.
-    """
-    if not project_modules:
-        return None
-    from s0ma_dsl.ast_nodes.enums import Kind
-
-    return frozenset(
-        f"{parsed.module.name}::{cell.name}"
-        for parsed in project_modules.values()
-        for cell in parsed.cells
-        if cell.kind == Kind.CONSTANT
-    )
-
-
 def _analyze_derived_edges(
     module: S0maModule,
     source_path: Path,
     mode: StrictnessMode,
+    project_modules: dict[str, S0maModule],
 ) -> tuple[list[DerivedEdge], list[S0maError]]:
     """Analyze derived edges (RAISES, TYPE_USES, READS, CALLS) for a module."""
-    from s0ma_dsl.semantic.derived_edges import analyze_derived_edges
+    from s0ma_dsl.semantic.derived_edges import analyze_derived_edges, imported_cell_targets
 
+    constants, constructors = imported_cell_targets(module, project_modules)
     derived, errors = analyze_derived_edges(
-        module, mode=mode, filename=str(source_path)
+        module, mode=mode, filename=str(source_path),
+        constant_targets=constants, constructor_targets=constructors,
     )
     return list(derived), list(errors)
 
@@ -1828,7 +1810,7 @@ def _transpile_single_file(
     from s0ma_dsl.codegen.python_emitter import PythonEmitter
     from s0ma_dsl.codegen.source_map import SourceMapGenerator
     from s0ma_dsl.ir.builder import IRBuilder
-    from s0ma_dsl.semantic.derived_edges import analyze_derived_edges
+    from s0ma_dsl.semantic.derived_edges import analyze_derived_edges, imported_cell_targets
 
     all_errors: list[S0maError] = []
     output_files: list[str] = []
@@ -1856,7 +1838,11 @@ def _transpile_single_file(
     # changes that answer has to miss.
     from s0ma_dsl.codegen.unbound_names import load_order_cache_key
 
-    cache_dependencies = (*embed_hashes, load_order_cache_key(requires_python))
+    constants, constructors = imported_cell_targets(
+        project_modules.get(source_path.stem) if project_modules else None, project_modules,
+    )
+    cell_key = "cell-kinds-v2:" + json.dumps([sorted(constants), sorted(constructors)])
+    cache_dependencies = (*embed_hashes, load_order_cache_key(requires_python), cell_key)
     # ADR-018 §6: a module's emitted code depends on which ganglia, in any
     # module, are wired to its parts, so that wiring is part of its key and
     # a change to a ganglion elsewhere rebuilds it. A module none of whose
@@ -1924,7 +1910,8 @@ def _transpile_single_file(
         module,
         mode=mode,
         filename=str(source_path),
-        constant_targets=_project_constant_targets(project_modules),
+        constant_targets=constants,
+        constructor_targets=constructors,
     )
     all_errors.extend(derived_errors)
 
@@ -6048,11 +6035,6 @@ class S0maCLI:
             )
             all_diagnostics.extend(sem_errors)
 
-            derived_edges, derived_errors = _analyze_derived_edges(
-                module, source_path, mode
-            )
-            all_diagnostics.extend(derived_errors)
-
             modules[declared_name] = module
             module_filenames[declared_name] = str(source_path)
             effective_to_file[effective_name] = str(source_path)
@@ -6104,11 +6086,6 @@ class S0maCLI:
             )
             all_diagnostics.extend(sem_errors)
 
-            derived_edges, derived_errors = _analyze_derived_edges(
-                module, source_path, mode
-            )
-            all_diagnostics.extend(derived_errors)
-
             modules[declared_name] = module
             module_filenames[module.module.name] = str(source_path)
 
@@ -6139,6 +6116,14 @@ class S0maCLI:
             effective_to_file[effective_name] = str(source_path)
             project_context_paths.add(source_path.resolve())
             project_context_names.add(declared_name)
+
+        # Parse-only context provides imported kinds without contributing findings.
+        for name, parsed in modules.items():
+            if name not in project_context_names:
+                _, derived_errors = _analyze_derived_edges(
+                    parsed, Path(module_filenames[name]), mode, modules,
+                )
+                all_diagnostics.extend(derived_errors)
 
         # What the build checks before it emits a module: its own parse,
         # semantic, and derived-edge findings. The compile pass below

@@ -282,12 +282,6 @@
     ],
     "derived": [
       {
-        "origin": "constructor_call",
-        "relation": "TYPE_USES",
-        "source": "studi0_watch::poll_once",
-        "target": "studi0_state::refresh_session"
-      },
-      {
         "origin": "function_signature",
         "relation": "TYPE_USES",
         "source": "studi0_watch::poll_once",

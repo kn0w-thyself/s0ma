@@ -11,6 +11,13 @@ Historical entries describe artifacts as they were named at the time.
 
 ## [Unreleased]
 
+### Fixed
+
+- Python now derives constructor dependencies only for known MODEL, ENUM,
+  CONFIG and EXCEPTION cells. Imported functions, attribute calls and shadowed
+  names no longer create phantom type dependencies. Cached builds refresh
+  consumers when an imported component changes kind.
+
 ## [0.26.1] — 2026-12-15
 
 ### Added

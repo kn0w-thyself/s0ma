@@ -232,10 +232,12 @@ def _parse_and_validate_project(
             ))
             continue
         diagnostics.extend(_validate_single_module(module, source_path, mode))
-        _, derived_errors = _analyze_derived_edges(module, source_path, mode)
-        diagnostics.extend(derived_errors)
         modules[module.module.name] = module
         filenames[module.module.name] = str(source_path)
+
+    for name, parsed in modules.items():
+        _, derived_errors = _analyze_derived_edges(parsed, Path(filenames[name]), mode, modules)
+        diagnostics.extend(derived_errors)
 
     return modules, filenames, diagnostics
 

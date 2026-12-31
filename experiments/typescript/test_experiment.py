@@ -35,10 +35,6 @@ QUERIES = [
     "wrong",
     "component nope",
 ]
-EXPECTED_CONSTRUCTOR_ERRORS = {
-    ("ordering_application::submit_order", "catalog_domain::price_of"),
-    ("api_presentation::handle_order_request", "ordering_application::submit_order"),
-}
 
 
 def run(*args, error=None, stdin=None, **env):
@@ -152,33 +148,17 @@ def test_service_parity(tmp_path):
     assert p["freshness"]["status"] == "fresh"
     assert "freshness" not in t  # current readers ignore the experimental manifest
     assert len(t["nodes"]) == len(t["modules"]) == 7
-    left, right = comparable_graph(p), comparable_graph(t)
-    extra = [e for e in left["edges"]["derived"] if e not in right["edges"]["derived"]]
-    assert {(e["source"], e["target"]) for e in extra} == EXPECTED_CONSTRUCTOR_ERRORS
-    assert len(extra) == 2
-    for edge in extra:
-        assert edge["origin"] == "constructor_call" and edge["relation"] == "TYPE_USES"
-        assert left["components"][edge["target"]]["declaration_type"] == "nerve"
+    assert comparable_graph(p) == comparable_graph(t)
     ts_inspect = check_inspection(ts)
     py_inspect = self_inspect_adapter(py / "build.s0ma.json")
-    # Regenerate Python from the original source in a separate process.
-    # Do not filter or patch any edge in either build or inspection answer.
-    run(sys.executable, HERE / "resolve_python.py", python, PATH=str(CLI.parent))
-    assert comparable_graph(graph(py)) == right
-    corrected = self_inspect_adapter(py / "build.s0ma.json")
-    differences = []
-    for query in queries(corrected.context):
-        expected = language_differences(corrected.handle(query))
+    for query in queries(py_inspect.context):
+        expected = language_differences(py_inspect.handle(query))
         actual = ts_inspect.handle(query)
         if query == "source_ir":
             for response in [expected, actual]:
                 for record in response["source_ir"]:
                     del record["sha256"]  # compared to its own IR
-        elif language_differences(py_inspect.handle(query)) != actual:
-            differences.append(query)
         assert expected == actual, query
-    print("Raw edge-related query differences:", differences)
-    assert len(differences) == 6
 
 
 def test_refund_matrix(tmp_path):

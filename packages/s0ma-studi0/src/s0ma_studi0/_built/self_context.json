@@ -569,18 +569,6 @@
       "edges": [
         {
           "authored": false,
-          "origin": "constructor_call",
-          "relation": "TYPE_USES",
-          "target": "studi0_narration::narration_snapshot"
-        },
-        {
-          "authored": false,
-          "origin": "constructor_call",
-          "relation": "TYPE_USES",
-          "target": "studi0_narration::read_narrations"
-        },
-        {
-          "authored": false,
           "origin": "function_signature",
           "relation": "TYPE_USES",
           "target": "studi0_state::Studi0Session"
@@ -1486,12 +1474,6 @@
       "edges": [
         {
           "authored": false,
-          "origin": "constructor_call",
-          "relation": "TYPE_USES",
-          "target": "studi0_state::refresh_session"
-        },
-        {
-          "authored": false,
           "origin": "function_signature",
           "relation": "TYPE_USES",
           "target": "studi0_watch::Studi0Watcher"
@@ -1853,12 +1835,6 @@
         },
         {
           "authored": false,
-          "origin": "constructor_call",
-          "relation": "TYPE_USES",
-          "target": "studi0_state::create_session"
-        },
-        {
-          "authored": false,
           "origin": "constant_reference",
           "relation": "READS",
           "target": "studi0_views::NO_VIEWS"
@@ -2097,24 +2073,6 @@
         },
         {
           "authored": false,
-          "origin": "constructor_call",
-          "relation": "TYPE_USES",
-          "target": "studi0_state::graph_document"
-        },
-        {
-          "authored": false,
-          "origin": "constructor_call",
-          "relation": "TYPE_USES",
-          "target": "studi0_state::read_snapshot"
-        },
-        {
-          "authored": false,
-          "origin": "constructor_call",
-          "relation": "TYPE_USES",
-          "target": "studi0_state::state_document"
-        },
-        {
-          "authored": false,
           "origin": "constant_reference",
           "relation": "READS",
           "target": "studi0_views::NO_VIEWS"
@@ -2124,24 +2082,6 @@
           "origin": "function_signature",
           "relation": "TYPE_USES",
           "target": "studi0_views::ViewRegistry"
-        },
-        {
-          "authored": false,
-          "origin": "constructor_call",
-          "relation": "TYPE_USES",
-          "target": "studi0_views::view_asset_answer"
-        },
-        {
-          "authored": false,
-          "origin": "constructor_call",
-          "relation": "TYPE_USES",
-          "target": "studi0_views::view_document_answer"
-        },
-        {
-          "authored": false,
-          "origin": "constructor_call",
-          "relation": "TYPE_USES",
-          "target": "studi0_views::views_document"
         }
       ],
       "expects": {
@@ -2274,12 +2214,6 @@
           "origin": "function_signature",
           "relation": "TYPE_USES",
           "target": "studi0_views::ViewRegistry"
-        },
-        {
-          "authored": false,
-          "origin": "constructor_call",
-          "relation": "TYPE_USES",
-          "target": "studi0_views::is_worker_address"
         }
       ],
       "expects": {
@@ -2354,11 +2288,11 @@
     },
     {
       "path": "studi0_server.s0ma.json",
-      "sha256": "sha256:e2d39625053d1a60f196f51e6f6f5093b92e6e271a2fe9b2d7ab239c0616b51a"
+      "sha256": "sha256:67871790b723e183ef12b5117f1ba93b86741edc81cc13ee2d7af571062b6629"
     },
     {
       "path": "studi0_state.s0ma.json",
-      "sha256": "sha256:85d8f6da5f67dd4e99706d347fb92a211539a7451db8894f7d6d4b1166ce27b7"
+      "sha256": "sha256:0db51aa34f194386d9fd8d5ba90bc0d09c73ffedf79874400b9dcf9869b2bc03"
     },
     {
       "path": "studi0_views.s0ma.json",
@@ -2366,7 +2300,7 @@
     },
     {
       "path": "studi0_watch.s0ma.json",
-      "sha256": "sha256:feb744ef01c65b36736c6383dc034de8031369d454ee602b7f6c73aa56212443"
+      "sha256": "sha256:5e374cea04c6daa254ce8c82fe191acdff229db2f7646ed95f97afc1776e3141"
     }
   ]
 }
