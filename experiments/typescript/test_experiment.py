@@ -1,6 +1,5 @@
 """End-to-end checks. Run explicitly with pytest from this directory."""
 
-import copy
 import importlib
 import json
 import os
@@ -161,25 +160,16 @@ def test_service_parity(tmp_path):
     for edge in extra:
         assert edge["origin"] == "constructor_call" and edge["relation"] == "TYPE_USES"
         assert left["components"][edge["target"]]["declaration_type"] == "nerve"
-        left["edges"]["derived"].remove(edge)
-    assert left == right
-
     ts_inspect = check_inspection(ts)
     py_inspect = self_inspect_adapter(py / "build.s0ma.json")
-    # Keep the original mismatch visible. Separately test whether correcting
-    # only those two claims suffices for inspection parity.
-    context = copy.deepcopy(py_inspect.context)
-    removed = set()
-    for c in context["components"]:
-        for edge in list(c.get("edges", [])):
-            if edge["origin"] == "constructor_call":
-                removed.add((c["id"], edge["target"]))
-                c["edges"].remove(edge)
-    assert removed == EXPECTED_CONSTRUCTOR_ERRORS
-    corrected = SelfInspectAdapter(language_differences(context))
+    # Regenerate Python from the original source in a separate process.
+    # Do not filter or patch any edge in either build or inspection answer.
+    run(sys.executable, HERE / "resolve_python.py", python, PATH=str(CLI.parent))
+    assert comparable_graph(graph(py)) == right
+    corrected = self_inspect_adapter(py / "build.s0ma.json")
     differences = []
-    for query in queries(context):
-        expected = corrected.handle(query)
+    for query in queries(corrected.context):
+        expected = language_differences(corrected.handle(query))
         actual = ts_inspect.handle(query)
         if query == "source_ir":
             for response in [expected, actual]:
@@ -417,3 +407,64 @@ cell SCALE :: DOMAIN
     assert [
         e["target"] for e in doc["edges"]["derived"] if e["relation"] == "READS"
     ] == ["catalog_domain::SCALE"]
+
+
+def test_paired_standalone_example(tmp_path):
+    python = tmp_path / "python"
+    run(CLI, "new", "project", python, "--template", "service", PATH=str(CLI.parent))
+    guide = python / "src/app_map.s0ma"
+    change(guide, "    examples: []", "    examples: [example::place_order]")
+    with guide.open("a", encoding="utf-8") as out:
+        out.write("""
+example place_order
+    intent: "Order three widgets and verify the price."
+    demonstrates: [nerve::submit_order]
+    runs_in: standalone
+    ---
+    from catalog_domain import Product
+    from ordering_application import submit_order
+    widget = Product(sku="W1", name="Widget", unit_price_cents=250)
+    order = submit_order(widget, 3)
+    assert order["total_cents"] == 750
+    print(order["total_cents"])
+""")
+    run(
+        CLI,
+        "--project-root",
+        python,
+        "build",
+        python,
+        "--no-cache",
+        PATH=str(CLI.parent),
+    )
+    [result] = json.loads(
+        run(
+            CLI,
+            "--project-root",
+            python,
+            "examples",
+            "run",
+            python / "src",
+            "place_order",
+            "--format",
+            "json",
+            PATH=str(CLI.parent),
+        )
+    )
+    assert result["passed"] and result["stdout"].strip() == "750"
+    root = fixture(tmp_path)
+    dest = root / "build"
+    build(root, dest)
+    [example] = read(dest / "app_map.s0ma.json")["examples"]
+    [original] = read(python / "build/app_map.s0ma.json")["examples"]
+    for key in ("intent", "demonstrates", "runs_in", "name"):
+        assert original[key] == example[key]
+    assert node(dest, "start") == ""
+    assert run("node", dest / "app_map.example.place_order.mjs") == result["stdout"]
+    change(root / "src/app_map.s0ma", "!== 750", "!== 751")
+    build(root, root / "bad")
+    run(
+        "node",
+        root / "bad/app_map.example.place_order.mjs",
+        error="incorrect order total",
+    )

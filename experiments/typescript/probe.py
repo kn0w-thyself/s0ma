@@ -42,12 +42,12 @@ def parse(text, path):
     with (
         patch.object(parser, "extract_body", extract),
         patch.object(parser, "validate_body", return_value=[]),
+        patch.object(parser, "validate_example_body", return_value=[]),
     ):
         module = parser.parse_s0ma(text, path)
     if (
         module.helpers
         or module.integrations
-        or module.examples
         or module.axons
         or module.module.requires
         or module.module.soft_requires
@@ -160,9 +160,32 @@ def compile_project(root):
     if not modules:
         raise ValueError("empty project")
     units = [unit(*sources[n], m, modules) for n, m in modules.items()]
+    examples = []
+    for n, m in modules.items():
+        for example in m.examples:
+            if example.runs_in != "standalone" or not re.fullmatch(
+                r"[A-Za-z_]\w*", example.name
+            ):
+                raise ValueError("only standalone examples supported")
+            path, text = sources[n]
+            start = next(
+                d.body_start_line
+                for d in parser._split_declarations(text, path)
+                if d.start_line == example.location.start_line
+            )
+            body = example.python_body
+            examples.append(
+                dict(
+                    name=f"{n}.example.{example.name}",
+                    path=path,
+                    example=True,
+                    text=body,
+                    lines=[start + i for i in range(len(body.splitlines()))],
+                )
+            )
     result = subprocess.run(
         ["node", str(HERE / "analyze.mjs")],
-        input=json.dumps(units),
+        input=json.dumps(units + examples),
         text=True,
         capture_output=True,
         timeout=25,

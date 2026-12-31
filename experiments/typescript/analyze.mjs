@@ -31,6 +31,9 @@ function analyze(program) {
   const functions = [];
   for (const unit of units) {
     const sf = program.getSourceFile(file(unit.name));
+    // Standalone examples are type checked and emitted in the same
+    // program, but have no bindings and are never startup dependencies.
+    if (unit.example) continue;
     const expected = new Map(unit.parts.map(part => [part.name, part]));
     for (const stmt of sf.statements) {
       const start = sf.getLineAndCharacterOfPosition(stmt.getStart(sf)).line;

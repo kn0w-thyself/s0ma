@@ -23,7 +23,7 @@ doc-guide architecture_map
     output: docs/architecture_map.md
     covers: [nerve::submit_order]
     asserts: [nerve::submit_order.visibility == PUBLIC, nerve::submit_order.layer == APPLICATION]
-    examples: []
+    examples: [example::place_order]
     ---
     # Architecture map
 
@@ -46,3 +46,14 @@ doc-guide architecture_map
     ## Reasoning over the model (metacognition)
 
     Reasoning about the service's own model: impact analysis, extension-point guidance, and the drift check that keeps every reference in this map true. Because this guide is registry-bound and drift-gated, a change to a covered component that is not reflected here fails the build.
+
+example place_order
+    intent: "Order three widgets and verify the price."
+    demonstrates: [nerve::submit_order]
+    runs_in: standalone
+    ---
+    import { submit_order } from "./ordering_application.mjs";
+    const widget = { sku: "W1", name: "Widget", unit_price_cents: 250 };
+    const order = submit_order(widget, 3);
+    if (order.total_cents !== 750) throw Error("incorrect order total");
+    console.log(order.total_cents);
