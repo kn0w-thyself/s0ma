@@ -1,0 +1,50 @@
+module catalog_domain
+    layer: DOMAIN
+    version: 0.1.0
+    intent: "Catalog domain: the Product model and the pure pricing rule the rest of the service builds on."
+    requires: none
+    exports: [Product, price_of]
+
+    uses: none
+    soft_requires: none
+    runtime_only_requires: none
+    deferred_requires: none
+    exports_helpers: none
+cell Product :: DOMAIN
+    kind: MODEL
+    visibility: PUBLIC
+    intent: "An item the service can sell: a stable SKU, a display name, and a unit price in whole cents."
+    schema: "sku: string, name: string, unit_price_cents: number"
+    invariants: none
+    covered_by: none
+    ---
+    interface Product {
+      readonly sku: string;
+      readonly name: string;
+      readonly unit_price_cents: number;
+    }
+
+nerve price_of :: DOMAIN
+    kind: FUNCTION
+    visibility: PUBLIC
+    intent: "Compute the line price for a quantity of a product, in whole cents."
+    expects: "A Product and a positive integer quantity."
+    guarantees: "Returns quantity * unit_price_cents; raises RangeError when quantity < 1."
+    forbids: "Never price a quantity below 1; price_of raises RangeError instead."
+    evaluates_at: FUNCTION_BOUNDARY
+    provides: none
+    returns: none
+    raises: none
+    interface: none
+    latency_ms: none
+    depends_on: none
+    internal: none
+    expected_exceptions: none
+    consumes_via_dict: none
+    declares_attributes: none
+    covered_by: none
+    ---
+    function price_of(product: Product, quantity: number): number {
+      if (quantity < 1) throw new RangeError("quantity must be at least 1");
+      return product.unit_price_cents * quantity;
+    }

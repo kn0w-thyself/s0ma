@@ -53,7 +53,9 @@ def positive_safe(value: Any) -> bool:
 
 
 def price_total(cents: Any, quantity: Any) -> int | None:
-    if (type(cents) is not int or not 0 <= cents <= MAX_SAFE) or not positive_safe(quantity):
+    if (type(cents) is not int or not 0 <= cents <= MAX_SAFE) or not positive_safe(
+        quantity
+    ):
         return None
     total = cents * quantity
     return total if total <= MAX_SAFE else None
@@ -90,7 +92,9 @@ class Run:
     judged: Counter[str]
 
 
-async def run(service: Any, cases: list[dict[str, Any]], *, dispatch: bool = True) -> Run:
+async def run(
+    service: Any, cases: list[dict[str, Any]], *, dispatch: bool = True
+) -> Run:
     """Make every request at once, through a freshly wired service."""
     provider = FakeProvider()
     judged: Counter[str] = Counter()
@@ -152,7 +156,9 @@ def corpus_errors(refunds: list[dict[str, Any]]) -> list[str]:
     if {case["outcome"] for case in refunds} != {"denied", "refunded", "rejected"}:
         errors.append("corpus: outcomes must cover denied, refunded and rejected")
     for case in refunds:
-        amounts = [part["cents"] for part in (case["request"], case["approval"]) if part]
+        amounts = [
+            part["cents"] for part in (case["request"], case["approval"]) if part
+        ]
         if not all(positive_safe(cents) for cents in amounts):
             errors.append(f"corpus: {case['request']['id']} has unsafe cents")
     return errors
@@ -175,15 +181,21 @@ async def check_refunds(refunds: list[dict[str, Any]]) -> list[str]:
     for case in denied:
         request_id = case["request"]["id"]
         done = await run(refund_bypassed, [case], dispatch=False)
-        if len(done.provider.attempts) != 1 or not discrepancies([case], done, judged=0):
+        if len(done.provider.attempts) != 1 or not discrepancies(
+            [case], done, judged=0
+        ):
             errors.append(f"mutation {request_id}: the oracle missed the bypass")
         done = await run(refund_bypassed, [case])
         error = done.outcomes[0]
         # A watcher fault raises the same type, so the reason is checked too.
         if not isinstance(error, ContractViolationError) or BREACH not in str(error):
-            errors.append(f"mutation {request_id}: expected a watched breach, got {error!r}")
+            errors.append(
+                f"mutation {request_id}: expected a watched breach, got {error!r}"
+            )
         if not discrepancies([case], done, judged=1):
-            errors.append(f"mutation {request_id}: the oracle missed the watched bypass")
+            errors.append(
+                f"mutation {request_id}: the oracle missed the watched bypass"
+            )
     return errors
 
 
@@ -197,7 +209,9 @@ def check_prices(prices: list[dict[str, Any]]) -> list[str]:
 
 
 def main() -> int:
-    corpus = json.loads(Path(__file__).with_name("cases.json").read_text(encoding="utf-8"))
+    corpus = json.loads(
+        Path(__file__).with_name("cases.json").read_text(encoding="utf-8")
+    )
     refunds, prices = corpus["refunds"], corpus["prices"]
     errors = corpus_errors(refunds)
     if not is_contract_verification_enabled():

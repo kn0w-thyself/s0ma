@@ -1,0 +1,23 @@
+module catalog_domain_tests
+    layer: DOMAIN
+    version: 0.1.0
+    intent: "Tests for the catalog domain pricing rule."
+    uses: [catalog_domain.Product, catalog_domain.price_of]
+    exports: []
+
+    requires: none
+    soft_requires: none
+    runtime_only_requires: none
+    deferred_requires: none
+    exports_helpers: none
+test test_price_of_multiplies_quantity :: DOMAIN
+    intent: "price_of returns unit_price_cents * quantity for a valid quantity."
+    tests: [catalog_domain.price_of]
+    expects: none
+    depends_on: none
+    mocks: none
+    ---
+    function test_price_of_multiplies_quantity() {
+      const widget: Product = { sku: "W1", name: "Widget", unit_price_cents: 250 };
+      if (price_of(widget, 3) !== 750) throw new Error("price mismatch");
+    }

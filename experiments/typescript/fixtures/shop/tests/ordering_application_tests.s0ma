@@ -1,0 +1,25 @@
+module ordering_application_tests
+    layer: APPLICATION
+    version: 0.1.0
+    intent: "Tests for the ordering application service."
+    uses: [catalog_domain.Product, ordering_application.submit_order]
+    exports: []
+
+    requires: none
+    soft_requires: none
+    runtime_only_requires: none
+    deferred_requires: none
+    exports_helpers: none
+test test_submit_order_prices_the_line :: APPLICATION
+    intent: "submit_order returns the sku, quantity, and total_cents for a valid order."
+    tests: [ordering_application.submit_order]
+    expects: none
+    depends_on: none
+    mocks: none
+    ---
+    function test_submit_order_prices_the_line() {
+      const widget: Product = { sku: "W1", name: "Widget", unit_price_cents: 250 };
+      const line = submit_order(widget, 2);
+      if (line.total_cents !== 500 || line.sku !== "W1" || line.quantity !== 2)
+        throw new Error("order mismatch");
+    }

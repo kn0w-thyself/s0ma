@@ -1,0 +1,26 @@
+module api_presentation_tests
+    layer: PRESENTATION
+    version: 0.1.0
+    intent: "Tests for the service's request boundary handler."
+    uses: [catalog_domain.Product, api_presentation.handle_order_request]
+    exports: []
+
+    requires: none
+    soft_requires: none
+    runtime_only_requires: none
+    deferred_requires: none
+    exports_helpers: none
+test test_handle_order_request_prices_and_reports :: PRESENTATION
+    intent: "handle_order_request prices a valid order and returns an error dict for an invalid quantity."
+    tests: [api_presentation.handle_order_request]
+    expects: none
+    depends_on: none
+    mocks: none
+    ---
+    function test_handle_order_request_prices_and_reports() {
+      const widget: Product = { sku: "W1", name: "Widget", unit_price_cents: 250 };
+      const line = handle_order_request(widget, 1);
+      if (!("total_cents" in line) || line.total_cents !== 250 || line.sku !== "W1" || line.quantity !== 1)
+        throw new Error("response mismatch");
+      if (!("error" in handle_order_request(widget, 0))) throw new Error("expected refusal");
+    }

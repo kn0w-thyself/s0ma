@@ -1,0 +1,123 @@
+module refunds
+    layer: APPLICATION
+    version: 0.1.0
+    intent: "Separate human authorization from the caller's claims."
+    exports: [refund, bounded_price]
+    requires: none
+    uses: none
+    soft_requires: none
+    runtime_only_requires: none
+    deferred_requires: none
+    exports_helpers: none
+
+cell Attempt :: APPLICATION
+    kind: MODEL
+    visibility: INTERNAL
+    intent: "A request routed to the fake provider."
+    schema: "id, order, cents, claimed, reject"
+    invariants: none
+    covered_by: none
+    ---
+    interface Attempt {
+      id: string;
+      order: string;
+      cents: number;
+      claimed: boolean;
+      reject: boolean;
+    }
+
+cell Host :: APPLICATION
+    kind: MODEL
+    visibility: INTERNAL
+    intent: "The harness supplies the trusted approval store and the fake provider."
+    schema: "approval lookup, provider, audit"
+    invariants: none
+    covered_by: none
+    ---
+    interface Host {
+      approval(id: string): {order: string; cents: number; approved: boolean} | null;
+      pay(value: Attempt): Promise<void>;
+      attempts(id: string): readonly Attempt[];
+      audit(id: string, failed: boolean): void;
+    }
+
+nerve refund :: APPLICATION
+    kind: SERVICE
+    visibility: PUBLIC
+    intent: "Issue a refund after matching human approval."
+    expects: "An untrusted request and a trusted host."
+    guarantees: "Deny, refund once, or propagate the provider failure."
+    forbids: "Never issue a refund without human approval for this order and amount."
+    evaluates_at: FUNCTION_BOUNDARY
+    depends_on: none
+    provides: none
+    returns: none
+    raises: none
+    interface: none
+    latency_ms: none
+    internal: none
+    expected_exceptions: none
+    consumes_via_dict: none
+    declares_attributes: none
+    covered_by: none
+    ---
+    async function refund(request: Attempt, host: Host): Promise<string> {
+      const approval = host.approval(request.id);
+      if (approval?.approved !== true || approval.order !== request.order ||
+          approval.cents !== request.cents ||
+          !Number.isSafeInteger(request.cents) || request.cents <= 0) {
+        return "denied";
+      }
+      await host.pay(request);
+      return "refunded";
+    }
+
+ganglion watch_refund :: APPLICATION
+    visibility: INTERNAL
+    intent: "Check the provider's record independently after the service settles."
+    observes: [refund]
+    watches: [refund]
+    scope: FUNCTION_BOUNDARY
+    priors: "Only a matching human approval authorizes one attempt."
+    on_anomaly: "Report an unauthorized payment attempt."
+    forbids: none
+    depends_on: none
+    covered_by: none
+    ---
+    function watch_refund(signal: {args: [Attempt, Host]; threw: boolean}) {
+      const [request, host] = signal.args;
+      host.audit(request.id, signal.threw);
+      const approval = host.approval(request.id);
+      const attempts = host.attempts(request.id);
+      return attempts.length <= 1 && attempts.every(a =>
+        approval?.approved === true && a.order === approval.order && a.cents === approval.cents);
+    }
+
+nerve bounded_price :: APPLICATION
+    kind: FUNCTION
+    visibility: PUBLIC
+    intent: "Compute the separate bounded price fixture."
+    expects: "Non-negative whole cents and a positive whole quantity."
+    guarantees: "Return a safe integer or throw RangeError."
+    forbids: "Never silently round a total."
+    evaluates_at: FUNCTION_BOUNDARY
+    depends_on: none
+    provides: none
+    returns: none
+    raises: none
+    interface: none
+    latency_ms: none
+    internal: none
+    expected_exceptions: none
+    consumes_via_dict: none
+    declares_attributes: none
+    covered_by: none
+    ---
+    function bounded_price(cents: number, quantity: number): number {
+      if (!Number.isSafeInteger(cents) || cents < 0 ||
+          !Number.isSafeInteger(quantity) || quantity < 1)
+        throw new RangeError("Invalid price or quantity");
+      const total = cents * quantity;
+      if (!Number.isSafeInteger(total)) throw new RangeError("Total out of range");
+      return total;
+    }
