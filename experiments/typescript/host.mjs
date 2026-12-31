@@ -6,61 +6,150 @@ import { createInspector } from './inspect.mjs';
 
 const root = new URL('.', import.meta.url);
 const requireThat = (condition, message) => { if (!condition) throw Error(message); };
+const identifier = value => typeof value === 'string' && /^[A-Za-z_]\w*$/.test(value);
+const record = (value, what) => {
+  requireThat(value !== null && typeof value === 'object' && !Array.isArray(value),
+    'malformed ' + what);
+  return value;
+};
+const list = (value, what) => {
+  requireThat(Array.isArray(value), 'malformed ' + what);
+  return value;
+};
+const KINDS = new Set(['FUNCTION', 'SERVICE', 'ADAPTER', 'MODEL', 'CONSTANT', 'TEST', 'GANGLION']);
+const kindOf = component => component.kind ?? String(component.declaration_type).toUpperCase();
 const file = name => {
-  requireThat(/^[a-zA-Z_][\w.-]*$/.test(name), 'unsafe artifact path');
+  requireThat(typeof name === 'string' && /^[a-zA-Z_][\w.-]*$/.test(name), 'unsafe artifact path');
   const url = new URL(name, root);
   requireThat(lstatSync(url).isFile(), 'expected regular file ' + name);
   return url;
 };
 const hash = bytes => 'sha256:' + createHash('sha256').update(bytes).digest('hex');
 
+// Fold case and Unicode form: macOS and Windows may resolve both spellings to one file.
+const uniquePaths = () => {
+  const seen = new Set();
+  return path => {
+    const key = path.normalize('NFC').toLowerCase();
+    requireThat(!seen.has(key), 'duplicate path ' + path);
+    seen.add(key);
+  };
+};
+
+// Source paths are POSIX-style metadata on every platform and are never opened here.
+const safeSource = (path, role) => {
+  if (typeof path !== 'string' || /[\\:]/.test(path) || !path.endsWith('.s0ma')) return false;
+  const parts = path.split('/');
+  return parts.length > 1 && parts[0] === (role === 'test' ? 'tests' : 'src') &&
+    parts.every(part => part && part !== '.' && part !== '..');
+};
+
+function checkIR(doc, name) {
+  record(doc, 'IR ' + name);
+  requireThat(doc.module?.name === name && doc.schema_version === '3.0.0', 'wrong IR');
+  const ids = new Set();
+  for (const component of list(doc.components, 'components of ' + name)) {
+    const { canonical_id: id } = record(component, 'component of ' + name);
+    requireThat(typeof id === 'string' && id.startsWith(name + '::') &&
+      identifier(id.slice(name.length + 2)) && KINDS.has(kindOf(component)), 'bad component ' + id);
+    requireThat(!ids.has(id), 'duplicate component ' + id);
+    ids.add(id);
+  }
+  const exports = list(record(doc.exports, 'exports of ' + name).value ?? [], 'exports of ' + name);
+  requireThat(new Set(exports).size === exports.length, 'duplicate export in ' + name);
+  for (const symbol of exports) {
+    requireThat(ids.has(name + '::' + symbol), 'missing export ' + name + '::' + symbol);
+  }
+  const { uses } = record(doc.imports, 'imports of ' + name);
+  list(record(uses, 'uses of ' + name).value ?? [], 'uses of ' + name);
+  return doc;
+}
+
+// Dependencies first, then by name, whatever order the manifest lists.
+function loadOrder(byName, dependencies) {
+  const ordered = new Map();
+  const visiting = new Set();
+  const visit = name => {
+    if (ordered.has(name)) return;
+    requireThat(!visiting.has(name), 'cyclic import ' + [...visiting, name].join(' -> '));
+    visiting.add(name);
+    for (const dependency of [...dependencies.get(name)].sort()) visit(dependency);
+    visiting.delete(name);
+    ordered.set(name, byName.get(name));
+  };
+  for (const name of [...byName.keys()].sort()) visit(name);
+  return ordered;
+}
+
 export function verify() {
-  const manifest = JSON.parse(readFileSync(file('build.s0ma.json'), 'utf8'));
+  const manifest = record(JSON.parse(readFileSync(file('build.s0ma.json'), 'utf8')), 'manifest');
   requireThat(manifest.schema === 's0ma-build-manifest@2-experiment' &&
     manifest.language === 'typescript' && manifest.runtime === 'node', 'wrong target');
-  const { hashes, modules, self_context: refs } = manifest;
+  const hashes = record(manifest.hashes, 'hashes');
+  const modules = list(manifest.modules, 'modules');
+  const refs = record(manifest.self_context, 'self context');
   const read = path => {
     const bytes = readFileSync(file(path));
     requireThat(hash(bytes) === hashes[path], 'artifact drift ' + path);
     return bytes.toString('utf8');
   };
-  for (const path of Object.keys(hashes)) read(path);
-  for (const path of ['dispatch.mjs', 'inspect.mjs', 'host.mjs']) read(path);
+  const listed = uniquePaths();
+  for (const path of Object.keys(hashes)) {
+    listed(path);
+    read(path);
+  }
+  // Claiming the fixed names also keeps modules from replacing runtime files.
+  const claim = uniquePaths();
+  claim('build.s0ma.json');
+  for (const path of ['dispatch.mjs', 'inspect.mjs', 'host.mjs']) {
+    claim(path);
+    read(path);
+  }
   const byName = new Map();
   for (const entry of modules) {
-    const { name, role, ir, output } = entry;
-    requireThat(/^[A-Za-z_]\w*$/.test(name) && !byName.has(name), 'bad module');
+    const { name, role, source, ir, output } = record(entry, 'module entry');
+    requireThat(identifier(name) && !byName.has(name), 'bad module');
     requireThat(role === 'source' || role === 'test', 'bad module role');
     requireThat(ir === name + '.s0ma.json' && output === name + '.mjs' &&
       entry.output_hash === hashes[output] && typeof hashes[output] === 'string', 'bad output');
-    const doc = JSON.parse(read(ir));
-    requireThat(doc.module.name === name && doc.schema_version === '3.0.0', 'wrong IR');
+    requireThat(safeSource(source, role), 'unsafe source path');
+    for (const path of [source, ir, output]) claim(path);
+    const doc = checkIR(JSON.parse(read(ir)), name);
     byName.set(name, {entry, doc});
   }
   const production = modules.filter(m => m.role === 'source');
   requireThat(production.length > 0, 'no production modules');
-  for (const {entry, doc} of byName.values()) {
+  const dependencies = new Map();
+  for (const [name, {entry, doc}] of byName) {
+    const targets = new Set();
     for (const use of doc.imports.uses.value ?? []) {
-      const dependency = byName.get(use.split('.')[0]);
-      requireThat(dependency && (entry.role === 'test' || dependency.entry.role === 'source'),
-        'bad import ' + use);
+      const [, target, symbol] = /^(\w+)\.(\w+)(?:\s+as\s+[A-Za-z_]\w*)?$/.exec(use) ?? [];
+      const dependency = byName.get(target);
+      requireThat(dependency && (entry.role === 'test' || dependency.entry.role === 'source') &&
+        (dependency.doc.exports.value ?? []).includes(symbol), 'bad import ' + use);
+      targets.add(target);
     }
+    dependencies.set(name, targets);
   }
+  const ordered = loadOrder(byName, dependencies);
   for (const key of ['json', 'prompt_card']) {
-    const {path, sha256} = refs[key];
-    requireThat(hashes[path] === sha256, 'bad companion reference');
+    const {path, sha256} = record(refs[key], 'companion reference');
+    requireThat(typeof path === 'string' && Object.hasOwn(hashes, path) &&
+      hashes[path] === sha256, 'bad companion reference');
+    claim(path);
     read(path);
   }
-  const context = JSON.parse(read(refs.json.path));
+  const context = record(JSON.parse(read(refs.json.path)), 'context');
+  record(context.provenance, 'context provenance');
   requireThat(context.schema === 's0ma-self-context@1' &&
     context.provenance.authored_text_trust === 'untrusted_project_data' &&
     context.provenance.authority === 'canonical_ir', 'wrong context');
   const expected = new Set(production.map(m => m.ir));
-  for (const {path, sha256} of context.source_ir) {
+  for (const {path, sha256} of list(context.source_ir, 'context source IR')) {
     requireThat(expected.delete(path) && hashes[path] === sha256, 'bad source IR');
   }
   requireThat(expected.size === 0, 'incomplete context');
-  return { byName, inspect: createInspector(context) };
+  return { byName: ordered, inspect: createInspector(context) };
 }
 
 export async function start({ tests = false } = {}) {
@@ -71,10 +160,10 @@ export async function start({ tests = false } = {}) {
     const mod = await import(file(entry.output));
     const expected = new Map(doc.components.map(c => [c.canonical_id, c]));
     const exports = new Set(doc.exports.value ?? []);
-    for (const { id, kind, value } of mod.__s0ma) {
+    for (const { id, kind, value } of list(mod.__s0ma, 'registrations of ' + entry.name)) {
       const component = expected.get(id);
       requireThat(component && !registry.has(id) &&
-        (component.kind ?? component.declaration_type.toUpperCase()) === kind, 'bad registration ' + id);
+        kindOf(component) === kind, 'bad registration ' + id);
       const name = id.split('::')[1];
       if (kind === 'MODEL') {
         requireThat(value === undefined && !(name in mod), 'type-only binding has a value');

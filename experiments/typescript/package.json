@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node --test dispatch.test.mjs inspect.test.mjs && uv run --project ../.. python -m pytest -q test_experiment.py",
+    "test": "node --test dispatch.test.mjs inspect.test.mjs host.test.mjs && uv run --project ../.. python -m pytest -q test_experiment.py",
     "measure": "uv run --project ../.. python measure.py"
   },
   "devDependencies": {
