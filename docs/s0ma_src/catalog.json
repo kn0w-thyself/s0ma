@@ -2910,6 +2910,20 @@
     },
     {
       "audiences": [
+        "contributor"
+      ],
+      "authority": "authority:adr/repo.ADR-019",
+      "canonical_source": "docs/adr/ADR-019-implementation-languages.md",
+      "covers": [],
+      "governed_by": [],
+      "id": "doc:normative/adr-019-implementation-languages",
+      "kind": "normative",
+      "prose_locator": "docs/adr/ADR-019-implementation-languages.md",
+      "status": "normative",
+      "title": "ADR-019: Implementation languages"
+    },
+    {
+      "audiences": [
         "agent"
       ],
       "authority": "",

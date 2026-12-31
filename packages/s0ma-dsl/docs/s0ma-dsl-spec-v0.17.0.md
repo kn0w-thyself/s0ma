@@ -2213,6 +2213,12 @@ The dependency graph contains two categories of edges. Each relationship has exa
 
 **TYPE_USES:** Derived from two sources: (1) Python type annotations in nerve and ganglion function signatures (parameter types and return types), and (2) constructor calls in nerve and ganglion bodies where the callee is a known cell (e.g., `ToolParameter(name="file")` where `ToolParameter` is a MODEL cell). Cell field annotations, base class references, and Protocol implementations are not in scope for v1 derivation — cell-internal type relationships are structural details covered by the `schema` field. Authors must not declare `TYPE_USES` axons. No exceptions.
 
+In Python, constructor evidence requires an unshadowed bare call to a known
+MODEL, EXCEPTION, ENUM or CONFIG cell. Resolve aliases against the parsed project.
+An attribute call or an imported name of unknown kind supplies no such evidence.
+Standalone parsing may still derive signature edges. A cached consumer must be
+reconsidered if the imported kind changes.
+
 **READS to a constant:** Derived from the body. A nerve or ganglion body that refers by name to a `CONSTANT` cell, one of its own module or one imported through `uses`, depends on that constant: the limit is connected to the part it governs. The transpiler emits a `READS` edge with origin `constant_reference` for each such pair; a name the body also binds (a parameter, a local assignment) is not read as the constant. `READS` stays an authored relation as well. An authored edge between the same source and target, whatever its relation, is the architectural statement and wins: no derived edge is emitted for that pair and no `DUPLICATE_AXON` is raised, so a project that already authors `READS` to its constants keeps its declarations as the one record of each. Imported constants are derived when the build has the whole project parsed, which `s0ma build` does; a single-file transpile derives the module's own constants alone.
 
 **CALLS to a sibling:** Derived from the body. A nerve or ganglion body that calls another nerve or ganglion of its own module by bare name (`return neutral_payload_text(cfg)`) depends on it, and nothing else records that pair: the module's `uses:` list names what the module imports, never which component calls what, and a sibling is not imported through it at all. The transpiler emits a `CALLS` edge with origin `body_call` for each such pair, once per callee, so the self-model's dependency statements reach inside a module. Only direct calls by bare name count: a call through an attribute (`obj.method()`), a name the body binds itself (a parameter, a local assignment), a body's call to itself, and a call to anything that is not a component of the module (a helper, a `requires` import, a builtin) derive nothing. A call to a component of another module keeps the derivation it already had: through `uses:`, a constructor call to a cell derives `TYPE_USES` with origin `constructor_call`, and this rule does not change it. `CALLS` stays an authored relation as well, and the authored edge wins exactly as it does for `READS`: an axon between the same source and target, whatever its relation, is the one record of the pair, no derived edge is emitted and no `DUPLICATE_AXON` is raised. The derivation needs no project view; `s0ma check` and `s0ma build` derive the same edges from the module alone.
@@ -2447,6 +2453,55 @@ Application repositories should default to (1) and (2). Conceptual documentation
 ---
 
 ### 4.13 Project Configuration
+
+#### Implementation bindings v0.1 (experimental TypeScript)
+
+The remainder of this section describes Python. For target selection only,
+this subsection supersedes the discovery rule of DSL ADR-005. An explicit
+project root selects only that directory. Otherwise walk from the source up
+to the nearest declared project. Ignore ordinary workspace manifests. Reject
+conflicting declarations in one directory, malformed settings and ambiguous
+writes. Preserve standalone Python defaults. Never infer a binding from code.
+
+A Python project declares `[tool.s0ma]` in `pyproject.toml`. A Node project
+uses a top-level object in `package.json` with this minimum configuration.
+
+```json
+{"type":"module","s0ma":{"language":"typescript","runtime":"node"}}
+```
+
+The only other Node settings are `source_roots` and `test_roots` (arrays of
+relative directories, defaulting to `["src"]` and `["tests"]`), `build_dir`
+(default `"build"`) and `mode` (the four existing modes). Require a source
+root. Reject any setting or mode an implementation cannot honor.
+
+Keep the common headers and guide prose. Where Python-specific body rules
+conflict, the following TypeScript rules apply in v0.1.
+
+- Remove exactly four ASCII spaces of structural margin from each nonempty
+  body line once. Normalize CRLF to LF. Preserve remaining whitespace,
+  comments, template literal contents, interpolation and Unicode. Reject
+  ambiguous indentation or declaration delimiters. Use this same text for
+  parsing, hashing the body and emitting it. Keep Python extraction unchanged.
+- A MODEL is a named interface with a metadata record and no runtime value.
+  A CONSTANT is one named initialized const. FUNCTION, SERVICE, ADAPTER,
+  TEST and GANGLION bodies each define their named function. Keep absent
+  optional fields distinct from explicit null. Require synchronous boundary
+  verdicts. An observed part may be asynchronous.
+- Use `uses` for project imports and aliases. Resolve type and value symbols
+  with the target compiler. Preserve §4.11 precedence and shadowing. Derive
+  RAISES only from supported authored `raises` entries. A throw alone proves
+  no such edge. Standalone examples belong to their declaring module. Label
+  their language in any independent artifact containing executable text.
+- Reject unsupported executable values in all modes. This includes helpers,
+  external imports (all `requires` variants), Python dataclass invariants,
+  `expected_exceptions` and exception references without supported bindings.
+  Reserve scoped packages, subpaths, builtins such as `node:fs`, aliases
+  and type-only external imports for an explicit grammar. Do not apply the
+  Python colon convention. Preserve field states `value`, `none` and `pending`.
+  Partial implementations must reject unsupported shapes explicitly.
+
+#### Python project configuration
 
 A s0ma project is a **declarative artifact** rooted at the consumer's `pyproject.toml`. The `[tool.s0ma]` table tells every CLI subcommand where source lives, where build artifacts go, which test directories to walk, and which plain-Python files are intentional bootstrap exceptions. This replaces ad-hoc per-command flags and the implicit "wherever you ran `s0ma` from" behaviour of earlier versions.
 
