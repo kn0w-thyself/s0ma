@@ -328,6 +328,7 @@ def view(root, dest):
         src = Path(m.source)
         if (
             m.role not in ("source", "test")
+            or not src.parts
             or src.is_absolute()
             or ".." in src.parts
             or not (root / src).resolve().is_relative_to(root)

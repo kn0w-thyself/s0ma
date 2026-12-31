@@ -2,6 +2,10 @@
   "name": "s0ma-typescript-feasibility",
   "private": true,
   "type": "module",
+  "scripts": {
+    "test": "node --test dispatch.test.mjs inspect.test.mjs && uv run --project ../.. python -m pytest -q test_experiment.py",
+    "measure": "uv run --project ../.. python measure.py"
+  },
   "devDependencies": {
     "typescript": "7.1.2"
   }

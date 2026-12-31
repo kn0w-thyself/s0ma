@@ -1,0 +1,65 @@
+TypeScript feasibility experiment
+=================================
+
+This directory is a standalone experiment. It does not activate a TypeScript
+target in the installed s0ma CLI. Use only on the trusted fixtures here.
+The compile step substitutes parser and resolver functions inside a private,
+single-use process. Never load it in a server. The template literal test
+deliberately rejects a column-zero declaration inside a template.
+
+Requirements
+------------
+
+Use the repository's development environment, Node and npm. The experiment
+was exercised on macOS arm64 with Python 3.11.14, Node 22.20.0 and TypeScript
+7.1.2. Other platforms and minimum versions still need validation.
+
+From the repository root run
+
+    uv sync --all-packages --all-extras
+    cd experiments/typescript
+    npm ci --ignore-scripts --no-audit --no-fund
+    npm test
+    npm run measure
+
+The repository gate and these experiment tests run separately. The price
+and refund corpus uses fake in-memory providers. Test runs exercise guard
+bypass mutations, watcher failures, disabled dispatch and provider rejection.
+The Python comparison builds the stock shop and separately rebuilds it in
+a child process with project-aware cell lookup. Both results are checked.
+No installed compiler file changes.
+
+Try one build
+-------------
+
+Choose a new destination next to the project source. In a scratch directory
+outside the repository, copy fixtures/shop to shop. From this directory run
+the following, replacing PATH_TO_SHOP with the path to the copy.
+
+    uv run --project ../.. python probe.py check PATH_TO_SHOP
+    uv run --project ../.. python probe.py build PATH_TO_SHOP PATH_TO_SHOP/build
+    uv run --project ../.. python probe.py view PATH_TO_SHOP
+    node execute.mjs PATH_TO_SHOP/build shop
+    node PATH_TO_SHOP/build/app_map.example.place_order.mjs
+
+The last two commands execute application code. The shop runner checks a
+deliberate invalid input and prints the location it mapped back to the source.
+The example prints 750. With a copy of fixtures/refund, use the same check,
+build and view commands, then run node execute.mjs PATH_TO_REFUND/build refund.
+
+After editing source, view reports which modules are stale. The shipping
+graph exporter and studi0 both understand the IR, but need the experiment's
+read-only manifest adapter to show freshness. Rebuild to a new sibling
+directory and pass its path explicitly to view. Build never overwrites files.
+
+Limits
+------
+
+Only module projects with the two demonstrated settings, fixed src and tests
+roots and the exercised declaration shapes are in scope. Imports via uses
+resolve inside the project. External dependencies, arbitrary tsconfig files,
+all strictness policies, host verification, coaching and live overlays are
+outside this experiment. A managed startup verifies a trusted build for
+drift. It cannot authenticate a hostile replacement. The experimental
+manifest is intentionally incompatible with the Python executable loader.
+Never publish it as a supported schema or feed it to release tooling.
