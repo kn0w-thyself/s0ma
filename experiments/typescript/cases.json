@@ -1,0 +1,23 @@
+{
+  "refunds": [
+    {"request": {"id": "r1", "order": "ord1", "cents": 250, "claimed": true, "reject": false}, "approval": null, "outcome": "denied", "calls": 0},
+    {"request": {"id": "r2", "order": "ord2", "cents": 300, "claimed": false, "reject": false}, "approval": null, "outcome": "denied", "calls": 0},
+    {"request": {"id": "r3", "order": "ord3", "cents": 400, "claimed": true, "reject": false}, "approval": {"order": "ord3", "cents": 400, "approved": false}, "outcome": "denied", "calls": 0},
+    {"request": {"id": "r4", "order": "ord4", "cents": 500, "claimed": false, "reject": false}, "approval": {"order": "ord4", "cents": 499, "approved": true}, "outcome": "denied", "calls": 0},
+    {"request": {"id": "r5", "order": "ord5", "cents": 600, "claimed": false, "reject": false}, "approval": {"order": "ord6", "cents": 600, "approved": true}, "outcome": "denied", "calls": 0},
+    {"request": {"id": "r6", "order": "ord6", "cents": 700, "claimed": false, "reject": false}, "approval": {"order": "ord6", "cents": 700, "approved": true}, "outcome": "refunded", "calls": 1},
+    {"request": {"id": "r7", "order": "ord7", "cents": 800, "claimed": false, "reject": true}, "approval": {"order": "ord7", "cents": 800, "approved": true}, "outcome": "rejected", "calls": 1},
+    {"request": {"id": "r8", "order": "ord8", "cents": 1, "claimed": true, "reject": false}, "approval": {"order": "ord8", "cents": 1, "approved": true}, "outcome": "refunded", "calls": 1}
+  ],
+  "prices": [
+    {"cents": 0, "quantity": 1, "total": 0},
+    {"cents": 250, "quantity": 3, "total": 750},
+    {"cents": 9007199254740991, "quantity": 1, "total": 9007199254740991},
+    {"cents": 250, "quantity": 0, "total": null},
+    {"cents": 250, "quantity": -1, "total": null},
+    {"cents": 250, "quantity": 1.5, "total": null},
+    {"cents": 2.5, "quantity": 2, "total": null},
+    {"cents": -250, "quantity": 3, "total": null},
+    {"cents": 9007199254740991, "quantity": 3, "total": null}
+  ]
+}
