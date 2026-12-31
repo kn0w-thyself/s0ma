@@ -37,7 +37,7 @@ cell Host :: APPLICATION
     interface Host {
       approval(id: string): {order: string; cents: number; approved: boolean} | null;
       pay(value: Attempt): Promise<void>;
-      attempts(id: string): readonly Attempt[];
+      attempts(): readonly Attempt[];
       audit(id: string, failed: boolean): void;
     }
 
@@ -88,7 +88,7 @@ ganglion watch_refund :: APPLICATION
       const [request, host] = signal.args;
       host.audit(request.id, signal.threw);
       const approval = host.approval(request.id);
-      const attempts = host.attempts(request.id);
+      const attempts = host.attempts();
       return attempts.length <= 1 && attempts.every(a =>
         approval?.approved === true && a.order === approval.order && a.cents === approval.cents);
     }

@@ -1,0 +1,419 @@
+"""End-to-end checks. Run explicitly with pytest from this directory."""
+
+import copy
+import importlib
+import json
+import os
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+from unittest.mock import patch
+
+import pytest
+from probe import (
+    HERE,
+    SCHEMA,
+    build,
+    compile_project,
+    compute_file_hash,
+    encoded,
+    parse,
+)
+from s0ma.bootstrap import ManifestSchemaError, bootstrap_imports
+from s0ma.runtime import SelfInspectAdapter, self_inspect_adapter
+from s0ma_dsl.codegen.build_manifest import BuildManifest, ModuleManifestEntry
+from s0ma_dsl.parser.s0ma_parser import _split_declarations
+from s0ma_studi0 import studi0_state
+
+CLI = Path(sys.executable).with_name("s0ma.exe" if os.name == "nt" else "s0ma")
+CATALOG = "src/catalog_domain.s0ma"
+RETURN = "return product.unit_price_cents * quantity;"
+QUERIES = [
+    "describe",
+    "source_ir",
+    "components DOMAIN",
+    "components catalog_domain",
+    "wrong",
+    "component nope",
+]
+EXPECTED_CONSTRUCTOR_ERRORS = {
+    ("ordering_application::submit_order", "catalog_domain::price_of"),
+    ("api_presentation::handle_order_request", "ordering_application::submit_order"),
+}
+
+
+def run(*args, error=None, stdin=None, **env):
+    result = subprocess.run(
+        args,
+        text=True,
+        input=stdin,
+        capture_output=True,
+        env={**os.environ, **env},
+        timeout=40,
+    )
+    if error:
+        assert result.returncode and error in result.stderr, result.stderr
+    else:
+        assert result.returncode == 0, result.stderr or result.stdout
+    return result.stdout
+
+
+def node(dest, action, **options):
+    return run("node", HERE / "execute.mjs", dest, action, **options)
+
+
+def read(path):
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def fixture(tmp_path, name="shop"):
+    return shutil.copytree(HERE / "fixtures" / name, tmp_path / name)
+
+
+def change(path, before, after):
+    s = path.read_text(encoding="utf-8")
+    assert s.count(before) == 1
+    path.write_bytes(s.replace(before, after).encode())
+
+
+def queries(context):
+    return QUERIES + [
+        f"{verb} {c['id']}"
+        for c in context["components"]
+        for verb in ("component", "dependencies", "dependents", "impact")
+    ]
+
+
+def check_inspection(dest):
+    context = read(dest / "self_context.json")
+    adapter = SelfInspectAdapter(context)
+    commands = queries(context)
+    answers = json.loads(node(dest, "inspect", stdin=json.dumps(commands)))
+    assert answers == [adapter.handle(q) for q in commands]
+    for record in context["source_ir"]:
+        assert (
+            compute_file_hash((dest / record["path"]).read_bytes()) == record["sha256"]
+        )
+    return adapter
+
+
+def graph(dest):
+    cli = json.loads(run(CLI, "graph", dest, "--format", "json", "--detail", "full"))
+    assert cli == studi0_state.read_graph(dest)
+    return cli
+
+
+def language_differences(data):
+    # Limit the exception list to the host types and native exception name.
+    return json.loads(
+        json.dumps(data)
+        .replace("ValueError", "RangeError")
+        .replace(
+            "sku: str, name: str, unit_price_cents: int",
+            "sku: string, name: string, unit_price_cents: number",
+        )
+    )
+
+
+def comparable_graph(data):
+    result = language_differences(data)
+    result.pop("freshness", None)
+    for c in result["components"].values():
+        del c["location"]
+    for m in result["modules"]:
+        m["source_file"] = Path(m["source_file"]).name
+        if m["name"] == "catalog_domain":
+            requires = m["imports"]["requires"]
+            assert requires in (
+                {"state": "none"},
+                {"state": "value", "value": ["dataclasses.dataclass"]},
+            )
+            m["imports"]["requires"] = {"state": "none"}
+    return result
+
+
+def test_service_parity(tmp_path):
+    # Start from the actual Python CLI with no node or npm executable in PATH.
+    python = tmp_path / "python" / "shop"
+    python.parent.mkdir()
+    run(CLI, "new", "project", python, "--template", "service", PATH=str(CLI.parent))
+    py = python / "build"
+    root = fixture(tmp_path)
+    ts = root / "build"
+    build(root, ts)
+    loc = json.loads(node(ts, "shop"))
+    assert loc["source"] == CATALOG
+    assert (
+        "throw new RangeError"
+        in (root / CATALOG).read_text().splitlines()[loc["line"] - 1]
+    )
+    with pytest.raises(ManifestSchemaError):
+        bootstrap_imports(ts)
+    p, t = graph(py), graph(ts)
+    assert p["freshness"]["status"] == "fresh"
+    assert "freshness" not in t  # current readers ignore the experimental manifest
+    assert len(t["nodes"]) == len(t["modules"]) == 7
+    left, right = comparable_graph(p), comparable_graph(t)
+    extra = [e for e in left["edges"]["derived"] if e not in right["edges"]["derived"]]
+    assert {(e["source"], e["target"]) for e in extra} == EXPECTED_CONSTRUCTOR_ERRORS
+    assert len(extra) == 2
+    for edge in extra:
+        assert edge["origin"] == "constructor_call" and edge["relation"] == "TYPE_USES"
+        assert left["components"][edge["target"]]["declaration_type"] == "nerve"
+        left["edges"]["derived"].remove(edge)
+    assert left == right
+
+    ts_inspect = check_inspection(ts)
+    py_inspect = self_inspect_adapter(py / "build.s0ma.json")
+    # Keep the original mismatch visible. Separately test whether correcting
+    # only those two claims suffices for inspection parity.
+    context = copy.deepcopy(py_inspect.context)
+    removed = set()
+    for c in context["components"]:
+        for edge in list(c.get("edges", [])):
+            if edge["origin"] == "constructor_call":
+                removed.add((c["id"], edge["target"]))
+                c["edges"].remove(edge)
+    assert removed == EXPECTED_CONSTRUCTOR_ERRORS
+    corrected = SelfInspectAdapter(language_differences(context))
+    differences = []
+    for query in queries(context):
+        expected = corrected.handle(query)
+        actual = ts_inspect.handle(query)
+        if query == "source_ir":
+            for response in [expected, actual]:
+                for record in response["source_ir"]:
+                    del record["sha256"]  # compared to its own IR
+        elif language_differences(py_inspect.handle(query)) != actual:
+            differences.append(query)
+        assert expected == actual, query
+    print("Raw edge-related query differences:", differences)
+    assert len(differences) == 6
+
+
+def test_refund_matrix(tmp_path):
+    run(sys.executable, HERE / "reference.py")
+    root = fixture(tmp_path, "refund")
+    dest = root / "build"
+    build(root, dest)
+    check_inspection(dest)
+    change(
+        root / "src/refunds.s0ma", 'return "denied";', "// guard deliberately bypassed"
+    )
+    bad = root / "mutant"
+    build(root, bad)
+    original = read(dest / "refunds.s0ma.json")
+    mutated = read(bad / "refunds.s0ma.json")
+    for key in ("components", "edges", "exports"):
+        assert original[key] == mutated[key]
+    for dispatch in ("0", "1"):
+        for verify in ("0", "1"):
+            switches = dict(
+                S0MA_DISPATCH_GANGLIA=dispatch, S0MA_VERIFY_CONTRACTS=verify
+            )
+            good = json.loads(node(dest, "refund", **switches))
+            assert good["denied"] == 6 and good["totalAttempts"] == 3
+            node(bad, "refund", error="AssertionError", **switches)
+            broken = json.loads(node(bad, "bypass", **switches))
+            assert broken["totalAttempts"] == 9
+            assert broken["breaches"] == 6 * int(dispatch)
+
+
+def test_reproducible_and_freshness(tmp_path):
+    root = fixture(tmp_path)
+    dest = root / "build"
+    manifest = build(root, dest)
+    other = fixture(tmp_path / "other")
+    assert build(other, other / "build") == manifest
+    assert manifest["schema"] == SCHEMA
+    old = check_inspection(dest)
+    # Test-only reader substitution. Keep the Python bootstrap and CLI untouched.
+    reader = importlib.import_module("s0ma_dsl.codegen.build_manifest")
+    metadata = BuildManifest(
+        SCHEMA,
+        "shop",
+        "build",
+        "experiment",
+        modules=tuple(ModuleManifestEntry(**e) for e in manifest["modules"]),
+    )
+    with patch.object(reader, "load_manifest", return_value=metadata):
+        assert studi0_state.read_graph(dest)["freshness"]["status"] == "fresh"
+        change(root / CATALOG, "Compute the line price", "Calculate the line price")
+        facts = studi0_state.read_graph(dest)["freshness"]
+        assert (facts["status"], facts["stale_modules"]) == (
+            "stale",
+            ["catalog_domain"],
+        )
+    build(root, root / "new")
+    current = check_inspection(root / "new")
+    assert old.handle("component price_of") != current.handle("component price_of")
+
+
+def test_parse_and_execute_literals(tmp_path):
+    root = fixture(tmp_path)
+    src = root / CATALOG
+    literal = "const example = `🍎\n    module trap\n      ${`α${1}`}`;"
+    check = r'if (example !== "🍎\nmodule trap\n  α1") throw Error("literal drift");'
+    change(
+        src,
+        RETURN,
+        "// nested templates\n    " + literal + "\n    " + check + "\n    " + RETURN,
+    )
+    src.write_bytes(src.read_text(encoding="utf-8").replace("\n", "\r\n").encode())
+    build(root, root / "build")
+    node(root / "build", "shop")
+    guide = (root / "src/app_map.s0ma").read_text()
+    assert "## Structure" in parse(guide, "app_map.s0ma").doc_guides[0].prose_body
+    # A declaration at column zero inside a template fools today's splitter.
+    change(src, "    module trap", "module trap")
+    text = src.read_text()
+    assert _split_declarations(text)[-1].header_names == ("trap",)
+    with pytest.raises(Exception, match=r"catalog_domain.s0ma:\d+"):
+        compile_project(root)
+
+
+def test_current_source_diagnostics_and_mutation(tmp_path):
+    root = fixture(tmp_path)
+    build(root, root / "build")
+    change(root / CATALOG, RETURN, 'return "wrong";')
+    with pytest.raises(ValueError) as raised:
+        compile_project(root)
+    d = json.loads(str(raised.value))[0]
+    assert d["file"] == CATALOG and not d["generated"] and d["code"] == 2322
+    assert 'return "wrong";' in (root / CATALOG).read_text().splitlines()[d["line"] - 1]
+    change(
+        root / CATALOG,
+        'return "wrong";',
+        RETURN.replace("* quantity", "* quantity + 1"),
+    )
+    build(root, root / "mutated")
+    node(root / "mutated", "shop", error="AssertionError")
+    node(root / "build", "shop")
+
+
+def test_shadowed_symbol_is_not_a_call(tmp_path):
+    root = fixture(tmp_path)
+    source = root / "src/ordering_application.s0ma"
+    change(
+        source,
+        "const total_cents",
+        "const price_of = (_: Product, q: number) => q;\n      const total_cents",
+    )
+    with pytest.raises(ValueError, match="missing symbol evidence"):
+        compile_project(root)
+
+
+def test_type_only_model_cannot_be_constructed(tmp_path):
+    root = fixture(tmp_path)
+    change(root / CATALOG, RETURN, "new Product(); " + RETURN)
+    with pytest.raises(ValueError, match="only refers to a type"):
+        compile_project(root)
+
+
+def test_static_operations_do_not_run_initializers(tmp_path):
+    root = fixture(tmp_path)
+    source = root / CATALOG
+    with source.open("a") as f:
+        f.write("""
+cell SENTINEL :: DOMAIN
+    kind: CONSTANT
+    visibility: INTERNAL
+    intent: "Fail at module load."
+    schema: "string"
+    invariants: none
+    covered_by: none
+    ---
+    const SENTINEL = (() => { throw Error("sentinel executed"); })();
+""")
+    dest = root / "build"
+    compile_project(root)
+    build(root, dest)
+    graph(dest)
+    check_inspection(dest)
+    node(dest, "start", error="sentinel executed")
+    # Drift must be rejected before the sentinel can run.
+    change(dest / "self_context.json", "untrusted_project_data", "changed")
+    node(dest, "start", error="artifact drift")
+
+
+def test_reject_unregistered_export_and_path_escape(tmp_path):
+    root = fixture(tmp_path)
+    dest = root / "build"
+    manifest = build(root, dest)
+    path = dest / "catalog_domain.mjs"
+    with path.open("a") as f:
+        f.write("\nexport function unexpected() {}\n")
+    node(dest, "start", error="artifact drift")
+    # Simulate an internally consistent emitter defect, not just a stale file.
+    digest = compute_file_hash(path.read_bytes())
+    manifest["hashes"][path.name] = digest
+    for entry in manifest["modules"]:
+        if entry["name"] == "catalog_domain":
+            entry["output_hash"] = digest
+    meta = dest / "build.s0ma.json"
+    meta.write_text(encoded(manifest))
+    node(dest, "start", error="unregistered export")
+    manifest["hashes"]["../escape"] = digest
+    meta.write_text(encoded(manifest))
+    node(dest, "inspect", stdin="[]", error="unsafe artifact path")
+
+
+def test_changed_request_id_cannot_hide_an_attempt(tmp_path):
+    root = fixture(tmp_path, "refund")
+    change(
+        root / "src/refunds.s0ma",
+        'return "denied";',
+        'await host.pay({...request, id: request.id + "-different"}); return "refunded";',
+    )
+    build(root, root / "build")
+    node(root / "build", "refund", error="AssertionError")
+    info = json.loads(node(root / "build", "changed-id"))
+    assert info["breaches"] == 6
+
+
+@pytest.mark.parametrize(
+    "old,new",
+    [
+        ("[Attempt, Host]", "[Host, Attempt]"),
+        ("function watch_refund", "async function watch_refund"),
+        ("return attempts.length", "attempts.length"),
+    ],
+)
+def test_invalid_watcher_signatures(tmp_path, old, new):
+    root = fixture(tmp_path, "refund")
+    change(root / "src/refunds.s0ma", old, new)
+    with pytest.raises(ValueError) as exc:
+        compile_project(root)
+    diagnostics = json.loads(str(exc.value))
+    assert any(d["code"] in (2322, 2345) and d["generated"] for d in diagnostics)
+
+
+@pytest.mark.parametrize(
+    "before,after",
+    [
+        ("quantity: number", "quantity: number = SCALE"),
+        (RETURN, "const config = { SCALE }; " + RETURN),
+    ],
+)
+def test_symbol_reads(tmp_path, before, after):
+    root = fixture(tmp_path)
+    source = root / CATALOG
+    change(source, before, after)
+    with source.open("a") as f:
+        f.write("""
+cell SCALE :: DOMAIN
+    kind: CONSTANT
+    visibility: INTERNAL
+    intent: "Multiplier for symbol resolution."
+    schema: "integer"
+    invariants: none
+    covered_by: none
+    ---
+    const SCALE = 1;
+""")
+    entries, files = compile_project(root)
+    doc = json.loads(files["catalog_domain.s0ma.json"])
+    assert [
+        e["target"] for e in doc["edges"]["derived"] if e["relation"] == "READS"
+    ] == ["catalog_domain::SCALE"]

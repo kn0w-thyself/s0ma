@@ -56,42 +56,53 @@ async function refunds() {
   subscribe(event => anomalies.push(event));
   const rejected = new Error('provider rejected');
   let running = 0, peak = 0;
-  const fake = {
-    approval: id => structuredClone(approvals.get(id)),
+  // Bind the journal to the invocation. The service cannot hide an
+  // attempt by submitting another request ID to the fake adapter.
+  const fake = id => ({
+    recorded: [],
+    approval: key => key === id ? structuredClone(approvals.get(id)) : null,
     async pay(request) {
       calls.push(structuredClone(request));
+      this.recorded.push(structuredClone(request));
       peak = Math.max(peak, ++running);
       await Promise.resolve();
       --running;
       if (request.reject) throw rejected;
     },
-    attempts: id => calls.filter(a => a.id === id),
+    attempts() { return structuredClone(this.recorded); },
     audit: (id, threw) => audits.push({id, threw}),
-  };
-  const outcomes = await Promise.allSettled(refunds.map(c => refund({...c.request}, fake)));
+  });
+  const hosts = refunds.map(c => fake(c.request.id));
+  const outcomes = await Promise.allSettled(refunds.map((c,i) => refund({...c.request}, hosts[i])));
   const dispatch = process.env.S0MA_DISPATCH_GANGLIA !== '0';
   const raises = dispatch && process.env.S0MA_VERIFY_CONTRACTS !== '0';
-  const mutation = action === 'bypass';
+  const mutation = ['bypass', 'changed-id'].includes(action);
   let denied = 0;
   for (const [i, {request, calls: count, outcome}] of refunds.entries()) {
-    const attempts = fake.attempts(request.id);
+    const attempts = hosts[i].attempts();
     const result = outcomes[i];
     const bypassed = mutation && outcome === 'denied';
     if (outcome === 'denied') ++denied;
     // The ordinary oracle MUST disagree with each unauthorized attempt.
     if (bypassed) assert.notEqual(attempts.length, count);
-    assert.deepEqual(attempts, bypassed || count ? [request] : []);
+    if (action === 'changed-id' && outcome === 'denied') {
+      assert.equal(attempts.length, 1);
+      assert.equal(attempts[0].id, request.id + '-different');
+    } else assert.deepEqual(attempts, bypassed || count ? [request] : []);
     const seen = audits.filter(a => a.id === request.id);
-    assert.deepEqual(seen, dispatch ? [{id: request.id, threw: request.reject}] : []);
+    assert.deepEqual(seen, dispatch ? [{id: request.id, threw: attempts.length > 0 && request.reject}] : []);
     if (bypassed && raises) {
       assert.ok(result.reason instanceof ContractViolationError);
+      if (request.reject) assert.equal(result.reason.cause, rejected);
       assert.match(result.reason.message, /watch_refund.*verdict was not held/);
-    } else if (outcome === 'rejected') {
+    } else if (outcome === 'rejected' || (bypassed && request.reject)) {
       assert.equal(result.reason, rejected);
     } else {
       assert.equal(result.value, bypassed ? 'refunded' : outcome);
     }
   }
+  const expected = refunds.reduce((n, c) => n + c.calls, 0);
+  assert.equal(calls.length, expected + (mutation ? denied : 0));
   assert.ok(peak >= 2);
   assert.equal(anomalies.length, mutation && dispatch ? denied : 0);
   assert.ok(anomalies.every(a => a.severity === 'ERROR' && a.details.outcome === 'breach'));
@@ -103,6 +114,6 @@ if (action === 'inspect') {
   const {inspect} = host.verify();
   console.log(JSON.stringify(JSON.parse(readFileSync(0, 'utf8')).map(inspect)));
 } else if (action === 'shop') await shop();
-else if (action === 'refund' || action === 'bypass') await refunds();
+else if (['refund', 'bypass', 'changed-id'].includes(action)) await refunds();
 else if (action === 'start') await host.start();
 else throw Error('unknown action');

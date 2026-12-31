@@ -7,6 +7,7 @@
     {"request": {"id": "r5", "order": "ord5", "cents": 600, "claimed": false, "reject": false}, "approval": {"order": "ord6", "cents": 600, "approved": true}, "outcome": "denied", "calls": 0},
     {"request": {"id": "r6", "order": "ord6", "cents": 700, "claimed": false, "reject": false}, "approval": {"order": "ord6", "cents": 700, "approved": true}, "outcome": "refunded", "calls": 1},
     {"request": {"id": "r7", "order": "ord7", "cents": 800, "claimed": false, "reject": true}, "approval": {"order": "ord7", "cents": 800, "approved": true}, "outcome": "rejected", "calls": 1},
+    {"request": {"id": "r9", "order": "ord9", "cents": 50, "claimed": true, "reject": true}, "approval": null, "outcome": "denied", "calls": 0},
     {"request": {"id": "r8", "order": "ord8", "cents": 1, "claimed": true, "reject": false}, "approval": {"order": "ord8", "cents": 1, "approved": true}, "outcome": "refunded", "calls": 1}
   ],
   "prices": [

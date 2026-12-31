@@ -12,6 +12,7 @@ import inspect
 import json
 import sys
 from collections import Counter
+from contextvars import ContextVar
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -21,6 +22,7 @@ from s0ma.ganglia import EvaluationResult, observed_by, set_ganglion_dispatch
 from s0ma.verifiers.contracts import is_contract_verification_enabled
 
 MAX_SAFE = 2**53 - 1  # Number.MAX_SAFE_INTEGER
+invocation: ContextVar[str] = ContextVar("invocation")
 BREACH = "provider attempted without a matching approval"
 
 
@@ -37,7 +39,7 @@ class FakeProvider:
         self.peak = 0
 
     async def refund(self, request: dict[str, Any]) -> None:
-        self.attempts.append((request["id"], request["order"], request["cents"]))
+        self.attempts.append((invocation.get(), request["order"], request["cents"]))
         self.in_flight += 1
         self.peak = max(self.peak, self.in_flight)
         try:
@@ -102,7 +104,7 @@ async def run(
     trusted = {c["request"]["id"]: copy.deepcopy(c["approval"]) for c in cases}
 
     def watch_refund(signal: Any) -> EvaluationResult:
-        request_id = signal.args[0]["id"]
+        request_id = invocation.get()
         judged[request_id] += 1
         approval = trusted[request_id]
         attempts = [a for a in provider.attempts if a[0] == request_id]
@@ -113,15 +115,25 @@ async def run(
                 return EvaluationResult(False, BREACH)
         if len(attempts) > 1:
             return EvaluationResult(False, "provider attempted more than once")
-        if signal.args[0]["reject"] != isinstance(signal.exception, ProviderRejected):
+        if bool(attempts and signal.args[0]["reject"]) != isinstance(
+            signal.exception, ProviderRejected
+        ):
             return EvaluationResult(False, "wrong settled outcome")
         return EvaluationResult(True)
 
     observed = observed_by(watch_refund, watching=(watch_refund,))(service)
+
+    async def invoke(case):
+        token = invocation.set(case["request"]["id"])
+        try:
+            return await observed(dict(case["request"]), case["approval"], provider)
+        finally:
+            invocation.reset(token)
+
     set_ganglion_dispatch(dispatch)
     try:
         outcomes = await asyncio.gather(
-            *(observed(c["request"], c["approval"], provider) for c in cases),
+            *(invoke(c) for c in cases),
             return_exceptions=True,
         )
     finally:
@@ -187,6 +199,10 @@ async def check_refunds(refunds: list[dict[str, Any]]) -> list[str]:
             errors.append(f"mutation {request_id}: the oracle missed the bypass")
         done = await run(refund_bypassed, [case])
         error = done.outcomes[0]
+        if case["request"]["reject"] and not isinstance(
+            getattr(error, "__cause__", None), ProviderRejected
+        ):
+            errors.append("provider rejection cause lost")
         # A watcher fault raises the same type, so the reason is checked too.
         if not isinstance(error, ContractViolationError) or BREACH not in str(error):
             errors.append(

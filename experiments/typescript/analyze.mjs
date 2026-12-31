@@ -12,7 +12,7 @@ const files = units.map(u => [file(u.name), u.text]);
 files.push(['/s0ma/dispatch.d.mts', `
   export function observed<T extends (...args: never[]) => unknown>(
     part: string, fn: T, watchers: {name: string, watches: boolean,
-    evaluate: (signal: never) => unknown}[]): T;
+    evaluate: (signal: { args: Parameters<NoInfer<T>>; threw: boolean }) => boolean}[]): T;
 `]);
 
 function diagnose(diagnostic) {
@@ -66,8 +66,7 @@ function analyze(program) {
   }
   const edges = [];
   for (const {id, fn} of functions) {
-    function reference(node, relation, origin) {
-      let symbol = checker.getSymbolAtLocation(node);
+    function reference(node, relation, origin, symbol = checker.getSymbolAtLocation(node)) {
       if (symbol?.flags & SymbolFlags.Alias) symbol = checker.getAliasedSymbol(symbol);
       const target = identities.get(symbol);
       if (!target || target.id === id) return;
@@ -81,10 +80,15 @@ function analyze(program) {
     function visit(node) {
       if (node.kind === K.CallExpression && node.expression.kind === K.Identifier)
         reference(node.expression, 'CALLS', 'body_call');
+      if (node.kind === K.ShorthandPropertyAssignment)
+        reference(node.name, 'READS', 'constant_reference', checker.getShorthandAssignmentValueSymbol(node));
       if (node.kind === K.Identifier) reference(node, 'READS', 'constant_reference');
       node.forEachChild(visit);
     }
-    for (const parameter of fn.parameters) if (parameter.type) signature(parameter.type);
+    for (const parameter of fn.parameters) {
+      if (parameter.type) signature(parameter.type);
+      if (parameter.initializer) visit(parameter.initializer);
+    }
     if (fn.type) signature(fn.type);
     visit(fn.body);
   }
