@@ -7,11 +7,11 @@ import json
 import posixpath
 import re
 from dataclasses import dataclass, field
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 from typing import Any
 
 from s0ma_dsl.typescript import locked, perimeter
-from s0ma_dsl.typescript.compiler import encoded, validate_tsconfig
+from s0ma_dsl.typescript.compiler import encoded, validate_compiler_options
 from s0ma_dsl.typescript.dependencies import _entry
 
 _FIELDS = ("dependencies", "devDependencies", "optionalDependencies",
@@ -44,17 +44,54 @@ class ProjectInputs:
     imports: dict[str, dict[str, str]] = field(default_factory=dict)
     npm: dict[str, Any] = field(default_factory=dict)
 
+    package_type: str = "module"
+    out_dir: str | None = None
+
     def validate(self) -> None:
         metadata = self.manifest()
-        if metadata.get("type") != "module" or "s0ma" in metadata:
-            raise ValueError("Expected an ordinary TypeScript package with type: module")
+        self.package_type = metadata.get("type", "commonjs")
+        if self.package_type not in ("module", "commonjs") or "s0ma" in metadata:
+            raise ValueError("Expected an ordinary Node project with type module or commonjs")
         for entry in self.roster["files"]:
             path = entry["path"]
             if entry["role"] == "asset" and Path(path).name.lower() == "package.json":
                 raise ValueError(f"{path}: nested package boundaries are unsupported")
-        validate_tsconfig(self.root)
+        self._layout()
         if not self.sources:
             raise ValueError("No TypeScript implementations under the source root")
+
+    def _layout(self) -> None:
+        """Match the explicit perimeter, without inheriting compiler plugins or globs."""
+        if not (self.root / "tsconfig.json").exists():
+            return
+        path = _entry(self.root, "tsconfig.json")
+        config = locked._object(locked._read(path).decode("utf-8-sig"), path)
+        if config.keys() - {"include", "compilerOptions"}:
+            raise ValueError(f"{path}: expected only include and compilerOptions")
+        root = self.roster["source_root"]
+        include = config.get("include", [root])
+        if (
+            not isinstance(include, list) or len(include) != 1 or not isinstance(include[0], str)
+            or PurePosixPath(include[0]).as_posix() not in {root, root + "/**/*"}
+        ):
+            raise ValueError(f"{path}: include must match the selected source root {root}")
+        opts = config.get("compilerOptions", {})
+        if not isinstance(opts, dict):
+            raise ValueError(f"{path}: expected a compilerOptions object")
+        declared = opts.pop("rootDir", root)
+        if not isinstance(declared, str) or PurePosixPath(declared).as_posix() != root:
+            raise ValueError(f"{path}: rootDir must match the selected source root {root}")
+        if "outDir" in opts:
+            out = opts.pop("outDir")
+            if not isinstance(out, str) or not re.fullmatch(r"(?:\./)?[\w-]+(?:/[\w-]+)*/?", out):
+                raise ValueError(f"{path}: expected a relative outDir")
+            folder = PurePosixPath(out)
+            if "node_modules" in (part.casefold() for part in folder.parts):
+                raise ValueError(f"{path}: node_modules is reserved")
+            for key in ("source_root", "test_root"):
+                perimeter._require_disjoint(folder, PurePosixPath(self.roster[key]))
+            self.out_dir = folder.as_posix()
+        validate_compiler_options(opts)
 
     def manifest(self) -> dict[str, Any]:
         path = _entry(self.root, "package.json")
@@ -74,6 +111,8 @@ class ProjectInputs:
                     binding = {"from": specifier, "kind": (
                         "namespace" if name == "*" else "default"
                     )}
+                if ref.get("require"):
+                    binding = {"from": specifier, "kind": "require"}
                 if self.imports.setdefault(local, binding) != binding:
                     raise ValueError(f"{item['path']}: conflicting npm bindings for {local}")
         if not self.imports:
@@ -120,28 +159,30 @@ class ProjectInputs:
     ) -> None:
         """Expose only original exports, with JS and declaration paths matching NodeNext."""
         contents = self.tests.copy()
+        facades: set[str] = set()
         for item, entry in zip(files, plan["files"], strict=True):
             path = item["path"]
-            js = path[:-2] + "js"
-            types = re.sub(r"\.(m?)ts$", r".d.\1ts", path)
-            if item.get("barrel"):
-                code, api = item["js"], item["api"]
-            else:
-                target = posixpath.relpath(
-                    f"build/{entry['module']}.mjs", posixpath.dirname("compat/" + js)
-                )
-                exported = [p for p in item["declarations"] if p["exported"]]
-                values = [p["name"] for p in exported if p["kind"] != "MODEL"]
-                names = [("type " if p["kind"] == "MODEL" else "") + p["name"]
-                         for p in exported]
-                suffix = f" }} from {json.dumps(target)};\n"
-                code = "export { " + ", ".join(values) + suffix
-                api = "export { " + ", ".join(names) + suffix
-            if js in contents or types in contents:
-                raise ValueError(f"{path}: compatibility file collision")
-            contents[js] = code.encode()
-            contents[types] = api.encode()
-            entry["compatibility"] = "compat/" + js
+            paths = [path]
+            if self.out_dir:
+                tail = PurePosixPath(path).relative_to(self.roster["source_root"])
+                paths.append((PurePosixPath(self.out_dir) / tail).as_posix())
+            for target in paths:
+                js = target[:-2] + "js"
+                types = re.sub(r"\.([cm]?)ts$", r".d.\1ts", target)
+                code, api = _facade(item, entry, js)
+                if js in contents or types in contents:
+                    raise ValueError(f"{path}: compatibility file collision")
+                contents[js] = code.encode()
+                contents[types] = api.encode()
+                facades.update((js, types))
+            entry["compatibility"] = "compat/" + path[:-2] + "js"
+        package: dict[str, Any] = {"private": True, "type": self.package_type}
+        manifest = self.manifest()
+        for key in ("main", "types", "typings", "exports"):
+            if key in manifest:
+                _check_entry(key, manifest[key], facades)
+                package[key] = manifest[key]
+        contents["package.json"] = encoded(package).encode()
         plan["compatibility"] = []
         for name, data in sorted(contents.items()):
             _write(stage / "compat" / name, data)
@@ -149,3 +190,41 @@ class ProjectInputs:
                 "path": "compat/" + name, "sha256": locked._digest(data),
                 "role": "test" if name in self.tests else "facade",
             })
+
+
+def _check_entry(key: str, target: object, paths: set[str], depth: int = 0) -> None:
+    """Only expose project entries the draft actually supplies."""
+    if key == "exports" and isinstance(target, dict) and target and depth < 12:
+        for child in target.values():
+            _check_entry(key, child, paths, depth + 1)
+        return
+    if (isinstance(target, str) and target.removeprefix("./") in paths
+            and (key != "exports" or target.startswith("./"))):
+        return
+    raise ValueError(f"package.json: unsupported {key} target {target!r}")
+
+
+def _facade(item: dict[str, Any], entry: dict[str, Any], js: str) -> tuple[str, str]:
+    if item.get("barrel"):
+        return item["js"], item["api"]
+    target = posixpath.relpath(
+        f"build/{entry['module']}.mjs", posixpath.dirname("compat/" + js)
+    )
+    exported = [p for p in item["declarations"] if p["exported"]]
+    values = [p["name"] for p in exported if p["kind"] != "MODEL"]
+    if item["commonjs"]:
+        # require(esm) is synchronous on our pinned Node host. Retain only
+        # public values and the usual TypeScript marker.
+        code = (
+            '"use strict";\n'
+            'Object.defineProperty(exports, "__esModule", {value: true});\n'
+            f'const impl = require({json.dumps(target)});\n'
+        )
+        for name in values:
+            if name in ("__esModule", "__proto__"):
+                raise ValueError(f"{js}: reserved CommonJS export {name}")
+            code += f"exports.{name} = impl.{name};\n"
+        return code, item["api"]
+    names = [("type " if p["kind"] == "MODEL" else "") + p["name"] for p in exported]
+    suffix = f" }} from {json.dumps(target)};\n"
+    return "export { " + ", ".join(values) + suffix, "export { " + ", ".join(names) + suffix

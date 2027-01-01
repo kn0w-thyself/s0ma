@@ -383,12 +383,20 @@ The leaf restrictions above still apply with these additions.
   entry points (barrels) remain in compat. Import the implementation
   directly inside converted modules.
 * Use locked npm default, named and namespace imports. Give a local
-  binding the same meaning across files. The draft copies the lock and
+  binding the same meaning across files. For CommonJS sources, use
+  import price = require("price-lib") to preserve the require condition.
+  Raw module.exports assignments and untyped .cjs sources are unsupported. The draft copies the lock and
   selected dependency files into its own node_modules. Project scripts,
   test-only dependencies, assets and other configuration are not copied.
   Review the dependency list before any reinstall or distribution.
 * compat preserves relative test paths and exports only the original API
-  at each .js or .mjs path. Use your existing test runner for TypeScript
+  at each .js, .cjs or .mjs path. A CommonJS caller can require the matching
+  entry on Node 22.20.0. Plain tsconfig.json can select the same source
+  directory via include and rootDir, plus a separate relative outDir.
+  Corresponding entry points are available in both layouts. The compatibility
+  package preserves explicit main, types, typings and exports destinations
+  pointing to these files. Unmatched entries block the conversion.
+  Use your existing test runner for TypeScript
   tests. Check test fixtures, tooling and import paths before comparing
   both runs. The receipt lists compatibility hashes at conversion time.
 

@@ -26,7 +26,8 @@ Historical entries describe artifacts as they were named at the time.
   inventory a Node package, optionally register it in place and convert
   supported modules together. Applying compares emitted declarations and
   creates a separate draft with pending contracts, compatibility entry
-  points and copies of existing test sources.
+  points for ES modules and CommonJS, and copies of existing test sources.
+  Projects can preserve published paths through rootDir and outDir.
   Static verification rebuilds without executing the application. Verified
   projects use the Python scoring policy in a versioned TypeScript report. Authoring MCP
   can check and build TypeScript, then run trusted examples and verify

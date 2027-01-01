@@ -124,7 +124,7 @@ def _render(
             targets[ref["from"]] = ref["from"]
             continue
         relative = posixpath.normpath(posixpath.join(posixpath.dirname(path), ref["from"]))
-        key = re.sub(r"\.(m?)js$", r".\1ts", relative)
+        key = re.sub(r"\.([cm]?)js$", r".\1ts", relative)
         if key not in modules or not _IDENTIFIER.fullmatch(ref["alias"]):
             raise ValueError(f"{path}: unsupported relative import {ref['from']}")
         if ref["typeOnly"] and (key, ref["symbol"]) not in models:
@@ -240,7 +240,7 @@ def migrate(
             for path, data in raw.items()
         ]
         if inputs:
-            request = {"sources": sources, "project": True}
+            request = {"sources": sources, "project": True, "packageType": inputs.package_type}
             files = _analyze(request)["files"]
             virtual = inputs.dependencies(files)
             if virtual:

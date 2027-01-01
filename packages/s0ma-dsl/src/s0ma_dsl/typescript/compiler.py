@@ -337,6 +337,13 @@ def validate_tsconfig(root: Path) -> None:
         raise ValueError("tsconfig.json must be a regular file in the project")
     if not config.exists():
         return
+    data = json.loads(config.read_text(encoding="utf-8-sig"))
+    if not isinstance(data, dict) or data.keys() - {"compilerOptions"}:
+        raise ValueError("tsconfig.json supports only compilerOptions")
+    validate_compiler_options(data.get("compilerOptions", {}))
+
+
+def validate_compiler_options(supplied: object) -> None:
     # The virtual compiler always uses these settings. Never load a plugin,
     # follow extends or use a tsconfig to expand the approved input files.
     options: dict[str, Any] = {
@@ -349,10 +356,6 @@ def validate_tsconfig(root: Path) -> None:
         "noEmitOnError": True,
         "types": [],
     }
-    data = json.loads(config.read_text(encoding="utf-8-sig"))
-    if not isinstance(data, dict) or data.keys() - {"compilerOptions"}:
-        raise ValueError("tsconfig.json supports only compilerOptions")
-    supplied = data.get("compilerOptions", {})
     if not isinstance(supplied, dict):
         raise ValueError("tsconfig.json compilerOptions must be an object")
     for key, value in supplied.items():

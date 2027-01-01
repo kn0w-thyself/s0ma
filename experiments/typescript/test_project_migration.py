@@ -203,7 +203,7 @@ def test_unsafe_requests_are_refused(root):
     refuse(root, "--register", "--apply", "--output-dir", root.parent / "out")
     for out in (taken, root / "src/out"):
         refuse(root, "--apply", "--output-dir", out)
-    change(root / "package.json", '"module"', '"commonjs"')
+    change(root / "package.json", '"module"', '"unknown"')
     refuse(root)
 
 
@@ -219,3 +219,42 @@ def test_inventory_is_independent_of_conversion(root):
     refuse(root, "--inventory", "--apply", "--output-dir", root.parent / "out")
     for flag in ("--register", "--inventory", "--source-root=src", "--test-root=tests"):
         s0ma(root.parent, "migrate", "typescript", root, flag, fails=True)
+
+
+def test_published_entry_and_original_out_dir(root):
+    package = {
+        "type": "module", "main": "./dist/app.js", "types": "./dist/app.d.ts",
+        "exports": {".": {"types": "./dist/app.d.ts", "default": "./dist/app.js"}},
+    }
+    (root / "package.json").write_bytes(json.dumps(package).encode())
+    config = {
+        "include": ["./src/**/*"],
+        "compilerOptions": {
+            "module": "nodenext", "target": "es2022", "strict": True,
+            "rootDir": "./src", "outDir": "dist", "declaration": True,
+        },
+    }
+    (root / "tsconfig.json").write_bytes(json.dumps(config).encode())
+    change(root / "tests/app.test.mjs", "../src/app.js", "../dist/app.js")
+    out = root.parent / "draft"
+    project(root, "--apply", "--output-dir", out)
+    assert (out / "compat/dist/app.d.ts").is_file()
+    assert json.loads((out / "compat/package.json").read_bytes()) == dict(package, private=True)
+    result = node(out, "--test", "compat/tests/app.test.mjs")
+    assert result.returncode == 0, result.stderr
+    result = node(out, "-p", 'require("./compat").quote === require("./build/app.mjs").quote')
+    assert result.stdout.strip() == "true", result.stderr
+
+
+@pytest.mark.parametrize("options", [
+    {"outDir": "../../escape"}, {"outDir": "node_modules/pkg"}, {"outDir": "tests"},
+    {"plugins": [{"name": "untrusted"}]}, {"rootDir": "other"}, {"target": "es5"},
+])
+def test_project_rejects_unsafe_or_incompatible_config(root, options):
+    (root / "tsconfig.json").write_bytes(json.dumps({"compilerOptions": options}).encode())
+    refuse(root, "--apply", "--output-dir", root.parent / "draft")
+
+
+def test_unmapped_package_entry_refuses_publication(root):
+    (root / "package.json").write_bytes(b'{"type":"module","main":"dist/missing.js"}')
+    refuse(root, "--apply", "--output-dir", root.parent / "draft")

@@ -88,6 +88,8 @@ function readImport(sf, stmt, result, block, project) {
   const typeOnly = clause.isTypeOnly || /^type\b/.test(phase);
   const relative = /^\.\.?\//.test(from);
   const external = project && !relative && BARE.test(from);
+  if (external && result.commonjs)
+    return block(stmt, 'use import name = require("package") for CommonJS npm bindings');
   if (clause.name) {
     if (!external) return block(stmt, 'default import is not supported');
     result.imports.push({from, symbol: 'default', alias: clause.name.text, typeOnly});
@@ -204,6 +206,17 @@ function inspect(sf, result, project) {
     end = stmt.end;
     last = undefined;
     if (leading.startsWith('#!')) block(null, 'shebang is not supported');
+    if (project && stmt.kind === K.ImportEqualsDeclaration) {
+      const expr = stmt.moduleReference.expression;
+      if (leading || /\/[/*]/.test(text.slice(start, end)) || stmt.modifiers?.length ||
+          stmt.isTypeOnly || expr?.kind !== K.StringLiteral || !BARE.test(expr.text)) {
+        block(stmt, 'expected an unmodified import name = require("package")');
+        continue;
+      }
+      result.imports.push({from: expr.text, symbol: 'require', require: true,
+                           alias: stmt.name.text, typeOnly: false});
+      continue;
+    }
     if (stmt.kind === K.ImportDeclaration) {
       if (leading) block(stmt, 'comment before import would be lost');
       readImport(sf, stmt, result, block, project);
@@ -229,11 +242,11 @@ if (Array.isArray(sources.compare)) {
   const {compareDeclarations} = await import('./shape.mjs');
   console.log(JSON.stringify({blockers: compareDeclarations(sources.compare)}));
 } else {
-  if (sources.project) scan(sources.sources, true, sources.npmFiles);
+  if (sources.project) scan(sources.sources, true, sources.npmFiles, sources.packageType);
   else scan(sources);
 }
 
-function scan(sources, project = false, npmFiles = {}) {
+function scan(sources, project = false, npmFiles = {}, packageType = "module") {
   if (!Array.isArray(sources)) throw Error('expected an array of sources');
   const results = new Map();
   for (const {path, text} of sources) {
@@ -241,12 +254,14 @@ function scan(sources, project = false, npmFiles = {}) {
         path.split('/').some(part => !part || part === '.' || part === '..'))
       throw Error('invalid source ' + path);
     if (results.has(path)) throw Error('duplicate source ' + path);
-    results.set(path, {path, declarations: [], imports: [], blockers: [], api: ''});
+    const commonjs = path.endsWith('.cts') || (packageType === 'commonjs' && path.endsWith('.ts'));
+    results.set(path, {path, commonjs, declarations: [], imports: [], blockers: [], api: ''});
   }
   const supported = sources.filter(({path}) => {
-    if (/\.m?ts$/.test(path) && !/\.d\.m?ts$/.test(path)) return true;
+    if ((/\.m?ts$/.test(path) || (project && path.endsWith('.cts'))) &&
+        !/\.d\.[cm]?ts$/.test(path)) return true;
     results.get(path).blockers.push(/\.[jt]sx$/.test(path) ? 'JSX source is not supported'
-      : 'expected a .ts or .mts implementation source');
+      : project ? 'expected a .ts, .cts or .mts implementation source' : 'expected a .ts or .mts implementation source');
     return false;
   });
 
@@ -263,7 +278,7 @@ function scan(sources, project = false, npmFiles = {}) {
       const files = supported.map(({path, text}) => [ROOT + path, text]);
       const installed = Object.entries(npmFiles).map(([path, text]) => [ROOT + path, text]);
       const snap = api.createSnapshot({
-        fileSystem: createFileSystemWithLib([...files, ...installed, [ROOT + 'package.json', '{"type":"module"}']]),
+        fileSystem: createFileSystemWithLib([...files, ...installed, [ROOT + 'package.json', JSON.stringify({type: packageType})]]),
         createPrograms: [{rootFiles: files.map(([path]) => path), compilerOptions: {
           strict: true, types: npmFiles['node_modules/@types/node/package.json'] ? ['node'] : [],
           typeRoots: [ROOT + 'node_modules/@types'], rootDir: ROOT,
@@ -287,14 +302,14 @@ function scan(sources, project = false, npmFiles = {}) {
       const emitted = new Map([...output.outputFiles].map(([path, data]) => [path, data.text]));
       for (const {path} of supported) {
         const result = results.get(path);
-        const declaration = emitted.get(ROOT + path.replace(/\.(m?)ts$/, '.d.$1ts'));
+        const declaration = emitted.get(ROOT + path.replace(/\.([cm]?)ts$/, '.d.$1ts'));
         if (declaration === undefined) result.blockers.push('no declaration output');
         else result.api = declaration;
         if (result.barrel) {
           const sf = program.getSourceFile(ROOT + path);
           const checker = program.project.checker;
           result.exports = checker.getExportsOfModule(checker.getSymbolAtLocation(sf)).map(s => s.name);
-          result.js = emitted.get(ROOT + path.replace(/\.(m?)ts$/, '.$1js'));
+          result.js = emitted.get(ROOT + path.replace(/\.([cm]?)ts$/, '.$1js'));
           if (result.js === undefined) result.blockers.push('no barrel output');
         }
       }
