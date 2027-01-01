@@ -27,10 +27,11 @@ function define(name, { role = 'source', uses = [], kinds = { run: 'FUNCTION' },
   return {
     entry: {
       name, role, source: `${role === 'test' ? 'tests' : 'src'}/${name}.s0ma`,
+      source_map: `${name}.s0ma.map`, source_hash: digest('source'),
       ir: `${name}.s0ma.json`, output: `${name}.mjs`,
     },
     doc: {
-      schema_version: '3.0.0', module: { name },
+      schema_version: '3.0.0', module: { name }, examples: [],
       imports: { uses: { value: uses } }, exports: { value: names },
       components: names.map(n => ({ canonical_id: `${name}::${n}`, kind: kinds[n] })),
     },
@@ -39,7 +40,9 @@ function define(name, { role = 'source', uses = [], kinds = { run: 'FUNCTION' },
 }
 
 // editContext runs before hashing; tamper runs after hashing, before the manifest is written.
-async function build(t, modules, { editContext = () => {}, tamper = () => {} } = {}) {
+async function build(t, modules, {
+  editContext = () => {}, tamper = () => {}, order = modules.map(m => m.entry.name),
+} = {}) {
   globalThis.hostTestLoads = [];
   const directory = mkdtempSync(join(tmpdir(), 's0ma host '));
   t.after(() => rmSync(directory, { recursive: true, force: true }));
@@ -51,6 +54,7 @@ async function build(t, modules, { editContext = () => {}, tamper = () => {} } =
       schema_version: '4.0.0-experiment', language: 'typescript', runtime: 'node', model: doc,
     });
     files[entry.output] = code;
+    for (const suffix of ['.s0ma.map', '.mjs.map', '.d.mts']) files[entry.name + suffix] = '';
     entry.output_hash = digest(code);
   }
   const context = {
@@ -69,7 +73,8 @@ async function build(t, modules, { editContext = () => {}, tamper = () => {} } =
   const reference = path => ({ path, sha256: hashes[path] });
   const manifest = {
     schema: 's0ma-build-manifest@2-experiment', language: 'typescript', runtime: 'node',
-    modules: modules.map(m => m.entry),
+    toolchain: {node: process.version, typescript: '7.1.2'},
+    topological_import_order: order, modules: modules.map(m => m.entry),
     self_context: { json: reference('context.json'), prompt_card: reference('prompt.md') },
     hashes,
   };
@@ -84,7 +89,7 @@ test('loads dependencies first and keeps tests out of production', async t => {
     define('a', { uses: ['c.run as price', 'b.run'] }),
     define('c'),
     define('b', { uses: ['c.run'] }),
-  ]);
+  ], {order: ['c', 'b', 'a', 'z_test']});
   const { byName, inspect } = host.verify();
   assert.deepEqual([...byName.keys()], ['c', 'b', 'a', 'z_test']);
   assert.equal(inspect('anything').schema, 's0ma-self-context@1');
@@ -112,6 +117,13 @@ const tampered = tamper => [[define('a')], { tamper }];
 const withContext = editContext => [[define('a')], { editContext }];
 
 const staticCases = [
+  ['missing order', /invalid dependency order/, () => tampered(m => { delete m.topological_import_order; })],
+  ['wrong compiler', /build toolchain/, () => tampered(m => { m.toolchain.typescript = '0'; })],
+  ['missing js map', /missing artifact/, () => tampered(m => { delete m.hashes['a.mjs.map']; })],
+  ['missing declaration', /missing artifact/, () => tampered(m => { delete m.hashes['a.d.mts']; })],
+  ['missing source hash', /bad source hash/, () => tampered(m => { delete m.modules[0].source_hash; })],
+  ['wrong source map', /bad source map/, () => tampered(m => { m.modules[0].source_map = 'b.s0ma.map'; })],
+  ['test in production', /production contains test/, () => [[define('a', { kinds: { run: 'TEST' } })]]],
   ['missing dependency', /bad import gone\.run/, () => [[define('a', { uses: ['gone.run'] })]]],
   ['missing imported symbol', /bad import b\.absent/,
     () => [[define('a', { uses: ['b.absent'] }), define('b')]]],

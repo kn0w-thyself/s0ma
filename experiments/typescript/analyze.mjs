@@ -222,7 +222,7 @@ try {
   const snap = api.createSnapshot({
     fileSystem: createFileSystemWithLib(files),
     createPrograms: [{rootFiles: files.map(([path]) => path), compilerOptions: {
-      strict: true, types: [], sourceMap: true, noEmitOnError: true,
+      strict: true, types: [], sourceMap: true, declaration: true, noEmitOnError: true,
       target: ScriptTarget.ES2022, module: ModuleKind.NodeNext,
       moduleResolution: ModuleResolutionKind.NodeNext,
     }}],

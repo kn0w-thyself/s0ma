@@ -467,7 +467,9 @@ def test_alias_resolves_to_the_same_export(tmp_path):
     dest = root / "build"
     build(root, dest)
     assert (
-        read(dest / "ordering_application.s0ma.json")["model"]["edges"]["authored"][0]["target"]
+        read(dest / "ordering_application.s0ma.json")["model"]["edges"]["authored"][0][
+            "target"
+        ]
         == "catalog_domain::price_of"
     )
     node(dest, "shop")
@@ -536,7 +538,9 @@ def test_packed_runtime_offline_consumer(tmp_path):
 
     client = tmp_path / "installed client"
     client.mkdir()
-    (client / "package.json").write_text('{"private":true,"type":"module"}', encoding="utf-8")
+    (client / "package.json").write_text(
+        '{"private":true,"type":"module"}', encoding="utf-8"
+    )
     npm = shutil.which("npm")
     node_bin = shutil.which("node")
     assert npm and node_bin
@@ -577,8 +581,12 @@ assert.equal(inspect('component missing').ok, false);
         encoding="utf-8",
     )
     run(node_bin, source, PATH="", NODE_PATH="", NODE_OPTIONS="")
-    (dest / "catalog_domain.mjs").write_text("throw Error('should never load')", encoding="utf-8")
-    run(node_bin, source, error="artifact drift", PATH="", NODE_PATH="", NODE_OPTIONS="")
+    (dest / "catalog_domain.mjs").write_text(
+        "throw Error('should never load')", encoding="utf-8"
+    )
+    run(
+        node_bin, source, error="artifact drift", PATH="", NODE_PATH="", NODE_OPTIONS=""
+    )
 
 
 def test_standalone_typescript_ir_requires_opt_in(tmp_path):
@@ -596,3 +604,49 @@ def test_standalone_typescript_ir_requires_opt_in(tmp_path):
     for key, value in [("runtime", "python"), ("language", "python"), ("model", {})]:
         with pytest.raises(IRSchemaVersionError):
             inspection_model({**document, key: value})
+
+
+def test_build_preflight_and_changes_to_inventory(tmp_path, monkeypatch):
+    root = fixture(tmp_path)
+    # Preloads are application code even if the CLI only asks for an AST.
+    monkeypatch.setenv("NODE_OPTIONS", "--require=never-load-user-code")
+    dest = root / "build"
+    manifest = build(root, dest)
+    monkeypatch.delenv("NODE_OPTIONS")
+    order = manifest["topological_import_order"]
+    assert order.index("catalog_domain") < order.index("ordering_application")
+    assert manifest["toolchain"]["typescript"] == "7.1.2"
+    assert "catalog_domain.d.mts" in manifest["hashes"]
+    assert "app_map.example.place_order.s0ma.map" in manifest["hashes"]
+    assert view(root, dest)["freshness"]["status"] == "fresh"
+    added = root / "src" / "extra.s0ma"
+    added.write_text("module extra", encoding="utf-8")
+    assert view(root, dest)["freshness"]["stale_modules"] == ["extra"]
+    added.unlink()
+    (root / CATALOG).rename(root / "src" / "moved.s0ma")
+    stale = view(root, dest)["freshness"]
+    assert stale["status"] == "stale"
+    assert stale["stale_modules"] == ["catalog_domain", "moved"]
+    with pytest.raises(ValueError, match="stem"):
+        compile_project(root)
+    with pytest.raises(FileExistsError):
+        build(root, dest)
+    assert read(dest / "build.s0ma.json") == manifest
+
+
+def test_staged_output_rejected_before_publication(tmp_path, monkeypatch):
+    import probe
+
+    root = fixture(tmp_path)
+    dest = root / "build"
+    original = probe.write_build
+
+    def write_broken(entries, files, path):
+        result = original(entries, files, path)
+        (path / "catalog_domain.d.mts").unlink()
+        return result
+
+    monkeypatch.setattr(probe, "write_build", write_broken)
+    with pytest.raises(ValueError, match="catalog_domain.d.mts"):
+        build(root, dest)
+    assert not dest.exists()

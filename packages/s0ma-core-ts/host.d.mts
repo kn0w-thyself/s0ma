@@ -9,6 +9,8 @@ export interface ModuleEntry {
   name: string;
   role: 'source' | 'test';
   source: string;
+  source_hash: string;
+  source_map: string;
   ir: string;
   output: string;
   output_hash: string;

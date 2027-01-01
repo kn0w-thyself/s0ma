@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import json
+import os
+import tempfile
 import re
 import shutil
 import subprocess
@@ -78,7 +80,7 @@ def parse(text, path):
 
 def unit(path, text, m, modules):
     name = m.module.name
-    if not re.fullmatch(r"[A-Za-z_]\w*", name) or name in {
+    if not re.fullmatch(r"[A-Za-z_][A-Za-z_0-9]*", name) or name.lower() in {
         "dispatch",
         "inspect",
         "host",
@@ -96,6 +98,8 @@ def unit(path, text, m, modules):
 
     for item in m.module.uses:
         dep, symbol = item.qualified_name.rsplit(".", 1)
+        if dep not in modules:
+            raise ValueError(f"{path}: missing module {dep}")
         target = modules[dep]
         if symbol not in target.module.exports:
             raise ValueError(f"{path}: {symbol} is not exported")
@@ -174,22 +178,61 @@ def project(source):
     return target.root
 
 
+def node_env():
+    # A caller's preload flags can execute code even on a static check.
+    return {
+        key: value
+        for key, value in os.environ.items()
+        if key.upper() not in {"NODE_OPTIONS", "NODE_PATH", "NODE_COMPILE_CACHE"}
+    }
+
+
+def source_files(root):
+    for folder in ("src", "tests"):
+        base = root / folder
+        if base.is_symlink():
+            raise ValueError(f"{folder}: linked source root")
+        for f in sorted(base.rglob("*.s0ma")):
+            if (
+                not f.is_file()
+                or f.is_symlink()
+                or not f.resolve().is_relative_to(base.resolve())
+            ):
+                raise ValueError(f"{f.name}: unsafe source path")
+            if project(f) != root.resolve():
+                raise ValueError(f"{f.name}: mixed project roots")
+            yield f
+
+
 def compile_project(root):
     if project(root) != root.resolve():
         raise ValueError("expected a project root")
     modules, sources = {}, {}
-    for folder in ("src", "tests"):
-        for f in sorted((root / folder).rglob("*.s0ma")):
-            path = f.relative_to(root).as_posix()
-            text = f.read_text(encoding="utf-8")
-            m = parse(text, path)
-            name = m.module.name
-            if name in modules:
-                raise ValueError(f"{path}: duplicate module")
-            modules[name] = m
-            sources[name] = (path, text)
-    if not modules:
+    seen_names = set()
+    for f in source_files(root):
+        path = f.relative_to(root).as_posix()
+        text = f.read_text(encoding="utf-8")
+        m = parse(text, path)
+        name = m.module.name
+        if name.casefold() in seen_names:
+            raise ValueError(f"{path}: duplicate module")
+        if name != f.stem:
+            raise ValueError(f"{path}: module name must match file stem")
+        if path.startswith("src/") and m.tests:
+            raise ValueError(f"{path}: test declarations require a test module")
+        seen_names.add(name.casefold())
+        modules[name] = m
+        sources[name] = (path, text)
+    if not any(path.startswith("src/") for path, _ in sources.values()):
         raise ValueError("empty project")
+    for name, m in modules.items():
+        if sources[name][0].startswith("src/"):
+            for use in m.module.uses:
+                owner = use.qualified_name.rpartition(".")[0]
+                if owner in sources and sources[owner][0].startswith("tests/"):
+                    raise ValueError(
+                        f"{name}: production cannot use test module {owner}"
+                    )
     units = [unit(*sources[n], m, modules) for n, m in modules.items()]
     examples = []
     for n, m in modules.items():
@@ -221,6 +264,8 @@ def compile_project(root):
         capture_output=True,
         timeout=25,
         cwd=HERE,
+        env=node_env(),
+        encoding="utf-8",
     )
     if result.returncode:
         raise ValueError(result.stderr)
@@ -230,15 +275,29 @@ def compile_project(root):
     evidence = {}
     for name in modules:
         relations = frozenset(
-            (edge["source"].split("::")[1], edge["target"].split("::")[1],
-             Relation(edge["relation"]))
-            for edge in facts["edges"] if edge["source"].startswith(name + "::")
+            (
+                edge["source"].split("::")[1],
+                edge["target"].split("::")[1],
+                Relation(edge["relation"]),
+            )
+            for edge in facts["edges"]
+            if edge["source"].startswith(name + "::")
         )
-        evidence[name] = dependency.ModuleEvidence(frozenset(facts["references"][name]), relations)
-    errors = dependency.resolve_dependencies(modules, check_imports=False, evidence=evidence)
+        evidence[name] = dependency.ModuleEvidence(
+            frozenset(facts["references"][name]), relations
+        )
+    errors = dependency.resolve_dependencies(
+        modules, check_imports=False, evidence=evidence
+    )
     if errors:
-        raise ValueError("resolution or missing symbol evidence: " + str([e.message for e in errors]))
+        raise ValueError(
+            "resolution or missing symbol evidence: " + str([e.message for e in errors])
+        )
     files = facts["artifacts"]
+    for example in examples:
+        files[example["name"] + ".s0ma.map"] = encoded(
+            dict(source=example["path"], lines=example["lines"])
+        )
     entries = []
     for u in units:
         name = u["name"]
@@ -263,9 +322,14 @@ def compile_project(root):
             if (s, t, r) not in declared
         ]
         ir = build_ir(m, derived_edges=derived, **kwargs).to_dict()
-        files[ir_name] = encoded(dict(
-            schema_version=TYPESCRIPT_ENVELOPE, language="typescript", runtime="node", model=ir
-        ))
+        files[ir_name] = encoded(
+            dict(
+                schema_version=TYPESCRIPT_ENVELOPE,
+                language="typescript",
+                runtime="node",
+                model=ir,
+            )
+        )
         files[mapping] = encoded(dict(source=path, lines=u["lines"]))
         role = "test" if path.startswith("tests/") else "source"
         entries.append(
@@ -283,9 +347,67 @@ def compile_project(root):
     return entries, files
 
 
+def dependency_order(entries, files):
+    """Stable dependency-first order, checked independently by the Node host."""
+    requires = {}
+    for entry in entries:
+        model = json.loads(files[entry.ir])["model"]
+        uses = model["imports"]["uses"].get("value") or []
+        requires[entry.name] = sorted({item.split(".")[0] for item in uses})
+    active, ordered = set(), {}
+
+    def visit(name):
+        if name in active:
+            raise ValueError(f"cyclic module dependency at {name}")
+        if name not in ordered:
+            active.add(name)
+            for target in requires[name]:
+                visit(target)
+            active.remove(name)
+            ordered[name] = None
+
+    for name in sorted(requires):
+        visit(name)
+    return list(ordered)
+
+
 def build(root, dest):
+    if dest.exists() or dest.is_symlink():
+        raise FileExistsError(f"{dest}: choose a new build directory")
     entries, files = compile_project(root)
-    dest.mkdir(parents=True, exist_ok=False)
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=dest.parent) as scratch:
+        staging = Path(scratch) / "build"
+        staging.mkdir()
+        manifest = write_build(entries, files, staging)
+        verify_inventory(staging)
+        if dest.exists() or dest.is_symlink():
+            raise FileExistsError(f"{dest}: build directory already exists")
+        staging.rename(dest)
+        return manifest
+
+
+def verify_inventory(dest):
+    """Run the trusted installed verifier, never a script from the build."""
+    result = subprocess.run(
+        [
+            "node",
+            "--input-type=module",
+            "-e",
+            'import { verify } from "./host.mjs"; verify(new URL(process.argv[1]));',
+            dest.resolve().as_uri() + "/",
+        ],
+        capture_output=True,
+        encoding="utf-8",
+        timeout=15,
+        cwd=RUNTIME,
+        env=node_env(),
+    )
+    if result.returncode:
+        raise ValueError(result.stderr[:2048])
+
+
+def write_build(entries, files, dest):
     for filename, data in files.items():
         (dest / filename).write_bytes(data.encode())
     for runtime in ("dispatch.mjs", "inspect.mjs", "host.mjs"):
@@ -295,6 +417,17 @@ def build(root, dest):
         schema=SCHEMA,
         language="typescript",
         runtime="node",
+        toolchain={
+            "node": subprocess.check_output(
+                ["node", "--version"], text=True, timeout=5, env=node_env(), cwd=HERE
+            ).strip(),
+            "typescript": json.loads(
+                (HERE / "node_modules/typescript/package.json").read_text(
+                    encoding="utf-8"
+                )
+            )["version"],
+        },
+        topological_import_order=dependency_order(entries, files),
         modules=[e.to_dict() for e in entries],
         self_context=refs.to_dict(),
         hashes={p.name: compute_file_hash(p.read_bytes()) for p in dest.iterdir()},
@@ -314,6 +447,7 @@ def view(root, dest):
     root, dest = root.resolve(), dest.resolve()
     if dest.parent != root:
         raise ValueError("view expects a build directly under its project")
+    verify_inventory(dest)
     raw = json.loads((dest / "build.s0ma.json").read_text(encoding="utf-8"))
     if (raw["schema"], raw["language"], raw["runtime"]) != (
         SCHEMA,
@@ -351,7 +485,17 @@ def view(root, dest):
         SCHEMA, root.name, dest.name, "experiment", modules=modules
     )
     graph = studi0_state.read_graph(dest)
-    graph["freshness"] = inventory_freshness(metadata, root)
+    freshness = inventory_freshness(metadata, root)
+    existing = {entry.source for entry in modules}
+    additions = {
+        f.stem
+        for f in source_files(root)
+        if f.relative_to(root).as_posix() not in existing
+    }
+    if additions:
+        freshness["stale_modules"] = sorted(set(freshness["stale_modules"]) | additions)
+        freshness["status"] = "stale"
+    graph["freshness"] = freshness
     return graph
 
 

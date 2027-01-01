@@ -91,6 +91,9 @@ export function verify(root = defaultRoot) {
   const manifest = record(JSON.parse(readFileSync(file(root, 'build.s0ma.json'), 'utf8')), 'manifest');
   requireThat(manifest.schema === 's0ma-build-manifest@2-experiment' &&
     manifest.language === 'typescript' && manifest.runtime === 'node', 'wrong target');
+  const tools = record(manifest.toolchain, 'toolchain');
+  requireThat(tools.typescript === '7.1.2' && /^v\d+\.\d+\.\d+$/.test(tools.node),
+    'unrecognized build toolchain');
   const hashes = record(manifest.hashes, 'hashes');
   const modules = list(manifest.modules, 'modules');
   const refs = record(manifest.self_context, 'self context');
@@ -105,8 +108,13 @@ export function verify(root = defaultRoot) {
     read(path);
   }
   // Claiming the fixed names also keeps modules from replacing runtime files.
-  const claim = uniquePaths();
-  claim('build.s0ma.json');
+  const unique = uniquePaths();
+  const unclaimed = new Set(Object.keys(hashes));
+  const claim = path => {
+    unique(path);
+    requireThat(unclaimed.delete(path), 'missing artifact ' + path);
+  };
+  unique('build.s0ma.json');
   for (const path of ['dispatch.mjs', 'inspect.mjs', 'host.mjs']) {
     claim(path);
     read(path);
@@ -119,8 +127,20 @@ export function verify(root = defaultRoot) {
     requireThat(ir === name + '.s0ma.json' && output === name + '.mjs' &&
       entry.output_hash === hashes[output] && typeof hashes[output] === 'string', 'bad output');
     requireThat(safeSource(source, role), 'unsafe source path');
-    for (const path of [source, ir, output]) claim(path);
+    unique(source);
+    for (const path of [ir, output]) claim(path);
+    requireThat(/^sha256:[0-9a-f]{64}$/.test(entry.source_hash), 'bad source hash');
+    requireThat(entry.source_map === name + '.s0ma.map', 'bad source map');
+    for (const suffix of ['.s0ma.map', '.mjs.map', '.d.mts']) claim(name + suffix);
     const doc = checkIR(JSON.parse(read(ir)), name);
+    requireThat(role === 'test' || !doc.components.some(c => kindOf(c) === 'TEST'),
+      'production contains test ' + name);
+    for (const example of list(doc.examples, 'examples of ' + name)) {
+      requireThat(example.module === name && identifier(example.name) &&
+        example.runs_in === 'standalone', 'bad example ' + name);
+      const base = name + '.example.' + example.name;
+      for (const suffix of ['.mjs', '.s0ma.map', '.mjs.map', '.d.mts']) claim(base + suffix);
+    }
     byName.set(name, {entry, doc});
   }
   const production = modules.filter(m => m.role === 'source');
@@ -138,6 +158,8 @@ export function verify(root = defaultRoot) {
     dependencies.set(name, targets);
   }
   const ordered = loadOrder(byName, dependencies);
+  requireThat(JSON.stringify([...ordered.keys()]) === JSON.stringify(manifest.topological_import_order),
+    'invalid dependency order');
   for (const key of ['json', 'prompt_card']) {
     const {path, sha256} = record(refs[key], 'companion reference');
     requireThat(typeof path === 'string' && Object.hasOwn(hashes, path) &&
@@ -145,6 +167,7 @@ export function verify(root = defaultRoot) {
     claim(path);
     read(path);
   }
+  requireThat(unclaimed.size === 0, 'unexpected artifact in manifest');
   const context = record(JSON.parse(read(refs.json.path)), 'context');
   record(context.provenance, 'context provenance');
   requireThat(context.schema === 's0ma-self-context@1' &&
