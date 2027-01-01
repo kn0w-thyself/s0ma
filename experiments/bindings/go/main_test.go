@@ -166,6 +166,8 @@ func TestRefusedShapes(t *testing.T) {
 func TestMalformedInput(t *testing.T) {
 	for _, input := range []string{
 		`null`,
+		`[]`,
+		`[{"id":"shop::int","body":"type int string"}]`,
 		`[] []`,
 		`[{"id":"Price","body":""}]`,
 		`[{"id":"a::B","body":"","extra":1}]`,

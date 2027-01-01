@@ -107,10 +107,13 @@ func readRecords(in io.Reader) ([]record, error) {
 		return nil, errors.New("read records: unexpected data after the array")
 	}
 
+	if len(records) == 0 {
+		return nil, errors.New("no components")
+	}
 	seen := map[string]bool{}
 	for _, r := range records {
 		module, name, _ := strings.Cut(r.ID, "::")
-		if module == "" || !token.IsIdentifier(name) {
+		if module == "" || !token.IsIdentifier(name) || name == "_" || types.Universe.Lookup(name) != nil {
 			return nil, fmt.Errorf("invalid component id %q: want module::Name", r.ID)
 		}
 		if seen[r.ID] {
