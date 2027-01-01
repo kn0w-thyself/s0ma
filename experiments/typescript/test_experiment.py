@@ -643,8 +643,8 @@ def test_staged_output_rejected_before_publication(tmp_path, monkeypatch):
     dest = root / "build"
     original = probe.write_build
 
-    def write_broken(entries, files, path):
-        result = original(entries, files, path)
+    def write_broken(entries, files, path, **kwargs):
+        result = original(entries, files, path, **kwargs)
         (path / "catalog_domain.d.mts").unlink()
         return result
 

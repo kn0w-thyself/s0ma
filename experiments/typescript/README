@@ -102,10 +102,15 @@ Limits
 
 Each project sets type to module and puts language "typescript" and runtime
 "node" under s0ma in package.json. The only supported project settings
-are the defaults for src, tests, build and dev mode. The optional
+are the defaults for src, tests and build, with dev or strict mode.
+Set s0ma.mode in package.json or use --mode strict with new project,
+check or build. Shared checks cover declaration metadata, references
+and documentation assertions. Pending semantic fields warn in dev
+and block strict builds. Changing the configured mode makes an old
+build stale. Neither mode supplies release evidence. The optional
 tsconfig.json is plain JSON. Only compilerOptions matching the virtual
 program are accepted. This avoids loading project plugins or extending the
-input set. The compiler runs with strict type checking in dev mode.
+input set. The compiler runs with strict TypeScript checking in both modes.
 
     Declaration           Supported behavior
     MODEL                 Named interface, metadata only

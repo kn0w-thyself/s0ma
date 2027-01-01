@@ -332,19 +332,7 @@ class IntraModuleValidator:
         ns, ns_errors = build_namespaces(module, self.filename)
         errors.extend(ns_errors)
 
-        # Run each validation pass
-        errors.extend(self._check_module_name_matches_filename(module))
-        errors.extend(self._check_semantic_pending_debt(module))
-        errors.extend(self._check_duplicate_declarations(module))
-        errors.extend(self._check_version_format(module))
-        errors.extend(self._check_kind_compatibility(module))
-        errors.extend(self._check_layer_consistency(module))
-        errors.extend(self._check_visibility_export_consistency(module))
-        errors.extend(self._check_inline_axons(module, ns))
-        errors.extend(self._check_metadata_fields(module))
-        errors.extend(self._check_serves_as_fields(module))
-        errors.extend(self._check_covered_by_fields(module))
-        errors.extend(self._check_standalone_axon_relations(module))
+        errors.extend(self._check_declarations(module, ns))
         errors.extend(self._check_raises_fields(module, ns))
         errors.extend(self._check_provides_fields(module))
         errors.extend(self._check_abstract_fields(module))
@@ -371,6 +359,34 @@ class IntraModuleValidator:
         errors.extend(self._check_adopt_placeholder_intent(module))
         errors.extend(self._check_adopt_unplaced_code(module))
 
+        return errors
+
+    def validate_declarations(self, module: S0maModule) -> list[S0maSemanticError]:
+        """Validate shared metadata without treating the implementation as Python."""
+        ns, errors = build_namespaces(module, self.filename)
+        return [
+            *errors,
+            *self._check_declarations(module, ns),
+            *self._check_exports_resolve(module),
+            *self._check_exports_helpers_resolve(module),
+        ]
+
+    def _check_declarations(
+        self, module: S0maModule, ns: NamespaceService,
+    ) -> list[S0maSemanticError]:
+        errors: list[S0maSemanticError] = []
+        errors.extend(self._check_module_name_matches_filename(module))
+        errors.extend(self._check_semantic_pending_debt(module))
+        errors.extend(self._check_duplicate_declarations(module))
+        errors.extend(self._check_version_format(module))
+        errors.extend(self._check_kind_compatibility(module))
+        errors.extend(self._check_layer_consistency(module))
+        errors.extend(self._check_visibility_export_consistency(module))
+        errors.extend(self._check_inline_axons(module, ns))
+        errors.extend(self._check_metadata_fields(module))
+        errors.extend(self._check_serves_as_fields(module))
+        errors.extend(self._check_covered_by_fields(module))
+        errors.extend(self._check_standalone_axon_relations(module))
         return errors
 
     def _check_semantic_pending_debt(

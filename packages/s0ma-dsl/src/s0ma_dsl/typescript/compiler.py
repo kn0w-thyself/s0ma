@@ -18,6 +18,7 @@ from s0ma_dsl.codegen.build_manifest import (
     compute_file_hash,
 )
 from s0ma_dsl.codegen.self_context import emit_self_context_artifacts
+from s0ma_dsl.config import StrictnessMode
 from s0ma_dsl.graph_export import inventory_freshness
 from s0ma_dsl.ir.builder import build_ir
 from s0ma_dsl.ir.inspection import TYPESCRIPT_ENVELOPE, inspection_model
@@ -26,6 +27,8 @@ from s0ma_dsl.parser import s0ma_parser as parser
 from s0ma_dsl.parser.binding import BodyBinding
 from s0ma_dsl.resolver import dependency
 from s0ma_dsl.semantic.derived_edges import DerivedEdge
+from s0ma_dsl.semantic.doc_validator import validate_docs
+from s0ma_dsl.semantic.validator import IntraModuleValidator
 from s0ma_dsl.targets import discover_target
 from s0ma_dsl.typescript.publish import prior_build, publish
 from s0ma_dsl.typescript.toolchain import TYPESCRIPT as TS_VERSION
@@ -36,7 +39,7 @@ if TYPE_CHECKING:
 
     from s0ma_dsl.ast_nodes.enums import Kind
     from s0ma_dsl.ast_nodes.nodes import CellDecl, NerveDecl, S0maModule
-    from s0ma_dsl.config import StrictnessMode
+    from s0ma_dsl.errors import S0maError
     from s0ma_dsl.parser.binding import Diagnostics
 
 SCHEMA = "s0ma-build-manifest@2-experiment"
@@ -97,8 +100,21 @@ UNSUPPORTED_FIELDS = {
 }
 
 
-def parse(text: str, path: str) -> S0maModule:
-    module = parser.parse_s0ma(text, path, _binding=TYPESCRIPT)
+def parse(
+    text: str,
+    path: str,
+    *,
+    mode: StrictnessMode = StrictnessMode.DEV,
+    warnings: list[S0maError] | None = None,
+) -> S0maModule:
+    # Reject unsupported file-backed CONSTANTs before the shared parser tries
+    # to resolve their paths against a diagnostic (project-relative) filename.
+    for declaration in parser._split_declarations(text, path):
+        if declaration.decl_type == "cell" and "content" in declaration.fields:
+            raise ValueError(f"{path}:{declaration.start_line}: unsupported TypeScript file embed")
+    module, findings = parser.parse_s0ma_with_warnings(text, path, mode=mode, _binding=TYPESCRIPT)
+    if warnings is not None:
+        warnings.extend(findings)
     if (
         module.helpers
         or module.integrations
@@ -224,7 +240,7 @@ def unit(path: str, text: str, m: S0maModule, modules: dict[str, S0maModule]) ->
     }
 
 
-def project(source: Path) -> Path:
+def project_settings(source: Path) -> tuple[Path, StrictnessMode]:
     target = discover_target(source)
     if target is None:
         raise ValueError(f"{source}: no TypeScript project")
@@ -238,13 +254,20 @@ def project(source: Path) -> Path:
         "build_dir": "build",
         "mode": "dev",
     }
+    defaults["mode"] = target.settings.get("mode", "dev")
+    if defaults["mode"] not in ("dev", "strict"):
+        raise ValueError("The TypeScript preview supports dev or strict mode.")
     for key, value in target.settings.items():
         if defaults.get(key) != value:
             raise ValueError(
                 f"{target.root}: unsupported experiment setting {key}={value!r}. "
                 f"This preview supports {defaults[key]!r}."
             )
-    return target.root
+    return target.root, StrictnessMode(defaults["mode"])
+
+
+def project(source: Path) -> Path:
+    return project_settings(source)[0]
 
 
 def validate_tsconfig(root: Path) -> None:
@@ -296,8 +319,14 @@ def source_files(root: Path) -> Iterator[Path]:
             yield f
 
 
-def compile_project(root: Path) -> tuple[list[ModuleManifestEntry], dict[str, str]]:
-    if project(root) != root.resolve():
+def compile_project(
+    root: Path, *, mode: StrictnessMode | None = None, warnings: list[S0maError] | None = None
+) -> tuple[list[ModuleManifestEntry], dict[str, str]]:
+    discovered, configured = project_settings(root)
+    mode = mode or configured
+    if mode not in (StrictnessMode.DEV, StrictnessMode.STRICT):
+        raise ValueError("The TypeScript preview supports dev or strict mode.")
+    if discovered != root.resolve():
         raise ValueError("expected a project root")
     validate_tsconfig(root)
     modules: dict[str, S0maModule] = {}
@@ -306,7 +335,7 @@ def compile_project(root: Path) -> tuple[list[ModuleManifestEntry], dict[str, st
     for f in source_files(root):
         path = f.relative_to(root).as_posix()
         text = f.read_text(encoding="utf-8")
-        m = parse(text, path)
+        m = parse(text, path, mode=mode, warnings=warnings)
         name = m.module.name
         if name.casefold() in seen_names:
             raise ValueError(f"{path}: duplicate module")
@@ -325,6 +354,17 @@ def compile_project(root: Path) -> tuple[list[ModuleManifestEntry], dict[str, st
                 owner = use.qualified_name.rpartition(".")[0]
                 if owner in sources and sources[owner][0].startswith("tests/"):
                     raise ValueError(f"{name}: production cannot use test module {owner}")
+    filenames = {name: pair[0] for name, pair in sources.items()}
+    findings: list[S0maError] = []
+    for name, module in modules.items():
+        validator = IntraModuleValidator(mode=mode, filename=filenames[name])
+        findings.extend(validator.validate_declarations(module))
+    findings.extend(validate_docs(modules, filenames=filenames, mode=mode))
+    for finding in findings:
+        if finding.severity == "error":
+            raise finding
+        if warnings is not None:
+            warnings.append(finding)
     units = [unit(*sources[n], m, modules) for n, m in modules.items()]
     examples: list[dict[str, Any]] = []
     for n, m in modules.items():
@@ -379,7 +419,9 @@ def compile_project(root: Path) -> tuple[list[ModuleManifestEntry], dict[str, st
             if edge["source"].startswith(name + "::")
         )
         evidence[name] = dependency.ModuleEvidence(frozenset(facts["references"][name]), relations)
-    errors = dependency.resolve_dependencies(modules, check_imports=False, evidence=evidence)
+    errors = dependency.resolve_dependencies(
+        modules, mode=mode, filenames=filenames, check_imports=False, evidence=evidence
+    )
     if errors:
         raise ValueError(
             "resolution or missing symbol evidence: " + str([e.message for e in errors])
@@ -466,18 +508,27 @@ def dependency_order(entries: list[ModuleManifestEntry], files: dict[str, str]) 
     return list(ordered)
 
 
-def build(root: Path, dest: Path, *, replace: bool = False) -> dict[str, Any]:
+def build(
+    root: Path,
+    dest: Path,
+    *,
+    replace: bool = False,
+    mode: StrictnessMode | None = None,
+    warnings: list[S0maError] | None = None,
+) -> dict[str, Any]:
     if not replace and (dest.exists() or dest.is_symlink()):
         raise FileExistsError(f"{dest}: choose a new build directory")
     previous = prior_build(dest)
     if previous is not None:
         verify_inventory(dest)
-    entries, files = compile_project(root)
+    _, configured = project_settings(root)
+    mode = mode or configured
+    entries, files = compile_project(root, mode=mode, warnings=warnings)
     dest.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=dest.parent) as scratch:
         staging = Path(scratch) / "build"
         staging.mkdir()
-        manifest = write_build(entries, files, staging)
+        manifest = write_build(entries, files, staging, configured=configured, mode=mode)
         verify_inventory(staging)
         publish(staging, dest, expected=previous)
         return manifest
@@ -504,7 +555,12 @@ def verify_inventory(dest: Path) -> None:
 
 
 def write_build(
-    entries: list[ModuleManifestEntry], files: dict[str, str], dest: Path
+    entries: list[ModuleManifestEntry],
+    files: dict[str, str],
+    dest: Path,
+    *,
+    configured: StrictnessMode,
+    mode: StrictnessMode,
 ) -> dict[str, Any]:
     binding = toolchain()
     tools = binding.tools
@@ -519,6 +575,8 @@ def write_build(
         "schema": SCHEMA,
         "language": "typescript",
         "runtime": "node",
+        "mode": mode.value,
+        "configured_mode": configured.value,
         "toolchain": {
             "node": subprocess.check_output(
                 ["node", "--version"], text=True, timeout=5, env=node_env(), cwd=tools
@@ -594,6 +652,10 @@ def freshness(root: Path, dest: Path) -> dict[str, Any]:
     validate_tsconfig(root)
     metadata = BuildManifest(SCHEMA, root.name, dest.name, "experiment", modules=modules)
     freshness = inventory_freshness(metadata, root)
+    _, configured = project_settings(root)
+    if raw.get("configured_mode") != configured.value or raw.get("mode") not in ("dev", "strict"):
+        freshness["status"] = "stale"
+        freshness["stale_modules"] = sorted(m.name for m in modules)
     existing = {entry.source for entry in modules}
     additions = {
         f.stem for f in source_files(root) if f.relative_to(root).as_posix() not in existing
@@ -614,7 +676,7 @@ def view(root: Path, dest: Path) -> dict[str, Any]:
     return graph
 
 
-def scaffold(destination: Path) -> None:
+def scaffold(destination: Path, *, mode: StrictnessMode = StrictnessMode.DEV) -> None:
     if destination.exists() or destination.is_symlink():
         raise ValueError(f"{destination} already exists. Choose a new directory.")
     template = toolchain(compiler=False).tools / "fixtures/shop"
@@ -622,7 +684,12 @@ def scaffold(destination: Path) -> None:
     if not sources:
         raise ValueError("Missing TypeScript service template")
     destination.mkdir(parents=True)
-    shutil.copyfile(template / "package.json", destination / "package.json")
+    package = destination / "package.json"
+    shutil.copyfile(template / "package.json", package)
+    if mode is StrictnessMode.STRICT:
+        data = json.loads(package.read_bytes())
+        data["s0ma"]["mode"] = mode.value
+        package.write_bytes(encoded(data).encode())
     for source in sources:
         target = destination / source.relative_to(template)
         target.parent.mkdir(parents=True, exist_ok=True)

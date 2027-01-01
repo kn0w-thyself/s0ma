@@ -10,6 +10,7 @@ import sys
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
+from s0ma_dsl.config import StrictnessMode
 from s0ma_dsl.errors import S0maError
 from s0ma_dsl.targets import TargetError, discover_target
 
@@ -95,8 +96,8 @@ def _options(args: argparse.Namespace, argv: list[str]) -> None:
             raise TargetError(f"TypeScript {args.command} does not support {flag}.")
     if args.passthrough_args:
         raise TargetError("TypeScript commands do not accept passthrough arguments.")
-    if getattr(args, "mode", None) not in {None, "dev"}:
-        raise TargetError("TypeScript currently supports dev mode with strict type checking.")
+    if getattr(args, "mode", None) not in {None, "dev", "strict"}:
+        raise TargetError("The TypeScript preview supports dev and strict mode.")
     if getattr(args, "output_format", "text") not in {"json", "text"} and args.command != "graph":
         raise TargetError("TypeScript preview offers text or JSON output.")
 
@@ -131,7 +132,7 @@ def _example(args: argparse.Namespace, root: Path, dest: Path) -> str:
     return matches[0]
 
 
-def _run(args: argparse.Namespace, root: Path, dest: Path) -> int:
+def _run(args: argparse.Namespace, root: Path, dest: Path, mode: StrictnessMode | None) -> int:
     from s0ma_dsl.typescript.compiler import freshness
     from s0ma_dsl.typescript.execution import execute
     from s0ma_dsl.typescript.publish import prior_build
@@ -148,6 +149,11 @@ def _run(args: argparse.Namespace, root: Path, dest: Path) -> int:
         raise ValueError("Missing TypeScript build. Run s0ma build first.")
     if args.expected_build is not None and args.expected_build != digest:
         raise ValueError("Selected build digest does not match the manifest.")
+    if (
+        mode is not None
+        and json.loads((dest / "build.s0ma.json").read_bytes()).get("mode") != mode.value
+    ):
+        raise ValueError(f"Run s0ma build --mode {mode.value} before executing this build.")
     if freshness(root, dest)["status"] != "fresh":
         raise ValueError("Stale TypeScript build. Run s0ma build again.")
     example = _example(args, root, dest) if args.command == "examples" else ""
@@ -195,13 +201,16 @@ def dispatch(
 
     try:
         if args.command == "new":
-            compiler.scaffold(root)
+            compiler.scaffold(root, mode=StrictnessMode(args.mode))
             return _report(
                 args,
                 {"path": str(root), "language": "typescript"},
                 f"Created {root}. Edit src/catalog_domain.s0ma, then run s0ma build in {root}.",
             )
-        root = compiler.project(root)
+        root, configured = compiler.project_settings(root)
+        override = None
+        if any(token.partition("=")[0] == "--mode" for token in argv):
+            override = StrictnessMode(args.mode)
         dest = root / "build"
         if args.command == "graph":
             return graph(args)
@@ -222,22 +231,27 @@ def dispatch(
                     "runtime": "node",
                     "compiler": TYPESCRIPT,
                     "project": str(root),
-                    "mode": "dev",
+                    "mode": configured.value,
                     "experimental": True,
                 },
-                f"TypeScript {TYPESCRIPT} on Node (experimental, dev mode) in {root}",
+                f"TypeScript {TYPESCRIPT} on Node (experimental, {configured.value}) in {root}",
             )
+        warnings: list[S0maError] = []
         if args.command == "check":
-            entries, _ = compiler.compile_project(root)
+            entries, _ = compiler.compile_project(root, mode=override, warnings=warnings)
+            for warning in warnings:
+                print(warning, file=sys.stderr)
             return _report(
                 args,
                 {"language": "typescript", "modules": [e.name for e in entries]},
                 f"Checked {len(entries)} modules. No application code ran.",
             )
         if args.command == "build":
-            manifest = compiler.build(root, dest, replace=True)
+            manifest = compiler.build(root, dest, replace=True, mode=override, warnings=warnings)
+            for warning in warnings:
+                print(warning, file=sys.stderr)
             return _report(args, manifest, f"Built {len(manifest['modules'])} modules in {dest}.")
-        return _run(args, root, dest)
+        return _run(args, root, dest, override)
     except TargetError:
         raise
     except compiler.TypeScriptDiagnosticsError as exc:
