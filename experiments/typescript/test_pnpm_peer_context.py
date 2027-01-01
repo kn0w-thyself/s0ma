@@ -121,3 +121,20 @@ def test_snapshot_context_must_match_the_linked_store_key(peered):
     path.rmdir() if sys.platform == "win32" else path.unlink()
     link(other, path)
     refuse(peered)
+
+
+def test_peer_context_cannot_disagree_with_the_snapshot_dependencies(peered):
+    # The link agrees with the new key, but the new key describes a different
+    # peer version than the physical numerics package and the snapshot edge.
+    lock = peered / LOCK
+    lock.write_bytes(lock.read_bytes().replace(b"(numerics@2.0.0)", b"(numerics@2.0.1)"))
+    path = peered / DEPENDENCY
+    path.rmdir() if sys.platform == "win32" else path.unlink()
+    link(install_round(peered, "2.0.1"), path)
+    refuse(peered)
+
+
+def test_peer_range_must_match_registry_metadata(peered):
+    change(peered / LOCK, "    peerDependencies:\n      numerics: 2.0.0",
+           "    peerDependencies:\n      numerics: ^3.0.0")
+    refuse(peered)

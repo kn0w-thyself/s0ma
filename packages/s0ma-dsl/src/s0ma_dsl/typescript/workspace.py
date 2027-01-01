@@ -73,6 +73,28 @@ def _store_key(name: str, version: str) -> str:
     return result
 
 
+def _check_pnpm_peers(
+    version: str, registry: dict[str, Any], snapshot: dict[str, Any],
+    ranges: locked._Ranges, key: str,
+) -> None:
+    """Check the registry ranges and each peer pin encoded in a snapshot key."""
+    declared = locked._ranges(registry, key)
+    if (ranges.peer, ranges.optional_peers) != (declared.peer, declared.optional_peers):
+        raise ValueError(f"{key}: peer ranges differ from pnpm-lock.yaml")
+    dependencies = {
+        **locked._table(snapshot, "dependencies", key),
+        **locked._table(snapshot, "optionalDependencies", key),
+    }
+    for name in ranges.peer:
+        if f"({name}@" not in version:
+            continue
+        # A hoisted dependency's pin can itself have a peer context. Include
+        # that context when checking the parent snapshot.
+        pin = dependencies.get(name)
+        if not pin or f"({name}@{pin})" not in version:
+            raise ValueError(f"{key}: peer context for {name} differs from snapshot")
+
+
 def _installed(parent: Path, root: Path, name: str) -> Path | None:
     """Find the first installation Node would see. Only the leaf can be a link."""
     locked._check_name(name, "workspace")
@@ -232,6 +254,7 @@ class Workspace:
         key = path.relative_to(self.root).as_posix()
         target = None
         store_key = ""
+        pnpm_pin: str | None = None
         if self.pnpm:
             deps = _mapping(parent.record.get("dependencies", {}), f"{key} dependencies")
             extra = _mapping(parent.record.get("optionalDependencies", {}), f"{key} optional")
@@ -254,6 +277,7 @@ class Workspace:
                 base = parent.folder.relative_to(self.root).as_posix()
                 target = posixpath.normpath(posixpath.join(base, version[5:]))
             else:
+                pnpm_pin = version
                 exact = version.partition("(")[0]
                 if not locked.VERSION.fullmatch(exact):
                     raise ValueError(f"{key}: invalid pnpm version")
@@ -291,7 +315,9 @@ class Workspace:
         manifest = _manifest(folder, hashes)
         expected = {**manifest, "version": exact} if self.pnpm else record
         locked._check_locked(expected, name, key)
-        locked._check_manifest(manifest, expected, name, key)
+        ranges = locked._check_manifest(manifest, expected, name, key)
+        if pnpm_pin is not None:
+            _check_pnpm_peers(pnpm_pin, registry, record, ranges, key)
         return _Package(folder, manifest, record, False, hashes)
 
     def resolve(self, roots: set[str]) -> Bundle:
