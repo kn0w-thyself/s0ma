@@ -519,8 +519,8 @@ def test_generated_app_runs_without_python_or_authoring_packages(tmp_path):
 
 def test_both_parser_entry_points_keep_bindings_local(tmp_path):
     from probe import TYPESCRIPT
-    from s0ma_dsl.parser.s0ma_parser import parse_s0ma, parse_s0ma_with_warnings
     from s0ma_dsl.errors import S0maParseError, S0maSemanticError
+    from s0ma_dsl.parser.s0ma_parser import parse_s0ma, parse_s0ma_with_warnings
 
     source = (fixture(tmp_path) / CATALOG).read_text(encoding="utf-8")
     source = source.replace(RETURN, "// 🍎\n      " + RETURN)
@@ -650,3 +650,57 @@ def test_staged_output_rejected_before_publication(tmp_path, monkeypatch):
     with pytest.raises(ValueError, match="catalog_domain.d.mts"):
         build(root, dest)
     assert not dest.exists()
+
+
+def test_preview_cli_from_empty_directory(tmp_path):
+    dest = tmp_path / "my shop"
+    cli = [sys.executable, HERE / "probe.py"]
+    assert "Created" in run(*cli, "new", dest)
+    run(*cli, "new", dest, error="already exists")
+    run(*cli, "check", dest, PATH="", error="Node is missing")
+    assert "Checked 7" in run(*cli, "check", dest / CATALOG)
+    assert not (dest / "build").exists()
+    assert "Built 7" in run(*cli, "build", dest)
+    assert json.loads(run(*cli, "view", dest))["freshness"]["status"] == "fresh"
+    run(*cli, "build", dest, error="choose a new build directory")
+    source = dest / CATALOG
+    text = source.read_text().replace(RETURN, 'const label = "🍎"; return label;')
+    source.write_bytes(text.replace("\n", "\r\n").encode())
+    line, prefix = next(
+        (i, row.split("return label")[0])
+        for i, row in enumerate(text.splitlines(), 1)
+        if "return label" in row
+    )
+    column = len(prefix.encode("utf-16-le")) // 2 + 1
+    run(*cli, "check", dest, error=f"{CATALOG}:{line}:{column}: TS2322")
+
+
+def test_config_and_semantic_field_state(tmp_path):
+    root = fixture(tmp_path)
+    config = root / "tsconfig.json"
+    for settings in [
+        {"extends": "./untrusted"},
+        {"compilerOptions": {"plugins": [{"name": "untrusted"}]}},
+        {"compilerOptions": {"strict": False}},
+    ]:
+        config.write_text(json.dumps(settings), encoding="utf-8")
+        with pytest.raises(ValueError, match="tsconfig.json"):
+            compile_project(root)
+    config.write_text(
+        '{"compilerOptions":{"module":"nodenext","strict":true}}', encoding="utf-8"
+    )
+    change(
+        root / CATALOG, "    requires: none", '    requires: pending("review imports")'
+    )
+    _, files = compile_project(root)
+    ir = json.loads(files["catalog_domain.s0ma.json"])["model"]
+    assert ir["imports"]["requires"] == {"state": "pending", "reason": "review imports"}
+    assert ir["imports"]["soft_requires"] == {"state": "none"}
+    assert ir["exports"]["state"] == "value"
+    change(
+        root / CATALOG, "expected_exceptions: none", "expected_exceptions: [ValueError]"
+    )
+    with pytest.raises(
+        ValueError, match="unsupported TypeScript field expected_exceptions"
+    ):
+        compile_project(root)

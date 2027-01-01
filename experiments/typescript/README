@@ -37,12 +37,12 @@ own source hashes and host dependencies.
 Try one build
 -------------
 
-Choose a new destination next to the project source. In a scratch directory
-outside the repository, copy fixtures/shop to shop. From this directory run
-the following, replacing PATH_TO_SHOP with the path to the copy.
+From experiments/typescript choose a new path outside the repository.
+Replace PATH_TO_SHOP in the following commands with that path.
 
+    uv run --project ../.. python probe.py new PATH_TO_SHOP
     uv run --project ../.. python probe.py check PATH_TO_SHOP
-    uv run --project ../.. python probe.py build PATH_TO_SHOP PATH_TO_SHOP/build
+    uv run --project ../.. python probe.py build PATH_TO_SHOP
     uv run --project ../.. python probe.py view PATH_TO_SHOP
     node execute.mjs PATH_TO_SHOP/build shop
     uv run --project ../.. python run.py verify-host PATH_TO_SHOP/build --node node
@@ -75,11 +75,29 @@ directory and pass its path explicitly to view. Build never overwrites files.
 Limits
 ------
 
-Only module projects with the two demonstrated settings, fixed src and tests
-roots and the exercised declaration shapes are in scope. Imports via uses
-resolve inside the project. External dependencies, arbitrary tsconfig files,
-full strictness policies, release verification, coaching and live overlays are
-outside this experiment. A managed startup verifies a trusted build for
+Each project sets type to module and puts language "typescript" and runtime
+"node" under s0ma in package.json. The only supported project settings
+are the defaults for src, tests, build and dev mode. The optional
+tsconfig.json is plain JSON. Only compilerOptions matching the virtual
+program are accepted. This avoids loading project plugins or extending the
+input set. The compiler runs with strict type checking in dev mode.
+
+    Declaration           Supported behavior
+    MODEL                 Named interface, metadata only
+    CONSTANT              Named const with an initializer
+    FUNCTION, SERVICE,    Named function, synchronous or async
+    ADAPTER
+    GANGLION              Local FUNCTION_BOUNDARY part and synchronous verdict
+    TEST                  Named function in the tests tree, run explicitly
+    example               Standalone, checked and executed separately
+    uses                  Project imports, aliases and type-only MODEL names
+
+The model preserves value, none and pending(reason). The compiler refuses
+values for Python dataclass invariants, exception references, expected
+exceptions, inline helpers, serves_as, consumes_via_dict, declares_attributes
+and test mocks. It rejects external dependencies and standalone axons.
+Release scoring, migration, authoring MCP and live overlays remain outside
+this experiment. A managed startup verifies a trusted build for
 drift. It cannot authenticate a hostile replacement. The experimental
 manifest is intentionally incompatible with the Python executable loader.
 Never publish it as a supported schema or feed it to release tooling.

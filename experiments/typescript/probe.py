@@ -1,31 +1,33 @@
-"""Single-process experiment. No production entry point or product schema changes."""
+"""Create, check, build or inspect an experimental TypeScript project on Node ESM."""
 
 from __future__ import annotations
 
 import json
 import os
-import tempfile
 import re
 import shutil
 import subprocess
+import sys
+import tempfile
 from pathlib import Path
 
 from s0ma_dsl.ast_nodes.enums import Relation
-from s0ma_dsl.parser.binding import BodyBinding
-from s0ma_dsl.targets import discover_target
-from s0ma_dsl.graph_export import inventory_freshness
 from s0ma_dsl.codegen.build_manifest import (
     BuildManifest,
     ModuleManifestEntry,
     compute_file_hash,
 )
 from s0ma_dsl.codegen.self_context import emit_self_context_artifacts
+from s0ma_dsl.errors import S0maError
+from s0ma_dsl.graph_export import inventory_freshness
 from s0ma_dsl.ir.builder import build_ir
 from s0ma_dsl.ir.inspection import TYPESCRIPT_ENVELOPE
 from s0ma_dsl.parser import body_extractor as bodies
 from s0ma_dsl.parser import s0ma_parser as parser
+from s0ma_dsl.parser.binding import BodyBinding
 from s0ma_dsl.resolver import dependency
 from s0ma_dsl.semantic.derived_edges import DerivedEdge
+from s0ma_dsl.targets import discover_target
 
 HERE = Path(__file__).resolve().parent
 RUNTIME = HERE.parents[1] / "packages" / "s0ma-core-ts"
@@ -63,6 +65,20 @@ def validate_component(info, declaration, name, kind, path, line, mode):
 TYPESCRIPT = BodyBinding(extract, validate_component, validate_text)
 
 
+# Preserve none and pending markers through the canonical model. Only values
+# that need a host capability are refused here.
+UNSUPPORTED_FIELDS = {
+    "dataclass_invariants": "dataclass_invariants",
+    "expected_exceptions": "expected_exceptions",
+    "raises": "raises",
+    "internal_helpers": "internal",
+    "serves_as": "serves_as",
+    "consumes_via_dict": "consumes_via_dict",
+    "declares_attributes": "declares_attributes",
+    "mocks": "mocks",
+}
+
+
 def parse(text, path):
     module = parser.parse_s0ma(text, path, _binding=TYPESCRIPT)
     if (
@@ -75,6 +91,13 @@ def parse(text, path):
         or module.module.runtime_only_requires
     ):
         raise ValueError(f"{path}: unsupported declaration or external dependency")
+    for decl in module.all_declarations:
+        for key, spelling in UNSUPPORTED_FIELDS.items():
+            if getattr(decl, key, None):
+                raise ValueError(
+                    f"{path}:{decl.location.start_line}: "
+                    f"{decl.name} uses unsupported TypeScript field {spelling}"
+                )
     return module
 
 
@@ -173,9 +196,62 @@ def project(source):
         raise ValueError(f"{source}: no TypeScript project")
     if target.language != "typescript":
         raise ValueError(f"{target.root}: Python project, use s0ma directly")
-    if target.settings.keys() - {"language", "runtime"}:
-        raise ValueError(f"{target.root}: unsupported experiment settings")
+    defaults = {
+        "language": "typescript",
+        "runtime": "node",
+        "source_roots": ["src"],
+        "test_roots": ["tests"],
+        "build_dir": "build",
+        "mode": "dev",
+    }
+    for key, value in target.settings.items():
+        if defaults.get(key) != value:
+            raise ValueError(
+                f"{target.root}: unsupported experiment setting {key}={value!r}. "
+                f"This preview supports {defaults[key]!r}."
+            )
     return target.root
+
+
+def validate_tsconfig(root):
+    config = root / "tsconfig.json"
+    if config.is_symlink():
+        raise ValueError("tsconfig.json must be a regular file in the project")
+    if not config.exists():
+        return
+    # The virtual compiler always uses these settings. Never load a plugin,
+    # follow extends or use a tsconfig to expand the approved input files.
+    options = {
+        "strict": True,
+        "target": "ES2022",
+        "module": "NodeNext",
+        "moduleResolution": "NodeNext",
+        "sourceMap": True,
+        "declaration": True,
+        "noEmitOnError": True,
+        "types": [],
+    }
+    data = json.loads(config.read_text(encoding="utf-8-sig"))
+    if not isinstance(data, dict) or data.keys() - {"compilerOptions"}:
+        raise ValueError("tsconfig.json supports only compilerOptions")
+    supplied = data.get("compilerOptions", {})
+    if not isinstance(supplied, dict):
+        raise ValueError("tsconfig.json compilerOptions must be an object")
+    for key, value in supplied.items():
+        if (
+            key not in options
+            or type(value) is not type(options[key])
+            or (
+                value != options[key]
+                and not (
+                    isinstance(value, str)
+                    and value.casefold() == options[key].casefold()
+                )
+            )
+        ):
+            raise ValueError(
+                f"tsconfig.json: unsupported compiler option {key}={value!r}"
+            )
 
 
 def node_env():
@@ -207,6 +283,7 @@ def source_files(root):
 def compile_project(root):
     if project(root) != root.resolve():
         raise ValueError("expected a project root")
+    validate_tsconfig(root)
     modules, sources = {}, {}
     seen_names = set()
     for f in source_files(root):
@@ -257,6 +334,19 @@ def compile_project(root):
                     lines=[start + i for i in range(len(body.splitlines()))],
                 )
             )
+    if not shutil.which("node"):
+        raise ValueError(
+            "Node is missing. Put the tested Node 22.20.0 executable on PATH."
+        )
+    package = HERE / "node_modules/typescript/package.json"
+    if (
+        not package.is_file()
+        or json.loads(package.read_bytes()).get("version") != "7.1.2"
+    ):
+        raise ValueError(
+            "TypeScript 7.1.2 is required. Run npm ci --ignore-scripts "
+            "in experiments/typescript."
+        )
     result = subprocess.run(
         ["node", str(HERE / "analyze.mjs")],
         input=json.dumps(units + examples),
@@ -271,7 +361,7 @@ def compile_project(root):
         raise ValueError(result.stderr)
     facts = json.loads(result.stdout)
     if "diagnostics" in facts:
-        raise ValueError(encoded(facts["diagnostics"]))
+        raise TypeScriptDiagnostics(facts["diagnostics"])
     evidence = {}
     for name in modules:
         relations = frozenset(
@@ -481,6 +571,7 @@ def view(root, dest):
             or compute_file_hash(path.read_bytes()) != raw["hashes"][m.ir]
         ):
             raise ValueError("IR drift")
+    validate_tsconfig(root)
     metadata = BuildManifest(
         SCHEMA, root.name, dest.name, "experiment", modules=modules
     )
@@ -499,24 +590,77 @@ def view(root, dest):
     return graph
 
 
+class TypeScriptDiagnostics(ValueError):
+    def __init__(self, findings):
+        self.findings = findings
+        super().__init__(encoded(findings))
+
+    def describe(self):
+        for item in self.findings:
+            label = "generated " if item["generated"] else ""
+            yield (
+                f"{label}{item['file']}:{item['line']}:{item['column']}: "
+                f"TS{item['code']} {item['text']}"
+            )
+
+
 def main():
     import argparse
 
     cli = argparse.ArgumentParser(description=__doc__)
-    cli.add_argument("operation", choices=("check", "build", "view"))
-    cli.add_argument("source", type=Path)
-    cli.add_argument("output", nargs="?", type=Path)
+    commands = cli.add_subparsers(dest="operation", required=True)
+    new = commands.add_parser("new", help="copy the service example to a new project")
+    new.add_argument("destination", type=Path)
+    for action, hint in [
+        ("check", "analyze without writing or running the project"),
+        ("build", "write a new, verified build"),
+        ("view", "show the graph and source freshness as JSON"),
+    ]:
+        cmd = commands.add_parser(action, help=hint)
+        cmd.add_argument("source", type=Path, help="project directory or source file")
+        if action != "check":
+            cmd.add_argument(
+                "output", type=Path, nargs="?", help="default: PROJECT/build"
+            )
     args = cli.parse_args()
-    args.source = project(args.source)
-    if args.operation == "view":
-        print(encoded(view(args.source, args.output or args.source / "build")), end="")
-    elif args.operation == "check":
-        entries, _ = compile_project(args.source)
-        print(f"Checked {len(entries)} modules")
-    elif args.output is None:
-        cli.error("build requires a new output directory")
-    else:
-        build(args.source, args.output)
+    try:
+        if args.operation == "new":
+            if args.destination.exists() or args.destination.is_symlink():
+                raise ValueError(
+                    f"{args.destination} already exists. Choose a new directory."
+                )
+            # Only copy the template inputs. A local build, scratch file or
+            # nested destination must never become part of a new project.
+            template = HERE / "fixtures/shop"
+            sources = list(source_files(template))
+            args.destination.mkdir(parents=True)
+            shutil.copyfile(template / "package.json", args.destination / "package.json")
+            for source in sources:
+                target = args.destination / source.relative_to(template)
+                target.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copyfile(source, target)
+            print(
+                f"Created {args.destination}. Edit src/catalog_domain.s0ma to change the price."
+            )
+            print(f'Next, run uv run --project ../.. python probe.py build "{args.destination}"')
+            return
+        root = project(args.source)
+        if args.operation == "check":
+            entries, _ = compile_project(root)
+            print(f"Checked {len(entries)} modules. No application code ran.")
+        elif args.operation == "view":
+            print(encoded(view(root, args.output or root / "build")), end="")
+        else:
+            dest = args.output or root / "build"
+            manifest = build(root, dest)
+            print(f"Built {len(manifest['modules'])} modules in {dest}.")
+            print(f'Run tests with uv run --project ../.. python run.py test "{dest}" --node node')
+    except TypeScriptDiagnostics as exc:
+        sys.exit("\n".join(exc.describe()))
+    except S0maError as exc:
+        sys.exit(f"{exc.file}:{exc.line}:{exc.column}: {exc.code} {exc.message}")
+    except (ValueError, OSError, subprocess.SubprocessError) as exc:
+        sys.exit(f"{args.operation}: {exc}")
 
 
 if __name__ == "__main__":
