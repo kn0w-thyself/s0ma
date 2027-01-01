@@ -93,9 +93,16 @@ jobs:
         env:
           PYTHONUTF8: "1"
 
+      # uv sync can install locked wheels without populating an offline index.
+      - name: Stage hashed Python consumer dependencies
+        run: |
+          uv export --locked --no-emit-workspace --no-dev --package s0ma-lang-dsl --no-header --output-file .consumer.txt
+          uvx --from pip==25.3 pip download --no-deps --only-binary=:all: --require-hashes --dest .consumer-wheels -r .consumer.txt
+
       - name: Test offline wheel and tarball consumers
         run: uv run python experiments/typescript/smoke_installed.py
         env:
+          S0MA_WHEELHOUSE: ${{ github.workspace }}/.consumer-wheels
           PYTHONUTF8: "1"
 
   build:

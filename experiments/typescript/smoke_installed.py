@@ -62,6 +62,11 @@ def smoke(work):
         "pip",
         "install",
         "--offline",
+        *(
+            ["--no-index", "--find-links", env["S0MA_WHEELHOUSE"]]
+            if env.get("S0MA_WHEELHOUSE")
+            else []
+        ),
         "--python",
         python,
         *work.glob("*.whl"),
