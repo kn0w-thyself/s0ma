@@ -23,24 +23,119 @@ function diagnose(diagnostic) {
     column: (pos?.character ?? 0) + (row ? 5 : 1), code, text, generated: !row};
 }
 
+const CALLABLE = new Set(['FUNCTION', 'SERVICE', 'ADAPTER', 'TEST', 'GANGLION']);
+const FORBIDDEN = new Map([
+  [K.ImportEqualsDeclaration, 'import-equals'],
+  [K.ImportType, 'import type'],
+  [K.ModuleDeclaration, 'namespace or module declaration'],
+]);
+const LITERALS = new Set([K.StringLiteral, K.NoSubstitutionTemplateLiteral,
+  K.TemplateHead, K.TemplateMiddle, K.TemplateTail, K.RegularExpressionLiteral]);
+
+// The line table counts only \n. TypeScript also breaks lines at U+2028 and
+// U+2029, which would let authored code pose as a generated line.
+function authored(unit, sf, node) {
+  const line = sf.text.slice(0, node.getStart(sf)).split('\n').length - 1;
+  return unit.lines[line] != null;
+}
+
+const isConst = (sf, list) => sf.text.startsWith('const', list.getStart(sf));
+
+// Scope rules that hold even where TypeScript itself accepts the code.
+function enforce(unit, sf, checker, dispatcher, resolve) {
+  const reject = reason => { throw Error(unit.path + ': ' + reason); };
+  const modules = new Set(units.filter(u => !u.example).map(u => './' + u.name + '.mjs'));
+  if (!unit.example) modules.add('./dispatch.mjs');
+  const literals = [];
+  function walk(node) {
+    if (FORBIDDEN.has(node.kind)) reject(FORBIDDEN.get(node.kind) + ' is not supported');
+    if (node.kind === K.CallExpression && node.expression.kind === K.ImportKeyword)
+      reject('dynamic import is not supported');
+    if (node.kind === K.MetaProperty && sf.text.startsWith('import', node.getStart(sf)))
+      reject('import.meta is not supported');
+    for (const modifier of node.modifiers ?? []) {
+      if (modifier.kind === K.DeclareKeyword) reject('ambient declaration is not supported');
+      if (modifier.kind === K.ExportKeyword && !unit.example && authored(unit, sf, modifier))
+        reject('export modifier is not supported');
+    }
+    // Only generated lines may register components or touch the registry.
+    if (node.kind === K.Identifier && node.text === '__s0ma' && authored(unit, sf, node))
+      reject('reserved registration name __s0ma');
+    const shorthand = node.kind === K.ShorthandPropertyAssignment;
+    const name = shorthand ? node.name : node;
+    if (name.kind === K.Identifier && name.text === 'observed' && authored(unit, sf, name)) {
+      const symbol = shorthand ? checker.getShorthandAssignmentValueSymbol(node)
+        : checker.getSymbolAtLocation(name);
+      if (resolve(symbol) === dispatcher) reject('reserved registration function observed');
+    }
+    if (LITERALS.has(node.kind)) literals.push([node.getStart(sf), node.end]);
+    node.forEachChild(walk);
+  }
+  for (const stmt of sf.statements) {
+    if (stmt.kind === K.ImportDeclaration || stmt.kind === K.ExportDeclaration) {
+      if (!unit.example && authored(unit, sf, stmt))
+        reject('imports and exports belong to the module header');
+      if (stmt.moduleSpecifier && !modules.has(stmt.moduleSpecifier.text))
+        reject('unsafe module reference ' + stmt.moduleSpecifier.text);
+    }
+    walk(stmt);
+  }
+  // Directives live in comments, outside the AST. Blank the literals so that
+  // ordinary strings containing the same characters remain valid.
+  let rest = '', at = 0;
+  for (const [start, end] of literals.sort((a, b) => a[0] - b[0])) {
+    rest += sf.text.slice(at, start) + ' ';
+    at = end;
+  }
+  rest += sf.text.slice(at);
+  if (/\/\/\/\s*<\s*(?:reference|amd-)/i.test(rest)) reject('reference directive is not supported');
+  if (/@ts-(?:ignore|expect-error|nocheck)/i.test(rest))
+    reject('diagnostic suppression directive is not supported');
+}
+
+// The final statement is generated and must describe exactly the known parts.
+function checkRegistry(unit, sf) {
+  const stmt = sf.statements.at(-1);
+  const list = stmt?.declarationList;
+  const decl = list?.declarations[0];
+  const value = decl?.initializer;
+  const rows = value?.kind === K.ArrayLiteralExpression ? [...value.elements] : [];
+  const valid = decl?.name?.text === '__s0ma' && list.declarations.length === 1 &&
+    isConst(sf, list) && !authored(unit, sf, stmt) &&
+    value?.kind === K.ArrayLiteralExpression && rows.length === unit.parts.length &&
+    unit.parts.every((part, i) => {
+      const actual = [...(rows[i].properties ?? [])].map(p => [p.name?.text, p.initializer?.text]);
+      return JSON.stringify(actual) === JSON.stringify([
+        ['id', unit.name + '::' + part.name],
+        ['kind', part.kind],
+        ['value', part.kind === 'MODEL' ? 'undefined' : part.name],
+      ]);
+    });
+  if (!valid) throw Error(unit.path + ': invalid component registration');
+}
+
 // Resolve references by symbol identity. A parameter shadowing a component
 // of the same name must never create an architectural dependency.
 function analyze(program) {
   const checker = program.project.checker;
+  const resolve = symbol =>
+    symbol?.flags & SymbolFlags.Alias ? checker.getAliasedSymbol(symbol) : symbol;
+  const dispatcher = checker.getSymbolAtLocation(
+    program.getSourceFile('/s0ma/dispatch.d.mts').statements[0].name);
+  if (!dispatcher) throw Error('No symbol for observed');
   const identities = new Map();
   const functions = [];
   for (const unit of units) {
     const sf = program.getSourceFile(file(unit.name));
+    enforce(unit, sf, checker, dispatcher, resolve);
     // Standalone examples are type checked and emitted in the same
     // program, but have no bindings and are never startup dependencies.
     if (unit.example) continue;
+    checkRegistry(unit, sf);
     const expected = new Map(unit.parts.map(part => [part.name, part]));
     for (const stmt of sf.statements) {
-      const start = sf.getLineAndCharacterOfPosition(stmt.getStart(sf)).line;
-      if (stmt.kind === K.ImportDeclaration || stmt.kind === K.ExportDeclaration) {
-        if (unit.lines[start]) throw Error(unit.path + ': imports and exports belong to the module header');
-        continue;
-      }
+      // Already checked by enforce.
+      if (stmt.kind === K.ImportDeclaration || stmt.kind === K.ExportDeclaration) continue;
       const variable = stmt.kind === K.VariableStatement;
       const decl = variable ? stmt.declarationList.declarations[0] : stmt;
       const name = decl.name?.text;
@@ -56,10 +151,18 @@ function analyze(program) {
       if (part.kind === 'MODEL') {
         if (decl.kind !== K.InterfaceDeclaration) throw Error('Expected interface ' + id);
       } else if (part.kind === 'CONSTANT') {
-        if (!variable || !decl.initializer) throw Error('Expected value ' + id);
+        if (part.wrapped || !variable || !decl.initializer || !isConst(sf, stmt.declarationList))
+          throw Error('Expected const value ' + id);
       } else {
-        const fn = part.wrapped ? decl.initializer?.arguments?.[1] : decl;
-        if (![K.FunctionExpression, K.FunctionDeclaration].includes(fn?.kind) ||
+        if (!CALLABLE.has(part.kind)) throw Error('Unsupported kind ' + part.kind + ' for ' + id);
+        const call = part.wrapped ? decl.initializer : undefined;
+        if (part.wrapped && (!variable || !isConst(sf, stmt.declarationList) ||
+            call?.kind !== K.CallExpression || call.arguments.length !== 3 ||
+            call.arguments[0].text !== id ||
+            resolve(checker.getSymbolAtLocation(call.expression)) !== dispatcher))
+          throw Error('Expected observed wrapper ' + id);
+        const fn = part.wrapped ? call.arguments[1] : decl;
+        if (fn.kind !== (part.wrapped ? K.FunctionExpression : K.FunctionDeclaration) ||
             fn.name?.text !== name || !fn.body || fn.asteriskToken)
           throw Error('Expected function ' + id);
         if (part.kind !== 'TEST') functions.push({id, fn});
@@ -70,8 +173,7 @@ function analyze(program) {
   const edges = [];
   for (const {id, fn} of functions) {
     function reference(node, relation, origin, symbol = checker.getSymbolAtLocation(node)) {
-      if (symbol?.flags & SymbolFlags.Alias) symbol = checker.getAliasedSymbol(symbol);
-      const target = identities.get(symbol);
+      const target = identities.get(resolve(symbol));
       if (!target || target.id === id) return;
       if (relation === 'READS' && target.kind !== 'CONSTANT') return;
       edges.push({source: id, target: target.id, relation, origin});
