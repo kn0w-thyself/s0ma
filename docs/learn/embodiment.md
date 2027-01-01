@@ -68,4 +68,4 @@ Do not use embodiment for a system that merely talks to a device over a wire and
 
 - Topic id: `concept:embodiment`
 - Release: `0.26.1 (preview)`
-- Documentation snapshot: `sha256:d4e940d9246822a5`
+- Documentation snapshot: `sha256:d59303a6a3ef7953`

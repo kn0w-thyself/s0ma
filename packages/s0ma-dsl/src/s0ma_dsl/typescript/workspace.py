@@ -73,16 +73,29 @@ def _installed(parent: Path, root: Path, name: str) -> Path:
         parent = parent.parent
 
 
+def _require_link(path: Path, target: Path) -> None:
+    """Require a direct link (or Windows junction) to a checked, unlinked path."""
+    raw = os.readlink(path)
+    if os.name == "nt":
+        raw = raw.removeprefix("\\\\?\\")
+    direct = Path(os.path.abspath(path.parent / raw))
+    if direct != target or path.resolve(strict=True) != target:
+        raise ValueError(f"{path}: installed link target differs from workspace lock")
+
+
 def _payloads(folder: Path, local: bool, budget: locked._Budget) -> dict[str, bytes]:
     directory = _entry(folder, "dist", directory=True) if local else folder
     files, _ = locked._scan(directory, budget, dist=local)
     result = {}
     for relative, digest in files.items():
+        if local and relative.endswith((".js.map", ".cjs.map", ".mjs.map", ".d.ts.map",
+                                         ".d.cts.map", ".d.mts.map")):
+            continue
         if local and (
             any(p.startswith(".") for p in relative.split("/"))
             or not relative.endswith((".js", ".mjs", ".cjs", ".json", *locked.DECLARATIONS))
         ):
-            continue
+            raise ValueError(f"{relative}: unsupported workspace dist asset")
         *parts, name = relative.split("/")
         parent = directory
         for part in parts:
@@ -126,11 +139,13 @@ class Workspace:
         member = source.relative_to(self.root).as_posix()
         hashes: dict[str, str] = {}
         top = _manifest(self.root, hashes)
+        self.isolated = False
         self.pnpm = os.path.lexists(self.root / "pnpm-lock.yaml")
         if self.pnpm:
             if os.path.lexists(self.root / "package-lock.json"):
                 raise ValueError("Ambiguous workspace: both npm and pnpm locks")
             data = _pnpm(self.root, hashes)
+            self.isolated = data["linker"] == "isolated"
             patterns = data.get("patterns")
             self.members = _mapping(data.get("members"), "pnpm importers")
             self.registry = _mapping(data.get("registry", {}), "pnpm packages")
@@ -156,6 +171,7 @@ class Workspace:
         self.receipt: dict[str, Any] = {
             "manager": "pnpm" if self.pnpm else "npm", "member": member, "inputs": hashes,
             "manifest": self.app.hashes["package.json"],
+            "layout": "isolated" if self.isolated else "hoisted",
         }
 
     def _member(self, key: str) -> _Package:
@@ -187,6 +203,7 @@ class Workspace:
         path = _installed(parent.folder, self.root, name)
         key = path.relative_to(self.root).as_posix()
         target = None
+        plain_version = False
         if self.pnpm:
             deps = _mapping(parent.record.get("dependencies"), f"{key} dependencies")
             version = deps.get(name)
@@ -202,6 +219,7 @@ class Workspace:
                 target = posixpath.normpath(posixpath.join(base, version[5:]))
             else:
                 exact = version.partition("(")[0]
+                plain_version = version == exact
                 registry = _mapping(self.registry.get(f"{name}@{exact}"), f"{key} resolution")
                 resolution = _mapping(registry.get("resolution"), f"{key} resolution")
                 if not resolution.get("integrity") or resolution.get("type"):
@@ -217,12 +235,24 @@ class Workspace:
                 exact = locked._check_locked(record, name, key)["version"]
         if target is not None:
             package = self._member(target)
-            if path.resolve(strict=True) != package.folder or package.folder == self.app.folder:
+            _require_link(path, package.folder)
+            if package.folder == self.app.folder:
                 raise ValueError(f"{key}: workspace link target mismatch or self-reference")
             locked._check_locked(package.manifest, name, key)
             locked._check_manifest(package.manifest, package.manifest, name, key)
             return package
-        folder = _entry(path.parent, path.name, directory=True)
+        if self.isolated:
+            # Standard pnpm virtual store keys. Peer contexts and patched
+            # versions have different keys and require their own proof.
+            if not locked.VERSION.fullmatch(exact) or not plain_version:
+                raise ValueError(f"{key}: expected an exact isolated pnpm version")
+            store_key = name.replace("/", "+") + "@" + exact
+            folder = self.root
+            for part in ("node_modules", ".pnpm", store_key, "node_modules", *name.split("/")):
+                folder = _entry(folder, part, directory=True)
+            _require_link(path, folder)
+        else:
+            folder = _entry(path.parent, path.name, directory=True)
         hashes: dict[str, str] = {}
         manifest = _manifest(folder, hashes)
         expected = {**manifest, "version": exact} if self.pnpm else record

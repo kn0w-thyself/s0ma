@@ -3756,7 +3756,7 @@ class S0maCLI:
         )
         migrate_ts.add_argument(
             "--workspace-root", type=Path, metavar="PATH",
-            help="Resolve dependencies from a declared npm or hoisted pnpm workspace (--project)",
+            help="Resolve dependencies from a declared npm or pnpm workspace (--project)",
         )
         migrate_ts.add_argument(
             "--classes", action="store_true",

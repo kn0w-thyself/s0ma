@@ -95,3 +95,10 @@ def test_missing_type_is_refused_without_side_effects(tmp_path, project, mode):
     before = tree(tmp_path)
     assert "Missing" in migrate(project, tmp_path / "out", mode, fails=True)
     assert tree(tmp_path) == before
+
+
+def test_inline_only_clause_needs_an_initialization_decision(tmp_path, project):
+    change(project / "src/app.ts", "import type { Money", "import { type Money")
+    response = migrate(project, tmp_path / "out", ("--project",), fails=True)
+    assert "initialization" in response
+    assert not (tmp_path / "ran").exists()

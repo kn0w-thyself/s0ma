@@ -273,13 +273,23 @@ def migrate(
                 installed, types = inputs.available(files)
                 if inputs.unavailable:
                     plan["dependency_blockers"] = inputs.unavailable
-                if installed:
+                # Retry once without the closures containing invalid declarations.
+                # A global conflict or an unsuccessful retry still fails closed.
+                for attempt in range(2):
+                    if not installed:
+                        break
                     probe = _analyze({**request, "npmFiles": types, "probeDependencies": True})
-                    if probe["dependencyErrors"]:
-                        plan.setdefault("dependency_blockers", []).extend(probe["dependencyErrors"])
-                        installed = frozenset()
-                    else:
+                    if not probe["dependencyErrors"]:
                         files = probe["files"]
+                        break
+                    plan.setdefault("dependency_blockers", []).extend(probe["dependencyErrors"])
+                    bad = set(probe["invalidDeclarations"])
+                    keep = frozenset(k for k in installed if bad.isdisjoint(inputs.declarations[k]))
+                    if attempt or keep == installed:
+                        installed = frozenset()
+                        break
+                    installed = keep
+                    types = {k: types[k] for spec in keep for k in inputs.declarations[spec]}
                 files, deferred = select(files, installed=installed)
                 plan["schema"] = "s0ma-typescript-incremental-migration@1-experiment"
                 plan["deferred"] = [

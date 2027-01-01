@@ -66,6 +66,9 @@ test("classes keep their behavior", () => {
 """,
 }
 UNSUPPORTED = {
+    "src/method.ts": """function trace(fn: Function, context: ClassMethodDecoratorContext) {}
+export class Method { @trace read(): number { return 1; } }
+""",
     "src/shape.ts": "export abstract class Shape { abstract area(): number; }",
     "src/tagged.ts": """function mark(target: unknown, context: unknown): void {}
 @mark

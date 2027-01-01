@@ -568,7 +568,7 @@
     "release": "0.26.1 (preview)",
     "release_version": "0.26.1",
     "revised": "2026-12-08",
-    "snapshot_hash": "sha256:d4e940d9246822a5",
+    "snapshot_hash": "sha256:d59303a6a3ef7953",
     "specification": {
       "id": "doc:normative/s0ma-dsl-spec-v0-17-0",
       "path": "packages/s0ma-dsl/docs/s0ma-dsl-spec-v0.17.0.md",

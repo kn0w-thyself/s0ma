@@ -120,3 +120,25 @@ def test_invalid_ambient_declarations_only_defer_npm_consumers(project, marker):
     assert converted(plan) == {"src/plain.ts"}
     assert "TS2304" in str(plan["dependency_blockers"])
     assert not marker.exists()
+
+
+def test_invalid_package_does_not_exclude_an_independent_locked_import(project, marker):
+    path = project / "src/other.ts"
+    path.write_bytes(
+        b'import { other } from "broken";\nexport function two(): number { return other; }\n'
+    )
+    folder = "node_modules/broken"
+    entry = install(project, folder, package("broken", "module", "import"), {
+        "index.js": "export const other = 2;\n",
+        "index.d.ts": "export declare const other: UnknownType;\n",
+    })
+    lock = json.loads((project / LOCK).read_bytes())
+    lock["packages"][folder] = entry
+    lock["packages"][""]["dependencies"]["broken"] = "1.0.0"
+    write_json(project / LOCK, lock)
+    write_json(project / "package.json", {**lock["packages"][""], "type": "module"})
+    plan = json.loads(migrate(project, "--incremental", "--allow-initializers"))
+    assert "TS2304" in str(plan["dependency_blockers"])
+    assert converted(plan) == {"src/plain.ts", "src/price.ts"}
+    assert not (project.parent / "out" / folder).exists()
+    assert not marker.exists()

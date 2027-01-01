@@ -45,6 +45,7 @@ class ProjectInputs:
     imports: dict[str, dict[str, str]] = field(default_factory=dict)
     workspace: Workspace | None = None
     bundle: Bundle | None = None
+    declarations: dict[str, frozenset[str]] = field(default_factory=dict)
     unavailable: list[str] = field(default_factory=list)
     npm: dict[str, Any] = field(default_factory=dict)
 
@@ -175,7 +176,12 @@ class ProjectInputs:
             size = sum(len(v.encode()) for k, v in types.items() if k not in virtual)
             if size > remaining:
                 continue
+            if any(k in virtual and virtual[k] != v for k, v in types.items()):
+                self.unavailable.append(f"{name}: conflicting declaration installations")
+                continue
             remaining -= size
+            keys = frozenset(types)
+            self.declarations.update(dict.fromkeys(imports, keys))
             available.update(imports)
             virtual.update(types)
         return frozenset(available), virtual

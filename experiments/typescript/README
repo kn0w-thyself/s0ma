@@ -456,12 +456,14 @@ To import from another built workspace package, name the root explicitly.
     s0ma migrate typescript packages/app --project --workspace-root . --incremental --format json
 
 Use a root npm v2/v3 lock and workspaces list or a pnpm v9 lock with
-nodeLinker set to hoisted in pnpm-workspace.yaml. Use literal member
-directories or a final /*. Only installed dependencies declared by the
+either hoisted or isolated nodeLinker in pnpm-workspace.yaml. The default
+is isolated. Isolated packages need the standard node_modules/.pnpm store
+and plain version keys. Use literal member directories or a final /*. Only installed dependencies declared by the
 member are eligible. The installed link, lock target and declared member
 must agree. Build trusted members yourself first. Migration never runs
 workspace scripts. It copies JavaScript, declarations and JSON from dist,
 root license and notice files, and the package manifest without scripts.
+Source maps are omitted. Other unsupported dist assets block conversion.
 Review the contents of dist before sharing a draft. Registry dependencies
 are copied from the existing installation. The draft supports one physical
 installation per name, without optional or peer dependencies. Unsupported
@@ -474,7 +476,8 @@ Use the original workspace to refresh dependencies. The generated lock
 does not reproduce an npm install or prove that dist matches source.
 
 If npm declarations conflict during selection, the report lists sample
-diagnostics under dependency_blockers. The scan retries without npm
+diagnostics under dependency_blockers. The scan retries without packages
+that supplied invalid declarations. Unresolved conflicts defer all npm
 consumers. The final selection always gets a separate strict compilation.
 
 Use --classes with --project for named concrete classes. Each becomes a
@@ -560,7 +563,9 @@ s0ma.imports each bind one name in a module's requires list.
 
 A named import type uses {"from":"prices","kind":"type","name":"Price"}.
 The compiler checks the declaration and erases the import. The dependency
-is still pinned. The default and named forms use Node's import condition. The require form
+is still pinned. Use the explicit import type clause when every name is a
+type. An inline-only clause can still initialize a package under some
+compiler settings. The default and named forms use Node's import condition. The require form
 uses its require condition and binds the entire exports value. It also
 works for callable module.exports. A string is shorthand for namespace.
 Use a registry alias in dependencies to install two versions side by side.

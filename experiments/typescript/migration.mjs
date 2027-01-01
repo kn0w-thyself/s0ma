@@ -105,11 +105,16 @@ function readImport(sf, stmt, result, block, project) {
   if (!/^;?$/.test(sf.text.slice(specifier.end, stmt.end).trim()))
     block(stmt, 'import attributes or comment after module name are not supported');
   const bindings = clause.namedBindings;
-  const phase = sf.text.slice(clause.getStart(sf), bindings?.getStart(sf) ?? specifier.getStart(sf));
+  const phase = clause.name?.getStart(sf) === clause.getStart(sf) ? '' :
+    sf.text.slice(clause.getStart(sf), bindings?.getStart(sf) ?? specifier.getStart(sf));
   if (/^defer\b/.test(phase)) return block(stmt, 'deferred import is not supported');
   const typeOnly = clause.isTypeOnly || /^type\b/.test(phase);
   const relative = /^\.\.?\//.test(from);
   const external = project && !relative && BARE.test(from);
+  // With verbatimModuleSyntax an all-inline clause still loads the package.
+  if (external && !clause.name && !typeOnly && bindings?.elements?.length &&
+      bindings.elements.every(item => (item.propertyName ?? item.name).getStart(sf) > item.getStart(sf)))
+    return block(stmt, 'use import type or explicitly preserve package initialization');
   if (external && result.commonjs && !typeOnly)
     return block(stmt, 'use import name = require("package") for CommonJS npm bindings');
   if (external && typeOnly && (clause.name || bindings?.kind === K.NamespaceImport))
@@ -408,12 +413,15 @@ function scan(sources, project = false, options = {}) {
   });
 
   const dependencyErrors = new Set();
+  const invalidDeclarations = new Set();
   function report(diagnostic) {
     const {fileName, startPosition: pos, code, text} = diagnostic;
     const result = fileName?.startsWith(ROOT) && results.get(fileName.slice(ROOT.length));
     if (!result && probeDependencies) {
       // An ambient type conflict in an optional dependency must not prevent
       // drafting independent modules. The selected set gets a strict rescan.
+      if (fileName?.startsWith(ROOT + 'node_modules/'))
+        invalidDeclarations.add(fileName.slice(ROOT.length));
       if (dependencyErrors.size < 10) dependencyErrors.add('TS' + code + ': ' + text);
       return;
     }
@@ -470,5 +478,6 @@ function scan(sources, project = false, options = {}) {
     }
   }
   for (const result of results.values()) result.blockers = [...new Set(result.blockers)];
-  console.log(JSON.stringify({files: [...results.values()], dependencyErrors: [...dependencyErrors]}));
+  console.log(JSON.stringify({files: [...results.values()], dependencyErrors: [...dependencyErrors],
+    invalidDeclarations: [...invalidDeclarations]}));
 }

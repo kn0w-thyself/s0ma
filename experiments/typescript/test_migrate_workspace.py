@@ -159,3 +159,8 @@ def test_link_escaping_the_workspace_is_refused(tmp_path, workspace, name):
         shutil.rmtree(path)
     link(path, outside)
     assert_refused(workspace)
+
+
+def test_workspace_asset_cannot_disappear_silently(workspace):
+    (workspace / "packages/helper/dist/template.html").write_bytes(b"<p>Hello</p>")
+    assert_refused(workspace)
