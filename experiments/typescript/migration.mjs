@@ -73,28 +73,34 @@ function shadowsObject(stmt) {
     [...(clause?.namedBindings?.elements ?? [])].some(d => d.name.text === 'Object');
 }
 
-function readImport(sf, stmt, result, block) {
+function readImport(sf, stmt, result, block, project) {
   const clause = stmt.importClause;
   const from = stmt.moduleSpecifier.text;
   if (!clause) return block(stmt, 'side effect import is not supported');
-  if (clause.name) return block(stmt, 'default import is not supported');
   const specifier = stmt.moduleSpecifier;
   if (/\/[/*]/.test(sf.text.slice(stmt.getStart(sf), specifier.getStart(sf))))
     block(stmt, 'comment inside import would be lost');
   if (!/^;?$/.test(sf.text.slice(specifier.end, stmt.end).trim()))
     block(stmt, 'import attributes or comment after module name are not supported');
   const bindings = clause.namedBindings;
-  const phase = sf.text.slice(clause.getStart(sf), bindings.getStart(sf));
+  const phase = sf.text.slice(clause.getStart(sf), bindings?.getStart(sf) ?? specifier.getStart(sf));
   if (/^defer\b/.test(phase)) return block(stmt, 'deferred import is not supported');
-  const typeOnly = /^type\b/.test(phase);
+  const typeOnly = clause.isTypeOnly || /^type\b/.test(phase);
   const relative = /^\.\.?\//.test(from);
+  const external = project && !relative && BARE.test(from);
+  if (clause.name) {
+    if (!external) return block(stmt, 'default import is not supported');
+    result.imports.push({from, symbol: 'default', alias: clause.name.text, typeOnly});
+  }
+  if (!bindings) return;
   if (bindings.kind === K.NamespaceImport) {
     if (relative || !BARE.test(from))
       return block(stmt, 'namespace import requires a bare module: ' + from);
-    block(stmt, 'migrate npm bindings manually: ' + from);
+    if (!external) return block(stmt, 'migrate npm bindings manually: ' + from);
+    result.imports.push({from, symbol: '*', alias: bindings.name.text, typeOnly});
     return;
   }
-  if (!relative) return block(stmt, 'named import requires a relative module: ' + from);
+  if (!relative && !external) return block(stmt, 'named import requires a relative module: ' + from);
   if (!bindings.elements.length) return block(stmt, 'empty import is not supported');
   for (const item of bindings.elements) {
     const source = item.propertyName ?? item.name;
@@ -164,12 +170,21 @@ function checkNested(sf, block) {
     block(null, 'comment directive is not supported');
 }
 
-function inspect(sf, result) {
+function inspect(sf, result, project) {
   const text = sf.text;
   const lineAt = position => text.slice(0, position).split('\n').length;
   const block = (node, reason) => {
     result.blockers.push((node ? 'line ' + lineAt(node.getStart(sf)) + ': ' : '') + reason);
   };
+  // An entry point consisting solely of relative re-exports keeps its public
+  // surface through the original TypeScript emitter and the generated facades.
+  if (project && sf.statements.length && [...sf.statements].every(stmt =>
+      stmt.kind === K.ExportDeclaration && /^\.\.?\//.test(stmt.moduleSpecifier?.text))) {
+    checkNested(sf, block);
+    result.barrel = true;
+    result.targets = [...sf.statements].map(stmt => stmt.moduleSpecifier.text);
+    return;
+  }
   const names = new Set(), constants = new Map();
   const shadowed = [...sf.statements].some(shadowsObject);
   let end = 0, last;
@@ -191,7 +206,7 @@ function inspect(sf, result) {
     if (leading.startsWith('#!')) block(null, 'shebang is not supported');
     if (stmt.kind === K.ImportDeclaration) {
       if (leading) block(stmt, 'comment before import would be lost');
-      readImport(sf, stmt, result, block);
+      readImport(sf, stmt, result, block, project);
       continue;
     }
     const modifier = stmt.modifiers?.find(m => m.kind === K.ExportKeyword);
@@ -214,10 +229,11 @@ if (Array.isArray(sources.compare)) {
   const {compareDeclarations} = await import('./shape.mjs');
   console.log(JSON.stringify({blockers: compareDeclarations(sources.compare)}));
 } else {
-  scan(sources);
+  if (sources.project) scan(sources.sources, true, sources.npmFiles);
+  else scan(sources);
 }
 
-function scan(sources) {
+function scan(sources, project = false, npmFiles = {}) {
   if (!Array.isArray(sources)) throw Error('expected an array of sources');
   const results = new Map();
   for (const {path, text} of sources) {
@@ -245,10 +261,13 @@ function scan(sources) {
     const api = new API();
     try {
       const files = supported.map(({path, text}) => [ROOT + path, text]);
+      const installed = Object.entries(npmFiles).map(([path, text]) => [ROOT + path, text]);
       const snap = api.createSnapshot({
-        fileSystem: createFileSystemWithLib([...files, [ROOT + 'package.json', '{"type":"module"}']]),
+        fileSystem: createFileSystemWithLib([...files, ...installed, [ROOT + 'package.json', '{"type":"module"}']]),
         createPrograms: [{rootFiles: files.map(([path]) => path), compilerOptions: {
-          strict: true, types: [], declaration: true, emitDeclarationOnly: true,
+          strict: true, types: npmFiles['node_modules/@types/node/package.json'] ? ['node'] : [],
+          typeRoots: [ROOT + 'node_modules/@types'], rootDir: ROOT,
+          declaration: true, emitDeclarationOnly: !project,
           target: ScriptTarget.ES2022, module: ModuleKind.NodeNext,
           moduleResolution: ModuleResolutionKind.NodeNext,
         }}],
@@ -260,7 +279,7 @@ function scan(sources) {
         const sf = program.getSourceFile(ROOT + path);
         const result = results.get(path);
         if (sf.text !== text) result.blockers.push('source text cannot be preserved exactly');
-        if (!broken.has(ROOT + path)) inspect(sf, result);
+        if (!broken.has(ROOT + path)) inspect(sf, result, project);
       }
       const output = program.emitToString();
       for (const diagnostic of [...program.getProgramDiagnostics(), ...program.getGlobalDiagnostics(),
@@ -271,6 +290,13 @@ function scan(sources) {
         const declaration = emitted.get(ROOT + path.replace(/\.(m?)ts$/, '.d.$1ts'));
         if (declaration === undefined) result.blockers.push('no declaration output');
         else result.api = declaration;
+        if (result.barrel) {
+          const sf = program.getSourceFile(ROOT + path);
+          const checker = program.project.checker;
+          result.exports = checker.getExportsOfModule(checker.getSymbolAtLocation(sf)).map(s => s.name);
+          result.js = emitted.get(ROOT + path.replace(/\.(m?)ts$/, '.$1js'));
+          if (result.js === undefined) result.blockers.push('no barrel output');
+        }
       }
     } finally {
       api.close();

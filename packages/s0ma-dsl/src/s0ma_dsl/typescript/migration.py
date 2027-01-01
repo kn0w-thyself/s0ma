@@ -13,7 +13,9 @@ from pathlib import Path
 from typing import Any
 
 from s0ma_dsl.errors import S0maError
+from s0ma_dsl.typescript import perimeter
 from s0ma_dsl.typescript.compiler import build, encoded
+from s0ma_dsl.typescript.project_migration import ProjectInputs
 from s0ma_dsl.typescript.toolchain import node_env, toolchain
 
 _PENDING = 'pending("Confirm behavior with the owner before promotion")'
@@ -113,9 +115,14 @@ def _render(
     models: set[tuple[str, str]],
 ) -> tuple[str, dict[str, str]]:
     path = item["path"]
+    requires = []
     uses = []
     targets = {}
     for ref in item["imports"]:
+        if not ref["from"].startswith("."):
+            requires.append(ref["alias"])
+            targets[ref["from"]] = ref["from"]
+            continue
         relative = posixpath.normpath(posixpath.join(posixpath.dirname(path), ref["from"]))
         key = re.sub(r"\.(m?)js$", r".\1ts", relative)
         if key not in modules or not _IDENTIFIER.fullmatch(ref["alias"]):
@@ -132,7 +139,7 @@ def _render(
     version: 0.1.0
     intent: {_PENDING}
     exports: {_field(exports)}
-    requires: none
+    requires: {_field(requires)}
     uses: {_field(uses)}
     soft_requires: none
     runtime_only_requires: none
@@ -143,24 +150,32 @@ def _render(
 
 
 def _stage(
-    stage: Path, files: list[dict[str, Any]], modules: dict[str, str], plan: dict[str, Any]
+    stage: Path, files: list[dict[str, Any]], modules: dict[str, str], plan: dict[str, Any],
+    project: ProjectInputs | None,
 ) -> None:
     (stage / "src").mkdir(parents=True)
     (stage / "tests").mkdir()
-    settings = {"language": "typescript", "runtime": "node", "mode": "migration"}
-    package = {"private": True, "type": "module", "s0ma": settings}
-    (stage / "package.json").write_bytes(encoded(package).encode())
+    settings: dict[str, Any] = {"language": "typescript", "runtime": "node", "mode": "migration"}
+    if project:
+        project.stage(stage, settings)
+    else:
+        package = {"private": True, "type": "module", "s0ma": settings}
+        (stage / "package.json").write_bytes(encoded(package).encode())
     models = {
         (item["path"], part["name"])
         for item in files for part in item["declarations"] if part["kind"] == "MODEL"
     }
     targets = {}
     for item, entry in zip(files, plan["files"], strict=True):
+        if item.get("barrel"):
+            continue
         text, targets[item["path"]] = _render(item, modules, entry["exports"], models)
         (stage / entry["destination"]).write_bytes(text.encode())
     build(stage, stage / "build", no_cache=True)
     pairs = []
     for item in files:
+        if item.get("barrel"):
+            continue
         declaration = stage / "build" / (modules[item["path"]] + ".d.mts")
         pairs.append({
             "path": item["path"], "original": item["api"],
@@ -169,12 +184,18 @@ def _stage(
         })
     plan["blockers"].extend(_analyze({"compare": pairs})["blockers"])
     if not plan["blockers"]:
+        if project:
+            project.compatibility(stage, files, plan)
         plan["declarations_match"] = True
         receipt = {**plan, "applied": True}
         (stage / "s0ma-migration.json").write_bytes(encoded(receipt).encode())
 
 
-def migrate(source: Path, output: Path | None, *, apply: bool) -> dict[str, Any]:
+def migrate(
+    source: Path, output: Path | None, *, apply: bool, project: bool = False,
+    source_root: str | None = None, test_root: str | None = None, register: bool = False,
+    inventory_only: bool = False,
+) -> dict[str, Any]:
     """Preview and apply run the same checks. Only a complete project may be published."""
     plan: dict[str, Any] = {
         "schema": "s0ma-typescript-migration@1-experiment",
@@ -182,6 +203,11 @@ def migrate(source: Path, output: Path | None, *, apply: bool) -> dict[str, Any]
         "layer": "DOMAIN", "mode": "migration", "behavior_verified": False,
     }
     try:
+        if not project and (source_root is not None or test_root is not None
+                            or register or inventory_only):
+            raise ValueError("Use --project to select roots, inventory or register a project")
+        if (register or inventory_only) and (apply or output is not None):
+            raise ValueError("Inventory and registration cannot be combined with conversion")
         if apply and output is None:
             raise ValueError("--apply requires --output-dir NEW_DIRECTORY")
         if output is not None:
@@ -189,18 +215,52 @@ def migrate(source: Path, output: Path | None, *, apply: bool) -> dict[str, Any]
                 raise ValueError("Choose a new output directory under an existing directory")
             if output.resolve().is_relative_to(source.resolve()):
                 raise ValueError("Choose an output directory outside the source")
-        raw = _sources(source)
-        files = _analyze([
+        inputs = None
+        if project:
+            plan["schema"] = "s0ma-typescript-project-migration@1-experiment"
+            roster, raw, tests = perimeter.inventory(
+                source, "src" if source_root is None else source_root,
+                "tests" if test_root is None else test_root,
+            )
+            inputs = ProjectInputs(source.resolve(), roster, raw, tests)
+            plan["roster"] = roster
+            plan["registered"] = perimeter.registered(source, roster)
+            if inventory_only:
+                if register:
+                    perimeter.register(source, roster)
+                    plan["registered"] = True
+                return plan
+            inputs.validate()
+        else:
+            raw = _sources(source)
+        sources = [
             # ECMAScript treats CR CRLF as two line terminators. Replacing
             # CRLF alone would leave a new CRLF and lose a template newline.
             {"path": path, "text": re.sub(r"\r\n?", "\n", data.decode("utf-8"))}
             for path, data in raw.items()
-        ])["files"]
+        ]
+        if inputs:
+            request = {"sources": sources, "project": True}
+            files = _analyze(request)["files"]
+            virtual = inputs.dependencies(files)
+            if virtual:
+                files = _analyze({**request, "npmFiles": virtual})["files"]
+                plan["imports"] = inputs.imports
+        else:
+            files = _analyze(sources)["files"]
         modules: dict[str, str] = {}
         seen: set[str] = set()
         for item in files:
             path = item["path"]
-            name = Path(path).stem.replace("-", "_")
+            if item.get("barrel"):
+                plan["files"].append({
+                    "path": path, "sha256": "sha256:" + hashlib.sha256(raw[path]).hexdigest(),
+                    "module": None, "exports": item.get("exports", []),
+                    "destination": "compat/" + path[:-2] + "js", "declarations": [],
+                })
+                plan["blockers"].extend(f"{path}: {reason}" for reason in item["blockers"])
+                continue
+            name = inputs.module(path, seen) if inputs else Path(path).stem.replace("-", "_")
             if not _IDENTIFIER.fullmatch(name) or name.lower() in seen:
                 item["blockers"].append(f"invalid or duplicate module name {name!r}")
             seen.add(name.lower())
@@ -217,14 +277,21 @@ def migrate(source: Path, output: Path | None, *, apply: bool) -> dict[str, Any]
                 ],
             })
             plan["blockers"].extend(f"{path}: {reason}" for reason in item["blockers"])
+        if not modules:
+            plan["blockers"].append("Expected at least one implementation module")
         if plan["blockers"]:
             return plan
         parent = output.parent if apply and output is not None else None
         with tempfile.TemporaryDirectory(dir=parent, prefix="s0ma-migrate-") as temp:
             stage = Path(temp).resolve() / "project"
-            _stage(stage, files, modules, plan)
+            _stage(stage, files, modules, plan, inputs)
+            if not plan["blockers"] and inputs:
+                inputs.check_unchanged()
+                if register:
+                    perimeter.register(source, inputs.roster)
+                    plan["registered"] = True
             if not plan["blockers"] and apply and output is not None:
-                if _sources(source) != raw or os.path.lexists(output):
+                if (not inputs and _sources(source) != raw) or os.path.lexists(output):
                     raise ValueError("Inputs or destination changed during migration")
                 stage.rename(output)
                 plan["applied"] = True

@@ -46,7 +46,7 @@ Effects are read from the thing itself wherever the thing declares them: `none`,
 | s0ma migrate-ext | `cli:s0ma/migrate-ext` | One-shot migration from the pre-2.0.0 letter-o extension family to .s0ma / .s0ma.json / .s0ma.map (build manifest build.s0ma.json): renames files, rewrites the legacy [tool.*] config table to [tool.s0ma], and removes legacy cache directories. Idempotent; refuses to overwrite existing targets. | read, write | bound |
 | s0ma migrate-layout | `cli:s0ma/migrate-layout` | One-shot migration: clean legacy __s0ma_cache__/ and per-layer subdirs from the project's build directory, then run a fresh `s0ma build`. Idempotent. | read, write | bound |
 | s0ma migrate grammar | `cli:s0ma/migrate/grammar` | Materialise explicit semantic state. Dry-run by default; use --apply for an atomic whole-project rewrite. | read, write | exception |
-| s0ma migrate typescript | `cli:s0ma/migrate/typescript` | Preview a TypeScript leaf as a separate s0ma project (experimental). | read, write | bound |
+| s0ma migrate typescript | `cli:s0ma/migrate/typescript` | Preview a TypeScript module or project as a separate s0ma draft (experimental). | read, write | bound |
 | s0ma new | `cli:s0ma/new` | Scaffold a new .s0ma file from a template, or initialize a whole project (`s0ma new project <dir>`) | read, write | bound |
 | s0ma score | `cli:s0ma/score` | Self-knowledge score: a single number + a three-faculty breakdown for a s0ma project (text or --format json). | read | bound |
 | s0ma studi0 | `cli:s0ma/studi0` | Serve the studi0 viewer for a built s0ma project on loopback | network, read, subprocess, write | bound |

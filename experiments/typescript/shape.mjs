@@ -30,9 +30,13 @@ function inspect(sf, side, paths) {
       const clause = node.importClause;
       const from = node.moduleSpecifier.text;
       const target = side === 'generated' ? from : paths[from];
-      if (!target || clause?.name || clause?.namedBindings?.kind !== SyntaxKind.NamedImports)
-        fail('unsupported declaration import ' + from);
-      for (const binding of clause.namedBindings.elements) {
+      if (!target || !clause) fail('unsupported declaration import ' + from);
+      if (clause.name) bindings.push([target, 'default', clause.name.text]);
+      if (clause.namedBindings?.kind === SyntaxKind.NamespaceImport) {
+        bindings.push([target, '*', clause.namedBindings.name.text]);
+        continue;
+      }
+      for (const binding of clause.namedBindings?.elements ?? []) {
         bindings.push([target, binding.propertyName?.text ?? binding.name.text, binding.name.text]);
       }
       continue;

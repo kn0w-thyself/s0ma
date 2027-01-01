@@ -147,6 +147,21 @@ def smoke(work):
     assert debt["pending"] and debt["gate"]["passes"] is None
     assert debt["faculties"]["metacognition"]["metrics"]["declared_test_evidence"]["covered"] == 0
     assert json.loads(command("verify-host", *host, *output, cwd=draft))["build"] == debt["build"]
+    # Cross the package boundary with a Node workspace and an original test.
+    existing = work / "fee app"
+    (existing / "src").mkdir(parents=True)
+    (existing / "tests").mkdir()
+    (existing / "src/shipping.ts").write_bytes(leaf.read_bytes())
+    (existing / "package.json").write_bytes(b'{"type":"module"}')
+    (existing / "tests/fee.cjs").write_bytes(
+        b"require('node:assert').strictEqual(require('../src/shipping.js').fee(100), 500);"
+    )
+    migrated = work / "fee draft"
+    request = ("migrate", "typescript", existing, "--project")
+    assert json.loads(command(*request, "--register", *output))["registered"]
+    plan = json.loads(command(*request, "--output-dir", migrated, "--apply", *output))
+    assert plan["declarations_match"] and not plan["behavior_verified"]
+    run("node", "compat/tests/fee.cjs", cwd=migrated, env=env)
     # Reuse only the offline package fixture. All commands run through the
     # installed wheel with a separate tools prefix outside the checkout.
     from test_npm_lock import lock

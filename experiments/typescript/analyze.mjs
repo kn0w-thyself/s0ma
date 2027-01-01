@@ -86,7 +86,7 @@ function enforce(unit, sf, checker, dispatcher, resolve) {
     node.forEachChild(walk);
   }
   for (const stmt of sf.statements) {
-    if (stmt.kind === K.ImportDeclaration || stmt.kind === K.ImportEqualsDeclaration || stmt.kind === K.ExportDeclaration) {
+    if (stmt.kind === K.ImportDeclaration || stmt.kind === K.ExportDeclaration) {
       if (!unit.example && authored(unit, sf, stmt))
         reject('imports and exports belong to the module header');
       if (stmt.moduleSpecifier && !modules.has(stmt.moduleSpecifier.text))

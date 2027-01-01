@@ -535,7 +535,9 @@ _SIDE_EFFECTS: Mapping[str, tuple[tuple[str, ...], str]] = {
     ),
     "migrate/typescript": (
         ("read", "write"),
-        "It checks a TypeScript leaf in temporary storage. With --apply it writes "
+        "It previews a TypeScript leaf or project in temporary storage. "
+        "--inventory stops before compilation. --register records the project roster "
+        "under .s0ma. With --apply it writes "
         "a separate project with pending contracts and a migration receipt.",
     ),
     "migrate-ext": (

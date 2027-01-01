@@ -22,8 +22,11 @@ Historical entries describe artifacts as they were named at the time.
   source maps with embedded TypeScript. Import typed ES modules and
   CommonJS packages from an installed npm v2 or v3 lockfile, including
   scoped packages, subpaths, registry aliases and companion declarations.
-  Preview a leaf with `s0ma migrate typescript SOURCE`. Applying creates a
-  separate project with pending contracts and compares emitted declarations.
+  Preview a leaf with `s0ma migrate typescript SOURCE`. Add `--project` to
+  inventory a Node package, optionally register it in place and convert
+  supported modules together. Applying compares emitted declarations and
+  creates a separate draft with pending contracts, compatibility entry
+  points and copies of existing test sources.
   Static verification rebuilds without executing the application. Verified
   projects use the Python scoring policy in a versioned TypeScript report. Authoring MCP
   can check and build TypeScript, then run trusted examples and verify

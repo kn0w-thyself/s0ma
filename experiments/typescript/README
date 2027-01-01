@@ -349,6 +349,53 @@ doc references and declared tests before attempting a release build. An API
 match on a draft does not establish behavior or make the rest of a repository
 part of its score.
 
+Migrate an existing Node project
+--------------------------------
+
+Keep the original runnable. Start with a list of files and their roles.
+Select different directories with --source-root lib --test-root checks.
+
+    s0ma migrate typescript app --project --inventory --format json
+    s0ma migrate typescript app --project --inventory --register
+    s0ma migrate typescript app --project --format json
+    s0ma migrate typescript app --project --apply --output-dir app-draft
+    cd app-draft
+    s0ma verify .
+    node --test compat/tests/price.test.mjs
+
+The last command runs trusted code. Substitute an existing test path.
+Neither inventory nor conversion runs your application, install scripts
+or tests. Inventory works without the compiler, including for unsupported
+source. Registration is optional. It creates only .s0ma/typescript-roster.json
+inside the original project. Repeating it is safe. A changed registration
+blocks conversion until you review the differences and move the old
+roster aside. Registration alone creates no declarations or score.
+
+Set type to module in package.json. Use src for production .ts or .mts
+files and tests for the original suite. Colocated .test and .spec files
+also count as tests. The inventory hashes code outside the roots, root
+configuration and assets under the roots. It excludes .git, .s0ma and
+node_modules. The scan accepts up to 20,000 entries and 64 MiB of inputs,
+with no symlinks. An unsupported production file blocks the entire draft.
+The leaf restrictions above still apply with these additions.
+
+* Nested paths distinguish repeated filenames. Pure relative re-export
+  entry points (barrels) remain in compat. Import the implementation
+  directly inside converted modules.
+* Use locked npm default, named and namespace imports. Give a local
+  binding the same meaning across files. The draft copies the lock and
+  selected dependency files into its own node_modules. Project scripts,
+  test-only dependencies, assets and other configuration are not copied.
+  Review the dependency list before any reinstall or distribution.
+* compat preserves relative test paths and exports only the original API
+  at each .js or .mjs path. Use your existing test runner for TypeScript
+  tests. Check test fixtures, tooling and import paths before comparing
+  both runs. The receipt lists compatibility hashes at conversion time.
+
+Only the converted src and tests roots count toward s0ma verification and
+scoring. The compat directory is outside them. Run your behavioral checks
+separately before deciding whether to switch over.
+
 Use installed npm packages
 --------------------------
 

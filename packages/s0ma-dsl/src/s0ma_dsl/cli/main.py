@@ -3736,9 +3736,20 @@ class S0maCLI:
         )
         migrate_ts = migrate_subs.add_parser(
             "typescript",
-            help="Preview a TypeScript leaf as a separate s0ma project (experimental).",
+            help="Preview a TypeScript module or project as a separate s0ma draft (experimental).",
         )
         migrate_ts.add_argument("source", help="A .ts or .mts file, or a directory of modules")
+        migrate_ts.add_argument(
+            "--project", action="store_true", help="Inventory and convert a Node project"
+        )
+        migrate_ts.add_argument("--source-root", help="Project sources relative to SOURCE (src)")
+        migrate_ts.add_argument("--test-root", help="Project tests relative to SOURCE (tests)")
+        migrate_ts.add_argument(
+            "--inventory", action="store_true", help="Stop after inventory, without compiling"
+        )
+        migrate_ts.add_argument(
+            "--register", action="store_true", help="Record the roster under SOURCE/.s0ma"
+        )
         migrate_ts.add_argument("--output-dir", help="New directory outside the source tree")
         migrate_ts.add_argument("--apply", action="store_true", help="Create the verified draft")
         migrate_ts.add_argument(
@@ -8083,15 +8094,27 @@ class S0maCLI:
             print("Select a TypeScript source without project overrides.", file=sys.stderr)
             return EXIT_USAGE_ERROR
         output = Path(args.output_dir) if args.output_dir else None
-        plan = migrate(Path(args.source), output, apply=args.apply)
+        plan = migrate(
+            Path(args.source), output, apply=args.apply, project=args.project,
+            source_root=args.source_root, test_root=args.test_root,
+            register=args.register, inventory_only=args.inventory,
+        )
         rows = [
             f"{item['path']} -> {item['destination']} ({', '.join(item['exports'])})"
             for item in plan["files"]
         ]
+        if "roster" in plan:
+            for entry in plan["roster"]["files"]:
+                if args.inventory or entry["role"] != "source":
+                    rows.append(f"{entry['role']}: {entry['path']}")
+            if plan.get("registered"):
+                rows.append("Registered in .s0ma/typescript-roster.json")
         rows.extend(plan["blockers"])
-        if not plan["blockers"]:
+        if not plan["blockers"] and not args.inventory:
             rows.append(
                 f"Created {output}." if plan["applied"] else
+                "Use --output-dir NEW_DIRECTORY --apply to create a separate draft."
+                if args.register else
                 "Preview only. Use --output-dir NEW_DIRECTORY --apply to write the project."
             )
             rows.append("Review the DOMAIN layer and pending contracts. Run your behavior tests.")

@@ -557,7 +557,7 @@
       "errors": [],
       "governed_by": [],
       "id": "cli:s0ma/migrate/typescript",
-      "intent": "Preview a TypeScript leaf as a separate s0ma project (experimental).",
+      "intent": "Preview a TypeScript module or project as a separate s0ma draft (experimental).",
       "public_name": "s0ma migrate typescript",
       "side_effects": [
         "read",
@@ -4625,6 +4625,6 @@
   "source": {
     "model_schema": "s0ma-docs-model@1",
     "release_version": "0.26.1",
-    "snapshot_hash": "sha256:dbab81dd9c97b85d"
+    "snapshot_hash": "sha256:0f8fed21493e814c"
   }
 }
