@@ -73,6 +73,95 @@ Look for three tests and an example that prints 750. Check and build
 cover the whole project, including tests. Use one named example at a
 time. The old probe.py and run.py exercise the same implementation.
 
+Add a documented rule
+---------------------
+
+You can try this in the shop you just built. Create src/shipping_domain.s0ma
+and copy the block below. The module name must match the filename. A module
+lists its imports and exports. A public function names the promise it makes
+and the outcomes it forbids. Write none explicitly for inapplicable fields.
+An unresolved field can use pending("reason") where the spec allows it.
+Strict mode will flag the unfinished work.
+
+The four-space margin belongs to s0ma. Inside the function, indent further
+as you would in TypeScript. The guide checks a declaration. The example tests
+what the function actually returns. Either can fail independently.
+
+```s0ma
+module shipping_domain
+    layer: DOMAIN
+    version: 0.1.0
+    intent: "Calculate delivery charges from the order subtotal."
+    exports: [delivery_cents]
+    requires: none
+    uses: none
+    soft_requires: none
+    runtime_only_requires: none
+    deferred_requires: none
+    exports_helpers: none
+
+nerve delivery_cents :: DOMAIN
+    kind: FUNCTION
+    visibility: PUBLIC
+    intent: "Price delivery in cents."
+    expects: "A subtotal in whole cents."
+    guarantees: "Delivery costs 400 cents below 5000 cents and is free from 5000 cents."
+    forbids: "Never quote delivery for a negative subtotal."
+    evaluates_at: FUNCTION_BOUNDARY
+    provides: none
+    returns: none
+    raises: none
+    interface: none
+    latency_ms: none
+    depends_on: none
+    internal: none
+    expected_exceptions: none
+    consumes_via_dict: none
+    declares_attributes: none
+    covered_by: none
+    ---
+    function delivery_cents(subtotal: number): number {
+      if (subtotal < 0) throw new RangeError("negative subtotal");
+      return subtotal >= 5000 ? 0 : 400;
+    }
+
+doc-guide shipping_guide
+    intent: "Explain when delivery becomes free."
+    format: markdown
+    output: docs/shipping_guide.md
+    covers: [nerve::delivery_cents]
+    asserts: [nerve::delivery_cents.visibility == PUBLIC]
+    examples: [example::shipping_boundary]
+    ---
+    At exactly 5000 cents, {{nerve::delivery_cents}} returns zero.
+
+example shipping_boundary
+    intent: "Try both sides of the free delivery threshold and a negative amount."
+    demonstrates: [nerve::delivery_cents]
+    runs_in: standalone
+    ---
+    import { delivery_cents } from "./shipping_domain.mjs";
+    if (delivery_cents(5000) !== 0) throw Error("expected free delivery");
+    if (delivery_cents(4999) !== 400) throw Error("expected 400 cents");
+    try {
+      delivery_cents(-1);
+      throw Error("expected rejection");
+    } catch (error) {
+      if (!(error instanceof RangeError)) throw error;
+    }
+    console.log("shipping ok");
+```
+
+    s0ma check --mode strict
+    s0ma build --mode strict
+    s0ma examples run src shipping_boundary --node node
+
+Expect shipping ok. Change >= to > in delivery_cents and rebuild. The guide
+still describes a public function. Running the example now catches the
+off-by-one error. Restore >= and rebuild before continuing. The preview
+checks documentation references and assertions. It does not render the
+guide to disk.
+
 Installed preview
 -----------------
 

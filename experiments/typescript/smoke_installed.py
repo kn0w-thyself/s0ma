@@ -121,6 +121,27 @@ def smoke(work):
     )
     assert example["stdout"].strip() == "750"
     assert receipt["build"] == tests["build"] == example["build"]
+    # Exercise exactly what an author sees in the installed package.
+    guide = prefix / "node_modules/s0ma-typescript-tools-local/README"
+    source = guide.read_text(encoding="utf-8").split("```s0ma\n")[1].split("```")[0]
+    addition = root / "src/shipping_domain.s0ma"
+    addition.write_bytes(source.encode())
+    command("check", "--mode", "strict", cwd=root)
+    command("build", "--mode", "strict", cwd=root)
+    shipping = ("examples", "run", "src", "shipping_boundary", *host)
+    assert command(*shipping, cwd=root).strip() == "shipping ok"
+    addition.write_bytes(source.replace(">= 5000", "> 5000").encode())
+    command("build", "--mode", "strict", cwd=root)
+    try:
+        command(*shipping, cwd=root)
+    except subprocess.CalledProcessError as error:
+        assert "expected free delivery" in error.stderr
+    else:
+        raise AssertionError("The guide's threshold mutation escaped its example")
+    addition.write_bytes(source.encode())
+    command("build", "--mode", "strict", cwd=root)
+    assert command(*shipping, cwd=root).strip() == "shipping ok"
+    print("Installed guide passed and its example caught a changed delivery threshold.")
     print(
         "Wheel and npm archives passed. Seven modules, three tests, example returned 750."
     )
