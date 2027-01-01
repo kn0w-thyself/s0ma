@@ -251,8 +251,8 @@ def _verify(root: Path, gate_mode: str | None, score: bool) -> dict[str, Any]:
 def _score(
     root: Path, entries: list[ModuleManifestEntry], mode: StrictnessMode, gate_mode: str | None
 ) -> dict[str, Any]:
-    """Share coverage semantics with Python. Keep Node's narrower metric explicit."""
-    from s0ma_dsl.cli.score import MODE_FLOORS, _has_pending_semantic_debt, _public_nerve_coverage
+    """Score only a fully verified, reproducible project with an exact inventory."""
+    from s0ma_dsl.cli.score import _has_pending_semantic_debt, assess_evidence
     from s0ma_dsl.typescript.compiler import parse
 
     modules = {
@@ -261,26 +261,33 @@ def _score(
         )
         for entry in entries
     }
-    total, documented, tested = _public_nerve_coverage(
-        modules, {e.name for e in entries if e.role == "source"}
+    production = {entry.name for entry in entries if entry.role == "source"}
+    # Unmanaged code, drift and resolution errors have already blocked
+    # verification. Count mapped modules once, never sidecars or runtime files.
+    result = assess_evidence(
+        modules=modules,
+        production_names=production,
+        filenames={entry.name: entry.source for entry in entries},
+        surface={"componentized": len(entries), "adopted": 0, "unknown": 0},
+        discovered_component_count=len(modules),
+        resolution=[],
+        parse_validate=[],
+        gate_mode=gate_mode,
     )
-    overall = 50 * (documented + tested) / total if total else None
-    floor = MODE_FLOORS[gate_mode] if gate_mode else None
-    pending = _has_pending_semantic_debt(modules)
-    passes = (
-        None
-        if floor is None
-        else (overall is not None and overall >= floor and not (gate_mode == "release" and pending))
-    )
+    metrics = result["faculties"]["metacognition"]["metrics"]
     return {
-        "schema": "s0ma-typescript-score@1-experiment",
-        "metric": "mean_public_doc_and_test_coverage",
-        "public_nerves": total,
-        "doc_ref_covered": documented,
-        "declared_test_evidence": tested,
-        "pending": pending,
-        "overall": overall,
-        "gate": {"mode": gate_mode, "floor": floor, "passes": passes},
+        "schema": "s0ma-typescript-score@2-experiment",
+        "project": root.name,
+        "root": str(root),
+        "metric": "self_knowledge",
+        "module_count": len(modules),
+        "public_nerves": result["public_nerve_count"],
+        "doc_ref_covered": metrics["doc_ref_coverage"]["covered"],
+        "declared_test_evidence": metrics["declared_test_evidence"]["covered"],
+        "pending": _has_pending_semantic_debt(modules),
+        "exempt_set": {"total": 0},
+        "perimeter": ["src", "tests"],
+        **result,
     }
 
 

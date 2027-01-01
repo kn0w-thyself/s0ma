@@ -287,11 +287,9 @@ def dispatch(
                 f"Verified {data['build']} against a fresh static build. No application code ran."
             )
             if args.command == "score":
-                pct = data["overall"]
-                summary = "n/a" if pct is None else f"{pct:.1f}%"
-                message += f" Public documentation and declared test coverage (mean) {summary}."
-                if args.gate_mode:
-                    message += " Gate passed." if data["gate"]["passes"] else " Gate failed."
+                from s0ma_dsl.cli.score import _render_text
+
+                message += "\n" + _render_text(data)
             _report(args, data, message)
             return int(args.command == "score" and args.gate and not data["gate"]["passes"])
         return _run(args, root, dest, override)
