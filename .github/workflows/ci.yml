@@ -88,6 +88,7 @@ jobs:
       - run: uv sync --locked --all-packages --all-extras
       - run: npm ci --ignore-scripts --no-audit --no-fund
         working-directory: experiments/typescript
+      - run: uv run python -m unittest discover -s editors
       - run: npm test
         working-directory: experiments/typescript
         env:
