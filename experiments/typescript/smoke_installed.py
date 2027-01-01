@@ -147,6 +147,18 @@ def smoke(work):
     assert debt["pending"] and debt["gate"]["passes"] is None
     assert debt["faculties"]["metacognition"]["metrics"]["declared_test_evidence"]["covered"] == 0
     assert json.loads(command("verify-host", *host, *output, cwd=draft))["build"] == debt["build"]
+    # Reuse only the offline package fixture. All commands run through the
+    # installed wheel with a separate tools prefix outside the checkout.
+    from test_npm_lock import lock
+
+    installed = work / "locked shop"
+    command("new", "project", installed, "--language", "typescript")
+    lock(installed, nested=True)
+    command("build", "--mode", "release", cwd=installed)
+    evidence = json.loads(command("verify", ".", *output, cwd=installed))
+    result = json.loads(command("test", *host, "--expected-build", evidence["build"], cwd=installed))
+    assert len(result["tests"]) == 3
+    print("Installed migration, scoring and nested npm imports passed.")
     # Exercise exactly what an author sees in the installed package.
     guide = prefix / "node_modules/s0ma-typescript-tools-local/README"
     source = guide.read_text(encoding="utf-8").split("```s0ma\n")[1].split("```")[0]

@@ -13,7 +13,7 @@ from typing import TYPE_CHECKING, Any
 from s0ma_dsl.codegen.build_manifest import ModuleManifestEntry
 from s0ma_dsl.config import StrictnessMode
 from s0ma_dsl.errors import S0maError
-from s0ma_dsl.typescript.compiler import SCHEMA, build, project_settings
+from s0ma_dsl.typescript.compiler import SCHEMA, StaticAnalysis, build, project_settings
 from s0ma_dsl.typescript.publish import require_unlocked
 
 if TYPE_CHECKING:
@@ -191,9 +191,12 @@ def _verify(root: Path, gate_mode: str | None, score: bool) -> dict[str, Any]:
         raise ValueError("The temporary directory is inside the project. Set TMPDIR elsewhere.")
 
     findings: list[S0maError] = []
+    analysis = StaticAnalysis() if score else None
     with tempfile.TemporaryDirectory(prefix="s0ma-verify-") as scratch:
         fresh = Path(scratch).resolve() / "build"
-        regenerated = build(root, fresh, mode=mode, no_cache=True, warnings=findings)
+        regenerated = build(
+            root, fresh, mode=mode, no_cache=True, warnings=findings, analysis=analysis
+        )
         expected = _inventory(fresh)
 
     # Settle concurrent edits first so they are not reported as build drift.
@@ -243,37 +246,47 @@ def _verify(root: Path, gate_mode: str | None, score: bool) -> dict[str, Any]:
         "managed_coverage": {"numerator": len(entries), "denominator": len(sources)},
     }
 
-    if score:
-        report.update(_score(root, entries, mode, gate_mode))
+    if analysis is not None:
+        report.update(_score(root, entries, analysis, gate_mode))
         if _inputs(root) != (inputs, sources):
             raise ValueError("Project changed while scoring.")
     return report
 
 
 def _score(
-    root: Path, entries: list[ModuleManifestEntry], mode: StrictnessMode, gate_mode: str | None
+    root: Path, entries: list[ModuleManifestEntry], analysis: StaticAnalysis, gate_mode: str | None
 ) -> dict[str, Any]:
     """Score only a fully verified, reproducible project with an exact inventory."""
     from s0ma_dsl.cli.score import _has_pending_semantic_debt, assess_evidence
-    from s0ma_dsl.typescript.compiler import parse
+    from s0ma_dsl.resolver import dependency
+    from s0ma_dsl.semantic.validator import IntraModuleValidator
 
-    modules = {
-        entry.name: parse(
-            (root / entry.source).read_text(encoding="utf-8"), entry.source, mode=mode
-        )
-        for entry in entries
-    }
+    # Authoring mode controls build admission, never which diagnostics earn
+    # credit. Reuse the verifier's exact AST and language-specific symbol facts.
+    modules = analysis.modules
     production = {entry.name for entry in entries if entry.role == "source"}
-    # Unmanaged code, drift and resolution errors have already blocked
-    # verification. Count mapped modules once, never sidecars or runtime files.
+    filenames = {entry.name: entry.source for entry in entries}
+    release = StrictnessMode.RELEASE
+    diagnostics = [
+        finding
+        for name, module in modules.items()
+        for finding in IntraModuleValidator(
+            mode=release, filename=filenames[name]
+        ).validate_declarations(module)
+    ]
+    resolution = dependency.resolve_dependencies(
+        modules, mode=release, filenames=filenames, check_imports=False, evidence=analysis.evidence
+    )
+    # Registration measures files. The structural metrics count each production
+    # module and its declarations, excluding test modules and generated sidecars.
     result = assess_evidence(
         modules=modules,
         production_names=production,
-        filenames={entry.name: entry.source for entry in entries},
+        filenames=filenames,
         surface={"componentized": len(entries), "adopted": 0, "unknown": 0},
-        discovered_component_count=len(modules),
-        resolution=[],
-        parse_validate=[],
+        discovered_component_count=sum(1 + len(modules[n].all_declarations) for n in production),
+        resolution=list(resolution),
+        parse_validate=diagnostics,
         gate_mode=gate_mode,
     )
     metrics = result["faculties"]["metacognition"]["metrics"]

@@ -69,11 +69,14 @@ Verify the build without running it
 
 Verify recompiles in a temporary directory and compares the whole output,
 including the manifest. It rejects extra executable files in src or tests.
-It says nothing about files elsewhere in the repository. The TypeScript score uses the same three faculties,
-coverage calculations, gate floors and release debt checks as Python on
-verified projects. Read the versioned s0ma-typescript-score@2-experiment
-report for the breakdown. The perimeter covers src and tests. Unmanaged
-files there block scoring, and Python adoption exemptions do not apply. Neither command runs tests.
+It says nothing about files elsewhere in the repository.
+
+On verified projects the TypeScript score uses the same three faculties,
+coverage calculations, gate floors and release debt checks as Python.
+Release diagnostics determine credit even on a development build. Read
+the s0ma-typescript-score@2-experiment report for the breakdown. Unmanaged
+code in src or tests blocks scoring. Python adoption exemptions do not
+apply. Neither command runs tests.
 
 These three commands execute the trusted application. They require an
 explicit Node executable. Pin any of them to the same manifest with
@@ -330,7 +333,8 @@ Accept a .ts or .mts file or a directory of modules. Named exported
 functions become FUNCTION nerves, private functions become helpers, and
 interfaces and literal constants become cells. Use named relative imports
 with .js or .mjs specifiers. Files must have unique stems after changing
-hyphens to underscores. The scan excludes .git and node_modules. Unsupported
+hyphens to underscores. Registered component names must remain unique
+across modules. The scan excludes .git and node_modules. Unsupported
 code in scope, JSX, external dependencies, directives, top-level effects
 and type errors block conversion. It uses the preview's strict NodeNext
 settings and never loads a project plugin or inherits a tsconfig.
@@ -358,7 +362,8 @@ and exported subpaths. Use a package-lock.json v3 and keep node_modules
 beside build. Reinstall with npm ci --ignore-scripts before rebuilding.
 
 The compiler checks the installed versions against the lock and declared
-ranges. It resolves ESM imports with Node and uses only the selected
+ranges. It links ES modules without evaluating them and checks declared
+value exports against runtime names. It uses only the selected
 packages' manifests and type declarations in the virtual compiler. It
 hashes the installed files of those packages, including nested or hoisted
 dependencies. The managed host checks these records before importing

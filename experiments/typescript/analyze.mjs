@@ -274,6 +274,23 @@ function exportsOf(program, sf) {
   }).map(symbol => symbol.name));
 }
 
+function checkInstalledExports(program) {
+  const pending = new Map(Object.entries(units[0]?.npmExports ?? {}));
+  for (const unit of units) {
+    if (!pending.size) return;
+    for (const stmt of program.getSourceFile(file(unit.name)).statements) {
+      if (stmt.kind !== K.ImportDeclaration) continue;
+      const specifier = stmt.moduleSpecifier.text;
+      if (!pending.has(specifier)) continue;
+      const provided = new Set(pending.get(specifier));
+      for (const symbol of exportsOf(program, stmt.moduleSpecifier)) {
+        if (!provided.has(symbol)) throw Error(specifier + ': missing JS export ' + symbol);
+      }
+      pending.delete(specifier);
+    }
+  }
+}
+
 const api = new API();
 try {
   const snap = api.createSnapshot({
@@ -306,6 +323,7 @@ try {
   if (diagnostics.length) {
     console.log(JSON.stringify({diagnostics: diagnostics.map(diagnose)}));
   } else {
+    checkInstalledExports(program);
     const {edges, references} = analyze(program);
     const output = program.emitToString();
     if (output.emitSkipped || output.diagnostics.length) throw Error('emit failed');

@@ -19,13 +19,24 @@ function isRegistryType(type) {
   return members.every(member => member.kind === SyntaxKind.TypeLiteral);
 }
 
-function inspect(sf, side) {
+function inspect(sf, side, paths) {
+  const bindings = [];
   const fail = why => { throw new Unsupported(`${side}: ${why}`); };
   const declarations = new Map(), exported = new Set(), typeOnly = new Set();
   let listed = false, registry = false;
   if (/^\s*\/\/\/\s*<reference\b/m.test(sf.text)) fail('unsupported reference directive');
   for (const node of sf.statements) {
-    if (node.kind === SyntaxKind.ImportDeclaration) continue;
+    if (node.kind === SyntaxKind.ImportDeclaration) {
+      const clause = node.importClause;
+      const from = node.moduleSpecifier.text;
+      const target = side === 'generated' ? from : paths[from];
+      if (!target || clause?.name || clause?.namedBindings?.kind !== SyntaxKind.NamedImports)
+        fail('unsupported declaration import ' + from);
+      for (const binding of clause.namedBindings.elements) {
+        bindings.push([target, binding.propertyName?.text ?? binding.name.text, binding.name.text]);
+      }
+      continue;
+    }
     if (node.kind === SyntaxKind.ExportDeclaration) {
       if (node.moduleSpecifier || node.isTypeOnly || node.exportClause?.kind !== SyntaxKind.NamedExports)
         fail('unsupported export form; use a local export { type Model, fn } list');
@@ -68,38 +79,53 @@ function inspect(sf, side) {
     if (typeOnly.has(name) && declarations.get(name).kind !== 'interface')
       fail(`${name} is a value but is exported as type only`);
   }
-  return {declarations, exported};
+  return {declarations, exported, bindings: JSON.stringify(bindings.sort())};
 }
 
-export function compareDeclarations(original, generated) {
-  const inputs = Object.entries({original, generated});
-  for (const [side, text] of inputs) if (typeof text !== 'string') return `${side}: expected declaration text`;
+function compare(before, after) {
+  if (before.bindings !== after.bindings) return 'imports in the public declarations changed';
+  for (const name of new Set([...before.declarations.keys(), ...after.declarations.keys()])) {
+    const old = before.declarations.get(name)?.text, now = after.declarations.get(name)?.text;
+    if (old !== now) return name + ' differs in the generated declaration';
+    if (before.exported.has(name) !== after.exported.has(name))
+      return name + ' is exported only by ' + (before.exported.has(name) ? 'original' : 'generated');
+  }
+  return null;
+}
+
+// Parse all pairs once. Resolution was checked in both projects before emission.
+// Compare imports after mapping original source paths to generated module names.
+export function compareDeclarations(pairs) {
+  const blockers = [];
   const api = new API();
   try {
-    const files = inputs.map(([side, text]) => [`${ROOT}${side}.d.mts`, text]);
+    const sides = ['original', 'generated'];
+    const files = pairs.flatMap((pair, index) => sides.map(side =>
+      [ROOT + index + '-' + side + '.d.mts', pair[side]]));
     const snap = api.createSnapshot({
-      fileSystem: createFileSystemWithLib([...files, [ROOT + 'package.json', '{"type":"module"}']]),
+      fileSystem: createFileSystemWithLib(files),
       createPrograms: [{rootFiles: files.map(([path]) => path),
         compilerOptions: {strict: true, types: [], noLib: true, noResolve: true}}],
     });
     const [program] = snap.operation.createdPrograms;
-    const [broken] = program.getSyntacticDiagnostics();
-    if (broken) return `${broken.fileName ?? 'declarations'}: syntax error TS${broken.code}`;
-    const [before, after] = inputs.map(([side, text], index) => {
-      const sf = program.getSourceFile(files[index][0]);
-      if (sf?.text !== text) throw new Unsupported(`${side}: source text cannot be preserved exactly`);
-      return inspect(sf, side);
-    });
-    for (const name of new Set([...before.declarations.keys(), ...after.declarations.keys()])) {
-      const old = before.declarations.get(name)?.text, now = after.declarations.get(name)?.text;
-      if (old !== now) return `${name} differs\noriginal: ${old ?? '(missing)'}\ngenerated: ${now ?? '(missing)'}`;
-      if (before.exported.has(name) !== after.exported.has(name))
-        return `${name} is exported only by ${before.exported.has(name) ? 'original' : 'generated'}`;
+    for (const diagnostic of program.getSyntacticDiagnostics())
+      blockers.push(diagnostic.fileName + ': syntax error TS' + diagnostic.code);
+    if (blockers.length) return blockers;
+    for (const [index, pair] of pairs.entries()) {
+      try {
+        const shapes = sides.map((side, offset) => {
+          const sf = program.getSourceFile(files[index * 2 + offset][0]);
+          if (sf?.text !== pair[side]) throw new Unsupported(side + ': declaration text changed');
+          return inspect(sf, side, pair.targets);
+        });
+        const mismatch = compare(...shapes);
+        if (mismatch) blockers.push(pair.path + ': ' + mismatch);
+      } catch (error) {
+        if (!(error instanceof Unsupported)) throw error;
+        blockers.push(pair.path + ': ' + error.message);
+      }
     }
-    return null;
-  } catch (error) {
-    if (error instanceof Unsupported) return error.message;
-    throw error;
+    return blockers;
   } finally {
     api.close();
   }

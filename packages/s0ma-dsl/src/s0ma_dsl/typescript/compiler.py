@@ -8,6 +8,7 @@ import re
 import shutil
 import subprocess
 import tempfile
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
@@ -372,7 +373,7 @@ NPM_LOCK = "npm.s0ma.lock"
 
 
 def _dependencies(
-    root: Path, names: set[str], *, check: bool = False
+    root: Path, names: set[str], *, exports: dict[str, list[str]] | None = None
 ) -> tuple[dict[str, str], dict[str, str], dict[str, str]]:
     """Return installed bindings, inventory artifacts and virtual declarations."""
     if not names:
@@ -388,17 +389,28 @@ def _dependencies(
     bindings = {key: aliases.get(key, key) for key in sorted(names)}
     inventory, virtual = snapshot(root, bindings)
     contents = encoded(inventory)
-    if check:
+    if exports is not None:
         tools = toolchain().tools
         result = subprocess.run(
-            ["node", "--experimental-import-meta-resolve", str(tools / "resolve.mjs"),
-             str(root.resolve())],
+            [
+                "node", "--experimental-vm-modules", "--experimental-import-meta-resolve",
+                str(tools / "resolve.mjs"), str(root.resolve()),
+            ],
             input=contents, capture_output=True, encoding="utf-8",
             timeout=25, cwd=tools, env=node_env(),
         )
         if result.returncode:
             raise ValueError(result.stderr[:2048])
+        exports.update(json.loads(result.stdout))
     return bindings, {NPM_LOCK: contents}, virtual
+
+
+@dataclass
+class StaticAnalysis:
+    """Exact parsed modules and symbol evidence from an uncached compilation."""
+
+    modules: dict[str, S0maModule] = field(default_factory=dict)
+    evidence: dict[str, dependency.ModuleEvidence] = field(default_factory=dict)
 
 
 def compile_project(
@@ -407,6 +419,7 @@ def compile_project(
     mode: StrictnessMode | None = None,
     warnings: list[S0maError] | None = None,
     watcher_report: dict[str, Any] | None = None,
+    analysis: StaticAnalysis | None = None,
 ) -> tuple[list[ModuleManifestEntry], dict[str, str]]:
     discovered, configured = project_settings(root)
     mode = mode or configured
@@ -452,10 +465,12 @@ def compile_project(
             warnings.append(finding)
     bound = watcher_bindings(modules)
     names = {r.module_path for mod in modules.values() for r in mod.module.requires}
-    installed, vendor, virtual = _dependencies(root, names, check=True)
+    runtime_exports: dict[str, list[str]] = {}
+    installed, vendor, virtual = _dependencies(root, names, exports=runtime_exports)
     units = [unit(*sources[n], m, modules, bound, installed) for n, m in modules.items()]
     if installed:
         units[0]["npmFiles"] = virtual
+        units[0]["npmExports"] = runtime_exports
     elif vendor:
         units[0]["vendor"] = {k: v for k, v in vendor.items() if k.endswith((".mjs", ".d.mts"))}
     examples: list[dict[str, Any]] = []
@@ -529,6 +544,9 @@ def compile_project(
         raise ValueError(
             "resolution or missing symbol evidence: " + str([e.message for e in errors])
         )
+    if analysis is not None:
+        analysis.modules.update(modules)
+        analysis.evidence.update(evidence)
     files = facts["artifacts"]
     files.update(vendor)
     for unit_example in examples:
@@ -658,6 +676,7 @@ def build(
     no_cache: bool = False,
     mode: StrictnessMode | None = None,
     warnings: list[S0maError] | None = None,
+    analysis: StaticAnalysis | None = None,
 ) -> dict[str, Any]:
     if not replace and (dest.exists() or dest.is_symlink()):
         raise FileExistsError(f"{dest}: choose a new build directory")
@@ -672,7 +691,7 @@ def build(
         verify_inventory(dest)
         # Freshness covers src, tests and every pinned npm input. An edit
         # to a body, declaration or wiring invalidates the whole program.
-        if not no_cache and dest.parent.resolve() == root.resolve():
+        if analysis is None and not no_cache and dest.parent.resolve() == root.resolve():
             cached: dict[str, Any] = json.loads((dest / "build.s0ma.json").read_bytes())
             if (
                 cached.get("cacheable") is True
@@ -685,7 +704,7 @@ def build(
                     raise ValueError("Build changed during verification. Run s0ma build again.")
                 return cached
     findings: list[S0maError] = []
-    entries, files = compile_project(root, mode=mode, warnings=findings)
+    entries, files = compile_project(root, mode=mode, warnings=findings, analysis=analysis)
     if warnings is not None:
         warnings.extend(findings)
     dest.parent.mkdir(parents=True, exist_ok=True)

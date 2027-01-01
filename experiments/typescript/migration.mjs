@@ -162,12 +162,7 @@ function inspect(sf, result) {
 const sources = JSON.parse(readFileSync(0, 'utf8'));
 if (Array.isArray(sources.compare)) {
   const {compareDeclarations} = await import('./shape.mjs');
-  const blockers = [];
-  for (const {path, original, generated} of sources.compare) {
-    const mismatch = compareDeclarations(original, generated);
-    if (mismatch) blockers.push(path + ': ' + mismatch);
-  }
-  console.log(JSON.stringify({blockers}));
+  console.log(JSON.stringify({blockers: compareDeclarations(sources.compare)}));
 } else {
   scan(sources);
 }

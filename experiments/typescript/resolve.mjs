@@ -5,6 +5,7 @@ import { createHash } from 'node:crypto';
 import { isBuiltin } from 'node:module';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { SourceTextModule, SyntheticModule } from 'node:vm';
 import { init, parse } from 'es-module-lexer';
 import semver from 'semver';
 
@@ -23,7 +24,7 @@ for (const {name, folder, ranges} of edges) {
   }
 }
 
-const seen = new Set();
+const modules = new Map();
 function read(path) {
   const data = readFileSync(path);
   if ('sha256:' + createHash('sha256').update(data).digest('hex') !== pins.get(path)?.hash)
@@ -40,7 +41,15 @@ function isESM(path) {
   return false;
 }
 function inspect(name, parent, owner) {
-  if (isBuiltin(name) && owner) return;
+  if (isBuiltin(name) && owner) {
+    // Only Node's own builtins supply export names. Do not import any
+    // installed dependency or run an initializer during linking.
+    if (!modules.has(name)) {
+      const keys = new Set(['default', ...Object.keys(process.getBuiltinModule(name))]);
+      modules.set(name, new SyntheticModule([...keys], () => {}, {identifier: name}));
+    }
+    return modules.get(name);
+  }
   const url = import.meta.resolve(name, pathToFileURL(parent));
   const path = fileURLToPath(url);
   const pin = pins.get(path);
@@ -48,18 +57,31 @@ function inspect(name, parent, owner) {
   if (!pin) throw Error('missing or unlocked module ' + label);
   if (owner !== pin.folder && !edges.some(e => e.parent === owner && e.folder === pin.folder))
     throw Error('undeclared npm dependency ' + label);
-  if (seen.has(path)) return;
-  seen.add(path);
+  if (modules.has(path)) return modules.get(path);
   if (!isESM(path)) throw Error('expected an ES module for ' + label);
-  const [references] = parse(read(path), path);
+  const source = read(path);
+  const mod = new SourceTextModule(source, {identifier: path});
+  modules.set(path, mod);
+  const [references] = parse(source, path);
   for (const ref of references) {
     if (ref.d === -2) continue; // import.meta
     if (!ref.n) throw Error('computed import in ' + path);
     inspect(ref.n, path, pin.folder);
   }
+  return mod;
 }
 
+// Link, never evaluate. This catches invalid syntax and missing re-exports.
+// Linking each remaining root also covers literal dynamic imports.
 await init;
-for (const name of Object.values(imports)) {
-  inspect(name, resolve(project, 'build', 'entry.mjs'), '');
+const roots = new Map();
+for (const name of new Set(Object.values(imports))) {
+  roots.set(name, inspect(name, resolve(project, 'build', 'entry.mjs'), ''));
 }
+for (const mod of modules.values()) {
+  if (mod.status === 'unlinked') {
+    await mod.link((name, ref) => inspect(name, ref.identifier, pins.get(ref.identifier).folder));
+  }
+}
+console.log(JSON.stringify(Object.fromEntries(
+  [...roots].map(([name, mod]) => [name, Object.getOwnPropertyNames(mod.namespace)]))));

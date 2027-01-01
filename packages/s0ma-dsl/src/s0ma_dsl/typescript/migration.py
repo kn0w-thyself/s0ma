@@ -106,14 +106,23 @@ def _declaration(part: dict[str, Any]) -> str:
     return f"{header}\n    ---\n{body}"
 
 
-def _render(item: dict[str, Any], modules: dict[str, str], exports: list[str]) -> str:
+def _render(
+    item: dict[str, Any],
+    modules: dict[str, str],
+    exports: list[str],
+    models: set[tuple[str, str]],
+) -> tuple[str, dict[str, str]]:
     path = item["path"]
     uses = []
+    targets = {}
     for ref in item["imports"]:
         relative = posixpath.normpath(posixpath.join(posixpath.dirname(path), ref["from"]))
         key = re.sub(r"\.(m?)js$", r".\1ts", relative)
         if key not in modules or not _IDENTIFIER.fullmatch(ref["alias"]):
             raise ValueError(f"{path}: unsupported relative import {ref['from']}")
+        if ref["typeOnly"] and (key, ref["symbol"]) not in models:
+            raise ValueError(f"{path}: only MODEL imports can be type-only")
+        targets[ref["from"]] = f"./{modules[key]}.mjs"
         use = f"{modules[key]}.{ref['symbol']}"
         if ref["alias"] != ref["symbol"]:
             use += " as " + ref["alias"]
@@ -130,7 +139,7 @@ def _render(item: dict[str, Any], modules: dict[str, str], exports: list[str]) -
     deferred_requires: none
     exports_helpers: none"""
     parts = [_declaration(part) for part in item["declarations"]]
-    return "\n\n".join([header, *parts]) + "\n"
+    return "\n\n".join([header, *parts]) + "\n", targets
 
 
 def _stage(
@@ -141,8 +150,13 @@ def _stage(
     settings = {"language": "typescript", "runtime": "node", "mode": "migration"}
     package = {"private": True, "type": "module", "s0ma": settings}
     (stage / "package.json").write_bytes(encoded(package).encode())
+    models = {
+        (item["path"], part["name"])
+        for item in files for part in item["declarations"] if part["kind"] == "MODEL"
+    }
+    targets = {}
     for item, entry in zip(files, plan["files"], strict=True):
-        text = _render(item, modules, entry["exports"])
+        text, targets[item["path"]] = _render(item, modules, entry["exports"], models)
         (stage / entry["destination"]).write_bytes(text.encode())
     build(stage, stage / "build", no_cache=True)
     pairs = []
@@ -151,6 +165,7 @@ def _stage(
         pairs.append({
             "path": item["path"], "original": item["api"],
             "generated": declaration.read_text(encoding="utf-8"),
+            "targets": targets[item["path"]],
         })
     plan["blockers"].extend(_analyze({"compare": pairs})["blockers"])
     if not plan["blockers"]:
