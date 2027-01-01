@@ -1,0 +1,216 @@
+"""Draft a separate, buildable Node project from a closed set of TypeScript modules."""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import os
+import posixpath
+import re
+import subprocess
+import tempfile
+from pathlib import Path
+from typing import Any
+
+from s0ma_dsl.errors import S0maError
+from s0ma_dsl.typescript.compiler import build, encoded
+from s0ma_dsl.typescript.toolchain import node_env, toolchain
+
+_PENDING = 'pending("Confirm behavior with the owner before promotion")'
+_EXTENSIONS = {".ts", ".mts", ".cts", ".tsx", ".js", ".jsx", ".mjs", ".cjs", ".s0ma"}
+_IDENTIFIER = re.compile(r"[A-Za-z_][A-Za-z_0-9]*")
+
+
+def _sources(source: Path) -> dict[str, bytes]:
+    """Only inspect regular inputs. Never silently drop an unsupported code file."""
+    files: dict[str, bytes] = {}
+    total = 0
+    base = source if source.is_dir() else source.parent
+    todo = [source]
+    while todo:
+        item = todo.pop()
+        if item.is_symlink() or getattr(item, "is_junction", lambda: False)():
+            raise ValueError(f"{item}: linked inputs are unsupported")
+        if item.is_dir():
+            todo.extend(
+                p for p in sorted(item.iterdir(), reverse=True)
+                if p.name not in (".git", "node_modules")
+            )
+        elif item == source or item.suffix.lower() in _EXTENSIONS:
+            if not item.is_file():
+                raise ValueError(f"{item}: expected a regular source file")
+            total += item.stat().st_size
+            if len(files) >= 256 or total > 8 * 1024 * 1024:
+                raise ValueError("Select a smaller leaf (at most 256 files and 8 MiB)")
+            files[item.relative_to(base).as_posix()] = item.read_bytes()
+    if not files:
+        raise ValueError(f"{source}: no TypeScript sources found")
+    return files
+
+
+def _analyze(request: object) -> dict[str, Any]:
+    tools = toolchain().tools
+    result = subprocess.run(
+        ["node", str(tools / "migration.mjs")],
+        input=json.dumps(request), capture_output=True, encoding="utf-8",
+        timeout=45, cwd=tools, env=node_env(),
+    )
+    if result.returncode:
+        raise ValueError(result.stderr[:2048])
+    response: dict[str, Any] = json.loads(result.stdout)
+    return response
+
+
+def _field(names: list[str]) -> str:
+    return "[" + ", ".join(names) + "]" if names else "none"
+
+
+def _declaration(part: dict[str, Any]) -> str:
+    name, kind = part["name"], part["kind"]
+    if not _IDENTIFIER.fullmatch(name) or name == "__s0ma":
+        raise ValueError(f"unsupported or reserved declaration name {name!r}")
+    access = "PUBLIC" if part["exported"] else "INTERNAL"
+    if kind == "HELPER":
+        header = f"helper {name} :: DOMAIN\n    intent: {_PENDING}"
+    elif kind in {"MODEL", "CONSTANT"}:
+        header = f"""cell {name} :: DOMAIN
+    kind: {kind}
+    visibility: {access}
+    intent: {_PENDING}
+    schema: {_PENDING}
+    invariants: none
+    covered_by: none"""
+    elif kind == "FUNCTION":
+        header = f"""nerve {name} :: DOMAIN
+    kind: FUNCTION
+    visibility: PUBLIC
+    intent: {_PENDING}
+    expects: {_PENDING}
+    guarantees: {_PENDING}
+    forbids: {_PENDING}
+    evaluates_at: FUNCTION_BOUNDARY
+    provides: none
+    returns: none
+    raises: none
+    interface: none
+    latency_ms: none
+    depends_on: none
+    internal: none
+    expected_exceptions: none
+    consumes_via_dict: none
+    declares_attributes: none
+    covered_by: none"""
+    else:
+        raise ValueError(f"unsupported declaration {kind}")
+    body = "\n".join("    " + row if row else "" for row in part["body"].split("\n"))
+    return f"{header}\n    ---\n{body}"
+
+
+def _render(item: dict[str, Any], modules: dict[str, str], exports: list[str]) -> str:
+    path = item["path"]
+    uses = []
+    for ref in item["imports"]:
+        relative = posixpath.normpath(posixpath.join(posixpath.dirname(path), ref["from"]))
+        key = re.sub(r"\.(m?)js$", r".\1ts", relative)
+        if key not in modules or not _IDENTIFIER.fullmatch(ref["alias"]):
+            raise ValueError(f"{path}: unsupported relative import {ref['from']}")
+        use = f"{modules[key]}.{ref['symbol']}"
+        if ref["alias"] != ref["symbol"]:
+            use += " as " + ref["alias"]
+        uses.append(use)
+    header = f"""module {modules[path]}
+    layer: DOMAIN
+    version: 0.1.0
+    intent: {_PENDING}
+    exports: {_field(exports)}
+    requires: none
+    uses: {_field(uses)}
+    soft_requires: none
+    runtime_only_requires: none
+    deferred_requires: none
+    exports_helpers: none"""
+    parts = [_declaration(part) for part in item["declarations"]]
+    return "\n\n".join([header, *parts]) + "\n"
+
+
+def _stage(
+    stage: Path, files: list[dict[str, Any]], modules: dict[str, str], plan: dict[str, Any]
+) -> None:
+    (stage / "src").mkdir(parents=True)
+    (stage / "tests").mkdir()
+    settings = {"language": "typescript", "runtime": "node", "mode": "migration"}
+    package = {"private": True, "type": "module", "s0ma": settings}
+    (stage / "package.json").write_bytes(encoded(package).encode())
+    for item, entry in zip(files, plan["files"], strict=True):
+        text = _render(item, modules, entry["exports"])
+        (stage / entry["destination"]).write_bytes(text.encode())
+    build(stage, stage / "build", no_cache=True)
+    pairs = []
+    for item in files:
+        declaration = stage / "build" / (modules[item["path"]] + ".d.mts")
+        pairs.append({
+            "path": item["path"], "original": item["api"],
+            "generated": declaration.read_text(encoding="utf-8"),
+        })
+    plan["blockers"].extend(_analyze({"compare": pairs})["blockers"])
+    if not plan["blockers"]:
+        plan["declarations_match"] = True
+        receipt = {**plan, "applied": True}
+        (stage / "s0ma-migration.json").write_bytes(encoded(receipt).encode())
+
+
+def migrate(source: Path, output: Path | None, *, apply: bool) -> dict[str, Any]:
+    """Preview and apply run the same checks. Only a complete project may be published."""
+    plan: dict[str, Any] = {
+        "schema": "s0ma-typescript-migration@1-experiment",
+        "files": [], "blockers": [], "applied": False, "declarations_match": False,
+        "layer": "DOMAIN", "mode": "migration", "behavior_verified": False,
+    }
+    try:
+        if apply and output is None:
+            raise ValueError("--apply requires --output-dir NEW_DIRECTORY")
+        if output is not None:
+            if os.path.lexists(output) or not output.parent.is_dir():
+                raise ValueError("Choose a new output directory under an existing directory")
+            if output.resolve().is_relative_to(source.resolve()):
+                raise ValueError("Choose an output directory outside the source")
+        raw = _sources(source)
+        files = _analyze([
+            {"path": path, "text": data.decode("utf-8").replace("\r\n", "\n")}
+            for path, data in raw.items()
+        ])["files"]
+        modules: dict[str, str] = {}
+        seen: set[str] = set()
+        for item in files:
+            path = item["path"]
+            name = Path(path).stem.replace("-", "_")
+            if not _IDENTIFIER.fullmatch(name) or name.lower() in seen:
+                item["blockers"].append(f"invalid or duplicate module name {name!r}")
+            seen.add(name.lower())
+            modules[path] = name
+            parts = item["declarations"]
+            exports = [p["name"] for p in parts if p["exported"]]
+            if not exports:
+                item["blockers"].append("expected a named export")
+            plan["files"].append({
+                "path": path, "sha256": "sha256:" + hashlib.sha256(raw[path]).hexdigest(),
+                "module": name, "exports": exports, "destination": f"src/{name}.s0ma",
+                "declarations": [
+                    {key: p[key] for key in ("name", "kind", "line")} for p in parts
+                ],
+            })
+            plan["blockers"].extend(f"{path}: {reason}" for reason in item["blockers"])
+        if plan["blockers"]:
+            return plan
+        parent = output.parent if apply and output is not None else None
+        with tempfile.TemporaryDirectory(dir=parent, prefix="s0ma-migrate-") as temp:
+            stage = Path(temp).resolve() / "project"
+            _stage(stage, files, modules, plan)
+            if not plan["blockers"] and apply and output is not None:
+                if _sources(source) != raw or os.path.lexists(output):
+                    raise ValueError("Inputs or destination changed during migration")
+                stage.rename(output)
+                plan["applied"] = True
+    except (ValueError, OSError, S0maError, subprocess.SubprocessError) as exc:
+        plan["blockers"].append(str(exc))
+    return plan

@@ -104,7 +104,7 @@
     "binding": 180,
     "not a document": 4,
     "reference-only channel": 5,
-    "reference-only surface": 28
+    "reference-only surface": 29
   },
   "schema": "s0ma-docs-coverage@1",
   "sets": [
@@ -134,7 +134,7 @@
         }
       },
       "complete": true,
-      "covered": 96,
+      "covered": 97,
       "enforced_by": [
         "validate.check_surface_binding",
         "application.check_surface_index"
@@ -1048,7 +1048,7 @@
         "DOC_SURFACE_UNBOUND",
         "DOC_SURFACE_UNCOVERED"
       ],
-      "required": 276,
+      "required": 277,
       "set": "surfaces",
       "uncovered": []
     },
@@ -1056,7 +1056,7 @@
       "ceilings": {
         "reference_only_surfaces": {
           "ceiling": 30,
-          "used": 28
+          "used": 29
         }
       },
       "complete": true,
@@ -1065,7 +1065,7 @@
         "validate.check_journeys",
         "resolve.check_journey_coverage"
       ],
-      "exception_count": 33,
+      "exception_count": 34,
       "exceptions": [
         {
           "kind": "reference-only surface",
@@ -1146,6 +1146,11 @@
           "kind": "reference-only surface",
           "ledger": "docs/s0ma_src/coverage-policy.json",
           "member": "cli:s0ma/migrate/grammar"
+        },
+        {
+          "kind": "reference-only surface",
+          "ledger": "docs/s0ma_src/coverage-policy.json",
+          "member": "cli:s0ma/migrate/typescript"
         },
         {
           "kind": "reference-only surface",
@@ -1305,12 +1310,12 @@
     "build_channel": "preview",
     "model_schema": "s0ma-docs-model@1",
     "release_version": "0.26.1",
-    "snapshot_hash": "sha256:12dd0847f46f07b4"
+    "snapshot_hash": "sha256:97ce8781bb960a5b"
   },
   "totals": {
-    "covered": 371,
-    "exceptions": 217,
-    "required": 551,
+    "covered": 372,
+    "exceptions": 218,
+    "required": 552,
     "sets": 5,
     "uncovered": 0
   }

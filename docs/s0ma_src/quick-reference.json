@@ -481,6 +481,11 @@
             "command": "cli:s0ma/migrate/grammar",
             "says": "For `.s0ma` files written when lines could be left out: shows the `none` lines it would add. Add `--apply` to write them.",
             "write": "s0ma migrate grammar"
+          },
+          {
+            "command": "cli:s0ma/migrate/typescript",
+            "says": "Previews a separate draft for a TypeScript leaf with the experimental Node tools. Review pending contracts and run the original tests before replacing any code.",
+            "write": "s0ma migrate typescript SOURCE"
           }
         ],
         "title": "Bring older work across"

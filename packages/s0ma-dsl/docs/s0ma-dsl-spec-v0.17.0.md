@@ -2454,7 +2454,7 @@ Application repositories should default to (1) and (2). Conceptual documentation
 
 ### 4.13 Project Configuration
 
-#### Implementation bindings v0.2 (experimental TypeScript)
+#### Implementation bindings v0.3 (experimental TypeScript)
 
 The remainder of this section describes Python. For target selection only,
 this subsection supersedes the discovery rule of DSL ADR-005. An explicit
@@ -2472,11 +2472,12 @@ uses a top-level object in `package.json` with this minimum configuration.
 
 The only other Node settings are `source_roots` and `test_roots` (arrays of
 relative directories, defaulting to `["src"]` and `["tests"]`), `build_dir`
-(default `"build"`) and `mode` (the four existing modes). Require a source
+(default `"build"`), `mode` (the four existing modes) and `imports`
+(an object mapping a local name to an npm specifier). Require a source
 root. Reject any setting or mode an implementation cannot honor.
 
 Keep the common headers and guide prose. Where Python-specific body rules
-conflict, the following TypeScript rules apply in v0.2.
+conflict, the following TypeScript rules apply in v0.3.
 
 - Remove exactly four ASCII spaces of structural margin from each nonempty
   body line once. Normalize CRLF to LF. Preserve remaining whitespace,
@@ -2497,19 +2498,28 @@ conflict, the following TypeScript rules apply in v0.2.
   separately in the IR. They cannot be exported or registered. Reject inline
   and class helpers. A local EXCEPTION cell defines a named, empty class
   extending Error. Only local EXCEPTION cells may appear in `raises`.
-- For Node, `requires: [prices]` binds a namespace named `prices`. Each
-  name must be an unscoped lowercase ASCII identifier, excluding builtins.
-  Require an exact three-part version in the project's `dependencies` and
-  the same version installed locally. The preview accepts single-file ESM
+- For Node, `requires: [prices]` binds an ES module namespace named
+  `prices`. Use a simple local identifier. Never apply the Python colon
+  convention, fetch dependencies or run install scripts.
+- With `package-lock.json` or a nonempty `s0ma.imports` map, resolve each
+  local identifier through that map, defaulting to the name itself. For
+  example, `"imports":{"prices":"@shop/unit-prices/round"}` selects the
+  exported subpath of a scoped package. Require a v3 lock, a direct entry
+  in `dependencies`, a matching installation and compatible versions along
+  the selected dependency paths. Check declarations with NodeNext and
+  resolve ES module entry points without running package code. Record
+  project configuration, lock, selected paths and installed file hashes in
+  the inventory. Keep the installed tree separate from the build. Reject
+  drift before managed execution. This is a check on a trusted installation.
+- Without either, retain the v0.2 single-file subset. Require an unscoped
+  lowercase ASCII name, an exact three-part version in `dependencies` and
+  the same version installed locally. Accept only standalone ES modules
   with self-contained declarations and no runtime dependencies. Require
-  a license file matching the package metadata and the binding's supported
-  licenses (see `experiments/typescript/README`). Include code, declarations,
-  license and version in the build inventory. Never fetch dependencies or
-  run install scripts.
+  a matching supported license (see `experiments/typescript/README`).
+  Include code, declarations, license and version in the build inventory.
 - Reject unsupported executable values in every mode, including other
   `requires` variants, Python dataclass invariants and `expected_exceptions`.
-  Reserve scoped names, subpaths, builtins such as `node:fs`, aliases and
-  type-only external imports. Do not apply the Python colon convention.
+  Reserve direct builtins such as `node:fs` and type-only external imports.
   Preserve field states `value`, `none` and `pending`.
 
 #### Python project configuration

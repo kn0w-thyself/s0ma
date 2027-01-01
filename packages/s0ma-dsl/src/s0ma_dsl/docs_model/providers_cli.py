@@ -311,6 +311,7 @@ _HANDLERS: Mapping[str, str] = {
     "feedback/list": "s0ma_dsl.cli.feedback_commands.cmd_feedback_list",
     "feedback/delete": "s0ma_dsl.cli.feedback_commands.cmd_feedback_delete",
     "migrate/grammar": "s0ma_dsl.cli.migrate_grammar.run_migrate_grammar",
+    "migrate/typescript": "s0ma_dsl.cli.main.S0maCLI._cmd_migrate_typescript",
 }
 
 #: What each command does to the world, and the sentence a record quotes
@@ -470,7 +471,7 @@ _SIDE_EFFECTS: Mapping[str, tuple[tuple[str, ...], str]] = {
     "examples": (
         ("read",),
         "Bare `s0ma examples` resolves the project and prints the usage "
-        "line for its one subcommand; the project resolution is the read.",
+        "lines for the available migrations.",
     ),
     "examples/run": (
         ("read", "subprocess", "write"),
@@ -525,12 +526,17 @@ _SIDE_EFFECTS: Mapping[str, tuple[tuple[str, ...], str]] = {
     "migrate": (
         ("read",),
         "Bare `s0ma migrate` resolves the project and prints the usage "
-        "line for its one subcommand; the project resolution is the read.",
+        "lines for the available migrations.",
     ),
     "migrate/grammar": (
         ("read", "write"),
         "It plans a whole-project grammar migration and prints the plan; "
         "with --apply it rewrites the sources the plan names.",
+    ),
+    "migrate/typescript": (
+        ("read", "write"),
+        "It checks a TypeScript leaf in temporary storage. With --apply it writes "
+        "a separate project with pending contracts and a migration receipt.",
     ),
     "migrate-ext": (
         ("read", "write"),

@@ -2,7 +2,7 @@
 
 This page is generated. Every line below is read from s0ma itself when the documentation is built, so editing it here would be undone by the next build — the place to make a change is the thing being described.
 
-Every command `s0ma` serves, read off the command-line parser your shell actually meets rather than from a list somebody kept up to date. This build serves 44 commands with 120 options and 33 arguments between them, and 38 of the 44 reach code the model can point at.
+Every command `s0ma` serves, read off the command-line parser your shell actually meets rather than from a list somebody kept up to date. This build serves 45 commands with 123 options and 34 arguments between them, and 39 of the 45 reach code the model can point at.
 
 A line here is wrong? The place to fix it is the command — its help text, its flags, or what its handler does — and the next build writes this page again.
 
@@ -52,8 +52,9 @@ Read from `python:s0ma_dsl.cli.main.S0maCLI.build_parser` when the documentation
 | [`s0ma feedback submit`](#s0ma-feedback-submit) | Show a saved draft again and send it if you approve | `approval`, `network`, `read`, `write` |
 | [`s0ma graph`](#s0ma-graph) | Emit dependency graph data for a module or project | `read` |
 | [`s0ma inspect`](#s0ma-inspect) | Query the self-model of a compiled module or project | `read` |
-| [`s0ma migrate`](#s0ma-migrate) | Plan or apply a versioned source-grammar migration. | `read` |
+| [`s0ma migrate`](#s0ma-migrate) | Preview or apply a grammar migration or TypeScript conversion. | `read` |
 | [`s0ma migrate grammar`](#s0ma-migrate-grammar) | Materialise explicit semantic state. Dry-run by default; use --apply for an atomic whole-project rewrite. | `read`, `write` |
+| [`s0ma migrate typescript`](#s0ma-migrate-typescript) | Preview a TypeScript leaf as a separate s0ma project (experimental). | `read`, `write` |
 | [`s0ma migrate-ext`](#s0ma-migrate-ext) | One-shot migration from the pre-2.0.0 letter-o extension family to .s0ma / .s0ma.json / .s0ma.map (build manifest build.s0ma.json): renames files, rewrites the legacy [tool.*] config table to [tool.s0ma], and removes legacy cache directories. Idempotent; refuses to overwrite existing targets. | `read`, `write` |
 | [`s0ma migrate-layout`](#s0ma-migrate-layout) | One-shot migration: clean legacy __s0ma_cache__/ and per-layer subdirs from the project's build directory, then run a fresh `s0ma build`. Idempotent. | `read`, `write` |
 | [`s0ma new`](#s0ma-new) | Scaffold a new .s0ma file from a template, or initialize a whole project (`s0ma new project <dir>`) | `read`, `write` |
@@ -468,7 +469,7 @@ Run registered .s0ma example declarations
 - **Implemented by** — `component:s0ma_dsl.cli.main.S0maCLI`
 - **Has subcommands** — the commands under it are the next headings below.
 
-The handler this command reaches was transcribed from the dispatch — argparse records none — and is s0ma_dsl.cli.main.S0maCLI._cmd_examples, a method of a registered component; the binding names the class because a method is not separately registered. Bare `s0ma examples` resolves the project and prints the usage line for its one subcommand; the project resolution is the read.
+The handler this command reaches was transcribed from the dispatch — argparse records none — and is s0ma_dsl.cli.main.S0maCLI._cmd_examples, a method of a registered component; the binding names the class because a method is not separately registered. Bare `s0ma examples` resolves the project and prints the usage lines for the available migrations.
 
 It takes no arguments and no options of its own.
 
@@ -608,14 +609,14 @@ The handler this command reaches was transcribed from the dispatch — argparse 
 
 ### s0ma migrate
 
-Plan or apply a versioned source-grammar migration.
+Preview or apply a grammar migration or TypeScript conversion.
 
 - **Addressed as** — `cli:s0ma/migrate`
 - **Running it touches** — `read`
 - **Implemented by** — `component:s0ma_dsl.cli.main.S0maCLI`
 - **Has subcommands** — the commands under it are the next headings below.
 
-The handler this command reaches was transcribed from the dispatch — argparse records none — and is s0ma_dsl.cli.main.S0maCLI._cmd_migrate, a method of a registered component; the binding names the class because a method is not separately registered. Bare `s0ma migrate` resolves the project and prints the usage line for its one subcommand; the project resolution is the read.
+The handler this command reaches was transcribed from the dispatch — argparse records none — and is s0ma_dsl.cli.main.S0maCLI._cmd_migrate, a method of a registered component; the binding names the class because a method is not separately registered. Bare `s0ma migrate` resolves the project and prints the usage lines for the available migrations.
 
 It takes no arguments and no options of its own.
 
@@ -636,6 +637,26 @@ The handler this command reaches was transcribed from the dispatch — argparse 
 | Option | Takes | Default | Accepted values |
 | --- | --- | --- | --- |
 | `--apply` | no value | `false` | — |
+
+#### s0ma migrate typescript
+
+Preview a TypeScript leaf as a separate s0ma project (experimental).
+
+- **Addressed as** — `cli:s0ma/migrate/typescript`
+- **Running it touches** — `read`, `write`
+- **Implemented by** — `component:s0ma_dsl.cli.main.S0maCLI`
+
+The handler this command reaches was transcribed from the dispatch — argparse records none — and is s0ma_dsl.cli.main.S0maCLI._cmd_migrate_typescript, a method of a registered component; the binding names the class because a method is not separately registered. It checks a TypeScript leaf in temporary storage. With --apply it writes a separate project with pending contracts and a migration receipt.
+
+| Argument | How many | Default | Accepted values |
+| --- | --- | --- | --- |
+| `source` | one, required | — | — |
+
+| Option | Takes | Default | Accepted values |
+| --- | --- | --- | --- |
+| `--apply` | no value | `false` | — |
+| `--format` | a value | `text` | `text`, `json` |
+| `--output-dir` | a value | — | — |
 
 ### s0ma migrate-ext
 

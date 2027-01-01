@@ -259,6 +259,10 @@
       "surface": "cli:s0ma/migrate/grammar"
     },
     {
+      "reason": "The TypeScript migration preview depends on a private companion. The installed guide covers supported declarations, signature checks and review of pending contracts.",
+      "surface": "cli:s0ma/migrate/typescript"
+    },
+    {
       "reason": "`s0ma test` builds the project and hands off to pytest, passing arguments through. The s0ma-specific half of that is the build, which the building capability already teaches; the rest is the host test toolchain, and a reference entry for the flags is what a reader actually needs here.",
       "surface": "cli:s0ma/test"
     },

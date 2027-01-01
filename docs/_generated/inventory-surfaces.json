@@ -1,11 +1,11 @@
 {
   "counts": {
     "by_binding": {
-      "bound": 96,
+      "bound": 97,
       "exception": 180
     },
     "by_channel": {
-      "cli": 44,
+      "cli": 45,
       "config": 19,
       "diagnostic": 126,
       "mcp_prompt": 5,
@@ -19,11 +19,11 @@
       "approval": 5,
       "network": 6,
       "none": 153,
-      "read": 85,
+      "read": 86,
       "subprocess": 6,
-      "write": 29
+      "write": 30
     },
-    "surfaces": 276,
+    "surfaces": 277,
     "undeclared_side_effects": 29
   },
   "entries": [
@@ -496,7 +496,7 @@
       "errors": [],
       "governed_by": [],
       "id": "cli:s0ma/migrate",
-      "intent": "Plan or apply a versioned source-grammar migration.",
+      "intent": "Preview or apply a grammar migration or TypeScript conversion.",
       "public_name": "s0ma migrate",
       "side_effects": [
         "read"
@@ -543,6 +543,22 @@
       "id": "cli:s0ma/migrate/grammar",
       "intent": "Materialise explicit semantic state. Dry-run by default; use --apply for an atomic whole-project rewrite.",
       "public_name": "s0ma migrate grammar",
+      "side_effects": [
+        "read",
+        "write"
+      ]
+    },
+    {
+      "binding": "bound",
+      "channel": "cli",
+      "component_refs": [
+        "component:s0ma_dsl.cli.main.S0maCLI"
+      ],
+      "errors": [],
+      "governed_by": [],
+      "id": "cli:s0ma/migrate/typescript",
+      "intent": "Preview a TypeScript leaf as a separate s0ma project (experimental).",
+      "public_name": "s0ma migrate typescript",
       "side_effects": [
         "read",
         "write"
@@ -4609,6 +4625,6 @@
   "source": {
     "model_schema": "s0ma-docs-model@1",
     "release_version": "0.26.1",
-    "snapshot_hash": "sha256:12dd0847f46f07b4"
+    "snapshot_hash": "sha256:97ce8781bb960a5b"
   }
 }

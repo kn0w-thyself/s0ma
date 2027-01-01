@@ -306,6 +306,42 @@ its example, and put raises: [OrderError] on the nerve. Import OrderError
 in the example alongside delivery_cents. A throw expression alone never
 creates a RAISES edge.
 
+Move a TypeScript rule into a separate project
+---------------------------------------------
+
+Pick a small module whose behavior you can check with existing tests.
+For example, preview a shipping fee calculation, then write a separate
+draft only if the plan identifies the exports you expect.
+
+    s0ma migrate typescript shipping.ts --format json
+    s0ma migrate typescript shipping.ts --output-dir shipping-draft --apply
+    cd shipping-draft
+    s0ma verify .
+    s0ma score . --format json
+
+Preview builds in temporary storage. Both modes compare emitted TypeScript
+declarations and named exports, ignoring the generated registry. Neither
+executes the application. On success the new directory contains src, tests,
+build, package.json and s0ma-migration.json. The receipt records input hashes,
+line numbers and mappings. No existing directory can be the destination.
+The original files stay in place. Discard the draft to undo the trial.
+
+Accept a .ts or .mts file or a directory of modules. Named exported
+functions become FUNCTION nerves, private functions become helpers, and
+interfaces and literal constants become cells. Use named relative imports
+with .js or .mjs specifiers. Files must have unique stems after changing
+hyphens to underscores. The scan excludes .git and node_modules. Unsupported
+code in scope, JSX, external dependencies, directives, top-level effects
+and type errors block conversion. It uses the preview's strict NodeNext
+settings and never loads a project plugin or inherits a tsconfig.
+
+The initial layer is DOMAIN and the mode is migration. Review both, replace
+pending intent and contracts, and check exception and dependency metadata.
+Run the original tests against both versions, including failure cases. Add
+doc references and declared tests before attempting a release build. An API
+match on a draft does not establish behavior or make the rest of a repository
+part of its score.
+
 Use a trusted installed ES module
 --------------------------------
 

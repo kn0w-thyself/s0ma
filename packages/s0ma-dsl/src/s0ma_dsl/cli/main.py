@@ -3729,10 +3729,20 @@ class S0maCLI:
         # --- migrate grammar (0.14.0 M3A) ---
         migrate = subparsers.add_parser(
             "migrate",
-            help="Plan or apply a versioned source-grammar migration.",
+            help="Preview or apply a grammar migration or TypeScript conversion.",
         )
         migrate_subs = migrate.add_subparsers(
             dest="migrate_command", help="Migration family"
+        )
+        migrate_ts = migrate_subs.add_parser(
+            "typescript",
+            help="Preview a TypeScript leaf as a separate s0ma project (experimental).",
+        )
+        migrate_ts.add_argument("source", help="A .ts or .mts file, or a directory of modules")
+        migrate_ts.add_argument("--output-dir", help="New directory outside the source tree")
+        migrate_ts.add_argument("--apply", action="store_true", help="Create the verified draft")
+        migrate_ts.add_argument(
+            "--format", dest="output_format", choices=["text", "json"], default="text"
         )
         grammar = migrate_subs.add_parser(
             "grammar",
@@ -5244,6 +5254,8 @@ class S0maCLI:
             args.command == "new" and getattr(args, "type", None) == "project"
         ) or (
             args.command == "studi0" and getattr(args, "sample", False)
+        ) or (
+            args.command == "migrate" and args.migrate_command == "typescript"
         ) or (
             args.command == "adopt"
             and getattr(args, "adopt_command", None)
@@ -8063,6 +8075,32 @@ class S0maCLI:
 
         return run_migrate_ext(args)
 
+    def _cmd_migrate_typescript(self, args: argparse.Namespace) -> int:
+        """Preview or write a standalone draft, starting without a s0ma project."""
+        from s0ma_dsl.typescript.migration import migrate
+
+        if args.passthrough_args or getattr(args, "project_root", None):
+            print("Select a TypeScript source without project overrides.", file=sys.stderr)
+            return EXIT_USAGE_ERROR
+        output = Path(args.output_dir) if args.output_dir else None
+        plan = migrate(Path(args.source), output, apply=args.apply)
+        rows = [
+            f"{item['path']} -> {item['destination']} ({', '.join(item['exports'])})"
+            for item in plan["files"]
+        ]
+        rows.extend(plan["blockers"])
+        if not plan["blockers"]:
+            rows.append(
+                f"Created {output}." if plan["applied"] else
+                "Preview only. Use --output-dir NEW_DIRECTORY --apply to write the project."
+            )
+            rows.append("Review the DOMAIN layer and pending contracts. Run your behavior tests.")
+        if args.output_format == "json":
+            print(json.dumps(plan, indent=2))
+        else:
+            print("\n".join(rows))
+        return int(bool(plan["blockers"]))
+
     def _cmd_migrate(self, args: argparse.Namespace) -> int:
         """Dispatch versioned source-grammar migrations."""
 
@@ -8070,7 +8108,10 @@ class S0maCLI:
             from s0ma_dsl.cli.migrate_grammar import run_migrate_grammar
 
             return run_migrate_grammar(args)
+        if getattr(args, "migrate_command", None) == "typescript":
+            return self._cmd_migrate_typescript(args)
         print("Usage: s0ma migrate grammar [PROJECT_DIR] [--apply]", file=sys.stderr)
+        print("       s0ma migrate typescript SOURCE [--output-dir NEW --apply]", file=sys.stderr)
         return EXIT_USAGE_ERROR
 
     # -------------------------------------------------------------------

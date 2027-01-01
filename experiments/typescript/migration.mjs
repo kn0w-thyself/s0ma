@@ -1,0 +1,236 @@
+// Describe plain TypeScript modules for migration. Sources are virtual: the
+// project is never read and the application is never executed.
+import { readFileSync } from 'node:fs';
+import { API, ModuleKind, ModuleResolutionKind, ScriptTarget } from 'typescript/sync';
+import { SyntaxKind as K } from 'typescript/ast';
+import { createFileSystemWithLib } from 'typescript/fs';
+
+const ROOT = '/migration/';
+const BARE = /^(?:node:)?(?:@[\w.~-]+\/)?[\w~-][\w.~-]*(?:\/[\w.~-]+)*$/;
+// Comments on the same line belong to the statement they follow.
+const TRAILING = /^[ \t]*(?:\/\*(?:(?!\*\/)[^\r\n])*\*\/[ \t]*)*(?:\/\/[^\r\n]*|(?=\r?\n|$))/;
+const FORBIDDEN = new Map([
+  [K.Decorator, 'decorator'],
+  [K.ImportType, 'import type expression'],
+  [K.ModuleDeclaration, 'namespace or module declaration'],
+]);
+const TEXTUAL = new Set([K.StringLiteral, K.NoSubstitutionTemplateLiteral,
+  K.TemplateHead, K.TemplateMiddle, K.TemplateTail, K.RegularExpressionLiteral]);
+const PRIMITIVE = new Set([K.StringLiteral, K.NoSubstitutionTemplateLiteral, K.NumericLiteral,
+  K.BigIntLiteral, K.TrueKeyword, K.FalseKeyword, K.NullKeyword]);
+function literal(sf, node) {
+  if (!node) return false;
+  if (node.kind === K.PrefixUnaryExpression)
+    return sf.text[node.getStart(sf)] === '-' &&
+      (node.operand.kind === K.NumericLiteral || node.operand.kind === K.BigIntLiteral);
+  return PRIMITIVE.has(node.kind);
+}
+
+function readImport(sf, stmt, result, block) {
+  const clause = stmt.importClause;
+  const from = stmt.moduleSpecifier.text;
+  if (!clause) return block(stmt, 'side effect import is not supported');
+  if (clause.name) return block(stmt, 'default import is not supported');
+  const specifier = stmt.moduleSpecifier;
+  if (/\/[/*]/.test(sf.text.slice(stmt.getStart(sf), specifier.getStart(sf))))
+    block(stmt, 'comment inside import would be lost');
+  if (!/^;?$/.test(sf.text.slice(specifier.end, stmt.end).trim()))
+    block(stmt, 'import attributes or comment after module name are not supported');
+  const bindings = clause.namedBindings;
+  const phase = sf.text.slice(clause.getStart(sf), bindings.getStart(sf));
+  if (/^defer\b/.test(phase)) return block(stmt, 'deferred import is not supported');
+  const typeOnly = /^type\b/.test(phase);
+  const relative = /^\.\.?\//.test(from);
+  if (bindings.kind === K.NamespaceImport) {
+    if (relative || !BARE.test(from))
+      return block(stmt, 'namespace import requires a bare module: ' + from);
+    block(stmt, 'migrate npm bindings manually: ' + from);
+    return;
+  }
+  if (!relative) return block(stmt, 'named import requires a relative module: ' + from);
+  if (!bindings.elements.length) return block(stmt, 'empty import is not supported');
+  for (const item of bindings.elements) {
+    const source = item.propertyName ?? item.name;
+    if (source.kind !== K.Identifier || source.text === 'default') {
+      block(item, 'default or string named import is not supported');
+      continue;
+    }
+    result.imports.push({from, symbol: source.text, alias: item.name.text,
+      typeOnly: typeOnly || source.getStart(sf) > item.getStart(sf)});
+  }
+}
+
+// Return [kind, name], or undefined after reporting why the shape is refused.
+function classify(sf, stmt, exported, block) {
+  const extra = [...(stmt.modifiers ?? [])].filter(m =>
+    m.kind !== K.ExportKeyword && m.kind !== K.AsyncKeyword);
+  if (extra.some(m => m.kind === K.DefaultKeyword))
+    return block(stmt, 'default export is not supported');
+  if (extra.length) return block(stmt, 'declaration modifier is not supported');
+  if (stmt.kind === K.FunctionDeclaration) {
+    if (!stmt.name?.text) return block(stmt, 'anonymous function is not supported');
+    if (!stmt.body) return block(stmt, 'overload or bodyless function is not supported');
+    if (stmt.asteriskToken) return block(stmt, 'generator function is not supported');
+    return [exported ? 'FUNCTION' : 'HELPER', stmt.name.text];
+  }
+  if (stmt.kind === K.InterfaceDeclaration) {
+    return ['MODEL', stmt.name.text];
+  }
+  if (stmt.kind === K.VariableStatement) {
+    const list = stmt.declarationList;
+    const decl = list.declarations[0];
+    if (!sf.text.startsWith('const', list.getStart(sf)) || list.declarations.length !== 1 ||
+        decl.name.kind !== K.Identifier || !literal(sf, decl.initializer))
+      return block(stmt, 'expected a single const with a primitive literal value');
+    return ['CONSTANT', decl.name.text];
+  }
+  if (stmt.kind === K.ExportDeclaration)
+    return block(stmt, stmt.moduleSpecifier ? 'reexport is not supported' : 'export list is not supported');
+  if (stmt.kind === K.ExportAssignment) return block(stmt, 'default export is not supported');
+  if (stmt.kind === K.ExpressionStatement)
+    return block(stmt, 'top-level side effect or directive is not supported');
+  return block(stmt, 'unsupported top-level ' + (K[stmt.kind] ?? stmt.kind));
+}
+
+function checkNested(sf, block) {
+  const literals = [];
+  function walk(node) {
+    if (FORBIDDEN.has(node.kind)) block(node, FORBIDDEN.get(node.kind) + ' is not supported');
+    if (node.kind === K.CallExpression && node.expression.kind === K.ImportKeyword)
+      block(node, 'dynamic import is not supported');
+    if (node.kind === K.MetaProperty && sf.text.startsWith('import', node.getStart(sf)))
+      block(node, 'import.meta is not supported');
+    if (TEXTUAL.has(node.kind)) literals.push([node.getStart(sf), node.end]);
+    node.forEachChild(walk);
+  }
+  for (const stmt of sf.statements) walk(stmt);
+  // Blank literals so only real comments can look like directives.
+  let rest = '', at = 0;
+  for (const [start, end] of literals.sort((a, b) => a[0] - b[0])) {
+    rest += sf.text.slice(at, start) + ' ';
+    at = end;
+  }
+  rest += sf.text.slice(at);
+  if (/\/\/\/\s*<\s*(?:reference|amd-)|@ts-(?:ignore|expect-error|nocheck|check)|@jsx/i.test(rest))
+    block(null, 'comment directive is not supported');
+}
+
+function inspect(sf, result) {
+  const text = sf.text;
+  const lineAt = position => text.slice(0, position).split('\n').length;
+  const block = (node, reason) => {
+    result.blockers.push((node ? 'line ' + lineAt(node.getStart(sf)) + ': ' : '') + reason);
+  };
+  const names = new Set();
+  let end = 0, last;
+  // Hand every comment to a declaration, or report that it has no owner.
+  function claim(start) {
+    const gap = text.slice(end, start);
+    const trailing = end ? TRAILING.exec(gap)?.[0] ?? '' : '';
+    if (trailing.trim()) {
+      if (last) last.body += trailing;
+      else result.blockers.push('line ' + lineAt(end) + ': trailing comment would be lost');
+    }
+    return gap.slice(trailing.length).trimStart();
+  }
+  for (const stmt of sf.statements) {
+    const start = stmt.getStart(sf);
+    const leading = claim(start);
+    end = stmt.end;
+    last = undefined;
+    if (leading.startsWith('#!')) block(null, 'shebang is not supported');
+    if (stmt.kind === K.ImportDeclaration) {
+      if (leading) block(stmt, 'comment before import would be lost');
+      readImport(sf, stmt, result, block);
+      continue;
+    }
+    const modifier = stmt.modifiers?.find(m => m.kind === K.ExportKeyword);
+    const found = classify(sf, stmt, !!modifier, block);
+    if (!found) continue;
+    const [kind, name] = found;
+    if (names.has(name)) block(stmt, 'duplicate or merged declaration ' + name);
+    names.add(name);
+    const source = modifier ? text.slice(start, modifier.getStart(sf)) +
+      text.slice(modifier.end, end).trimStart() : text.slice(start, end);
+    last = {kind, name, body: leading + source, exported: !!modifier, line: lineAt(start)};
+    result.declarations.push(last);
+  }
+  if (claim(text.length).trim()) block(null, 'comment after the last declaration would be lost');
+  checkNested(sf, block);
+}
+
+const sources = JSON.parse(readFileSync(0, 'utf8'));
+if (Array.isArray(sources.compare)) {
+  const {compareDeclarations} = await import('./shape.mjs');
+  const blockers = [];
+  for (const {path, original, generated} of sources.compare) {
+    const mismatch = compareDeclarations(original, generated);
+    if (mismatch) blockers.push(path + ': ' + mismatch);
+  }
+  console.log(JSON.stringify({blockers}));
+} else {
+  scan(sources);
+}
+
+function scan(sources) {
+  if (!Array.isArray(sources)) throw Error('expected an array of sources');
+  const results = new Map();
+  for (const {path, text} of sources) {
+    if (typeof path !== 'string' || typeof text !== 'string' || /[\\\0]/.test(path) ||
+        path.split('/').some(part => !part || part === '.' || part === '..'))
+      throw Error('invalid source ' + path);
+    if (results.has(path)) throw Error('duplicate source ' + path);
+    results.set(path, {path, declarations: [], imports: [], blockers: [], api: ''});
+  }
+  const supported = sources.filter(({path}) => {
+    if (/\.m?ts$/.test(path) && !/\.d\.m?ts$/.test(path)) return true;
+    results.get(path).blockers.push(/\.[jt]sx$/.test(path) ? 'JSX source is not supported'
+      : 'expected a .ts or .mts implementation source');
+    return false;
+  });
+
+  function report(diagnostic) {
+    const {fileName, startPosition: pos, code, text} = diagnostic;
+    const result = fileName?.startsWith(ROOT) && results.get(fileName.slice(ROOT.length));
+    if (!result) throw Error('TS' + code + ': ' + text);
+    result.blockers.push('line ' + ((pos?.line ?? 0) + 1) + ': TS' + code + ': ' + text);
+  }
+
+  if (supported.length) {
+    const api = new API();
+    try {
+      const files = supported.map(({path, text}) => [ROOT + path, text]);
+      const snap = api.createSnapshot({
+        fileSystem: createFileSystemWithLib([...files, [ROOT + 'package.json', '{"type":"module"}']]),
+        createPrograms: [{rootFiles: files.map(([path]) => path), compilerOptions: {
+          strict: true, types: [], declaration: true, emitDeclarationOnly: true,
+          target: ScriptTarget.ES2022, module: ModuleKind.NodeNext,
+          moduleResolution: ModuleResolutionKind.NodeNext,
+        }}],
+      });
+      const [program] = snap.operation.createdPrograms;
+      const syntax = [...program.getSyntacticDiagnostics()];
+      const broken = new Set(syntax.map(d => d.fileName));
+      for (const {path, text} of supported) {
+        const sf = program.getSourceFile(ROOT + path);
+        const result = results.get(path);
+        if (sf.text !== text) result.blockers.push('source text cannot be preserved exactly');
+        if (!broken.has(ROOT + path)) inspect(sf, result);
+      }
+      const output = program.emitToString();
+      for (const diagnostic of [...program.getProgramDiagnostics(), ...program.getGlobalDiagnostics(),
+        ...syntax, ...program.getSemanticDiagnostics(), ...output.diagnostics]) report(diagnostic);
+      const emitted = new Map([...output.outputFiles].map(([path, data]) => [path, data.text]));
+      for (const {path} of supported) {
+        const result = results.get(path);
+        const declaration = emitted.get(ROOT + path.replace(/\.(m?)ts$/, '.d.$1ts'));
+        if (declaration === undefined) result.blockers.push('no declaration output');
+        else result.api = declaration;
+      }
+    } finally {
+      api.close();
+    }
+  }
+  for (const result of results.values()) result.blockers = [...new Set(result.blockers)];
+  console.log(JSON.stringify({files: [...results.values()]}));
+}

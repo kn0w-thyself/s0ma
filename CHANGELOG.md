@@ -18,10 +18,13 @@ Historical entries describe artifacts as they were named at the time.
   Check and build the service, inspect freshness with graph or studi0, and
   choose an explicit Node host for tests, examples or host verification.
   Rebuilds protect hand edits and the previous output on compilation failure.
-  The preview includes module-local helpers, declared exceptions, a narrow
-  preinstalled npm subset and source maps with embedded TypeScript. Static
-  verification rebuilds without executing the application. The experimental
-  score measures public documentation and declared tests. Authoring MCP
+  The preview includes module-local helpers, declared exceptions and
+  source maps with embedded TypeScript. Use typed ES modules from an
+  installed npm v3 lockfile, including scoped packages and subpaths.
+  Preview a leaf with `s0ma migrate typescript SOURCE`. Applying creates a
+  separate project with pending contracts and compares emitted declarations.
+  Static verification rebuilds without executing the application. Verified
+  projects use the Python scoring policy in a versioned TypeScript report. Authoring MCP
   can check and build TypeScript, then run trusted examples and verify
   a Node host with an explicit build digest.
   Python stays the default. See [setup and limits](experiments/typescript/README).

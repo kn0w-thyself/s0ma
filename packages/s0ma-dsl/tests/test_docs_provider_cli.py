@@ -555,6 +555,7 @@ class TestSideEffectClassification:
             "migrate-ext",
             "migrate-layout",
             "migrate/grammar",
+            "migrate/typescript",
         ],
     )
     def test_a_writing_command_says_it_writes(self, command: str) -> None:

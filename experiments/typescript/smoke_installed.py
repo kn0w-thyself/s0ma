@@ -135,6 +135,18 @@ def smoke(work):
     proof = json.loads(command("verify-host", *gate, *release_pin, *output, cwd=root))
     assert proof["build"] == score["build"] and proof["gate"]["passes"]
     assert json.loads(command("test", *release_pin, cwd=root))["build"] == proof["build"]
+    # Use the packaged migration analyzer and declaration comparator offline.
+    leaf = work / "shipping.ts"
+    leaf.write_bytes(b"export function fee(cents: number) { return cents >= 5000 ? 0 : 500; }")
+    draft = work / "shipping draft"
+    converted = json.loads(command(
+        "migrate", "typescript", leaf, "--apply", "--output-dir", draft, *output
+    ))
+    assert converted["applied"] and converted["declarations_match"]
+    debt = json.loads(command("score", ".", *output, cwd=draft))
+    assert debt["pending"] and debt["gate"]["passes"] is None
+    assert debt["faculties"]["metacognition"]["metrics"]["declared_test_evidence"]["covered"] == 0
+    assert json.loads(command("verify-host", *host, *output, cwd=draft))["build"] == debt["build"]
     # Exercise exactly what an author sees in the installed package.
     guide = prefix / "node_modules/s0ma-typescript-tools-local/README"
     source = guide.read_text(encoding="utf-8").split("```s0ma\n")[1].split("```")[0]

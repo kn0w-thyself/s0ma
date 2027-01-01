@@ -2,13 +2,13 @@
 
 This page is generated. Every line below is read from s0ma itself when the documentation is built, so editing it here would be undone by the next build — the place to make a change is the thing being described.
 
-s0ma serves 276 capabilities across 9 channels. Each row names one of them: what it is called, the id the model addresses it by, what it does, what calling it touches, and whether the model can point at the code behind it. 96 of the 276 reach a registered component; the rest carry a written reason instead, and both are listed with their reasons in `docs/_generated/inventory-surfaces.json`.
+s0ma serves 277 capabilities across 9 channels. Each row names one of them: what it is called, the id the model addresses it by, what it does, what calling it touches, and whether the model can point at the code behind it. 97 of the 277 reach a registered component; the rest carry a written reason instead, and both are listed with their reasons in `docs/_generated/inventory-surfaces.json`.
 
 Effects are read from the thing itself wherever the thing declares them: `none`, `read`, `write`, `network`, `subprocess`, `credential`, `approval`. Where a capability declares nothing, the row says so rather than guessing.
 
 ## Command line
 
-44 of the 276. Channel: `cli`.
+45 of the 277. Channel: `cli`.
 
 | Name | Id | What it does | Effects | Binding |
 | --- | --- | --- | --- | --- |
@@ -42,10 +42,11 @@ Effects are read from the thing itself wherever the thing declares them: `none`,
 | s0ma feedback submit | `cli:s0ma/feedback/submit` | Show a saved draft again and send it if you approve | approval, network, read, write | exception |
 | s0ma graph | `cli:s0ma/graph` | Emit dependency graph data for a module or project | read | bound |
 | s0ma inspect | `cli:s0ma/inspect` | Query the self-model of a compiled module or project | read | bound |
-| s0ma migrate | `cli:s0ma/migrate` | Plan or apply a versioned source-grammar migration. | read | bound |
+| s0ma migrate | `cli:s0ma/migrate` | Preview or apply a grammar migration or TypeScript conversion. | read | bound |
 | s0ma migrate-ext | `cli:s0ma/migrate-ext` | One-shot migration from the pre-2.0.0 letter-o extension family to .s0ma / .s0ma.json / .s0ma.map (build manifest build.s0ma.json): renames files, rewrites the legacy [tool.*] config table to [tool.s0ma], and removes legacy cache directories. Idempotent; refuses to overwrite existing targets. | read, write | bound |
 | s0ma migrate-layout | `cli:s0ma/migrate-layout` | One-shot migration: clean legacy __s0ma_cache__/ and per-layer subdirs from the project's build directory, then run a fresh `s0ma build`. Idempotent. | read, write | bound |
 | s0ma migrate grammar | `cli:s0ma/migrate/grammar` | Materialise explicit semantic state. Dry-run by default; use --apply for an atomic whole-project rewrite. | read, write | exception |
+| s0ma migrate typescript | `cli:s0ma/migrate/typescript` | Preview a TypeScript leaf as a separate s0ma project (experimental). | read, write | bound |
 | s0ma new | `cli:s0ma/new` | Scaffold a new .s0ma file from a template, or initialize a whole project (`s0ma new project <dir>`) | read, write | bound |
 | s0ma score | `cli:s0ma/score` | Self-knowledge score: a single number + a three-faculty breakdown for a s0ma project (text or --format json). | read | bound |
 | s0ma studi0 | `cli:s0ma/studi0` | Serve the studi0 viewer for a built s0ma project on loopback | network, read, subprocess, write | bound |
@@ -59,7 +60,7 @@ Effects are read from the thing itself wherever the thing declares them: `none`,
 
 ## Tools an agent can call
 
-27 of the 276. Channel: `mcp_tool`.
+27 of the 277. Channel: `mcp_tool`.
 
 | Name | Id | What it does | Effects | Binding |
 | --- | --- | --- | --- | --- |
@@ -93,7 +94,7 @@ Effects are read from the thing itself wherever the thing declares them: `none`,
 
 ## Resources an agent can read
 
-24 of the 276. Channel: `mcp_resource`.
+24 of the 277. Channel: `mcp_resource`.
 
 | Name | Id | What it does | Effects | Binding |
 | --- | --- | --- | --- | --- |
@@ -124,7 +125,7 @@ Effects are read from the thing itself wherever the thing declares them: `none`,
 
 ## Prompts an agent can start from
 
-5 of the 276. Channel: `mcp_prompt`.
+5 of the 277. Channel: `mcp_prompt`.
 
 | Name | Id | What it does | Effects | Binding |
 | --- | --- | --- | --- | --- |
@@ -136,7 +137,7 @@ Effects are read from the thing itself wherever the thing declares them: `none`,
 
 ## The studi0 viewer
 
-8 of the 276. Channel: `studi0`.
+8 of the 277. Channel: `studi0`.
 
 | Name | Id | What it does | Effects | Binding |
 | --- | --- | --- | --- | --- |
@@ -151,7 +152,7 @@ Effects are read from the thing itself wherever the thing declares them: `none`,
 
 ## The self-description interface
 
-14 of the 276. Channel: `rest`.
+14 of the 277. Channel: `rest`.
 
 | Name | Id | What it does | Effects | Binding |
 | --- | --- | --- | --- | --- |
@@ -172,7 +173,7 @@ Effects are read from the thing itself wherever the thing declares them: `none`,
 
 ## Project settings
 
-19 of the 276. Channel: `config`.
+19 of the 277. Channel: `config`.
 
 | Name | Id | What it does | Effects | Binding |
 | --- | --- | --- | --- | --- |
@@ -198,7 +199,7 @@ Effects are read from the thing itself wherever the thing declares them: `none`,
 
 ## Reports s0ma can make
 
-126 of the 276. Channel: `diagnostic`.
+126 of the 277. Channel: `diagnostic`.
 
 | Name | Id | What it does | Effects | Binding |
 | --- | --- | --- | --- | --- |
@@ -331,7 +332,7 @@ Effects are read from the thing itself wherever the thing declares them: `none`,
 
 ## The Python interface
 
-9 of the 276. Channel: `python`.
+9 of the 277. Channel: `python`.
 
 | Name | Id | What it does | Effects | Binding |
 | --- | --- | --- | --- | --- |

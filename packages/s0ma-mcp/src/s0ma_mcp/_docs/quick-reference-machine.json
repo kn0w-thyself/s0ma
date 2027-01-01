@@ -422,6 +422,11 @@
             "command": "cli:s0ma/migrate/grammar",
             "says": "For `.s0ma` files written when lines could be left out: shows the `none` lines it would add. Add `--apply` to write them.",
             "write": "s0ma migrate grammar"
+          },
+          {
+            "command": "cli:s0ma/migrate/typescript",
+            "says": "Previews a separate draft for a TypeScript leaf with the experimental Node tools. Review pending contracts and run the original tests before replacing any code.",
+            "write": "s0ma migrate typescript SOURCE"
           }
         ],
         "title": "Bring older work across"
@@ -563,7 +568,7 @@
     "release": "0.26.1 (preview)",
     "release_version": "0.26.1",
     "revised": "2026-12-08",
-    "snapshot_hash": "sha256:12dd0847f46f07b4",
+    "snapshot_hash": "sha256:97ce8781bb960a5b",
     "specification": {
       "id": "doc:normative/s0ma-dsl-spec-v0-17-0",
       "path": "packages/s0ma-dsl/docs/s0ma-dsl-spec-v0.17.0.md",
