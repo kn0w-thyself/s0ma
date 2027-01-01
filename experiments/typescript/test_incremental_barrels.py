@@ -79,3 +79,49 @@ def test_unsupported_barrel_is_deferred(tmp_path, other):
     assert deferred == ["src/index.ts", "src/main.ts", "src/other.ts"]
     assert [item["path"] for item in plan["files"]] == ["src/money.ts"]
     assert {p.name for p in (out / "compat/src").rglob("*.js")} == {"money.js"}
+
+
+def test_only_erased_type_import_can_skip_a_partial_barrel(tmp_path):
+    out, plan, deferred = migrate(tmp_path, {
+        "src/other.ts": "export class Store {}\n",
+        "src/types.ts": "export interface Group { price: number; }\n",
+        "src/index.ts": BARREL + 'export * from "./types";\n',
+        "src/consumer.ts": """import type { Group as Row } from "./index";
+
+export function amount(row: Row): number {
+  return row.price;
+}
+""",
+        "src/live.ts": """import { toCents } from "./index";
+
+export function amountInCents(value: number): number {
+  return toCents(value);
+}
+""",
+    })
+    assert deferred == ["src/index.ts", "src/live.ts", "src/main.ts", "src/other.ts"]
+    assert {"from": "./index.js", "to": "./types.js", "typeOnly": True} in (
+        plan["import_rewrites"]["src/consumer.ts"]
+    )
+    assert "./types.mjs" in (out / "build/consumer.d.mts").read_text(encoding="utf-8")
+    assert not (out / "compat/src/index.js").exists()
+
+
+def test_registry_does_not_expose_private_types(tmp_path):
+    out, plan, _ = migrate(tmp_path, {
+        "src/types.ts": "export type Rate = number;\n",
+        "src/convert.ts": """import type { Rate } from "./types.js";
+
+interface Settings { rate: Rate; }
+
+const settings: Settings = { rate: 2 };
+
+export function convert(amount: number): number {
+  return settings.rate * amount;
+}
+""",
+    })
+    assert plan["declarations_match"]
+    declaration = (out / "build/convert.d.mts").read_text(encoding="utf-8")
+    assert "Settings" not in declaration and "Rate" not in declaration
+    assert "convert" in declaration

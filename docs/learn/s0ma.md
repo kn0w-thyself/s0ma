@@ -68,4 +68,4 @@ Do not use s0ma for a single package: the runtime is s0ma-lang-core, the languag
 
 - Topic id: `concept:s0ma`
 - Release: `0.26.1 (preview)`
-- Documentation snapshot: `sha256:af7456b5daf03c7e`
+- Documentation snapshot: `sha256:689f95c987f8b2f5`

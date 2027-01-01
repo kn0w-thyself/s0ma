@@ -196,6 +196,7 @@ def migrate(
     source: Path, output: Path | None, *, apply: bool, project: bool = False,
     source_root: str | None = None, test_root: str | None = None, register: bool = False,
     inventory_only: bool = False, incremental: bool = False, allow_initializers: bool = False,
+    checked_indexes: bool = False,
 ) -> dict[str, Any]:
     """Preview and apply run the same checks. Only a complete project may be published."""
     plan: dict[str, Any] = {
@@ -204,6 +205,8 @@ def migrate(
         "layer": "DOMAIN", "mode": "migration", "behavior_verified": False,
     }
     try:
+        if checked_indexes and (not project or inventory_only):
+            raise ValueError("--checked-indexes requires --project conversion")
         if allow_initializers and (not project or inventory_only):
             raise ValueError("--allow-initializers requires --project conversion")
         if incremental and (not project or inventory_only or register):
@@ -229,7 +232,10 @@ def migrate(
                 source, "src" if source_root is None else source_root,
                 "tests" if test_root is None else test_root,
             )
-            inputs = ProjectInputs(source.resolve(), roster, raw, tests, incremental=incremental)
+            inputs = ProjectInputs(
+                source.resolve(), roster, raw, tests, incremental=incremental,
+                checked_indexes=checked_indexes,
+            )
             plan["roster"] = roster
             plan["registered"] = perimeter.registered(source, roster)
             if inventory_only:
@@ -238,6 +244,7 @@ def migrate(
                     plan["registered"] = True
                 return plan
             inputs.validate()
+            plan["noUncheckedIndexedAccess"] = inputs.checked_indexes
         else:
             raw = _sources(source)
         sources = [
@@ -249,7 +256,8 @@ def migrate(
         if inputs:
             request: dict[str, Any] = {
                 "sources": sources, "project": True, "packageType": inputs.package_type,
-                "allowInitializers": allow_initializers, "aliases": inputs.source_aliases(),
+                "allowInitializers": allow_initializers, "aliases": inputs.aliases,
+                "checkedIndexes": inputs.checked_indexes, "directTypes": incremental,
             }
             files = _analyze(request)["files"]
             if incremental:
@@ -268,11 +276,18 @@ def migrate(
                 ]
                 # Compile again in isolation. Excluded code must not supply
                 # ambient declarations or otherwise influence this draft.
-                paths = {item["path"] for item in files}
-                request["sources"] = [item for item in sources if item["path"] in paths]
+                selected = {item["path"]: item for item in files}
+                request["directTypes"] = False
+                request["sources"] = [
+                    {"path": path, "text": selected[path].get("projected", source["text"])}
+                    for source in sources if (path := source["path"]) in selected
+                ]
             virtual = inputs.dependencies(files)
             if virtual or (incremental and files):
                 files = _analyze({**request, "npmFiles": virtual})["files"]
+                if incremental:
+                    for item in files:
+                        item["rewrites"] = selected[item["path"]].get("rewrites", [])
             if virtual:
                 plan["imports"] = inputs.imports
         else:

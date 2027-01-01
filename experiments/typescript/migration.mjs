@@ -2,7 +2,7 @@
 // project is never read and the application is never executed.
 import { readFileSync } from 'node:fs';
 import { posix } from 'node:path';
-import { API, ModuleKind, ModuleResolutionKind, ScriptTarget } from 'typescript/sync';
+import { API, ModuleKind, ModuleResolutionKind, ScriptTarget, SymbolFlags } from 'typescript/sync';
 import { SyntaxKind as K } from 'typescript/ast';
 import { createFileSystemWithLib } from 'typescript/fs';
 
@@ -311,16 +311,65 @@ function normalizePaths(api, sources, results, aliases) {
   }
 }
 
+// A type-only import can bypass a barrel with unsupported siblings. Require
+// one unambiguous, directly exported MODEL provider for the entire clause.
+// Never redirect a value import, which could change module initialization.
+function directTypes(program, results) {
+  const checker = program.project.checker;
+  for (const result of results.values()) {
+    if (result.blockers.length || !result.imports.some(ref => ref.typeOnly)) continue;
+    const sf = program.getSourceFile(ROOT + result.path);
+    const dir = posix.dirname(result.path);
+    for (const stmt of [...sf.statements].reverse()) {
+      if (stmt.kind !== K.ImportDeclaration) continue;
+      const clause = stmt.importClause, spec = stmt.moduleSpecifier;
+      const bindings = clause?.namedBindings;
+      if (!bindings?.elements?.length || clause.name ||
+          !/^type\b/.test(sf.text.slice(clause.getStart(sf), bindings.getStart(sf))) ||
+          !/^\.\.?\//.test(spec.text)) continue;
+      const via = posix.join(dir, spec.text).replace(/js$/, 'ts');
+      const barrel = results.get(via);
+      if (!barrel?.barrel || barrel.blockers.length) continue;
+      const refs = [];
+      const targets = new Set();
+      for (const element of bindings.elements) {
+        const alias = checker.getSymbolAtLocation(element.name);
+        if (!(alias?.flags & SymbolFlags.Alias)) break;
+        const symbol = checker.getAliasedSymbol(alias);
+        if (symbol?.declarations?.length !== 1) break;
+        const path = symbol.declarations[0].path;
+        if (!path.startsWith(ROOT)) break;
+        const provider = results.get(path.slice(ROOT.length));
+        const ref = result.imports.find(r => r.from === spec.text && r.typeOnly &&
+          r.alias === element.name.text && r.symbol === symbol.name);
+        if (!ref || !provider?.declarations.some(p => p.kind === 'MODEL' && p.exported &&
+            p.name === symbol.name)) break;
+        refs.push(ref);
+        targets.add(provider.path);
+      }
+      if (refs.length !== bindings.elements.length || targets.size !== 1) continue;
+      let to = posix.relative(dir, [...targets][0]).replace(/ts$/, 'js');
+      if (!to.startsWith('../')) to = './' + to;
+      for (const ref of refs) ref.from = to;
+      const text = result.projected ?? sf.text;
+      result.projected = text.slice(0, spec.getStart(sf)) + JSON.stringify(to) + text.slice(spec.end);
+      (result.rewrites ??= []).push({from: spec.text, to, typeOnly: true});
+    }
+  }
+}
+
 const sources = JSON.parse(readFileSync(0, 'utf8'));
 if (Array.isArray(sources.compare)) {
   const {compareDeclarations} = await import('./shape.mjs');
   console.log(JSON.stringify({blockers: compareDeclarations(sources.compare)}));
 } else {
-  if (sources.project) scan(sources.sources, true, sources.npmFiles, sources.packageType, sources.probeDependencies, sources.aliases);
+  if (sources.project) scan(sources.sources, true, sources);
   else scan(sources);
 }
 
-function scan(sources, project = false, npmFiles = {}, packageType = "module", probeDependencies = false, aliases = {}) {
+function scan(sources, project = false, options = {}) {
+  const {npmFiles = {}, packageType = "module", probeDependencies = false,
+         aliases = {}, checkedIndexes = false} = options;
   if (!Array.isArray(sources)) throw Error('expected an array of sources');
   const results = new Map();
   for (const {path, text} of sources) {
@@ -362,7 +411,8 @@ function scan(sources, project = false, npmFiles = {}, packageType = "module", p
       const snap = api.createSnapshot({
         fileSystem: createFileSystemWithLib([...files, ...installed, [ROOT + 'package.json', JSON.stringify({type: packageType})]]),
         createPrograms: [{rootFiles: files.map(([path]) => path), compilerOptions: {
-          strict: true, types: npmFiles['node_modules/@types/node/package.json'] ? ['node'] : [],
+          strict: true, noUncheckedIndexedAccess: checkedIndexes,
+          types: npmFiles['node_modules/@types/node/package.json'] ? ['node'] : [],
           typeRoots: [ROOT + 'node_modules/@types'], rootDir: ROOT,
           declaration: true, emitDeclarationOnly: !project,
           target: ScriptTarget.ES2022, module: ModuleKind.NodeNext,
@@ -381,6 +431,7 @@ function scan(sources, project = false, npmFiles = {}, packageType = "module", p
       const output = program.emitToString();
       for (const diagnostic of [...program.getProgramDiagnostics(), ...program.getGlobalDiagnostics(),
         ...syntax, ...program.getSemanticDiagnostics(), ...output.diagnostics]) report(diagnostic);
+      if (options.directTypes) directTypes(program, results);
       const emitted = new Map([...output.outputFiles].map(([path, data]) => [path, data.text]));
       for (const {path} of supported) {
         const result = results.get(path);

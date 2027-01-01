@@ -289,7 +289,10 @@ def unit(
         if d.name in m.module.exports:
             exports.append(("type " if type_only else "") + d.name)
     emit("export { " + ", ".join(exports) + " };")
-    emit("export const __s0ma = [" + ", ".join(records) + "];")
+    # An inferred registry array can pull private types into the declaration
+    # surface of an unrelated export. Registry consumers inspect values by kind.
+    registry = "export const __s0ma: { id: string; kind: string; value: unknown }[]"
+    emit(registry + " = [" + ", ".join(records) + "];")
     return {
         "name": name,
         "path": path,
@@ -331,19 +334,20 @@ def project(source: Path) -> Path:
     return project_settings(source)[0]
 
 
-def validate_tsconfig(root: Path) -> None:
+def validate_tsconfig(root: Path) -> bool:
+    """Validate the virtual compiler profile and return its indexed access setting."""
     config = root / "tsconfig.json"
     if config.is_symlink():
         raise ValueError("tsconfig.json must be a regular file in the project")
     if not config.exists():
-        return
+        return False
     data = json.loads(config.read_text(encoding="utf-8-sig"))
     if not isinstance(data, dict) or data.keys() - {"compilerOptions"}:
         raise ValueError("tsconfig.json supports only compilerOptions")
-    validate_compiler_options(data.get("compilerOptions", {}))
+    return validate_compiler_options(data.get("compilerOptions", {}))
 
 
-def validate_compiler_options(supplied: object) -> None:
+def validate_compiler_options(supplied: object) -> bool:
     # The virtual compiler always uses these settings. Never load a plugin,
     # follow extends or use a tsconfig to expand the approved input files.
     options: dict[str, Any] = {
@@ -358,6 +362,10 @@ def validate_compiler_options(supplied: object) -> None:
     }
     if not isinstance(supplied, dict):
         raise ValueError("tsconfig.json compilerOptions must be an object")
+    checked = supplied.get("noUncheckedIndexedAccess", False)
+    if not isinstance(checked, bool):
+        raise ValueError("tsconfig.json: noUncheckedIndexedAccess must be boolean")
+    options["noUncheckedIndexedAccess"] = checked
     for key, value in supplied.items():
         if (
             key not in options
@@ -368,6 +376,7 @@ def validate_compiler_options(supplied: object) -> None:
             )
         ):
             raise ValueError(f"tsconfig.json: unsupported compiler option {key}={value!r}")
+    return checked
 
 
 def source_files(root: Path) -> Iterator[Path]:
@@ -437,12 +446,16 @@ def compile_project(
     warnings: list[S0maError] | None = None,
     watcher_report: dict[str, Any] | None = None,
     analysis: StaticAnalysis | None = None,
+    checked_indexes: bool | None = None,
 ) -> tuple[list[ModuleManifestEntry], dict[str, str]]:
     discovered, configured = project_settings(root)
     mode = mode or configured
     if discovered != root.resolve():
         raise ValueError("expected a project root")
-    validate_tsconfig(root)
+    profile = validate_tsconfig(root)
+    if checked_indexes is not None and checked_indexes != profile:
+        raise ValueError("TypeScript compiler options changed before compilation.")
+    checked_indexes = profile
     modules: dict[str, S0maModule] = {}
     sources: dict[str, tuple[str, str]] = {}
     seen_names = set()
@@ -485,6 +498,8 @@ def compile_project(
     runtime_exports: dict[str, list[str]] = {}
     installed, vendor, virtual = _dependencies(root, names, exports=runtime_exports)
     units = [unit(*sources[n], m, modules, bound, installed) for n, m in modules.items()]
+    if checked_indexes:
+        units[0]["checkedIndexes"] = True
     if installed:
         units[0]["npmFiles"] = virtual
         units[0]["npmExports"] = runtime_exports
@@ -705,6 +720,9 @@ def build(
         raise ValueError("expected a project root")
     mode = mode or configured
     versions = tool_versions()
+    checked_indexes = validate_tsconfig(root)
+    if checked_indexes:
+        versions["noUncheckedIndexedAccess"] = "true"
     if previous is not None:
         verify_inventory(dest)
         # Freshness covers src, tests and every pinned npm input. An edit
@@ -722,7 +740,9 @@ def build(
                     raise ValueError("Build changed during verification. Run s0ma build again.")
                 return cached
     findings: list[S0maError] = []
-    entries, files = compile_project(root, mode=mode, warnings=findings, analysis=analysis)
+    entries, files = compile_project(
+        root, mode=mode, warnings=findings, analysis=analysis, checked_indexes=checked_indexes
+    )
     if warnings is not None:
         warnings.extend(findings)
     dest.parent.mkdir(parents=True, exist_ok=True)
@@ -744,7 +764,8 @@ def build(
             _, inputs, _ = _dependencies(root, set(previous_imports))
             if inputs.get(NPM_LOCK) != files[NPM_LOCK]:
                 raise ValueError("npm inputs changed during compilation. Run s0ma build again.")
-        validate_tsconfig(root)
+        if validate_tsconfig(root) != checked_indexes:
+            raise ValueError("TypeScript compiler options changed during compilation.")
         if project_settings(root) != (discovered, configured) or not _sources_unchanged(
             root, entries
         ):
@@ -874,9 +895,15 @@ def freshness(root: Path, dest: Path) -> dict[str, Any]:
         module = model.get("module")
         if not isinstance(module, dict) or module.get("name") != m.name:
             raise ValueError("TypeScript IR identity mismatch. Rebuild the project.")
-    validate_tsconfig(root)
+    checked_indexes = validate_tsconfig(root)
     metadata = BuildManifest(SCHEMA, root.name, dest.name, "experiment", modules=modules)
     freshness = inventory_freshness(metadata, root)
+    profile = raw.get("toolchain", {})
+    if not isinstance(profile, dict) or profile.get("noUncheckedIndexedAccess") != (
+        "true" if checked_indexes else None
+    ):
+        freshness["status"] = "stale"
+        freshness["stale_modules"] = sorted(m.name for m in modules)
     if packages:
         _, dependencies, _ = _dependencies(root, packages)
         if any(

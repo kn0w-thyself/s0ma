@@ -260,6 +260,9 @@ build stale. Release checks public doc and test coverage. The optional
 tsconfig.json is plain JSON. Only compilerOptions matching the virtual
 program are accepted. This avoids loading project plugins or extending the
 input set. The compiler runs with strict TypeScript checking in every mode.
+Set compilerOptions.noUncheckedIndexedAccess to true to include undefined
+in unchecked lookups. This setting is part of the verified build profile.
+Changing it requires a rebuild.
 
     Declaration           Supported behavior
     MODEL                 Named interface or type alias, metadata only
@@ -400,7 +403,10 @@ The leaf restrictions above still apply with these additions.
   directory via include and rootDir. Set rootDir explicitly when you
   specify a relative outDir. Both layouts get compatible entry points.
   The compatibility package keeps the package name, explicit main, types,
-  typings and exports paths and the order of export conditions. Unmatched
+  typings and exports paths and the order of export conditions. In a
+  type=module package with paired import and require conditions such as
+  ./dist/index.js and ./dist/index.cjs, the latter can forward to the
+  synchronous ESM entry. The two callers then share one instance. Unmatched
   entries, bin scripts and package-internal imports block conversion.
   Use your existing test runner for TypeScript tests. Check test
   fixtures, tooling and import paths before comparing
@@ -435,6 +441,15 @@ source root from compilerOptions.paths. Use a project-relative baseUrl
 of "." or omit it. Inherited configs, fallback targets and overlapping
 prefix rules require manual review. A re-export file can join the draft
 when all its targets are selected. It stays in compat with no s0ma module.
+A named import type clause may instead point straight to a single provider
+when the checker resolves every name to a directly exported MODEL there.
+The receipt marks that rewrite with typeOnly. Value imports still need
+their original module.
+
+Project migration carries a local noUncheckedIndexedAccess setting through
+the source check and generated tsconfig. For an incremental draft whose
+workspace inherits that setting, pass --checked-indexes explicitly. The
+preview never loads inherited compiler configuration.
 
 If npm declarations conflict during selection, the report lists sample
 diagnostics under dependency_blockers. The scan retries without npm
@@ -451,6 +466,30 @@ In a second copy, point just the selected modules at the compatibility
 exports. Check that the same tests ran and that they reached converted
 behavior. Review coverage separately because the original runner may
 measure a forwarding file. The static score applies only to the draft.
+
+A practical way to check the comparison
+----------------------------------------
+
+1. Save a baseline from the existing suite, including suite names, test
+   names, skips, failures and the exit status. Retain neighboring fixtures,
+   workspace dependencies and any checks the runner normally performs.
+2. Run verify and verify-host on the draft. Use the compatibility paths
+   in s0ma-migration.json for the selected files. Re-export named exports
+   from those paths only in a disposable test copy. Keep the original
+   assertions unchanged and compare the full test list after the run.
+3. Check that the runner loaded converted implementations. In another
+   disposable copy, change a result that matters, such as an accepted
+   boundary value, and confirm the intended tests fail. A green suite
+   with no exercised implementation gives no evidence of parity.
+4. For Vitest with V8 coverage, inspect the file list and the raw counts.
+   A glob such as src/**/*.ts may now cover only declarations or forwarding
+   files. In a measurement copy, put the test runner root above both compat
+   and build. For each converted module, restore the embedded TypeScript
+   from build/NAME.mjs.map (sourcesContent[0]) to build/NAME.mts beside
+   the output. Use the module names from the receipt, never source-map
+   paths as write targets. Include those .mjs and .mts files and retarget
+   any per-file thresholds to the mapped sources. Confirm the totals are
+   nonzero. Keep that measurement copy separate from the verified build.
 
 Project conversion accepts named relative imports with .js, .mjs, .cjs
 and explicit TypeScript suffixes. An extensionless relative path can also

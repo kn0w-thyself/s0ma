@@ -282,3 +282,37 @@ def test_config_allows_jsonc(root):
 def test_malformed_config_fails_closed(root, text):
     (root / "tsconfig.json").write_bytes(text.encode())
     refuse(root)
+
+
+def test_same_stem_require_entry_shares_the_esm_instance(root):
+    package = {
+        "name": "quote-app", "type": "module", "main": "./src/index.cjs",
+        "exports": {
+            ".": {"import": "./src/index.js", "require": "./src/index.cjs"},
+            "./price": {"import": "./src/pricing/index.js", "require": "./src/pricing/index.cjs"},
+        },
+    }
+    (root / "src/index.ts").write_bytes(b'export * from "./app.js";\n')
+    (root / "package.json").write_bytes(json.dumps(package).encode())
+    out = root.parent / "draft"
+    plan = json.loads(project(root, "--apply", "--output-dir", out))
+    paths = {entry["path"] for entry in plan["compatibility"]}
+    assert {"compat/src/index.cjs", "compat/src/pricing/index.cjs"} <= paths
+    script = """import {createRequire} from "node:module";
+import assert from "node:assert/strict";
+const require = createRequire(import.meta.url);
+for (const [path, name] of [["quote-app", "quote"], ["quote-app/price", "priceCents"]]) {
+  const imported = await import(path);
+  assert.deepEqual(Object.keys(require(path)), [name]);
+  assert.equal(imported[name], require(path)[name]);
+}
+assert.equal(await require("./").quote(100, 2), 600);"""
+    result = node(out / "compat", "--input-type=module", "-e", script)
+    assert result.returncode == 0, result.stderr
+
+
+@pytest.mark.parametrize("wrong", ["./src/other.cjs", "../src/app.cjs", "./src/app.mjs"])
+def test_require_entry_must_match_an_existing_esm_entry(root, wrong):
+    package = {"type": "module", "exports": {"import": "./src/app.js", "require": wrong}}
+    (root / "package.json").write_bytes(json.dumps(package).encode())
+    refuse(root)

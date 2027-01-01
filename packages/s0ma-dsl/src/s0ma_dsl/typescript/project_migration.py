@@ -47,6 +47,8 @@ class ProjectInputs:
     package_type: str = "module"
     out_dir: str | None = None
     incremental: bool = False
+    checked_indexes: bool = False
+    aliases: dict[str, str] = field(default_factory=dict, init=False)
 
     def validate(self) -> None:
         metadata = self.manifest()
@@ -59,30 +61,34 @@ class ProjectInputs:
             path = entry["path"]
             if entry["role"] == "asset" and Path(path).name.lower() == "package.json":
                 raise ValueError(f"{path}: nested package boundaries are unsupported")
-        if not self.incremental:
+        if self.incremental:
+            self._incremental_options()
+        else:
             self._layout()
         if not self.sources:
             raise ValueError("No TypeScript implementations under the source root")
 
-    def source_aliases(self) -> dict[str, str]:
-        """Read only a direct mapping onto the selected root, never a resolver or plugin."""
-        if not self.incremental or not (self.root / "tsconfig.json").exists():
-            return {}
+    def _incremental_options(self) -> None:
+        """Use direct source-root mappings and checked indexes without loading plugins."""
+        if not (self.root / "tsconfig.json").exists():
+            return
         try:
             path = _entry(self.root, "tsconfig.json")
             config = jsonc.loads(locked._read(path).decode("utf-8"))
         except (OSError, ValueError):
-            return {}
+            return
         opts = config.get("compilerOptions")
-        if not isinstance(opts, dict) or "extends" in config or opts.get("baseUrl", ".") not in (
-            ".", "./"
-        ):
-            return {}
+        if not isinstance(opts, dict):
+            return
+        if opts.get("noUncheckedIndexedAccess") is True:
+            self.checked_indexes = True
         paths = opts.get("paths")
+        if "extends" in config or opts.get("baseUrl", ".") not in (".", "./"):
+            return
         if not isinstance(paths, dict):
-            return {}
+            return
         root = self.roster["source_root"]
-        return {
+        self.aliases = {
             prefix: root + "/" for prefix in ("@/", "~/")
             if paths.get(prefix + "*") in ([root + "/*"], ["./" + root + "/*"])
             and not any(k.startswith(prefix) and k != prefix + "*" for k in paths)
@@ -124,7 +130,7 @@ class ProjectInputs:
             for key in ("source_root", "test_root"):
                 perimeter._require_disjoint(folder, PurePosixPath(self.roster[key]))
             self.out_dir = folder.as_posix()
-        validate_compiler_options(opts)
+        self.checked_indexes = validate_compiler_options(opts) or self.checked_indexes
 
     def manifest(self) -> dict[str, Any]:
         path = _entry(self.root, "package.json")
@@ -202,6 +208,9 @@ class ProjectInputs:
                     _write(stage / path, _installed(self.root, path, digest))
         package.update(private=True, type="module", s0ma=settings)
         _write(stage / "package.json", encoded(package).encode())
+        if self.checked_indexes:
+            config = {"compilerOptions": {"noUncheckedIndexedAccess": True}}
+            _write(stage / "tsconfig.json", encoded(config).encode())
 
     def check_unchanged(self) -> None:
         current, _, _ = perimeter.inventory(
@@ -250,6 +259,15 @@ class ProjectInputs:
             if not isinstance(manifest["name"], str):
                 raise ValueError("package.json: expected a string name")
             package["name"] = manifest["name"]
+        if self.package_type == "module":
+            for cjs, esm in _dual_entries(manifest.get("exports"), facades).items():
+                if cjs in contents:
+                    raise ValueError(f"{cjs}: compatibility file collision")
+                # Node 22.20 loads synchronous ESM via require. Both conditions
+                # see the same exports and share a single module instance.
+                target = json.dumps("./" + posixpath.basename(esm))
+                contents[cjs] = f'"use strict";\nmodule.exports = require({target});\n'.encode()
+                facades.add(cjs)
         for key in ("main", "types", "typings", "exports"):
             if key in manifest:
                 _check_entry(key, manifest[key], facades)
@@ -264,6 +282,22 @@ class ProjectInputs:
                 "path": "compat/" + name, "sha256": locked._digest(data),
                 "role": "test" if name in self.tests else "facade",
             })
+
+
+def _dual_entries(target: object, facades: set[str], depth: int = 0) -> dict[str, str]:
+    """Pair a declared require path only with its corresponding existing ESM entry."""
+    if not isinstance(target, dict) or depth >= 12:
+        return {}
+    result = {}
+    esm, cjs = target.get("import"), target.get("require")
+    if (
+        isinstance(esm, str) and esm.startswith("./") and esm.endswith(".js")
+        and esm[2:] in facades and cjs == esm[:-3] + ".cjs" and cjs[2:] not in facades
+    ):
+        result[cjs[2:]] = esm[2:]
+    for branch in target.values():
+        result.update(_dual_entries(branch, facades, depth + 1))
+    return result
 
 
 def _check_entry(key: str, target: object, paths: set[str], depth: int = 0) -> None:
