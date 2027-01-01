@@ -269,12 +269,12 @@ Changing it requires a rebuild.
     CONSTANT              Named const with an initializer
     EXCEPTION             Empty class extending Error
     helper                Named, module-private function
-    SERVICE               Named function or concrete class
+    SERVICE               Named function or class (including abstract bases)
     FUNCTION, ADAPTER     Named function, synchronous or async
     GANGLION              Local FUNCTION_BOUNDARY part and synchronous verdict
     TEST                  Named function in the tests tree, run explicitly
     example               Standalone, checked and executed separately
-    uses                  Project imports, aliases and type-only MODEL names
+    uses                  Project imports, aliases and type-only MODEL and class names
 
 Two optional declarations
 -------------------------
@@ -388,7 +388,7 @@ The leaf restrictions above still apply with these additions.
 * Nested paths distinguish repeated filenames. Pure relative re-export
   entry points (barrels) remain in compat. Import the implementation
   directly inside converted modules.
-* Use locked npm default, named and namespace imports. Give a local
+* Use locked npm default, named, named type-only and namespace imports. Give a local
   binding the same meaning across files. For CommonJS sources, use
   import price = require("price-lib") to preserve the require condition.
   Raw module.exports assignments and untyped .cjs sources are unsupported.

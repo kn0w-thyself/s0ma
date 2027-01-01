@@ -184,3 +184,23 @@ test('examples cannot reach the dispatcher or load modules dynamically', () => {
     /unsafe module reference/);
   reject([shop, example('await import("./shop.mjs");')], /dynamic import/);
 });
+
+test('a service method cannot introduce decorators in a handwritten body', () => {
+  const parts = [
+    {name: 'trace', kind: 'FUNCTION', body: 'function trace(): any { return () => {}; }'},
+    {name: 'Shop', kind: 'SERVICE', body: 'class Shop { @trace() sell(): void {} }'},
+  ];
+  reject([unit('shop', parts, {exports: ['Shop']})], /decorator is not supported/);
+});
+
+test('a service records generic constraints on the class and its methods', () => {
+  const parts = [
+    {name: 'Key', kind: 'MODEL', body: 'interface Key { id: string }'},
+    {name: 'Item', kind: 'MODEL', body: 'interface Item { label: string }'},
+    {name: 'Shop', kind: 'SERVICE', body:
+      'class Shop<K extends Key> { sell<T extends Item>(k: K, t: T): void {} }'},
+  ];
+  const {edges} = accept([unit('shop', parts, {exports: ['Shop']})]);
+  assert.deepEqual(edges.filter(e => e.source === 'shop::Shop' && e.relation === 'TYPE_USES')
+    .map(e => e.target).sort(), ['shop::Item', 'shop::Key']);
+});

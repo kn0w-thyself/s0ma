@@ -25,6 +25,7 @@ function diagnose(diagnostic) {
 
 const CALLABLE = new Set(['FUNCTION', 'SERVICE', 'ADAPTER', 'TEST', 'GANGLION']);
 const FORBIDDEN = new Map([
+  [K.Decorator, 'decorator'],
   [K.ImportEqualsDeclaration, 'import-equals'],
   [K.ImportType, 'import type'],
   [K.ModuleDeclaration, 'namespace or module declaration'],
@@ -251,6 +252,7 @@ function analyze(program) {
       node.forEachChild(visit);
     }
     if (fn.kind === K.ClassDeclaration) {
+      for (const parameter of fn.typeParameters ?? []) signature(parameter);
       for (const clause of fn.heritageClauses ?? []) {
         for (const base of clause.types) {
           if (base.expression) reference(base.expression, 'TYPE_USES', 'function_signature');
@@ -258,6 +260,7 @@ function analyze(program) {
         }
       }
       for (const member of fn.members) {
+        for (const parameter of member.typeParameters ?? []) signature(parameter);
         for (const parameter of member.parameters ?? []) {
           if (parameter.type) signature(parameter.type);
         }
