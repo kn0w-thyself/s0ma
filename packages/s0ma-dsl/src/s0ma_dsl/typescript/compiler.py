@@ -33,6 +33,7 @@ from s0ma_dsl.semantic.derived_edges import DerivedEdge
 from s0ma_dsl.semantic.doc_validator import check_release_doc_coverage, validate_docs
 from s0ma_dsl.semantic.validator import IntraModuleValidator
 from s0ma_dsl.targets import discover_target
+from s0ma_dsl.typescript.dependencies import collect
 from s0ma_dsl.typescript.publish import prior_build, publish, require_unlocked
 from s0ma_dsl.typescript.toolchain import TYPESCRIPT as TS_VERSION
 from s0ma_dsl.typescript.toolchain import node_env, toolchain
@@ -81,8 +82,6 @@ def validate_component(
     line: int,
     mode: StrictnessMode,
 ) -> Diagnostics:
-    if declaration == "helper":
-        raise ValueError(f"{path}:{line}: unsupported helper {name}")
     return validate_text(info, name, path, line, mode)
 
 
@@ -94,7 +93,6 @@ TYPESCRIPT = BodyBinding(extract, validate_component, validate_text)
 UNSUPPORTED_FIELDS = {
     "dataclass_invariants": "dataclass_invariants",
     "expected_exceptions": "expected_exceptions",
-    "raises": "raises",
     "internal_helpers": "internal",
     "serves_as": "serves_as",
     "consumes_via_dict": "consumes_via_dict",
@@ -119,15 +117,23 @@ def parse(
     if warnings is not None:
         warnings.extend(findings)
     if (
-        module.helpers
+        module.module.exports_helpers
+        or any(h.inline for h in module.helpers)
         or module.integrations
         or module.axons
-        or module.module.requires
+        or any(r.alias or r.is_from_import for r in module.module.requires)
         or module.module.soft_requires
         or module.module.deferred_requires
         or module.module.runtime_only_requires
     ):
         raise ValueError(f"{path}: unsupported declaration or external dependency")
+    exceptions = {c.name for c in module.cells if c.kind.value == "EXCEPTION"}
+    for nerve in module.nerves:
+        for target in nerve.raises:
+            if target not in exceptions:
+                raise ValueError(
+                    f"{path}: {nerve.name} raises {target}, expected a local EXCEPTION cell"
+                )
     for decl in module.all_declarations:
         for key, spelling in UNSUPPORTED_FIELDS.items():
             if getattr(decl, key, None):
@@ -169,11 +175,16 @@ def unit(
     bound: dict[str, ResolvedWatches],
 ) -> dict[str, Any]:
     name = m.module.name
-    if not re.fullmatch(r"[A-Za-z_][A-Za-z_0-9]*", name) or name.lower() in {
-        "dispatch",
-        "inspect",
-        "host",
-    }:
+    if (
+        not re.fullmatch(r"[A-Za-z_][A-Za-z_0-9]*", name)
+        or name.lower().startswith("__npm_")
+        or name.lower()
+        in {
+            "dispatch",
+            "inspect",
+            "host",
+        }
+    ):
         raise ValueError(f"{path}: reserved or invalid module name")
     starts = {d.start_line: d.body_start_line for d in parser._split_declarations(text, path)}
     rows: list[str] = []
@@ -196,6 +207,13 @@ def unit(
         binding = symbol if not item.alias else f"{symbol} as {item.alias}"
         emit(f'import {"type " if type_only else ""}{{ {binding} }} from "./{dep}.mjs";')
 
+    requires = [r.module_path for r in m.module.requires]
+    for package in requires:
+        emit(f'import * as {package} from "./__npm_{package}.mjs";')
+    for helper in m.helpers:
+        if not helper.location or not helper.body or helper.name in m.module.exports:
+            raise ValueError(f"{path}: expected a module-private helper function")
+        emit(helper.body, starts[helper.location.start_line])
     wiring: dict[str, list[str]] = {}
     if m.ganglia:
         emit('import { observed } from "./dispatch.mjs";')
@@ -235,6 +253,7 @@ def unit(
                 "ADAPTER",
                 "MODEL",
                 "CONSTANT",
+                "EXCEPTION",
                 "TEST",
                 "GANGLION",
             }
@@ -260,6 +279,8 @@ def unit(
         "path": path,
         "lines": lines,
         "parts": parts,
+        "helpers": [h.name for h in m.helpers],
+        "requires": requires,
         "text": "\n".join(rows) + "\n",
     }
 
@@ -392,6 +413,9 @@ def compile_project(
             warnings.append(finding)
     bound = watcher_bindings(modules)
     units = [unit(*sources[n], m, modules, bound) for n, m in modules.items()]
+    vendor = collect(root, {r.module_path for mod in modules.values() for r in mod.module.requires})
+    if vendor:
+        units[0]["vendor"] = {k: v for k, v in vendor.items() if k.endswith((".mjs", ".d.mts"))}
     examples: list[dict[str, Any]] = []
     for n, m in modules.items():
         for example in m.examples:
@@ -433,6 +457,17 @@ def compile_project(
     facts = json.loads(result.stdout)
     if "diagnostics" in facts:
         raise TypeScriptDiagnosticsError(facts["diagnostics"])
+    for owner, mod in modules.items():
+        for nerve in mod.nerves:
+            for exc in nerve.raises:
+                facts["edges"].append(
+                    {
+                        "source": f"{owner}::{nerve.name}",
+                        "target": f"{owner}::{exc}",
+                        "relation": "RAISES",
+                        "origin": "raises_field",
+                    }
+                )
     evidence = {}
     for name in modules:
         relations = frozenset(
@@ -453,6 +488,7 @@ def compile_project(
             "resolution or missing symbol evidence: " + str([e.message for e in errors])
         )
     files = facts["artifacts"]
+    files.update(vendor)
     for unit_example in examples:
         files[unit_example["name"] + ".s0ma.map"] = encoded(
             {"source": unit_example["path"], "lines": unit_example["lines"]}
@@ -590,9 +626,8 @@ def build(
     versions = tool_versions()
     if previous is not None:
         verify_inventory(dest)
-        # The program is closed over src/ and tests/. No external dependencies,
-        # plugin configuration or file embeds are accepted. Any edit, including
-        # a wiring change or imported type, invalidates the entire program.
+        # Freshness covers src, tests and every pinned npm input. An edit
+        # to a body, declaration or wiring invalidates the whole program.
         if not no_cache and dest.parent.resolve() == root.resolve():
             cached: dict[str, Any] = json.loads((dest / "build.s0ma.json").read_bytes())
             if (
@@ -733,6 +768,7 @@ def freshness(root: Path, dest: Path) -> dict[str, Any]:
         p.name for p in dest.glob("*.s0ma.json") if p.name != "build.s0ma.json"
     }:
         raise ValueError("unmanaged IR")
+    packages: set[str] = set()
     for m in modules:
         path = dest / m.ir
         if path.is_symlink() or compute_file_hash(path.read_bytes()) != raw["hashes"][m.ir]:
@@ -741,12 +777,27 @@ def freshness(root: Path, dest: Path) -> dict[str, Any]:
         if not isinstance(document, dict) or document.get("schema_version") != TYPESCRIPT_ENVELOPE:
             raise ValueError("Expected TypeScript IR. Rebuild the project.")
         model = inspection_model(document)
+        imports = model.get("imports")
+        if not isinstance(imports, dict) or not isinstance(imports.get("requires"), dict):
+            raise ValueError("Malformed import inventory")
+        names = imports["requires"].get("value") or []
+        if not isinstance(names, list) or any(not isinstance(n, str) for n in names):
+            raise ValueError("Malformed package list")
+        packages.update(names)
         module = model.get("module")
         if not isinstance(module, dict) or module.get("name") != m.name:
             raise ValueError("TypeScript IR identity mismatch. Rebuild the project.")
     validate_tsconfig(root)
     metadata = BuildManifest(SCHEMA, root.name, dest.name, "experiment", modules=modules)
     freshness = inventory_freshness(metadata, root)
+    if packages:
+        dependencies = collect(root, packages)
+        if any(
+            compute_file_hash(content.encode()) != raw["hashes"].get(name)
+            for name, content in dependencies.items()
+        ):
+            freshness["status"] = "stale"
+            freshness["stale_modules"] = sorted(m.name for m in modules)
     _, configured = project_settings(root)
     if raw.get("configured_mode") != configured.value or raw.get("mode") not in {
         item.value for item in StrictnessMode

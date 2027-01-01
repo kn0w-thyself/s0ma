@@ -46,6 +46,7 @@ function enforce(unit, sf, checker, dispatcher, resolve) {
   const reject = reason => { throw Error(unit.path + ': ' + reason); };
   const modules = new Set(units.filter(u => !u.example).map(u => './' + u.name + '.mjs'));
   if (!unit.example) modules.add('./dispatch.mjs');
+  for (const name of unit.requires ?? []) modules.add('./__npm_' + name + '.mjs');
   const literals = [];
   function walk(node) {
     if (FORBIDDEN.has(node.kind)) reject(FORBIDDEN.get(node.kind) + ' is not supported');
@@ -150,6 +151,10 @@ function analyze(program) {
     }
     references[unit.name] = [...used].sort();
     const expected = new Map(unit.parts.map(part => [part.name, part]));
+    for (const name of unit.helpers ?? []) {
+      if (expected.has(name)) throw Error(unit.path + ': duplicate helper ' + name);
+      expected.set(name, {name, kind: 'HELPER'});
+    }
     for (const stmt of sf.statements) {
       // Already checked by enforce.
       if (stmt.kind === K.ImportDeclaration || stmt.kind === K.ExportDeclaration) continue;
@@ -159,14 +164,29 @@ function analyze(program) {
       if (name === '__s0ma' && stmt === sf.statements.at(-1)) continue;
       const part = expected.get(name);
       if (!part || (variable && stmt.declarationList.declarations.length !== 1))
-        throw Error(unit.path + ': unexpected declaration ' + name);
+        throw Error(unit.path + ': unexpected declaration ' + name + ', expected ' + [...expected.keys()]);
       expected.delete(name);
       const id = unit.name + '::' + name;
       const symbol = checker.getSymbolAtLocation(decl.name);
       if (!symbol) throw Error('No symbol for ' + id);
+      if (part.kind === 'HELPER') {
+        if (decl.kind !== K.FunctionDeclaration || !decl.body || decl.asteriskToken)
+          throw Error('Expected a local function ' + id);
+        continue;
+      }
       identities.set(symbol, { id, kind: part.kind });
       if (part.kind === 'MODEL') {
         if (decl.kind !== K.InterfaceDeclaration) throw Error('Expected interface ' + id);
+      } else if (part.kind === 'EXCEPTION') {
+        const bases = decl.heritageClauses;
+        const parent = bases?.[0]?.types?.[0]?.expression;
+        const base = parent && checker.getSymbolAtLocation(parent);
+        if (decl.kind !== K.ClassDeclaration || decl.members.length || decl.modifiers?.length ||
+            decl.typeParameters?.length || bases?.length !== 1 || bases[0].token !== K.ExtendsKeyword ||
+            parent?.kind !== K.Identifier || parent.text !== 'Error' ||
+            !base || base.flags & SymbolFlags.Alias ||
+            base.declarations?.some(d => d.path.startsWith('/s0ma/')))
+          throw Error('Expected class ' + id + ' extending Error with an empty body');
       } else if (part.kind === 'CONSTANT') {
         if (part.wrapped || !variable || !decl.initializer || !isConst(sf, stmt.declarationList))
           throw Error('Expected const value ' + id);
@@ -217,18 +237,70 @@ function analyze(program) {
   return {edges, references};
 }
 
+// Parse the installed JS separately from the declarations used for type
+// checking. Neither program can consult node_modules or load the package.
+const vendor = Object.entries(units[0]?.vendor ?? {});
+const implementations = [];
+for (const [name, text] of vendor) {
+  if (name.endsWith('.d.mts')) files.push(['/s0ma/' + name, text]);
+  else implementations.push(['/vendor/' + name, text]);
+}
+
+function standalone(sf) {
+  function reject(reason) { throw Error(sf.fileName + ': ' + reason); }
+  if (!sf.statements.some(s => s.kind === K.ExportDeclaration ||
+      s.modifiers?.some(m => m.kind === K.ExportKeyword))) reject('expected ES module exports');
+  function visit(node) {
+    if (node.moduleSpecifier) reject('unexpected dependency ' + node.moduleSpecifier.text);
+    if (FORBIDDEN.has(node.kind) || node.kind === K.ImportKeyword ||
+        node.kind === K.MetaProperty || node.kind === K.ExportAssignment ||
+        (node.kind === K.Identifier && node.text === 'require'))
+      reject('expected self-contained module');
+    node.forEachChild(visit);
+  }
+  if (/\/\/\/\s*<|@ts-(?:nocheck|ignore|expect-error)/i.test(sf.text))
+    reject('directives are unsupported');
+  visit(sf);
+}
+
+function exportsOf(program, sf) {
+  const checker = program.project.checker;
+  const module = checker.getSymbolAtLocation(sf);
+  if (!module) throw Error(sf.fileName + ': expected an ES module');
+  return new Set(checker.getExportsOfModule(module).filter(symbol => {
+    const target = symbol.flags & SymbolFlags.Alias ? checker.getAliasedSymbol(symbol) : symbol;
+    return target?.flags & SymbolFlags.Value;
+  }).map(symbol => symbol.name));
+}
+
 const api = new API();
 try {
   const snap = api.createSnapshot({
-    fileSystem: createFileSystemWithLib(files),
+    fileSystem: createFileSystemWithLib([...files, ...implementations]),
     createPrograms: [{rootFiles: files.map(([path]) => path), compilerOptions: {
       strict: true, types: [], sourceMap: true, inlineSources: true, declaration: true, noEmitOnError: true,
       target: ScriptTarget.ES2022, module: ModuleKind.NodeNext,
       moduleResolution: ModuleResolutionKind.NodeNext,
-    }}],
+    }}, ...(implementations.length ? [{
+      rootFiles: implementations.map(([path]) => path),
+      compilerOptions: {allowJs: true, types: [], noEmit: true, noResolve: true,
+        target: ScriptTarget.ES2022, module: ModuleKind.NodeNext},
+    }] : [])],
   });
-  const program = snap.operation.createdPrograms[0];
-  const diagnostics = [...program.getProgramDiagnostics(), ...program.getGlobalDiagnostics(),
+  const [program, javascript] = snap.operation.createdPrograms;
+  if (javascript) {
+    for (const [path] of implementations) standalone(javascript.getSourceFile(path));
+    for (const [name] of vendor) {
+      if (!name.endsWith('.d.mts')) continue;
+      const types = program.getSourceFile('/s0ma/' + name);
+      standalone(types);
+      const js = javascript.getSourceFile('/vendor/' + name.replace(/\.d\.mts$/, '.mjs'));
+      const provided = exportsOf(javascript, js);
+      for (const symbol of exportsOf(program, types))
+        if (!provided.has(symbol)) throw Error(name + ': missing JS export ' + symbol);
+    }
+  }
+  const diagnostics = [...(javascript?.getSyntacticDiagnostics() ?? []), ...program.getProgramDiagnostics(), ...program.getGlobalDiagnostics(),
     ...program.getSyntacticDiagnostics(), ...program.getSemanticDiagnostics()];
   if (diagnostics.length) {
     console.log(JSON.stringify({diagnostics: diagnostics.map(diagnose)}));

@@ -3,7 +3,7 @@ import type { Callable } from './dispatch.mjs';
 import type { Inspector } from './inspect.mjs';
 
 export type CallableKind = 'FUNCTION' | 'SERVICE' | 'ADAPTER' | 'TEST' | 'GANGLION';
-export type ComponentKind = CallableKind | 'MODEL' | 'CONSTANT';
+export type ComponentKind = CallableKind | 'EXCEPTION' | 'MODEL' | 'CONSTANT';
 
 export interface ModuleEntry {
   name: string;
@@ -53,6 +53,7 @@ export interface VerifiedBuild {
 /** Narrow on `kind`. Callable signatures are not known to the host. */
 export type Registration =
   | { kind: 'MODEL'; value: undefined }
+  | { kind: 'EXCEPTION'; value: new (message?: string) => Error }
   | { kind: 'CONSTANT'; value: unknown }
   | { kind: CallableKind; value: Callable };
 

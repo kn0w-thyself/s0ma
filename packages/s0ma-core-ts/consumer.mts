@@ -177,6 +177,8 @@ export function inspectCases(): void {
 function registrationCases(registration: Registration): void {
   if (registration.kind === 'MODEL') {
     same<typeof registration.value, undefined>(true);
+  } else if (registration.kind === 'EXCEPTION') {
+    same<typeof registration.value, new (message?: string) => Error>(true);
   } else if (registration.kind === 'CONSTANT') {
     same<typeof registration.value, unknown>(true);
   } else {

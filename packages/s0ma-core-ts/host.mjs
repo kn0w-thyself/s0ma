@@ -16,7 +16,7 @@ const list = (value, what) => {
   requireThat(Array.isArray(value), 'malformed ' + what);
   return value;
 };
-const KINDS = new Set(['FUNCTION', 'SERVICE', 'ADAPTER', 'MODEL', 'CONSTANT', 'TEST', 'GANGLION']);
+const KINDS = new Set(['FUNCTION', 'SERVICE', 'ADAPTER', 'MODEL', 'CONSTANT', 'EXCEPTION', 'TEST', 'GANGLION']);
 const kindOf = component => component.kind ?? String(component.declaration_type).toUpperCase();
 const file = (root, name) => {
   requireThat(typeof name === 'string' && /^[a-zA-Z_][\w.-]*$/.test(name), 'unsafe artifact path');
@@ -157,6 +157,12 @@ export function verify(root = defaultRoot) {
     }
     dependencies.set(name, targets);
   }
+  const packages = new Set(modules.flatMap(entry =>
+    byName.get(entry.name).doc.imports.requires?.value ?? []));
+  for (const name of packages) {
+    requireThat(typeof name === 'string' && /^[a-z][a-z0-9_]*$/.test(name), 'bad npm name');
+    for (const suffix of ['.mjs', '.d.mts', '.LICENSE', '.version']) claim('__npm_' + name + suffix);
+  }
   const ordered = loadOrder(byName, dependencies);
   requireThat(JSON.stringify([...ordered.keys()]) === JSON.stringify(manifest.topological_import_order),
     'invalid dependency order');
@@ -200,6 +206,7 @@ export async function start({ tests = false, root = defaultRoot } = {}) {
       if (kind === 'MODEL') {
         requireThat(value === undefined && !(name in mod), 'type-only binding has a value');
       } else {
+        if (kind === 'EXCEPTION') requireThat(value?.prototype instanceof Error, 'expected Error');
         if (kind !== 'CONSTANT') requireThat(typeof value === 'function', 'missing callable');
         if (exports.has(name)) requireThat(Object.hasOwn(mod, name) && mod[name] === value,
           'export and registered value differ ' + id);
