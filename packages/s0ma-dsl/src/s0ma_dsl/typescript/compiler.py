@@ -10,6 +10,7 @@ import tempfile
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
+from s0ma_dsl import __version__
 from s0ma_dsl.ast_nodes.enums import Relation
 from s0ma_dsl.ast_nodes.nodes import GanglionDecl, TestDecl
 from s0ma_dsl.codegen.build_manifest import (
@@ -30,7 +31,7 @@ from s0ma_dsl.semantic.derived_edges import DerivedEdge
 from s0ma_dsl.semantic.doc_validator import validate_docs
 from s0ma_dsl.semantic.validator import IntraModuleValidator
 from s0ma_dsl.targets import discover_target
-from s0ma_dsl.typescript.publish import prior_build, publish
+from s0ma_dsl.typescript.publish import prior_build, publish, require_unlocked
 from s0ma_dsl.typescript.toolchain import TYPESCRIPT as TS_VERSION
 from s0ma_dsl.typescript.toolchain import node_env, toolchain
 
@@ -508,28 +509,96 @@ def dependency_order(entries: list[ModuleManifestEntry], files: dict[str, str]) 
     return list(ordered)
 
 
+def tool_versions() -> dict[str, str]:
+    """Bind the whole program to the actual tools, including unversioned preview edits."""
+    binding = toolchain()
+    if not shutil.which("node"):
+        raise ValueError("Node is missing. Put the tested Node 22.20.0 executable on PATH.")
+    paths = [
+        Path(__file__),
+        binding.tools / "analyze.mjs",
+        *(binding.runtime / name for name in ("host.mjs", "inspect.mjs", "dispatch.mjs")),
+    ]
+    return {
+        "node": subprocess.check_output(
+            ["node", "--version"], text=True, timeout=5, env=node_env(), cwd=binding.tools
+        ).strip(),
+        "typescript": TS_VERSION,
+        "dsl": __version__,
+        "binding": compute_file_hash(
+            encoded(
+                {path.name: compute_file_hash(path.read_text(encoding="utf-8")) for path in paths}
+            )
+        ),
+    }
+
+
+def _sources_unchanged(root: Path, entries: list[ModuleManifestEntry]) -> bool:
+    expected = {entry.source: entry.source_hash for entry in entries}
+    return expected == {
+        f.relative_to(root).as_posix(): compute_file_hash(f.read_text(encoding="utf-8"))
+        for f in source_files(root)
+    }
+
+
 def build(
     root: Path,
     dest: Path,
     *,
     replace: bool = False,
+    no_cache: bool = False,
     mode: StrictnessMode | None = None,
     warnings: list[S0maError] | None = None,
 ) -> dict[str, Any]:
     if not replace and (dest.exists() or dest.is_symlink()):
         raise FileExistsError(f"{dest}: choose a new build directory")
+    require_unlocked(dest)
     previous = prior_build(dest)
+    discovered, configured = project_settings(root)
+    if discovered != root.resolve():
+        raise ValueError("expected a project root")
+    mode = mode or configured
+    versions = tool_versions()
     if previous is not None:
         verify_inventory(dest)
-    _, configured = project_settings(root)
-    mode = mode or configured
-    entries, files = compile_project(root, mode=mode, warnings=warnings)
+        # The program is closed over src/ and tests/. No external dependencies,
+        # plugin configuration or file embeds are accepted. Any edit, including
+        # a wiring change or imported type, invalidates the entire program.
+        if not no_cache and dest.parent.resolve() == root.resolve():
+            cached: dict[str, Any] = json.loads((dest / "build.s0ma.json").read_bytes())
+            if (
+                cached.get("cacheable") is True
+                and cached.get("toolchain") == versions
+                and cached.get("mode") == mode.value
+                and freshness(root, dest)["status"] == "fresh"
+            ):
+                require_unlocked(dest)
+                if prior_build(dest) != previous:
+                    raise ValueError("Build changed during verification. Run s0ma build again.")
+                return cached
+    findings: list[S0maError] = []
+    entries, files = compile_project(root, mode=mode, warnings=findings)
+    if warnings is not None:
+        warnings.extend(findings)
     dest.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=dest.parent) as scratch:
         staging = Path(scratch) / "build"
         staging.mkdir()
-        manifest = write_build(entries, files, staging, configured=configured, mode=mode)
+        manifest = write_build(
+            entries,
+            files,
+            staging,
+            configured=configured,
+            mode=mode,
+            versions=versions,
+            cacheable=not findings,
+        )
         verify_inventory(staging)
+        validate_tsconfig(root)
+        if project_settings(root) != (discovered, configured) or not _sources_unchanged(
+            root, entries
+        ):
+            raise ValueError("TypeScript inputs changed during compilation. Run s0ma build again.")
         publish(staging, dest, expected=previous)
         return manifest
 
@@ -561,9 +630,10 @@ def write_build(
     *,
     configured: StrictnessMode,
     mode: StrictnessMode,
+    versions: dict[str, str],
+    cacheable: bool,
 ) -> dict[str, Any]:
     binding = toolchain()
-    tools = binding.tools
     for filename, data in files.items():
         if Path(filename).name != filename or filename in {"", ".", ".."} or "\\" in filename:
             raise ValueError("Invalid output filename")
@@ -577,12 +647,8 @@ def write_build(
         "runtime": "node",
         "mode": mode.value,
         "configured_mode": configured.value,
-        "toolchain": {
-            "node": subprocess.check_output(
-                ["node", "--version"], text=True, timeout=5, env=node_env(), cwd=tools
-            ).strip(),
-            "typescript": TS_VERSION,
-        },
+        "toolchain": versions,
+        "cacheable": cacheable,
         "topological_import_order": dependency_order(entries, files),
         "modules": [e.to_dict() for e in entries],
         "self_context": refs.to_dict(),

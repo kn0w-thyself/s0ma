@@ -53,6 +53,11 @@ Edit src/catalog_domain.s0ma and refresh to see the stale module, then
 run s0ma build again. A type error points back to the source and leaves
 the previous output intact. Move hand edits out of build before rebuilding.
 
+An intact, warning-free build can be reused when all source files, the
+mode and the tool versions match. Any source edit invalidates the whole
+program. Use s0ma build --no-cache to compile again unconditionally.
+The check command always analyzes current source.
+
 These three commands execute the trusted application. They require an
 explicit Node executable. Pin any of them to the same manifest with
 --expected-build and the sha256:… value from the first report.

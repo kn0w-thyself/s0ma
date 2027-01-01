@@ -27,6 +27,14 @@ def prior_build(dest: Path) -> str | None:
     return _inventory(dest)[0] if _present(dest) else None
 
 
+def require_unlocked(dest: Path) -> None:
+    """Even a read-only cache hit must not mask an interrupted publication."""
+    dest = _anchor(dest)
+    lock = dest.with_name(f".{dest.name}.s0ma-lock")
+    if _present(lock):
+        raise ValueError(_recovery(dest, lock))
+
+
 def publish(staging: Path, dest: Path, *, expected: str | None) -> None:
     """Move a verified staging tree to ``dest`` if it still holds the ``expected`` build.
 

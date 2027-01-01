@@ -706,3 +706,59 @@ def test_config_and_semantic_field_state(tmp_path):
         ValueError, match="unsupported TypeScript field expected_exceptions"
     ):
         compile_project(root)
+
+
+def test_reuse_requires_unchanged_verified_program(tmp_path, monkeypatch):
+    from s0ma_dsl.typescript import compiler
+
+    root = fixture(tmp_path)
+    dest = root / "build"
+    original = build(root, dest)
+    calls = []
+    before = compiler.compile_project
+
+    def record(*args, **kwargs):
+        calls.append(args[0])
+        return before(*args, **kwargs)
+
+    monkeypatch.setattr(compiler, "compile_project", record)
+    assert build(root, dest, replace=True) == original
+    assert calls == []
+    lock = root / ".build.s0ma-lock"
+    lock.mkdir()
+    with pytest.raises(ValueError, match="lock"):
+        build(root, dest, replace=True)
+    lock.rmdir()
+    assert build(root, dest, replace=True, no_cache=True) == original
+    assert calls == [root]
+    versions = dict(original["toolchain"], binding="changed")
+    monkeypatch.setattr(compiler, "tool_versions", lambda: versions)
+    changed = build(root, dest, replace=True)
+    assert calls == [root, root]
+    assert changed["toolchain"] == versions
+    (root / "tests/catalog_domain_tests.s0ma").unlink()
+    updated = build(root, dest, replace=True)
+    assert calls == [root, root, root]
+    assert len(updated["modules"]) == 6
+    assert not (dest / "catalog_domain_tests.mjs").exists()
+    assert view(root, dest)["freshness"]["status"] == "fresh"
+
+
+def test_source_edit_during_compilation_preserves_old_output(tmp_path, monkeypatch):
+    from s0ma_dsl.typescript import compiler
+
+    root = fixture(tmp_path)
+    dest = root / "build"
+    previous = build(root, dest)
+    before = compiler.write_build
+
+    def concurrent(*args, **kwargs):
+        manifest = before(*args, **kwargs)
+        change(root / CATALOG, "Compute the line price", "Calculate the line price")
+        return manifest
+
+    monkeypatch.setattr(compiler, "write_build", concurrent)
+    with pytest.raises(ValueError, match="changed during compilation"):
+        build(root, dest, replace=True, no_cache=True)
+    assert read(dest / "build.s0ma.json") == previous
+    assert view(root, dest)["freshness"]["status"] == "stale"

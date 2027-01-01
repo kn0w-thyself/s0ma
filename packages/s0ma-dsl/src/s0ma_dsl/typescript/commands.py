@@ -247,7 +247,9 @@ def dispatch(
                 f"Checked {len(entries)} modules. No application code ran.",
             )
         if args.command == "build":
-            manifest = compiler.build(root, dest, replace=True, mode=override, warnings=warnings)
+            manifest = compiler.build(
+                root, dest, replace=True, no_cache=args.no_cache, mode=override, warnings=warnings
+            )
             for warning in warnings:
                 print(warning, file=sys.stderr)
             return _report(args, manifest, f"Built {len(manifest['modules'])} modules in {dest}.")
