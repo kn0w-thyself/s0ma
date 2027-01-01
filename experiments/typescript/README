@@ -480,12 +480,12 @@ diagnostics under dependency_blockers. The scan retries without packages
 that supplied invalid declarations. Unresolved conflicts defer all npm
 consumers. The final selection always gets a separate strict compilation.
 
-Use --classes with --project for named concrete classes. Each becomes a
+Use --classes with --project for named concrete or abstract classes. Each becomes a
 SERVICE with its original constructor, fields and methods. The class has
 one identity. The graph attributes method calls and reads to that service.
 Class declarations retain their order relative to constants. A simple
 named base is supported. Static blocks, computed member names, decorators,
-abstract classes and watching a constructor as a function are unsupported.
+and watching a constructor as a function are unsupported.
 Review each service contract, especially constructor and method effects.
 
 Use --allow-initializers with --project to keep computed constants such

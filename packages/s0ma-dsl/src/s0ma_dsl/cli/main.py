@@ -3760,7 +3760,7 @@ class S0maCLI:
         )
         migrate_ts.add_argument(
             "--classes", action="store_true",
-            help="Convert named concrete TypeScript classes to SERVICE nerves (--project)",
+            help="Convert named TypeScript classes to SERVICE nerves (--project)",
         )
         migrate_ts.add_argument("--source-root", help="Project sources relative to SOURCE (src)")
         migrate_ts.add_argument("--test-root", help="Project tests relative to SOURCE (tests)")

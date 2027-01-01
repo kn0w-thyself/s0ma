@@ -58,9 +58,10 @@ function inspect(sf, side, paths) {
     const modifiers = [...node.modifiers ?? []];
     const has = wanted => modifiers.some(modifier => modifier.kind === wanted);
     const isExport = has(SyntaxKind.ExportKeyword), isDeclare = has(SyntaxKind.DeclareKeyword);
+    const isAbstract = kind === 'class' && has(SyntaxKind.AbstractKeyword);
     const text = sf.text.slice(modifiers.at(-1)?.end ?? node.pos, node.end).replace(TRIVIA, '');
     const targets = kind === 'const' ? [...node.declarationList.declarations] : [node];
-    if (modifiers.length !== isExport + isDeclare || isDeclare !== (!['interface', 'type'].includes(kind))
+    if (modifiers.length !== isExport + isDeclare + isAbstract || isDeclare !== (!['interface', 'type'].includes(kind))
       || !text.startsWith(kind + ' ') || targets.length !== 1
       || targets[0].name?.kind !== SyntaxKind.Identifier) fail(`unsupported ${kind} form: ${text}`);
     const name = targets[0].name.text;
@@ -73,7 +74,7 @@ function inspect(sf, side, paths) {
     const previous = declarations.get(name);
     if (previous && (kind !== 'function' || previous.kind !== kind)) fail(`duplicate declaration ${name}`);
     // Overload order is significant, so overloads stay joined in source order.
-    declarations.set(name, {kind, text: previous ? previous.text + '\n' + text : text});
+    declarations.set(name, {kind, text: isAbstract ? 'abstract ' + text : previous ? previous.text + '\n' + text : text});
     if (isExport) exported.add(name);
   }
   if (side === 'generated' && !registry) fail(`missing ${REGISTRY} declaration`);

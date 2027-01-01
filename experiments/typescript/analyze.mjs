@@ -192,12 +192,12 @@ function analyze(program) {
         if (decl.kind !== K.InterfaceDeclaration && decl.kind !== K.TypeAliasDeclaration)
           throw Error('Expected interface or type alias ' + id);
       } else if (part.kind === 'SERVICE' && decl.kind === K.ClassDeclaration) {
-        if (part.wrapped || decl.modifiers?.length ||
+        if (part.wrapped || decl.modifiers?.some(m => m.kind !== K.AbstractKeyword) ||
             decl.members.some(m => m.kind === K.ClassStaticBlockDeclaration ||
               m.name?.kind === K.ComputedPropertyName) ||
             decl.heritageClauses?.some(c => c.token === K.ExtendsKeyword &&
               c.types[0]?.expression.kind !== K.Identifier))
-          throw Error('Expected an unobserved concrete class with a simple base ' + id);
+          throw Error('Expected an unobserved class with a simple base ' + id);
         functions.push({id, fn: decl});
       } else if (part.kind === 'EXCEPTION') {
         const bases = decl.heritageClauses;

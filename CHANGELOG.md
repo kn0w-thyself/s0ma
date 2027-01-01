@@ -37,8 +37,8 @@ Historical entries describe artifacts as they were named at the time.
   Preserve paired ESM and CommonJS entry points and checked indexed access.
   Pass `--checked-indexes` when a workspace inherits this setting. The
   generated registry no longer exposes private types in declarations.
-  Add `--classes` to migrate concrete named classes as services, preserving
-  constructor identity, private fields, inheritance and initialization order.
+  Add `--classes` to migrate named classes as services, preserving abstract
+  bases, constructor identity, private fields, inheritance and initialization order.
   Use `--workspace-root` with an npm or pnpm member to copy selected
   locked dependencies into an independent draft. Named type-only package
   imports are checked and erased.

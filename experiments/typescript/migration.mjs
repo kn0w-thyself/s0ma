@@ -147,7 +147,8 @@ function readImport(sf, stmt, result, block, project) {
 // Return [kind, name], or undefined after reporting why the shape is refused.
 function classify(sf, stmt, exported, block, constants, shadowed) {
   const extra = [...(stmt.modifiers ?? [])].filter(m =>
-    m.kind !== K.ExportKeyword && m.kind !== K.AsyncKeyword);
+    m.kind !== K.ExportKeyword && m.kind !== K.AsyncKeyword &&
+    !(sources.classes && stmt.kind === K.ClassDeclaration && m.kind === K.AbstractKeyword));
   if (extra.some(m => m.kind === K.DefaultKeyword))
     return block(stmt, 'default export is not supported');
   if (extra.length) return block(stmt, 'declaration modifier is not supported');

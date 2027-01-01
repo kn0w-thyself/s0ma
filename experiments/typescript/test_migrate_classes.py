@@ -1,6 +1,8 @@
 """Black-box checks of s0ma migrate typescript --project --classes."""
 
 import json
+import subprocess
+from pathlib import Path
 
 import pytest
 from test_installed import JSON, NODE, report, s0ma, tree
@@ -69,7 +71,7 @@ UNSUPPORTED = {
     "src/method.ts": """function trace(fn: Function, context: ClassMethodDecoratorContext) {}
 export class Method { @trace read(): number { return 1; } }
 """,
-    "src/shape.ts": "export abstract class Shape { abstract area(): number; }",
+    "src/shape.ts": "export abstract class Shape { static {} abstract area(): number; }",
     "src/tagged.ts": """function mark(target: unknown, context: unknown): void {}
 @mark
 export class Tagged { value(): number { return 1; } }
@@ -180,3 +182,44 @@ def test_incremental_converts_only_closed_named_services(tmp_path):
     script = 'import { read } from "./compat/src/reader.js"; console.log(read());'
     result = node(out, "--input-type=module", "-e", script)
     assert (result.returncode, result.stdout.strip()) == (0, "7"), result.stderr
+
+
+@pytest.mark.parametrize("abstract", [True, False])
+def test_base_class_construction_rules(tmp_path, abstract):
+    base = ("export abstract class Shape { abstract area(): number; }" if abstract
+            else "export class Shape { area(): number { return 1; } }")
+    root = create(tmp_path, PACKAGE | {"src/shape.ts": base} | DEPENDENT)
+    out = tmp_path / "draft"
+    files, _ = facts(project(root, "--classes", "--apply", "--output-dir", out), applied=True)
+    module = files["src/shape.ts"]["module"]
+    api = (out / "build" / f"{module}.d.mts").read_text(encoding="utf-8")
+    assert ("abstract class Shape" in api) == abstract
+    assert ("abstract area()" in api) == abstract
+    script = """import { Square } from "./compat/src/square.js";
+import { Shape } from "./compat/src/shape.js";
+const s = new Square();
+console.log(s instanceof Shape, s.area());
+"""
+    result = node(out, "--input-type=module", "-e", script)
+    assert (result.returncode, result.stdout.strip()) == (0, "true 4"), result.stderr
+    if abstract:
+        (root / "src/new.ts").write_text(
+            'import { Shape } from "./shape.js";\nexport function bad() { return new Shape(); }\n',
+            encoding="utf-8",
+        )
+        assert "TS2511" in project(root, "--classes", fails=True)
+
+def test_declaration_check_detects_a_changed_abstract_modifier():
+    before = "export declare abstract class Shape {}"
+    after = "export declare class Shape {}"
+    registry = "export declare const __s0ma: {}[];"
+    comparisons = [{"path": "shape.ts", "targets": {}, "original": before,
+                    "generated": decl + "\n" + registry} for decl in (before, after)]
+    result = subprocess.run(
+        ["node", Path(__file__).with_name("migration.mjs")],
+        input=json.dumps({"compare": comparisons}), capture_output=True, text=True,
+        encoding="utf-8", timeout=60, check=True,
+    )
+    assert json.loads(result.stdout)["blockers"] == [
+        "shape.ts: Shape differs in the generated declaration"
+    ]
