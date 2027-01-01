@@ -1,0 +1,123 @@
+"""Black-box checks of an isolated pnpm package with a peer. No network is used."""
+
+import json
+import shutil
+import subprocess
+import sys
+
+import pytest
+from test_installed import change, s0ma, tree
+from test_migrate_imports import RUNTIME, package
+from test_migrate_pnpm import (  # noqa: F401
+    LOCK,
+    MATH,
+    WORKSPACE,
+    link,
+    migrate,
+    refuse,
+    workspace,
+)
+from test_npm_lock import install, set_json
+
+NUMERICS = "node_modules/.pnpm/numerics@2.0.0/node_modules/numerics"
+DEPENDENCY = "packages/math/node_modules/round-lib"
+RESOLUTION = f"resolution: {{integrity: sha512-{'A' * 86}==}}"
+LOCK_TEXT = f"""lockfileVersion: '9.0'
+
+settings:
+  autoInstallPeers: true
+  excludeLinksFromLockfile: false
+
+importers:
+
+  .: {{}}
+
+  packages/app:
+    dependencies:
+      '{MATH}':
+        specifier: workspace:*
+        version: link:../math
+
+  packages/math:
+    dependencies:
+      numerics:
+        specifier: 2.0.0
+        version: 2.0.0
+      round-lib:
+        specifier: 1.0.0
+        version: 1.0.0(numerics@2.0.0)
+
+packages:
+
+  numerics@2.0.0:
+    {RESOLUTION}
+
+  round-lib@1.0.0:
+    {RESOLUTION}
+    peerDependencies:
+      numerics: 2.0.0
+
+snapshots:
+
+  numerics@2.0.0: {{}}
+
+  round-lib@1.0.0(numerics@2.0.0):
+    dependencies:
+      numerics: 2.0.0
+"""
+TYPES = "declare function round(value: number): number;\nexport = round;\n"
+
+
+def install_round(root, context):
+    """Install round-lib under a peer context, always next to numerics 2.0.0."""
+    modules = f"node_modules/.pnpm/round-lib@1.0.0_numerics@{context}/node_modules"
+    manifest = package("round-lib", "commonjs", "default")
+    manifest["peerDependencies"] = {"numerics": "2.0.0"}
+    code = 'const nearest = require("numerics");\nmodule.exports = function round(value) {\n  return nearest(value);\n};\n'
+    install(root, f"{modules}/round-lib", manifest, {"index.js": code, "index.d.ts": TYPES})
+    link(root / NUMERICS, root / modules / "numerics")
+    return root / modules / "round-lib"
+
+
+@pytest.fixture
+def peered(workspace):  # noqa: F811
+    change(workspace / WORKSPACE, "nodeLinker: hoisted", "nodeLinker: isolated")
+    (workspace / LOCK).write_bytes(LOCK_TEXT.encode())
+    dependencies = {"numerics": "2.0.0", "round-lib": "1.0.0"}
+    set_json(workspace / "packages/math/package.json", ("dependencies",), dependencies)
+    shutil.rmtree(workspace / "node_modules/round-lib")
+    manifest = {**package("numerics", "commonjs", "default"), "version": "2.0.0"}
+    code = "module.exports = function round(value) {\n  return Math.round(value);\n};\n"
+    install(workspace, NUMERICS, manifest, {"index.js": code, "index.d.ts": TYPES})
+    link(workspace / NUMERICS, workspace / "packages/math/node_modules/numerics")
+    link(install_round(workspace, "2.0.0"), workspace / DEPENDENCY)
+    return workspace
+
+
+def test_peer_from_the_parent_works_without_the_workspace(tmp_path, peered):
+    before = tree(peered)
+    plan = json.loads(migrate(peered, "out"))
+    assert plan["applied"] is True and plan["declarations_match"] is True
+    assert plan["blockers"] == []
+    assert tree(peered) == before
+    assert not (tmp_path / "ran").exists()
+
+    # Anything still pointing at the original workspace now fails to load.
+    shutil.rmtree(peered)
+    s0ma(tmp_path / "out", "verify", ".")
+    args = ["node", "--input-type=module", "-e", RUNTIME, tmp_path / "out/compat/src/app.js"]
+    options = {"capture_output": True, "text": True, "encoding": "utf-8", "timeout": 60}
+    result = subprocess.run(args, cwd=tmp_path, **options)
+    assert result.returncode == 0, result.stderr
+    assert json.loads(result.stdout) == 235
+
+
+def test_snapshot_context_must_match_the_linked_store_key(peered):
+    migrate(peered, "baseline")
+    # The correct entry stays and the copy is identical, so only its key is wrong.
+    path = peered / DEPENDENCY
+    other = install_round(peered, "2.0.1")
+    assert tree(other) == tree(path.resolve())
+    path.rmdir() if sys.platform == "win32" else path.unlink()
+    link(other, path)
+    refuse(peered)

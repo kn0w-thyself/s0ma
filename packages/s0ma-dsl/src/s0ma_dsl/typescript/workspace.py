@@ -18,6 +18,7 @@ from typing import Any
 from s0ma_dsl.typescript import locked
 from s0ma_dsl.typescript.dependencies import _entry
 from s0ma_dsl.typescript.toolchain import node_env, toolchain
+from s0ma_dsl.typescript.workspace_layout import Edges, layout
 
 
 def _encoded(value: object) -> bytes:
@@ -54,7 +55,25 @@ def _pnpm(root: Path, hashes: dict[str, str]) -> dict[str, Any]:
     return _mapping(json.loads(result.stdout), "pnpm workspace")
 
 
-def _installed(parent: Path, root: Path, name: str) -> Path:
+def _store_key(name: str, version: str) -> str:
+    """Map an ordinary pnpm snapshot, including simple peer suffixes, to its store key."""
+    exact, _, _ = version.partition("(")
+    result = name.replace("/", "+") + "@" + exact
+    suffix = version[len(exact):]
+    while suffix:
+        match = re.match(r"\(([^()]+)\)", suffix)
+        if not match:
+            raise ValueError(f"{name}: unsupported pnpm store context")
+        peer, _, pin = match[1].rpartition("@")
+        locked._check_name(peer, "pnpm peer")
+        if not locked.VERSION.fullmatch(pin):
+            raise ValueError(f"{name}: invalid pnpm peer version")
+        result += "_" + peer.replace("/", "+") + "@" + pin
+        suffix = suffix[match.end():]
+    return result
+
+
+def _installed(parent: Path, root: Path, name: str) -> Path | None:
     """Find the first installation Node would see. Only the leaf can be a link."""
     locked._check_name(name, "workspace")
     while True:
@@ -69,7 +88,7 @@ def _installed(parent: Path, root: Path, name: str) -> Path:
                 return candidate
             current = _entry(current, part, directory=True)
         if parent == root:
-            raise ValueError(f"No installed {name} within the workspace")
+            return None
         parent = parent.parent
 
 
@@ -116,6 +135,9 @@ class Bundle:
     receipt: dict[str, Any]
     dependencies: dict[str, str] = field(default_factory=dict)
     files: dict[str, bytes] = field(default_factory=dict)
+
+    # Identify the root imports affected by an invalid transitive declaration.
+    closures: dict[str, frozenset[str]] = field(default_factory=dict)
 
     def types(self) -> dict[str, str]:
         return {
@@ -199,17 +221,31 @@ class Workspace:
                 raise ValueError(f"{key}: manifest differs from package-lock.json")
         return _Package(folder, manifest, record, True, hashes)
 
-    def _locate(self, parent: _Package, name: str, wanted: str) -> _Package:
+    def _locate(
+        self, parent: _Package, name: str, wanted: str, *, optional: bool, peer: bool,
+    ) -> _Package | None:
         path = _installed(parent.folder, self.root, name)
+        if path is None:
+            if optional:
+                return None
+            raise ValueError(f"No installed {name} within the workspace")
         key = path.relative_to(self.root).as_posix()
         target = None
-        plain_version = False
+        store_key = ""
         if self.pnpm:
-            deps = _mapping(parent.record.get("dependencies"), f"{key} dependencies")
-            version = deps.get(name)
+            deps = _mapping(parent.record.get("dependencies", {}), f"{key} dependencies")
+            extra = _mapping(parent.record.get("optionalDependencies", {}), f"{key} optional")
+            version = extra.get(name, deps.get(name))
             if parent.local:
+                specifier = wanted
+                if peer and version is None:
+                    # A workspace member often develops against a pinned copy of
+                    # its peer. Keep the peer range as a separate runtime check.
+                    dev = _mapping(parent.record.get("devDependencies", {}), key)
+                    version = dev.get(name)
+                    specifier = locked._table(parent.manifest, "devDependencies", key).get(name, "")
                 edge = _mapping(version, f"{key} pnpm importer")
-                if edge.get("specifier") != wanted:
+                if not specifier or edge.get("specifier") != specifier:
                     raise ValueError(f"{key}: specifier differs from pnpm-lock.yaml")
                 version = edge.get("version")
             if not isinstance(version, str):
@@ -219,7 +255,10 @@ class Workspace:
                 target = posixpath.normpath(posixpath.join(base, version[5:]))
             else:
                 exact = version.partition("(")[0]
-                plain_version = version == exact
+                if not locked.VERSION.fullmatch(exact):
+                    raise ValueError(f"{key}: invalid pnpm version")
+                if self.isolated:
+                    store_key = _store_key(name, version)
                 registry = _mapping(self.registry.get(f"{name}@{exact}"), f"{key} resolution")
                 resolution = _mapping(registry.get("resolution"), f"{key} resolution")
                 if not resolution.get("integrity") or resolution.get("type"):
@@ -242,11 +281,6 @@ class Workspace:
             locked._check_manifest(package.manifest, package.manifest, name, key)
             return package
         if self.isolated:
-            # Standard pnpm virtual store keys. Peer contexts and patched
-            # versions have different keys and require their own proof.
-            if not locked.VERSION.fullmatch(exact) or not plain_version:
-                raise ValueError(f"{key}: expected an exact isolated pnpm version")
-            store_key = name.replace("/", "+") + "@" + exact
             folder = self.root
             for part in ("node_modules", ".pnpm", store_key, "node_modules", *name.split("/")):
                 folder = _entry(folder, part, directory=True)
@@ -261,60 +295,104 @@ class Workspace:
         return _Package(folder, manifest, record, False, hashes)
 
     def resolve(self, roots: set[str]) -> Bundle:
-        """Project one compatible physical installation per name into a flat draft."""
+        """Resolve physical dependencies before choosing any draft paths."""
+        nodes = {"": self.app}
+        edges: Edges = {}
+        peers: dict[str, set[str]] = {}
+        pending = [""]
+        while pending:
+            owner = pending.pop()
+            parent = nodes[owner]
+            ranges = locked._ranges(parent.manifest, str(parent.folder))
+            declared = {**ranges.peer, **ranges.required, **ranges.optional}
+            selected = set(declared) if owner else roots
+            edges[owner] = {}
+            if owner:
+                peers[owner] = ranges.peer.keys() - ranges.required.keys() - ranges.optional.keys()
+            for name in sorted(selected):
+                if name not in declared:
+                    raise ValueError(f"{name} is not in dependencies")
+                required = name in ranges.required or (
+                    name in ranges.peer and name not in ranges.optional_peers
+                )
+                child = self._locate(
+                    parent, name, declared[name], optional=bool(owner) and not required,
+                    peer=name in ranges.peer,
+                )
+                if child is None:
+                    edges[owner][name] = None
+                    continue
+                key = child.folder.relative_to(self.root).as_posix()
+                edges[owner][name] = key
+                if key not in nodes:
+                    if len(nodes) > locked.MAX_PACKAGES:
+                        raise ValueError("Too many workspace packages")
+                    nodes[key] = child
+                    pending.append(key)
+                elif nodes[key] != child:
+                    raise ValueError(f"{key}: conflicting workspace records")
+        return self._bundle(nodes, edges, layout(edges, peers))
+
+    def _bundle(
+        self, nodes: dict[str, _Package], edges: Edges, paths: dict[str, str],
+    ) -> Bundle:
         origins: dict[str, Any] = {}
         bundle = Bundle({**self.receipt, "packages": origins})
         budget = locked._Budget()
         packages: dict[str, Any] = {"": {"dependencies": bundle.dependencies}}
-        local_paths = set()
-        pending = [(self.app, bundle.dependencies)]
-        while pending:
-            parent, output = pending.pop()
-            required = locked._ranges(parent.manifest, str(parent.folder)).required
-            for name in sorted(roots if parent is self.app else required):
-                if name not in required:
-                    raise ValueError(f"{name} is not in dependencies")
-                wanted = required[name]
-                pkg = self._locate(parent, name, wanted)
-                if wanted.startswith("workspace:") and pkg.local:
-                    wanted = wanted[10:]
-                    if wanted in ("*", "^", "~"):
-                        wanted = pkg.manifest["version"]
-                if not locked.RANGE.fullmatch(wanted):
-                    raise ValueError(f"{name}: unsupported workspace range {wanted!r}")
-                output[name] = wanted
-                relative = pkg.folder.relative_to(self.root).as_posix()
-                if name in origins:
-                    if origins[name]["path"] != relative:
-                        raise ValueError(f"{name}: multiple physical installations")
-                    continue
-                if len(origins) >= locked.MAX_PACKAGES:
-                    raise ValueError("Too many workspace packages")
-                origin = {"path": relative, "version": pkg.manifest["version"], **pkg.hashes}
-                origins[name] = origin
-                files = _payloads(pkg.folder, pkg.local, budget)
-                meta = dict(pkg.manifest)
-                ranges = locked._ranges(meta, name)
-                if ranges.optional or ranges.peer:
-                    raise ValueError(f"{name}: optional and peer edges need manual review")
-                if pkg.local:
-                    for field_name in ("scripts", "devDependencies", "packageManager"):
-                        meta.pop(field_name, None)
-                prefix = f"node_modules/{name}"
-                if pkg.local:
-                    local_paths.add(prefix)
-                packages[prefix] = meta
-                if ranges.required:
-                    meta["dependencies"] = {}
-                    pending.append((pkg, meta["dependencies"]))
-                for file, data in files.items():
-                    bundle.files[f"{prefix}/{file}"] = data
-        for path, package in packages.items():
-            if path in local_paths:
-                bundle.files[path + "/package.json"] = _encoded(package)
-            packages[path] = {k: v for k, v in package.items() if k in {
+
+        def normalize(owner: str, name: str, wanted: str) -> str:
+            key = edges[owner][name]
+            if wanted.startswith("workspace:") and key and nodes[key].local:
+                wanted = wanted[10:]
+                if wanted in ("*", "^", "~"):
+                    wanted = str(nodes[key].manifest["version"])
+            if not locked.RANGE.fullmatch(wanted):
+                raise ValueError(f"{name}: unsupported workspace range {wanted!r}")
+            return wanted
+
+        app = locked._ranges(self.app.manifest, self.receipt["member"])
+        declared = {**app.peer, **app.required, **app.optional}
+        for name in edges[""]:
+            bundle.dependencies[name] = normalize("", name, declared[name])
+
+        type_paths: dict[str, set[str]] = {}
+        for key, prefix in sorted(paths.items(), key=lambda pair: pair[1]):
+            pkg = nodes[key]
+            files = _payloads(pkg.folder, pkg.local, budget)
+            meta = dict(pkg.manifest)
+            origins[prefix.removeprefix("node_modules/")] = {
+                "path": key, "version": meta["version"], "draft": prefix, **pkg.hashes,
+            }
+            if pkg.local:
+                for field_name in ("scripts", "devDependencies", "packageManager"):
+                    meta.pop(field_name, None)
+                for section in ("dependencies", "optionalDependencies", "peerDependencies"):
+                    if section in meta:
+                        meta[section] = {
+                            name: normalize(key, name, value)
+                            for name, value in meta[section].items()
+                        }
+                files["package.json"] = _encoded(meta)
+            packages[prefix] = {k: v for k, v in meta.items() if k in {
                 "name", "version", "dependencies", "license", "peerDependencies",
+                "optionalDependencies", "peerDependenciesMeta",
             }}
+            type_paths[key] = set()
+            for file, data in files.items():
+                path = f"{prefix}/{file}"
+                bundle.files[path] = data
+                if path.endswith(("/package.json", *locked.DECLARATIONS)):
+                    type_paths[key].add(path)
+        for name, root in edges[""].items():
+            pending = [root]
+            seen: set[str] = set()
+            while pending:
+                node = pending.pop()
+                if node and node not in seen:
+                    seen.add(node)
+                    pending.extend(edges[node].values())
+            bundle.closures[name] = frozenset(path for n in seen for path in type_paths[n])
         bundle.files["package-lock.json"] = _encoded({
             "lockfileVersion": 3, "packages": packages, "s0maWorkspace": bundle.receipt,
         })

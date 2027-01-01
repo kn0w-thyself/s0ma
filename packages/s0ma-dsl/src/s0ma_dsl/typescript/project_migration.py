@@ -159,19 +159,37 @@ class ProjectInputs:
             except ValueError:
                 continue
             packages.setdefault(name, set()).add(spec)
+        if self.workspace:
+            # Joint resolution assigns one stable virtual path per installation.
+            # If a root is unsupported, keep the other candidates in play.
+            candidates = set(packages)
+            if not candidates:
+                return frozenset(), {}
+            try:
+                bundle = self.workspace.resolve(candidates)
+            except (ValueError, OSError):
+                candidates.clear()
+                for name in sorted(packages):
+                    try:
+                        bundle = self.workspace.resolve(candidates | {name})
+                    except (ValueError, OSError) as exc:
+                        self.unavailable.append(f"{name}: {exc}")
+                    else:
+                        candidates.add(name)
+                if not candidates:
+                    return frozenset(), {}
+            self.declarations = {
+                spec: bundle.closures[name] for name in candidates for spec in packages[name]
+            }
+            return frozenset(self.declarations), bundle.types()
         available = set()
         virtual: dict[str, str] = {}
         remaining = locked.MAX_TYPES_BYTES
         for name, imports in packages.items():
             try:
                 binding = {"from": name, "kind": "namespace"}
-                if self.workspace:
-                    types = self.workspace.resolve({name}).types()
-                else:
-                    _, types = locked.snapshot(self.root, {"probe": binding})
-            except (ValueError, OSError) as exc:
-                if self.workspace:
-                    self.unavailable.append(f"{name}: {exc}")
+                _, types = locked.snapshot(self.root, {"probe": binding})
+            except (ValueError, OSError):
                 continue
             size = sum(len(v.encode()) for k, v in types.items() if k not in virtual)
             if size > remaining:
