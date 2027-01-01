@@ -1358,6 +1358,17 @@
     },
     {
       "dependencies": [],
+      "id": "tools::_CLI_CAPTURE_LOCK",
+      "intent": {
+        "state": "value",
+        "value": "Serialize CLI output capture across concurrent authoring tools because Python redirects stdout and stderr process-wide."
+      },
+      "kind": "CONSTANT",
+      "layer": "PRESENTATION",
+      "module": "tools"
+    },
+    {
+      "dependencies": [],
       "id": "tools::_DERIVED_BANNER",
       "intent": {
         "state": "value",
@@ -1440,6 +1451,14 @@
     },
     {
       "dependencies": [],
+      "edges": [
+        {
+          "authored": false,
+          "origin": "constant_reference",
+          "relation": "READS",
+          "target": "tools::_CLI_CAPTURE_LOCK"
+        }
+      ],
       "expects": {
         "state": "value",
         "value": "argv is a complete s0ma CLI argument vector"
@@ -2152,7 +2171,7 @@
     },
     {
       "path": "tools.s0ma.json",
-      "sha256": "sha256:5c8ea9dba0e52bcb10d5b6465d38a7f577029e9f81a9a60e37f7625be4f8fd71"
+      "sha256": "sha256:d672d10f56dc809330a32a0eee40f451296f9382562e940dfa25001a8fce8911"
     }
   ]
 }
