@@ -146,7 +146,8 @@ def test_service_parity(tmp_path):
         bootstrap_imports(ts)
     p, t = graph(py), graph(ts)
     assert p["freshness"]["status"] == "fresh"
-    assert "freshness" not in t  # current readers ignore the experimental manifest
+    assert t["freshness"]["status"] == "fresh"
+    assert studi0_state.read_graph(ts.parent) == t
     assert len(t["nodes"]) == len(t["modules"]) == 7
     assert comparable_graph(p) == comparable_graph(t)
     ts_inspect = check_inspection(ts)
@@ -204,6 +205,7 @@ def test_reproducible_and_freshness(tmp_path):
     )
     change(root / CATALOG, "Compute the line price", "Calculate the line price")
     facts = view(root, dest)["freshness"]
+    assert studi0_state.read_graph(root)["freshness"] == facts
     assert (facts["status"], facts["stale_modules"]) == ("stale", ["catalog_domain"])
     build(root, root / "new")
     current = check_inspection(root / "new")

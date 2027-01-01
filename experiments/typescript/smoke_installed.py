@@ -1,0 +1,135 @@
+"""Build local archives and use the wheel's CLI outside the source tree.
+
+Run after npm ci in this directory and uv sync --all-packages --all-extras.
+Only uv build may need the build backend from its configured package index.
+Both consumer installs are offline. Nothing is published.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+REPO = HERE.parents[1]
+
+
+def run(*argv, cwd, env=None):
+    result = subprocess.run(
+        [str(part) for part in argv],
+        cwd=cwd,
+        check=True,
+        text=True,
+        encoding="utf-8",
+        capture_output=True,
+        env=env,
+        timeout=150,
+    )
+    return result.stdout
+
+
+def smoke(work):
+    env = os.environ.copy()
+    for key in ("VIRTUAL_ENV", "PYTHONPATH", "PYTHONHOME", "S0MA_TYPESCRIPT_HOME"):
+        env.pop(key, None)
+    npm = shutil.which("npm")
+    if not npm:
+        raise RuntimeError("Install npm and the pinned Node host first.")
+    for package in ("core", "dsl"):
+        run(
+            "uv",
+            "build",
+            "--wheel",
+            "--package",
+            "s0ma-lang-" + package,
+            "--out-dir",
+            work,
+            cwd=REPO,
+            env=env,
+        )
+    venv = work / "venv"
+    run("uv", "venv", "--python", sys.executable, venv, cwd=work, env=env)
+    scripts = venv / ("Scripts" if os.name == "nt" else "bin")
+    python = scripts / ("python.exe" if os.name == "nt" else "python")
+    cli = scripts / ("s0ma.exe" if os.name == "nt" else "s0ma")
+    run(
+        "uv",
+        "pip",
+        "install",
+        "--offline",
+        "--python",
+        python,
+        *work.glob("*.whl"),
+        cwd=work,
+        env=env,
+    )
+    run(
+        python,
+        "-I",
+        "-c",
+        "import sys, pathlib, s0ma_dsl; "
+        "assert pathlib.Path(s0ma_dsl.__file__).is_relative_to(sys.prefix)",
+        cwd=work,
+        env=env,
+    )
+    # Seed the prefix from the lockfile. No registry metadata or install scripts
+    # should be needed after the source checkout's npm ci.
+    prefix = work / "trusted tools"
+    prefix.mkdir()
+    for name in ("package.json", "package-lock.json"):
+        shutil.copyfile(HERE / name, prefix / name)
+    flags = ["--offline", "--ignore-scripts", "--no-audit", "--no-fund"]
+    run(npm, "ci", *flags, cwd=prefix, env=env)
+    for package in (REPO / "packages/s0ma-core-ts", HERE):
+        run(
+            npm,
+            "pack",
+            "--offline",
+            "--ignore-scripts",
+            "--pack-destination",
+            work,
+            cwd=package,
+            env=env,
+        )
+    run(npm, "install", *flags, *work.glob("*.tgz"), cwd=prefix, env=env)
+    env["S0MA_TYPESCRIPT_HOME"] = str(prefix)
+
+    def command(*args, cwd=work):
+        return run(cli, *args, cwd=cwd, env=env)
+
+    root = work / "my shop"
+    command("new", "project", root, "--language", "typescript")
+    command("doctor", cwd=root)
+    command("check", cwd=root / "src")
+    command("build", cwd=root)
+    command("build", "--no-cache", cwd=root)
+    output = ("--format", "json")
+    graph = json.loads(command("graph", root, "--detail", "full", *output))
+    assert graph["freshness"]["status"] == "fresh" and len(graph["modules"]) == 7
+    host = ("--node", "node")
+    receipt = json.loads(command("verify-host", *host, *output, cwd=root))
+    pinned = (*host, "--expected-build", receipt["build"])
+    tests = json.loads(command("test", *pinned, cwd=root))
+    assert len(tests["tests"]) == 3
+    example = json.loads(
+        command("examples", "run", "src", "place_order", *pinned, *output, cwd=root)
+    )
+    assert example["stdout"].strip() == "750"
+    assert receipt["build"] == tests["build"] == example["build"]
+    print(
+        "Wheel and npm archives passed. Seven modules, three tests, example returned 750."
+    )
+
+
+if __name__ == "__main__":
+    try:
+        with tempfile.TemporaryDirectory() as scratch:
+            smoke(Path(scratch).resolve())
+    except subprocess.CalledProcessError as error:
+        print(error.stdout, error.stderr, file=sys.stderr)
+        raise

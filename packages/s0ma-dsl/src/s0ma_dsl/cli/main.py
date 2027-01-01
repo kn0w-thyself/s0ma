@@ -4124,6 +4124,12 @@ class S0maCLI:
             ),
         )
         vhp.add_argument(
+            "--node", help="TypeScript only. Run trusted project code with this Node executable."
+        )
+        vhp.add_argument(
+            "--expected-build", help="TypeScript only. Require this sha256:… manifest digest."
+        )
+        vhp.add_argument(
             "--python",
             default=None,
             help=(
@@ -4607,6 +4613,10 @@ class S0maCLI:
             ),
         )
         np.add_argument(
+            "--language", choices=("python", "typescript"), default="python",
+            help="Project language. TypeScript is experimental and uses the service template.",
+        )
+        np.add_argument(
             "--template",
             default=None,
             choices=list(TEMPLATE_CHOICES),
@@ -4724,6 +4734,12 @@ class S0maCLI:
         # command says it takes that suffix and what receives it; the
         # documentation build reads it to accept `--` for this command.
         test_p.set_defaults(passthrough_to="pytest")
+        test_p.add_argument(
+            "--node", help="TypeScript only. Run trusted project code with this Node executable."
+        )
+        test_p.add_argument(
+            "--expected-build", help="TypeScript only. Require this sha256:… manifest digest."
+        )
         test_p.add_argument(
             "test_dir",
             nargs="?",
@@ -5013,6 +5029,12 @@ class S0maCLI:
             "run",
             help="Run every example, or one named example",
         )
+        er.add_argument(
+            "--node", help="TypeScript only. Run trusted project code with this Node executable."
+        )
+        er.add_argument(
+            "--expected-build", help="TypeScript only. Require this sha256:… manifest digest."
+        )
         er.add_argument("source", help=".s0ma file or directory containing example declarations")
         er.add_argument(
             "name",
@@ -5236,6 +5258,12 @@ class S0maCLI:
         # in its place. This runs before the ``try`` below, so without the
         # catch the error left as a Python traceback.
         try:
+            if not self_managed_resolution or args.command in {"doctor", "new"}:
+                from s0ma_dsl.typescript.commands import dispatch
+
+                outcome = dispatch(args, parsed_argv, self._cmd_graph, self._cmd_studi0)
+                if outcome is not None:
+                    return outcome
             if not self_managed_resolution:
                 _check_command_target(args)
             args.s0ma_project = (

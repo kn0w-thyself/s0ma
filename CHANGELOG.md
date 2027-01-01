@@ -11,6 +11,15 @@ Historical entries describe artifacts as they were named at the time.
 
 ## [Unreleased]
 
+### Added
+
+- Experimental TypeScript support for Node ES modules. With the private
+  companion tools installed, try `s0ma new project shop --language typescript`.
+  Check and build the service, inspect freshness with graph or studi0, and
+  choose an explicit Node host for tests, examples or host verification.
+  Rebuilds protect hand edits and the previous output on compilation failure.
+  Python stays the default. See [setup and limits](experiments/typescript/README).
+
 ### Fixed
 
 - Python now derives constructor dependencies only for known MODEL, ENUM,

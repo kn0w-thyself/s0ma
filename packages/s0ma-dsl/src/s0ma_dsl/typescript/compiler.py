@@ -20,7 +20,7 @@ from s0ma_dsl.codegen.build_manifest import (
 from s0ma_dsl.codegen.self_context import emit_self_context_artifacts
 from s0ma_dsl.graph_export import inventory_freshness
 from s0ma_dsl.ir.builder import build_ir
-from s0ma_dsl.ir.inspection import TYPESCRIPT_ENVELOPE
+from s0ma_dsl.ir.inspection import TYPESCRIPT_ENVELOPE, inspection_model
 from s0ma_dsl.parser import body_extractor as bodies
 from s0ma_dsl.parser import s0ma_parser as parser
 from s0ma_dsl.parser.binding import BodyBinding
@@ -541,7 +541,8 @@ def freshness(root: Path, dest: Path) -> dict[str, Any]:
     root, dest = root.resolve(), dest.resolve()
     if dest.parent != root:
         raise ValueError("view expects a build directly under its project")
-    verify_inventory(dest)
+    if prior_build(dest) is None:
+        raise ValueError("No build found. Run s0ma build first.")
     raw = json.loads((dest / "build.s0ma.json").read_text(encoding="utf-8"))
     if (raw["schema"], raw["language"], raw["runtime"]) != (
         SCHEMA,
@@ -549,7 +550,18 @@ def freshness(root: Path, dest: Path) -> dict[str, Any]:
         "node",
     ):
         raise ValueError("wrong target")
-    modules = tuple(ModuleManifestEntry(**data) for data in raw["modules"])
+    try:
+        modules = tuple(ModuleManifestEntry(**data) for data in raw["modules"])
+        for entry in modules:
+            if (
+                not re.fullmatch(r"[A-Za-z_]\w*", entry.name)
+                or entry.ir != entry.name + ".s0ma.json"
+            ):
+                raise ValueError("invalid TypeScript module name or IR")
+            if not isinstance(entry.source, str) or "\\" in entry.source:
+                raise ValueError("invalid source path")
+    except (KeyError, TypeError) as exc:
+        raise ValueError("Malformed TypeScript module inventory") from exc
     if not modules or len({m.name for m in modules}) != len(modules):
         raise ValueError("invalid module inventory")
     for m in modules:
@@ -572,6 +584,13 @@ def freshness(root: Path, dest: Path) -> dict[str, Any]:
         path = dest / m.ir
         if path.is_symlink() or compute_file_hash(path.read_bytes()) != raw["hashes"][m.ir]:
             raise ValueError("IR drift")
+        document = json.loads(path.read_bytes())
+        if not isinstance(document, dict) or document.get("schema_version") != TYPESCRIPT_ENVELOPE:
+            raise ValueError("Expected TypeScript IR. Rebuild the project.")
+        model = inspection_model(document)
+        module = model.get("module")
+        if not isinstance(module, dict) or module.get("name") != m.name:
+            raise ValueError("TypeScript IR identity mismatch. Rebuild the project.")
     validate_tsconfig(root)
     metadata = BuildManifest(SCHEMA, root.name, dest.name, "experiment", modules=modules)
     freshness = inventory_freshness(metadata, root)
@@ -588,6 +607,7 @@ def freshness(root: Path, dest: Path) -> dict[str, Any]:
 def view(root: Path, dest: Path) -> dict[str, Any]:
     from s0ma_dsl.graph_export import collect_graph
 
+    verify_inventory(dest)
     status = freshness(root, dest)
     graph = collect_graph(dest, detail="full")
     graph["freshness"] = status

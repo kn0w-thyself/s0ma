@@ -184,6 +184,7 @@ class _ScanContext:
     manifest_dir: Path
     project_root: Path | None
     project: S0maProject | None = None
+    typescript: bool = False
 
 
 def _has_tool_s0ma_table(pyproject: Path) -> bool:
@@ -213,6 +214,28 @@ def _resolve_scan_context(target: Path) -> _ScanContext:
        mechanism) and scanned; the project root anchors relative paths.
     3. Any other directory — scanned as-is, exactly as before.
     """
+    # A configured TS project and its build directory use the same read-only
+    # inventory. Never invoke the Python bootstrap or Node during graph reads.
+    folder = target if target.is_dir() else target.parent
+    candidates = (folder, folder.parent) if folder.name == "build" else (folder,)
+    for candidate in candidates:
+        if not (candidate / "package.json").is_file():
+            continue
+        from s0ma_dsl.targets import discover_target
+        from s0ma_dsl.typescript.compiler import project as ts_project
+
+        try:
+            selected = discover_target(candidate, explicit=True)
+            if selected and selected.language == "typescript":
+                root = ts_project(candidate)
+                output = root / "build"
+                if target.is_file() and target.parent.resolve() != output:
+                    raise ValueError("Select IR inside the configured TypeScript build.")
+                return _ScanContext(
+                    target if target.is_file() else output, output, root, typescript=True
+                )
+        except (ValueError, OSError) as exc:
+            raise IRReadError(candidate, exc) from exc
     if target.is_dir() and _has_tool_s0ma_table(target / "pyproject.toml"):
         from s0ma_dsl.errors import S0maProjectNotFound
         from s0ma_dsl.project import S0maProject
@@ -622,6 +645,16 @@ def collect_graph(
         )
 
     context = _resolve_scan_context(target)
+    ts_status = None
+    if context.typescript and context.project_root is not None:
+        from s0ma_dsl.typescript.compiler import freshness as ts_freshness
+
+        if not context.manifest_dir.exists():
+            raise NoIRArtifactsError(f"No TypeScript build at: {target}")
+        try:
+            ts_status = ts_freshness(context.project_root, context.manifest_dir)
+        except (OSError, ValueError) as exc:
+            raise IRReadError(context.manifest_dir, exc) from exc
     ir_files = discover_ir_files(context.ir_root)
     if not ir_files:
         raise NoIRArtifactsError(f"No .s0ma.json files found at: {target}")
@@ -731,7 +764,7 @@ def collect_graph(
     if want_full:
         graph["components"] = dict(sorted(components.items()))
         graph["modules"] = [modules[name] for name in sorted(modules)]
-        freshness = _collect_freshness(
+        freshness = ts_status or _collect_freshness(
             context.manifest_dir, context.project_root
         )
         if freshness is not None:

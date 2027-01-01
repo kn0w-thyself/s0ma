@@ -1,8 +1,8 @@
 TypeScript experimental binding
 ===============================
 
-This directory is a standalone experiment. It does not activate a TypeScript
-target in the installed s0ma CLI. Use only on the trusted fixtures here.
+The installed s0ma CLI can opt in to this private preview. Use it with
+trusted projects. Python stays the default and requires no Node install.
 The parser uses a per-call binding. The resolver consumes symbol evidence
 from the TypeScript analyzer. The parser rejects a column-zero declaration
 inside a template when it cannot safely determine the body boundary.
@@ -34,25 +34,53 @@ The parity test compares the stock Python service graph and inspection
 answers directly with their TypeScript counterparts. Each build keeps its
 own source hashes and host dependencies.
 
-Try one build
--------------
+Try the CLI
+-----------
 
-From experiments/typescript choose a new path outside the repository.
-Replace PATH_TO_SHOP in the following commands with that path.
+After the setup above, run the following from the repository root with
+its virtual environment active. Use a new directory for shop.
 
-    uv run --project ../.. python probe.py new PATH_TO_SHOP
-    uv run --project ../.. python probe.py check PATH_TO_SHOP
-    uv run --project ../.. python probe.py build PATH_TO_SHOP
-    uv run --project ../.. python probe.py view PATH_TO_SHOP
-    node execute.mjs PATH_TO_SHOP/build shop
-    uv run --project ../.. python run.py verify-host PATH_TO_SHOP/build --node node
-    uv run --project ../.. python run.py test PATH_TO_SHOP/build --node node
-    uv run --project ../.. python run.py example PATH_TO_SHOP/build app_map::place_order --node node
+    s0ma new project shop --language typescript --template service
+    cd shop
+    s0ma doctor
+    s0ma check
+    s0ma build
+    s0ma graph . --detail full --format json
+    s0ma studi0
 
-The last four commands execute application code. The shop runner checks a
-deliberate invalid input and prints the location it mapped back to the source.
-The example prints 750. With a copy of fixtures/refund, use the same check,
-build and view commands, then run node execute.mjs PATH_TO_REFUND/build refund.
+The viewer is optional. It and the graph command read files without Node.
+Edit src/catalog_domain.s0ma and refresh to see the stale module, then
+run s0ma build again. A type error points back to the source and leaves
+the previous output intact. Move hand edits out of build before rebuilding.
+
+These three commands execute the trusted application. They require an
+explicit Node executable. Pin any of them to the same manifest with
+--expected-build and the sha256:… value from the first report.
+
+    s0ma verify-host --node node --format json
+    s0ma test --node node
+    s0ma examples run src place_order --node node --format json
+
+Look for three tests and an example that prints 750. Check and build
+cover the whole project, including tests. Use one named example at a
+time. The old probe.py and run.py exercise the same implementation.
+
+Installed preview
+-----------------
+
+From the repository root run
+
+    uv run python experiments/typescript/smoke_installed.py
+
+It builds local wheels for core and DSL, packs the runtime and authoring
+tools, and installs the consumers offline outside the checkout. The npm
+cache needs the lockfile dependencies from npm ci. The Python cache needs
+the dependencies from uv sync. Building wheels may fetch a build backend.
+For manual use, install both wheels in a fresh environment. Install both
+tarballs together with npm install --prefix PREFIX --ignore-scripts.
+Set S0MA_TYPESCRIPT_HOME to the absolute path of that trusted prefix.
+Keep it outside the application. Use matching packages built from one
+revision. No public npm packages or release compatibility are implied.
 
 Each run.py invocation launches an isolated child with a 20-second timeout
 and 64 KiB per output stream. Give --node an executable path to select a
@@ -65,12 +93,9 @@ applications.
 The build writes JavaScript, declarations, line maps and a target-aware IR
 envelope. Each example belongs to its declaring module. The Node host checks
 the inventory, build tool versions and dependency order before startup. Keep
-all files together. Use a separate output directory for each build.
-
-After editing source, view reports which modules are stale. The shipping
-graph exporter and studi0 both understand the IR, but need the experiment's
-read-only manifest adapter to show freshness. Rebuild to a new sibling
-directory and pass its path explicitly to view. Build never overwrites files.
+all files together. Rebuilds stage and verify replacements under a sibling
+lock. If interrupted, check that no publisher is running and follow the
+diagnostic to restore the previous output before removing the lock.
 
 Limits
 ------

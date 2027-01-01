@@ -93,6 +93,11 @@ jobs:
         env:
           PYTHONUTF8: "1"
 
+      - name: Test offline wheel and tarball consumers
+        run: uv run python experiments/typescript/smoke_installed.py
+        env:
+          PYTHONUTF8: "1"
+
   build:
     name: build wheels
     runs-on: ubuntu-latest
