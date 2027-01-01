@@ -3,8 +3,8 @@ TypeScript feasibility experiment
 
 This directory is a standalone experiment. It does not activate a TypeScript
 target in the installed s0ma CLI. Use only on the trusted fixtures here.
-The compile step substitutes parser and resolver functions inside a private,
-single-use process. Never load it in a server. The template literal test
+The parser uses a per-call binding. The resolver consumes symbol evidence
+from the TypeScript analyzer. The template literal test
 deliberately rejects a column-zero declaration inside a template.
 
 Requirements

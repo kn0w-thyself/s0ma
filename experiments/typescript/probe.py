@@ -2,16 +2,16 @@
 
 from __future__ import annotations
 
-import importlib
 import json
-import tomllib
 import re
 import shutil
 import subprocess
 from pathlib import Path
-from unittest.mock import patch
 
 from s0ma_dsl.ast_nodes.enums import Relation
+from s0ma_dsl.parser.binding import BodyBinding
+from s0ma_dsl.targets import discover_target
+from s0ma_dsl.graph_export import inventory_freshness
 from s0ma_dsl.codegen.build_manifest import (
     BuildManifest,
     ModuleManifestEntry,
@@ -33,24 +33,34 @@ def encoded(value):
 
 
 def extract(body, filename, line):
-    # Be conservative where dedent could silently change literal bytes.
-    for offset, row in enumerate(body.split("\n")):
-        if row.strip() and not row.startswith("    "):
+    rows = body.replace("\r\n", "\n").split("\n")
+    for offset, row in enumerate(rows):
+        if row and not row.startswith("    "):
             raise ValueError(f"{filename}:{line + offset}: ambiguous body indentation")
-    if not body.startswith("    ") or bodies._detect_base_indent(body) != 4:
-        raise ValueError(f"{filename}:{line}: expected a four-space body")
-    return bodies.BodyInfo(bodies.BodyType.UNKNOWN, body, bodies._dedent_body(body))
+    canonical = "\n".join(row[4:] for row in rows)
+    if not canonical.strip():
+        raise ValueError(f"{filename}:{line}: empty TypeScript body")
+    return bodies.BodyInfo(bodies.BodyType.UNKNOWN, body, canonical)
+
+
+def validate_text(info, name, path, line, mode):
+    # Syntax and type checks need the complete virtual program.
+    if "\x00" in info.dedented_text:
+        raise ValueError(f"{path}:{line}: unexpected NUL in {name}")
+    return []
+
+
+def validate_component(info, declaration, name, kind, path, line, mode):
+    if declaration == "helper":
+        raise ValueError(f"{path}:{line}: unsupported helper {name}")
+    return validate_text(info, name, path, line, mode)
+
+
+TYPESCRIPT = BodyBinding(extract, validate_component, validate_text)
 
 
 def parse(text, path):
-    # Probe only. Replace the two Python-specific hooks for the duration of
-    # this call in an isolated process. Never install these hooks in a server.
-    with (
-        patch.object(parser, "extract_body", extract),
-        patch.object(parser, "validate_body", return_value=[]),
-        patch.object(parser, "validate_example_body", return_value=[]),
-    ):
-        module = parser.parse_s0ma(text, path)
+    module = parser.parse_s0ma(text, path, _binding=TYPESCRIPT)
     if (
         module.helpers
         or module.integrations
@@ -152,33 +162,14 @@ def unit(path, text, m, modules):
 
 
 def project(source):
-    """Only the two binding keys and fixed layout are supported in this probe."""
-    path = source.resolve(strict=True)
-    for folder in (path, *path.parents):
-        if not folder.is_dir():
-            continue
-        package = folder / "package.json"
-        config = folder / "pyproject.toml"
-        js = (
-            json.loads(package.read_text(encoding="utf-8")) if package.is_file() else {}
-        )
-        py = (
-            tomllib.loads(config.read_text(encoding="utf-8"))
-            if config.is_file()
-            else {}
-        )
-        if "s0ma" in py.get("tool", {}):
-            if "s0ma" in js:
-                raise ValueError(f"{folder}: conflicting project configurations")
-            raise ValueError(f"{folder}: Python project, use s0ma directly")
-        if "s0ma" in js:
-            if js.get("type") != "module" or js["s0ma"] != {
-                "language": "typescript",
-                "runtime": "node",
-            }:
-                raise ValueError(f"{folder}: unsupported experiment settings")
-            return folder
-    raise ValueError(f"{source}: no TypeScript project")
+    target = discover_target(source)
+    if target is None:
+        raise ValueError(f"{source}: no TypeScript project")
+    if target.language != "typescript":
+        raise ValueError(f"{target.root}: Python project, use s0ma directly")
+    if target.settings.keys() - {"language", "runtime"}:
+        raise ValueError(f"{target.root}: unsupported experiment settings")
+    return target.root
 
 
 def compile_project(root):
@@ -234,12 +225,17 @@ def compile_project(root):
     facts = json.loads(result.stdout)
     if "diagnostics" in facts:
         raise ValueError(encoded(facts["diagnostics"]))
-    # The resolver's Python AST cannot establish evidence from TS. Check
-    # every authored edge against actual symbol identity in the loop below.
-    with patch.object(dependency, "_has_relation_evidence", return_value=True):
-        errors = dependency.resolve_dependencies(modules, check_imports=False)
+    evidence = {}
+    for name in modules:
+        relations = frozenset(
+            (edge["source"].split("::")[1], edge["target"].split("::")[1],
+             Relation(edge["relation"]))
+            for edge in facts["edges"] if edge["source"].startswith(name + "::")
+        )
+        evidence[name] = dependency.ModuleEvidence(frozenset(facts["references"][name]), relations)
+    errors = dependency.resolve_dependencies(modules, check_imports=False, evidence=evidence)
     if errors:
-        raise ValueError([e.message for e in errors])
+        raise ValueError("resolution or missing symbol evidence: " + str([e.message for e in errors]))
     files = facts["artifacts"]
     entries = []
     for u in units:
@@ -350,9 +346,9 @@ def view(root, dest):
     metadata = BuildManifest(
         SCHEMA, root.name, dest.name, "experiment", modules=modules
     )
-    reader = importlib.import_module("s0ma_dsl.codegen.build_manifest")
-    with patch.object(reader, "load_manifest", return_value=metadata):
-        return studi0_state.read_graph(dest)
+    graph = studi0_state.read_graph(dest)
+    graph["freshness"] = inventory_freshness(metadata, root)
+    return graph
 
 
 def main():

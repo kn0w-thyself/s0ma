@@ -365,9 +365,7 @@ def _collect_freshness(
     never drift from the recording.
     """
     from s0ma_dsl.codegen.build_manifest import (
-        BuildManifest,
         ManifestSchemaError,
-        compute_file_hash,
         load_manifest,
     )
 
@@ -381,6 +379,13 @@ def _collect_freshness(
         if project_root is not None
         else _derive_project_root(manifest_dir, manifest)
     )
+
+    return inventory_freshness(manifest, root)
+
+
+def inventory_freshness(manifest: BuildManifest, root: Path) -> dict[str, Any]:
+    """Compare an already validated read-only inventory to its authored sources."""
+    from s0ma_dsl.codegen.build_manifest import BuildManifest, compute_file_hash
 
     stale: list[str] = []
     for entry in manifest.modules:

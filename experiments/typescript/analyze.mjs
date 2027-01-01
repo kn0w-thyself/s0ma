@@ -125,6 +125,7 @@ function analyze(program) {
   if (!dispatcher) throw Error('No symbol for observed');
   const identities = new Map();
   const functions = [];
+  const references = Object.create(null);
   for (const unit of units) {
     const sf = program.getSourceFile(file(unit.name));
     enforce(unit, sf, checker, dispatcher, resolve);
@@ -132,6 +133,22 @@ function analyze(program) {
     // program, but have no bindings and are never startup dependencies.
     if (unit.example) continue;
     checkRegistry(unit, sf);
+    const used = new Set();
+    function collect(node) {
+      if (node.kind === K.Identifier) {
+        const symbol = checker.getSymbolAtLocation(node);
+        if (symbol?.flags & SymbolFlags.Alias) used.add(node.text);
+      }
+      if (node.kind === K.ShorthandPropertyAssignment) {
+        const symbol = checker.getShorthandAssignmentValueSymbol(node);
+        if (symbol?.flags & SymbolFlags.Alias) used.add(node.name.text);
+      }
+      node.forEachChild(collect);
+    }
+    for (const stmt of sf.statements) {
+      if (stmt.kind !== K.ImportDeclaration && stmt.kind !== K.ExportDeclaration) collect(stmt);
+    }
+    references[unit.name] = [...used].sort();
     const expected = new Map(unit.parts.map(part => [part.name, part]));
     for (const stmt of sf.statements) {
       // Already checked by enforce.
@@ -197,7 +214,7 @@ function analyze(program) {
     if (fn.type) signature(fn.type);
     visit(fn.body);
   }
-  return edges;
+  return {edges, references};
 }
 
 const api = new API();
@@ -216,12 +233,12 @@ try {
   if (diagnostics.length) {
     console.log(JSON.stringify({diagnostics: diagnostics.map(diagnose)}));
   } else {
-    const edges = analyze(program);
+    const {edges, references} = analyze(program);
     const output = program.emitToString();
     if (output.emitSkipped || output.diagnostics.length) throw Error('emit failed');
     const artifacts = Object.fromEntries([...output.outputFiles].map(([path, data]) =>
       [basename(path), data.text]));
-    console.log(JSON.stringify({edges, artifacts}));
+    console.log(JSON.stringify({edges, references, artifacts}));
   }
 } finally {
   api.close();

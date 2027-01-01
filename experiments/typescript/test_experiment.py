@@ -513,3 +513,19 @@ def test_generated_app_runs_without_python_or_authoring_packages(tmp_path):
         NODE_PATH="",
     )
     assert answer.strip() == "750"
+
+
+def test_both_parser_entry_points_keep_bindings_local(tmp_path):
+    from probe import TYPESCRIPT
+    from s0ma_dsl.parser.s0ma_parser import parse_s0ma, parse_s0ma_with_warnings
+    from s0ma_dsl.errors import S0maParseError, S0maSemanticError
+
+    source = (fixture(tmp_path) / CATALOG).read_text(encoding="utf-8")
+    source = source.replace(RETURN, "// 🍎\n      " + RETURN)
+    first = parse_s0ma(source, _binding=TYPESCRIPT)
+    second, warnings = parse_s0ma_with_warnings(source, _binding=TYPESCRIPT)
+    assert not warnings and first == second
+    assert "// 🍎" in first.nerves[0].body
+    for entry in (parse_s0ma, parse_s0ma_with_warnings):
+        with pytest.raises((S0maParseError, S0maSemanticError)):
+            entry(source)
