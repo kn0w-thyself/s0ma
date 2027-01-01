@@ -15,7 +15,7 @@ if TYPE_CHECKING:
 
 _MODES = ("migration", "dev", "strict", "release")
 _TYPESCRIPT_KEYS = frozenset(
-    {"language", "runtime", "source_roots", "test_roots", "build_dir", "mode"}
+    {"language", "runtime", "source_roots", "test_roots", "build_dir", "mode", "imports"}
 )
 
 
@@ -119,6 +119,11 @@ def _typescript_target(path: Path, package: dict[str, object]) -> ProjectTarget:
             raise TargetError(
                 f"{path}: unsupported s0ma.{key} {section.get(key)!r}, expected {expected!r}"
             )
+    aliases = section.get("imports", {})
+    if not isinstance(aliases, dict) or any(
+        not _is_text(k) or not _is_text(v) for k, v in aliases.items()
+    ):
+        raise TargetError(f"{path}: s0ma.imports must map local names to npm specifiers")
     if package.get("type") != "module":
         raise TargetError(f"{path}: TypeScript targets require top-level type 'module'")
     for key in ("source_roots", "test_roots"):

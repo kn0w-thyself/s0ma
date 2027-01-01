@@ -46,7 +46,7 @@ function enforce(unit, sf, checker, dispatcher, resolve) {
   const reject = reason => { throw Error(unit.path + ': ' + reason); };
   const modules = new Set(units.filter(u => !u.example).map(u => './' + u.name + '.mjs'));
   if (!unit.example) modules.add('./dispatch.mjs');
-  for (const name of unit.requires ?? []) modules.add('./__npm_' + name + '.mjs');
+  for (const name of unit.requires ?? []) modules.add(unit.lockedImports?.[name] ?? './__npm_' + name + '.mjs');
   const literals = [];
   function walk(node) {
     if (FORBIDDEN.has(node.kind)) reject(FORBIDDEN.get(node.kind) + ' is not supported');
@@ -239,6 +239,7 @@ function analyze(program) {
 
 // Parse the installed JS separately from the declarations used for type
 // checking. Neither program can consult node_modules or load the package.
+const installed = Object.entries(units[0]?.npmFiles ?? {}).map(([path, text]) => ['/s0ma/' + path, text]);
 const vendor = Object.entries(units[0]?.vendor ?? {});
 const implementations = [];
 for (const [name, text] of vendor) {
@@ -276,7 +277,7 @@ function exportsOf(program, sf) {
 const api = new API();
 try {
   const snap = api.createSnapshot({
-    fileSystem: createFileSystemWithLib([...files, ...implementations]),
+    fileSystem: createFileSystemWithLib([...files, ...implementations, ...installed]),
     createPrograms: [{rootFiles: files.map(([path]) => path), compilerOptions: {
       strict: true, types: [], sourceMap: true, inlineSources: true, declaration: true, noEmitOnError: true,
       target: ScriptTarget.ES2022, module: ModuleKind.NodeNext,

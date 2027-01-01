@@ -85,7 +85,142 @@ function loadOrder(byName, dependencies) {
   return ordered;
 }
 
+import { readdirSync, realpathSync } from 'node:fs';
+import { basename, dirname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const DIGEST = /^sha256:[0-9a-f]{64}$/;
+const NPM_NAME = String.raw`(?:@[\w~-][\w.~-]*/)?(?!node_modules(?:/|$))[\w~-][\w.~-]*`;
+const PACKAGE_NAME = RegExp(`^${NPM_NAME}$`);
+const PACKAGE_FOLDER = RegExp(`^node_modules/${NPM_NAME}(?:/node_modules/${NPM_NAME})*$`);
+// Subpaths may not climb out of the package or reach into its nested node_modules.
+const SPECIFIER = RegExp(
+  String.raw`^(${NPM_NAME})(?:/(?!(?:\.{1,2}|node_modules)(?:/|$))[^/\\%?#:]+)*$`, 'i');
+
+const entryAt = path => lstatSync(path, { throwIfNoEntry: false });
+const safePackageFile = path => !/[\\:\0]/.test(path) && path.split('/').every((part, index) =>
+  part && part !== '.' && part !== '..' && (index > 0 || part !== 'node_modules'));
+
+// Nested packages have their own inventory entries, so only the top-level node_modules is skipped.
+function* packageFiles(folder, prefix = '') {
+  const entries = readdirSync(join(folder, prefix), { withFileTypes: true });
+  for (const entry of entries) {
+    const path = prefix + entry.name;
+    if (entry.isDirectory()) {
+      if (path !== 'node_modules') yield* packageFiles(folder, path + '/');
+    } else {
+      requireThat(entry.isFile(), 'expected regular file ' + join(folder, path));
+      yield path;
+    }
+  }
+}
+
+// Node's lookup, continuing above the project so an absent optional is absent everywhere.
+// require() also prefers node_modules/name.js and friends over the directory node_modules/name.
+function resolvePackage(from, name) {
+  for (let dir = from; ; dir = dirname(dir)) {
+    if (basename(dir) !== 'node_modules') {
+      const folder = join(dir, 'node_modules', name);
+      for (const extension of ['.js', '.json', '.node']) {
+        const shadow = entryAt(folder + extension);
+        if (shadow && !shadow.isDirectory()) return folder + extension;
+      }
+      if (entryAt(folder)) return folder;
+    }
+    if (dir === dirname(dir)) return null;
+  }
+}
+
+function checkPackage(project, folder, { version, files }) {
+  let directory = project;
+  for (const part of folder.split('/')) {
+    directory = join(directory, part);
+    requireThat(entryAt(directory)?.isDirectory(), 'expected real directory ' + directory);
+  }
+  const unique = uniquePaths();
+  for (const [path, digest] of Object.entries(record(files, 'files of ' + folder))) {
+    requireThat(safePackageFile(path), 'unsafe package path ' + folder + '/' + path);
+    requireThat(DIGEST.test(digest), 'bad package hash ' + folder + '/' + path);
+    unique(path);
+  }
+  const missing = new Set(Object.keys(files));
+  let metadata;
+  for (const path of packageFiles(directory)) {
+    requireThat(missing.delete(path), 'unlisted package file ' + folder + '/' + path);
+    const bytes = readFileSync(join(directory, path));
+    requireThat(hash(bytes) === files[path], 'package drift ' + folder + '/' + path);
+    if (path === 'package.json') metadata = record(JSON.parse(bytes.toString('utf8')), path);
+  }
+  requireThat(missing.size === 0, 'missing package file ' + folder + '/' + [...missing][0]);
+  requireThat(typeof version === 'string' && metadata?.version === version,
+    'wrong package version ' + folder);
+}
+
+function verifyInstalled(root, inventory, required) {
+  requireThat(root instanceof URL && root.protocol === 'file:' && root.pathname.endsWith('/') &&
+    !root.search && !root.hash, 'expected a local build directory URL');
+  requireThat(required instanceof Set, 'expected a set of required imports');
+  requireThat(record(inventory, 'npm inventory').schema === 's0ma-npm@1-experiment',
+    'wrong npm inventory');
+  const build = resolve(fileURLToPath(root));
+  requireThat(entryAt(build)?.isDirectory(), 'expected real build directory');
+  // Either entry would change how the build's own bare imports resolve.
+  for (const name of ['node_modules', 'package.json']) {
+    requireThat(!entryAt(join(build, name)), 'unexpected build/' + name);
+  }
+  const project = realpathSync(dirname(build));
+  const readPinned = (name, digest) => {
+    requireThat(DIGEST.test(digest), 'bad hash for ' + name);
+    const bytes = readFileSync(file(new URL('..', root), name));
+    requireThat(hash(bytes) === digest, 'project drift ' + name);
+    return bytes.toString('utf8');
+  };
+  const manifest = record(JSON.parse(readPinned('package.json', inventory.manifest)), 'package.json');
+  readPinned('package-lock.json', inventory.lock);
+
+  const packages = record(inventory.packages, 'npm packages');
+  const unique = uniquePaths();
+  for (const [folder, entry] of Object.entries(packages)) {
+    requireThat(PACKAGE_FOLDER.test(folder), 'unsafe package folder ' + folder);
+    unique(folder);
+    checkPackage(project, folder, record(entry, 'package ' + folder));
+  }
+
+  const edges = new Map();
+  for (const edge of list(inventory.edges, 'npm edges')) {
+    const { parent, name, folder } = record(edge, 'npm edge');
+    const label = parent + ' -> ' + name;
+    requireThat(typeof name === 'string' && PACKAGE_NAME.test(name) && !edges.has(label) &&
+      (parent === '' || Object.hasOwn(packages, parent)) &&
+      (folder === null || Object.hasOwn(packages, folder)), 'bad npm edge ' + label);
+    requireThat(resolvePackage(join(project, parent), name) ===
+      (folder === null ? null : join(project, folder)), 'changed npm resolution ' + label);
+    edges.set(label, folder);
+  }
+
+  const imports = record(inventory.imports, 'npm imports');
+  const declared = record(record(manifest.s0ma ?? {}, 's0ma settings').imports ?? {}, 's0ma.imports');
+  requireThat(Object.keys(imports).length === required.size, 'npm imports differ from IR');
+  for (const local of required) {
+    requireThat(identifier(local) && Object.hasOwn(imports, local), 'missing npm import ' + local);
+    const specifier = imports[local];
+    requireThat(specifier === (Object.hasOwn(declared, local) ? declared[local] : local),
+      'changed npm import ' + local);
+    const [, name] = (typeof specifier === 'string' && SPECIFIER.exec(specifier)) || [];
+    requireThat(name && edges.get(' -> ' + name), 'unresolved npm import ' + local);
+  }
+}
+
 export function verify(root = defaultRoot) {
+  return readBuild(root, true);
+}
+
+// Staging and replacement inspect a build independently of its previous install.
+export function verifyArtifacts(root) {
+  return readBuild(root, false);
+}
+
+function readBuild(root, installed) {
   requireThat(root instanceof URL && root.protocol === 'file:' && root.pathname.endsWith('/') &&
     !root.search && !root.hash, 'expected a local build directory URL');
   const manifest = record(JSON.parse(readFileSync(file(root, 'build.s0ma.json'), 'utf8')), 'manifest');
@@ -159,7 +294,11 @@ export function verify(root = defaultRoot) {
   }
   const packages = new Set(modules.flatMap(entry =>
     byName.get(entry.name).doc.imports.requires?.value ?? []));
-  for (const name of packages) {
+  if (Object.hasOwn(hashes, 'npm.s0ma.lock')) {
+    claim('npm.s0ma.lock');
+    const inventory = JSON.parse(readFileSync(file(root, 'npm.s0ma.lock'), 'utf8'));
+    if (installed) verifyInstalled(root, inventory, packages);
+  } else for (const name of packages) {
     requireThat(typeof name === 'string' && /^[a-z][a-z0-9_]*$/.test(name), 'bad npm name');
     for (const suffix of ['.mjs', '.d.mts', '.LICENSE', '.version']) claim('__npm_' + name + suffix);
   }

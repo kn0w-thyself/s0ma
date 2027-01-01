@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "npm run types && npm --prefix ../../packages/s0ma-core-ts test && node --test analyze.test.mjs && uv run --project ../.. python -m pytest -q test_experiment.py test_registry_parity.py test_execution.py test_installed.py test_strict.py test_preview_commands.py test_score_parity.py test_sourcemaps.py test_dependencies.py test_behavior_extensions.py test_mcp_authoring.py",
+    "test": "npm run types && npm --prefix ../../packages/s0ma-core-ts test && node --test analyze.test.mjs && uv run --project ../.. python -m pytest -q test_experiment.py test_registry_parity.py test_execution.py test_installed.py test_strict.py test_preview_commands.py test_score_parity.py test_sourcemaps.py test_dependencies.py test_npm_lock.py test_installed_drift.py test_behavior_extensions.py test_mcp_authoring.py",
     "types": "tsc --strict --noEmit --target es2022 --module nodenext --lib ES2022,DOM ../../packages/s0ma-core-ts/consumer.mts",
     "measure": "uv run --project ../.. python measure.py"
   },
@@ -12,12 +12,15 @@
   "files": [
     "analyze.mjs",
     "actions.mjs",
+    "resolve.mjs",
     "fixtures/shop/package.json",
     "fixtures/shop/src/*.s0ma",
     "fixtures/shop/tests/*.s0ma",
     "NOTICE"
   ],
   "dependencies": {
+    "es-module-lexer": "2.0.0",
+    "semver": "7.8.6",
     "typescript": "7.1.2"
   }
 }

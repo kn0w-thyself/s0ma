@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -34,6 +35,7 @@ from s0ma_dsl.semantic.doc_validator import check_release_doc_coverage, validate
 from s0ma_dsl.semantic.validator import IntraModuleValidator
 from s0ma_dsl.targets import discover_target
 from s0ma_dsl.typescript.dependencies import collect
+from s0ma_dsl.typescript.locked import snapshot
 from s0ma_dsl.typescript.publish import prior_build, publish, require_unlocked
 from s0ma_dsl.typescript.toolchain import TYPESCRIPT as TS_VERSION
 from s0ma_dsl.typescript.toolchain import node_env, toolchain
@@ -173,6 +175,7 @@ def unit(
     m: S0maModule,
     modules: dict[str, S0maModule],
     bound: dict[str, ResolvedWatches],
+    installed: dict[str, str],
 ) -> dict[str, Any]:
     name = m.module.name
     if (
@@ -209,7 +212,8 @@ def unit(
 
     requires = [r.module_path for r in m.module.requires]
     for package in requires:
-        emit(f'import * as {package} from "./__npm_{package}.mjs";')
+        specifier = installed.get(package, f"./__npm_{package}.mjs")
+        emit(f"import * as {package} from {json.dumps(specifier)};")
     for helper in m.helpers:
         if not helper.location or not helper.body or helper.name in m.module.exports:
             raise ValueError(f"{path}: expected a module-private helper function")
@@ -281,6 +285,7 @@ def unit(
         "parts": parts,
         "helpers": [h.name for h in m.helpers],
         "requires": requires,
+        "lockedImports": {k: installed[k] for k in requires if k in installed},
         "text": "\n".join(rows) + "\n",
     }
 
@@ -299,6 +304,7 @@ def project_settings(source: Path) -> tuple[Path, StrictnessMode]:
         "build_dir": "build",
         "mode": "dev",
     }
+    defaults["imports"] = target.settings.get("imports", {})
     defaults["mode"] = target.settings.get("mode", "dev")
     for key, value in target.settings.items():
         if defaults.get(key) != value:
@@ -362,6 +368,39 @@ def source_files(root: Path) -> Iterator[Path]:
             yield f
 
 
+NPM_LOCK = "npm.s0ma.lock"
+
+
+def _dependencies(
+    root: Path, names: set[str], *, check: bool = False
+) -> tuple[dict[str, str], dict[str, str], dict[str, str]]:
+    """Return installed bindings, inventory artifacts and virtual declarations."""
+    if not names:
+        return {}, {}, {}
+    target = discover_target(root)
+    if target is None:
+        raise ValueError("Cannot discover npm project")
+    aliases = target.settings.get("imports", {})
+    if not isinstance(aliases, dict):
+        raise ValueError("Invalid s0ma.imports")
+    if not aliases and not os.path.lexists(root / "package-lock.json"):
+        return {}, collect(root, names), {}
+    bindings = {key: aliases.get(key, key) for key in sorted(names)}
+    inventory, virtual = snapshot(root, bindings)
+    contents = encoded(inventory)
+    if check:
+        tools = toolchain().tools
+        result = subprocess.run(
+            ["node", "--experimental-import-meta-resolve", str(tools / "resolve.mjs"),
+             str(root.resolve())],
+            input=contents, capture_output=True, encoding="utf-8",
+            timeout=25, cwd=tools, env=node_env(),
+        )
+        if result.returncode:
+            raise ValueError(result.stderr[:2048])
+    return bindings, {NPM_LOCK: contents}, virtual
+
+
 def compile_project(
     root: Path,
     *,
@@ -412,9 +451,12 @@ def compile_project(
         if warnings is not None:
             warnings.append(finding)
     bound = watcher_bindings(modules)
-    units = [unit(*sources[n], m, modules, bound) for n, m in modules.items()]
-    vendor = collect(root, {r.module_path for mod in modules.values() for r in mod.module.requires})
-    if vendor:
+    names = {r.module_path for mod in modules.values() for r in mod.module.requires}
+    installed, vendor, virtual = _dependencies(root, names, check=True)
+    units = [unit(*sources[n], m, modules, bound, installed) for n, m in modules.items()]
+    if installed:
+        units[0]["npmFiles"] = virtual
+    elif vendor:
         units[0]["vendor"] = {k: v for k, v in vendor.items() if k.endswith((".mjs", ".d.mts"))}
     examples: list[dict[str, Any]] = []
     for n, m in modules.items():
@@ -582,6 +624,8 @@ def tool_versions() -> dict[str, str]:
     paths = [
         Path(__file__),
         binding.tools / "analyze.mjs",
+        binding.tools / "resolve.mjs",
+        Path(__file__).with_name("locked.py"),
         *(binding.runtime / name for name in ("host.mjs", "inspect.mjs", "dispatch.mjs")),
     ]
     return {
@@ -658,6 +702,11 @@ def build(
             cacheable=not findings,
         )
         verify_inventory(staging)
+        if NPM_LOCK in files:
+            previous_imports = json.loads(files[NPM_LOCK])["imports"]
+            _, inputs, _ = _dependencies(root, set(previous_imports))
+            if inputs.get(NPM_LOCK) != files[NPM_LOCK]:
+                raise ValueError("npm inputs changed during compilation. Run s0ma build again.")
         validate_tsconfig(root)
         if project_settings(root) != (discovered, configured) or not _sources_unchanged(
             root, entries
@@ -674,7 +723,8 @@ def verify_inventory(dest: Path) -> None:
             "node",
             "--input-type=module",
             "-e",
-            'import { verify } from "./host.mjs"; verify(new URL(process.argv[1]));',
+            'import { verifyArtifacts } from "./host.mjs"; '
+            "verifyArtifacts(new URL(process.argv[1]));",
             dest.resolve().as_uri() + "/",
         ],
         capture_output=True,
@@ -791,7 +841,7 @@ def freshness(root: Path, dest: Path) -> dict[str, Any]:
     metadata = BuildManifest(SCHEMA, root.name, dest.name, "experiment", modules=modules)
     freshness = inventory_freshness(metadata, root)
     if packages:
-        dependencies = collect(root, packages)
+        _, dependencies, _ = _dependencies(root, packages)
         if any(
             compute_file_hash(content.encode()) != raw["hashes"].get(name)
             for name, content in dependencies.items()

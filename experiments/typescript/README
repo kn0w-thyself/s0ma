@@ -306,7 +306,38 @@ its example, and put raises: [OrderError] on the nerve. Import OrderError
 in the example alongside delivery_cents. A throw expression alone never
 creates a RAISES edge.
 
-A small npm subset is available for trusted local packages. For example,
+Use a trusted installed ES module
+--------------------------------
+
+Install dependencies yourself with npm. For example, start with the shop,
+run npm install --ignore-scripts date-fns, and add this property alongside
+language and runtime inside the s0ma object in package.json.
+
+    "imports": {"calendar": "date-fns/addDays"}
+
+Set requires: [calendar] on a module and call calendar.addDays(date, 1)
+in a function. Use s0ma check and s0ma build. A local name without an
+override maps to the same npm name. The alias map supports scoped names
+and exported subpaths. Use a package-lock.json v3 and keep node_modules
+beside build. Reinstall with npm ci --ignore-scripts before rebuilding.
+
+The compiler checks the installed versions against the lock and declared
+ranges. It resolves ESM imports with Node and uses only the selected
+packages' manifests and type declarations in the virtual compiler. It
+hashes the installed files of those packages, including nested or hoisted
+dependencies. The managed host checks these records before importing
+application code. No package files are copied into the build in this mode.
+
+Use typed ESM packages with explicit module format. Linked workspaces,
+CommonJS entry points, native addons, install hooks, computed imports and
+direct Node builtins are outside the preview. The default limits are 256
+packages, 20,000 entries, 16 MiB per file, 128 MiB total and 32 MiB of
+type information. The lock and file hashes detect changes since the build.
+They do not authenticate the initial installation, validate package behavior
+or isolate code at runtime. Run only dependencies you trust.
+
+Without a lockfile or aliases, the original single-file subset still works.
+For example,
 pin prices to "1.0.0" in dependencies, install it separately and put
 requires: [prices] on the module. Use prices.identity(value) in a function.
 The name must be a lowercase unscoped identifier. The installed package
@@ -321,7 +352,7 @@ The model preserves value, none and pending(reason). The compiler refuses
 values for Python dataclass invariants, nonlocal exception references, expected
 exceptions, inline helpers, serves_as, consumes_via_dict, declares_attributes
 and test mocks. It rejects standalone axons. Automated adoption, live
-overlays and general npm resolution remain outside this experiment.
+overlays and arbitrary package managers remain outside this experiment.
 A managed startup verifies a trusted build for drift. It cannot authenticate a hostile replacement. The experimental
 manifest is intentionally incompatible with the Python executable loader.
 Never publish it as a supported schema or feed it to release tooling.

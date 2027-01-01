@@ -79,9 +79,11 @@ def _inputs(root: Path) -> tuple[dict[str, str], set[str]]:
             hashes[name] = _digest(path.read_bytes())
     if unmanaged:
         raise ValueError("Unmanaged code in source roots: " + ", ".join(unmanaged))
-    for name in ("package.json", "tsconfig.json"):
+    for name in ("package.json", "tsconfig.json", "package-lock.json"):
         config = root / name
-        if config.is_symlink() or config.exists():
+        if config.is_symlink() or (config.exists() and not config.is_file()):
+            raise ValueError(f"Expected a regular configuration file: {name}")
+        if config.exists():
             hashes[name] = _digest(config.read_bytes())
     return hashes, sources
 
