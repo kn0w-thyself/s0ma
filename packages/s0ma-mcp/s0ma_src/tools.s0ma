@@ -2,7 +2,7 @@ module tools
     layer: PRESENTATION
     version: 0.7.0
     intent: "Tool implementations for the s0ma authoring MCP server: every tool wraps the s0ma DSL toolchain through its own command surface (the CLI invoked in-process with captured stdout/stderr and --format json, so agents receive the DSL's structured diagnostics byte-for-byte — FR-MCP-2, NFR-5) or composes the dsl's Python APIs directly; the dsl/core machinery imports are deferred to call time so the server starts even in a degraded toolchain environment and each tool call surfaces the import failure as a structured result instead of an import-time crash; every tool returns a JSON-compatible dict with an ok bool key, never raises across the MCP boundary, takes an explicit project root, and refuses writes outside the project tree (NFR-6); CLI exit codes forward as exit_code (0 success, 1 validation errors, 2 usage error, 3 internal error); the feedback pair composes the s0ma_dsl.feedback engine instead of the CLI, deferred like every other dsl import (its typed envelope is deliberately absent from every helper signature — a signature is a module-scope position, and one eager annotation would have pulled the engine to module top and cost the whole module its start-degraded property); it receives its MCP interaction facts — the calling client's identity, and the user's own approval decision — through mcp_-prefixed parameters the bootstrap's binding layer supplies and hides from the served schema, so a coding agent can never fabricate the approval a user alone can give."
-    requires: [contextlib, ctypes, functools, inspect, io, json, os, sys, tomllib, collections.abc.Callable, pathlib.Path, typing.Any, typing.Literal, typing.TypeVar, typing:cast, s0ma_mcp:live_tool_map, s0ma_mcp:self_model_document, s0ma_mcp:self_model_text, s0ma_mcp:tool_journey_map]
+    requires: [contextlib, ctypes, functools, hashlib, inspect, io, json, os, sys, tomllib, collections.abc.Callable, pathlib.Path, typing.Any, typing.Literal, typing.TypeVar, typing:cast, s0ma_mcp:live_tool_map, s0ma_mcp:self_model_document, s0ma_mcp:self_model_text, s0ma_mcp:tool_journey_map]
     deferred_requires: [s0ma.examples:ExampleRunner, s0ma.registry:ComponentRegistry, s0ma_dsl.adoption:AdoptedRecordError, s0ma_dsl.adoption:load_adopted_files, s0ma_dsl.cache:extract_module_name, s0ma_dsl.cli.main:S0maCLI, s0ma_dsl.cli.main:_discover_s0ma_files, s0ma_dsl.cli.main:_snake_case, s0ma_dsl.cli.new_project:_tool_s0ma_table, s0ma_dsl.cli.docs_commands:_parse_and_validate_project, s0ma_dsl.codegen.build_manifest:BuildManifest, s0ma_dsl.codegen.build_manifest:MANIFEST_FILENAME, s0ma_dsl.codegen.build_manifest:ManifestSchemaError, s0ma_dsl.codegen.build_manifest:compute_file_hash, s0ma_dsl.codegen.build_manifest:load_manifest, s0ma_dsl.codegen.doc_emitter:compute_doc_hashes, s0ma_dsl.codegen.doc_emitter.registrations:build_example_registration, s0ma_dsl.config:StrictnessMode, s0ma_dsl.derived_surface:DerivedSurfaceError, s0ma_dsl.derived_surface:derive_python_surface, s0ma_dsl.docs_model.render_agent:AGENT_BYTE_BUDGET, s0ma_dsl.docs_model.render_agent:check_budget, s0ma_dsl.docs_model.render_agent:render_agent, s0ma_dsl.docs_model.resolve:nearest, s0ma_dsl.docs_model.resolve:resolve, s0ma_mcp:resources, s0ma_dsl.errors:S0maProjectNotFound, s0ma_dsl.feedback:REDACTION_PROFILE, s0ma_dsl.feedback:ClientInfo, s0ma_dsl.feedback:FeedbackEnvelope, s0ma_dsl.feedback:FeedbackPrivacy, s0ma_dsl.feedback:SurfaceInfo, s0ma_dsl.feedback:append_receipt, s0ma_dsl.feedback:build_context, s0ma_dsl.feedback:build_envelope, s0ma_dsl.feedback:delete_draft, s0ma_dsl.feedback:installation_id, s0ma_dsl.feedback:new_idempotency_key, s0ma_dsl.feedback:read_installation_id, s0ma_dsl.feedback:redact_envelope, s0ma_dsl.feedback:save_draft, s0ma_dsl.feedback:submit, s0ma_dsl.feedback:validate_envelope, s0ma_dsl.parser:parse_s0ma, s0ma_dsl.project:S0maProject]
     exports: [check_tool, verify_host_tool, inspect_module_tool, describe_server_tool, learn_s0ma_tool, transpile_tool, build_project_tool, adopt_file_tool, scaffold_module_tool, init_project_tool, migrate_ext_tool, project_status_tool, run_example_tool, prepare_feedback_tool, submit_feedback_tool]
 
@@ -547,6 +547,84 @@ helper _parse_json_payload :: PRESENTATION
             return None
         return payload
 
+helper _typescript_tool :: PRESENTATION
+    intent: "Route TypeScript operations through the same target discovery and CLI as the terminal, leaving Python tools and older DSL installations alone."
+    ---
+    def _typescript_tool(
+        directory: str, command: str, *, mode: str | None = None,
+        path: Path | None = None, unsupported: bool = False,
+        node: str | None = None, expected_build: str | None = None,
+        gate_mode: str | None = None, timeout: float = 30,
+        example_name: str | None = None,
+    ) -> dict[str, Any] | None:
+        start = Path(directory).expanduser().resolve()
+        discovery = getattr(S0maProject, "implementation_target", None)
+        explicit_node = node is not None or expected_build is not None
+        if not start.is_dir() or discovery is None or not any(
+            (folder / "package.json").is_file() for folder in (start, *start.parents)
+        ):
+            return {"ok": False, "error": "Node options require a TypeScript project."} if explicit_node else None
+        try:
+            target = discovery(start)
+        except (OSError, ValueError) as exc:
+            return {"ok": False, "error": str(exc)}
+        if target is None or target.language != "typescript":
+            return {"ok": False, "error": "Node options require a TypeScript project."} if explicit_node else None
+        root = target.root
+        context = {"language": "typescript", "runtime": "node", "project_root": str(root)}
+        def refuse(message: str) -> dict[str, Any]:
+            return {**context, "ok": False, "error": "TypeScript: " + message}
+        if command not in ("status", "check") and start != root:
+            return refuse("Use the package.json project root for this operation.")
+        if unsupported:
+            return refuse("Unsupported options. Use s0ma check or build without Python-specific overrides.")
+        if path is not None and (not path.exists() or not path.resolve().is_relative_to(root)):
+            return refuse("Select an existing source inside this project.")
+        if mode is not None and mode not in {"dev", "strict", "migration", "release"}:
+            return refuse("Unknown mode.")
+        if gate_mode is not None and gate_mode not in {"dev", "strict", "migration", "release"}:
+            return refuse("Unknown gate mode.")
+        manifest = root / "build" / "build.s0ma.json"
+        def digest() -> str | None:
+            if manifest.parent.is_symlink() or manifest.is_symlink() or not manifest.is_file():
+                return None
+            return "sha256:" + hashlib.sha256(manifest.read_bytes()).hexdigest()
+        if command == "status":
+            selected = digest()
+            return {
+                **context, "ok": True, "is_project": True,
+                "result": {"mode": target.settings.get("mode", "dev"), "build": selected},
+                "next_actions": ["check", "build_project", "verify_host", "run_example"],
+                "execution": "Only run trusted code. Pass node='node' and expected_build from build_project.",
+            }
+        args = ["--project-root", str(root), command]
+        if command in {"verify-host", "examples"}:
+            if node != "node" or not expected_build or expected_build != digest():
+                return refuse("Execution requires node='node' and the matching expected_build digest from build_project.")
+            if command == "examples":
+                if not example_name or not all(n.isidentifier() for n in example_name.split("::")):
+                    return refuse("Select one named standalone example.")
+                args.extend(["run", str(path or root), example_name])
+            args.extend(["--node", "node", "--expected-build", expected_build, "--timeout", str(timeout)])
+            if gate_mode is not None:
+                args.extend(["--gate-mode", gate_mode])
+        if command == "check" and path is not None:
+            args.append(str(path.resolve()))
+        if mode is not None:
+            args.extend(["--mode", mode])
+        code, stdout, stderr = _run_cli([*args, "--format", "json"])
+        payload = _parse_json_payload(stdout)
+        if code or not isinstance(payload, dict):
+            return {**refuse(stderr.strip() or "Check the diagnostics."), "exit_code": code, "result": payload}
+        response: dict[str, Any] = {**context, "ok": True, "exit_code": 0, "result": payload}
+        if command == "build":
+            response["build"] = digest()
+            if response["build"] is None or payload.get("language") != "typescript":
+                return refuse("Build evidence is missing. Run s0ma check and rebuild.")
+        if stderr.strip():
+            response["warnings"] = stderr.strip()
+        return response
+
 helper _resolve_root :: PRESENTATION
     intent: "Validates a client-supplied project_root string, returning (resolved path, None) for a directory or (None, structured error) otherwise."
     ---
@@ -558,7 +636,7 @@ helper _resolve_root :: PRESENTATION
                 "ok": False,
                 "error": f"project_root is not a directory: {project_root}",
             }
-        # The current MCP payloads and scaffolds describe Python. In
+        # The remaining tools and scaffolds describe Python. In
         # particular, never tell a TypeScript project to add [tool.s0ma].
         # Older compatible DSL installations predate target discovery.
         require_python = getattr(S0maProject, "require_python", None)
@@ -574,7 +652,7 @@ helper _resolve_root :: PRESENTATION
                 return None, {
                     "ok": False,
                     "error": (
-                        f"{exc} Authoring MCP requires a Python project. "
+                        f"{exc} This tool requires a Python project. "
                         "For TypeScript, run s0ma check and s0ma build in the project directory."
                     ),
                 }
@@ -775,7 +853,7 @@ nerve check_tool :: PRESENTATION
         adoption_policy: str | None = None,
         expected_adoption_policy_hash: str | None = None,
     ) -> dict[str, Any]:
-        """After editing intent or code, validate before building.
+        """Check Python or TypeScript before building. TypeScript checks the full project without executing application code.
 
         Example: check(project_root="/work/app", mode="strict") returns
         structured findings with owner, owner_intent, and remediation; fix
@@ -812,6 +890,14 @@ nerve check_tool :: PRESENTATION
         if target is not None and not target.exists():
             return {"ok": False, "error": f"path does not exist: {path}"}
 
+        routed = _typescript_tool(
+            project_root if project_root is not None else str(
+                cast("Path", target).parent if cast("Path", target).is_file() else target
+            ), "check", mode=mode, path=target,
+            unsupported=any(v is not None for v in (gate_mode, adoption_policy, expected_adoption_policy_hash)),
+        )
+        if routed is not None:
+            return routed
         root, root_error = _resolve_root(
             project_root if project_root is not None
             else str(
@@ -908,9 +994,9 @@ nerve check_tool :: PRESENTATION
 nerve verify_host_tool :: PRESENTATION
     kind: FUNCTION
     visibility: PUBLIC
-    intent: "Explicitly executes each built production module under the host application's selected Python and reports interpreter, dependency, and isolated import evidence without pretending project code is sandboxed"
+    intent: "Explicitly executes built production modules under the selected Python or Node host and reports interpreter, dependency, and isolated import evidence without pretending project code is sandboxed"
     expects: "project_root is a real built s0ma project; python, when supplied, identifies an executable host interpreter"
-    guarantees: "Returns s0ma-host-verification@1 evidence and never raises across the MCP boundary; imported trusted project code may perform arbitrary side effects"
+    guarantees: "Returns target-specific host evidence and never raises across the MCP boundary; imported trusted project code may perform arbitrary side effects"
     forbids: "Never presents the project code it imports as sandboxed, and never raises across the MCP boundary."
     evaluates_at: FUNCTION_BOUNDARY
     serves_as: verify_host
@@ -937,8 +1023,10 @@ nerve verify_host_tool :: PRESENTATION
         gate_mode: str | None = None,
         module_timeout_seconds: float = 10.0,
         timeout_seconds: float = 60.0,
+        node: str | None = None,
+        expected_build: str | None = None,
     ) -> dict[str, Any]:
-        """After static checks pass, prove imports in the app's real Python.
+        """Verify imports in a trusted Python or Node host. TypeScript requires node and expected_build.
 
         Example: verify_host(project_root="/work/app",
         python="/work/app/.venv/bin/python", gate_mode="release") returns a
@@ -949,7 +1037,9 @@ nerve verify_host_tool :: PRESENTATION
         non-idempotent, and open-world.
 
         Args:
-            project_root: Explicit root containing pyproject.toml and build.
+            node: For trusted TypeScript projects select "node" explicitly.
+            expected_build: Required TypeScript manifest digest from build_project.
+            project_root: Explicit project root containing the build.
             python: Explicit host Python executable. Omit to resolve
                 [tool.s0ma].venv_path, then platform .venv, else refuse.
             gate_mode: Optional caller-selected gate policy. Omit for a
@@ -957,6 +1047,13 @@ nerve verify_host_tool :: PRESENTATION
             module_timeout_seconds: Per-module import timeout.
             timeout_seconds: Whole-run timeout.
         """
+        routed = _typescript_tool(
+            project_root, "verify-host", node=node, expected_build=expected_build,
+            gate_mode=gate_mode, timeout=timeout_seconds,
+            unsupported=python is not None or module_timeout_seconds != 10.0,
+        )
+        if routed is not None:
+            return routed
         root, root_error = _resolve_root(project_root)
         if root is None:
             return cast("dict[str, Any]", root_error)
@@ -1607,12 +1704,12 @@ nerve build_project_tool :: PRESENTATION
     @_safe
     def build_project_tool(
         project_root: str,
-        mode: str = "dev",
+        mode: str | None = None,
         clean: bool = False,
         force: bool = False,
         allow_new_errors: bool = False,
     ) -> dict[str, Any]:
-        """After check is clean, build the complete configured project.
+        """Build the configured project. TypeScript returns a build digest for explicit execution.
 
         Example: build_project(project_root="/work/app", mode="dev") resolves
         cross-module edges, writes deterministic artifacts and manifest, and
@@ -1622,9 +1719,9 @@ nerve build_project_tool :: PRESENTATION
         closed-world.
 
         Args:
-            project_root: Directory whose pyproject.toml carries the
-                [tool.s0ma] table (explicit; never the server's cwd).
-            mode: Strictness mode — migration, dev, strict, or release.
+            project_root: Explicit project directory with pyproject.toml or package.json.
+            mode: Migration, dev, strict or release. Defaults to dev for Python
+                and the configured mode for TypeScript.
             clean: Remove cached transpiler output before building.
             force: Overwrite generated .py files even when they were
                 edited by hand (discards those edits). Default false —
@@ -1635,10 +1732,17 @@ nerve build_project_tool :: PRESENTATION
                 build refuses and lists them. Distinct from force (which
                 discards hand-edits to generated files).
         """
+        routed = _typescript_tool(
+            project_root, "build", mode=mode, unsupported=clean or force or allow_new_errors,
+        )
+        if routed is not None:
+            return routed
         root, root_error = _resolve_root(project_root)
         if root is None:
             return cast("dict[str, Any]", root_error)
 
+        if mode is None:
+            mode = "dev"
         argv = [
             "--project-root", str(root),
             "build", str(root),
@@ -2318,7 +2422,7 @@ nerve project_status_tool :: PRESENTATION
     ---
     @_safe
     def project_status_tool(project_root: str) -> dict[str, Any]:
-        """When landing in a tree or diagnosing it, orient in one call.
+        """Identify a Python or TypeScript project. TypeScript reports mode, build digest and next steps.
 
         Example: project_status(project_root="/work/app") returns project and
         build posture, mapped/roster module rows and counts, pending semantic
@@ -2331,6 +2435,11 @@ nerve project_status_tool :: PRESENTATION
             project_root: Directory to orient from (explicit; never
                 the server's cwd). Discovery walks upward from here.
         """
+        routed = _typescript_tool(
+            project_root, "status",
+        )
+        if routed is not None:
+            return routed
         root, root_error = _resolve_root(project_root)
         if root is None:
             return cast("dict[str, Any]", root_error)
@@ -2630,8 +2739,10 @@ nerve run_example_tool :: PRESENTATION
         example_name: str | None = None,
         source_path: str | None = None,
         timeout_seconds: int = 30,
+        node: str | None = None,
+        expected_build: str | None = None,
     ) -> dict[str, Any]:
-        """When documentation claims behavior, run its executable example.
+        """Run a trusted example. TypeScript requires one example_name, node and expected_build.
 
         Example: run_example(project_root="/work/app",
         example_name="checkout_happy_path") executes that declaration in a
@@ -2640,12 +2751,21 @@ nerve run_example_tool :: PRESENTATION
         potentially destructive, non-idempotent, and closed-world.
 
         Args:
+            node: For trusted TypeScript projects select "node" explicitly.
+            expected_build: Required TypeScript manifest digest from build_project.
             project_root: The project containing the examples.
             example_name: Run only this example (default: run all).
             source_path: Narrow discovery to one file or directory
                 (default: the whole project root).
             timeout_seconds: Per-example subprocess timeout.
         """
+        routed = _typescript_tool(
+            project_root, "examples", node=node, expected_build=expected_build,
+            path=Path(source_path).expanduser() if source_path is not None else None,
+            timeout=timeout_seconds, example_name=example_name,
+        )
+        if routed is not None:
+            return routed
         root, root_error = _resolve_root(project_root)
         if root is None:
             return cast("dict[str, Any]", root_error)

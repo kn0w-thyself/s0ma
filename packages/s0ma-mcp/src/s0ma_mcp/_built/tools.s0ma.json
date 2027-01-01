@@ -348,8 +348,8 @@
       },
       "kind": "FUNCTION",
       "location": {
-        "end_line": 906,
-        "start_line": 744
+        "end_line": 992,
+        "start_line": 822
       },
       "visibility": "PUBLIC"
     },
@@ -383,7 +383,7 @@
         },
         "guarantees": {
           "state": "value",
-          "value": "Returns s0ma-host-verification@1 evidence and never raises across the MCP boundary; imported trusted project code may perform arbitrary side effects"
+          "value": "Returns target-specific host evidence and never raises across the MCP boundary; imported trusted project code may perform arbitrary side effects"
         },
         "interface": {
           "state": "none"
@@ -416,12 +416,12 @@
       },
       "intent": {
         "state": "value",
-        "value": "Explicitly executes each built production module under the host application's selected Python and reports interpreter, dependency, and isolated import evidence without pretending project code is sandboxed"
+        "value": "Explicitly executes built production modules under the selected Python or Node host and reports interpreter, dependency, and isolated import evidence without pretending project code is sandboxed"
       },
       "kind": "FUNCTION",
       "location": {
-        "end_line": 1001,
-        "start_line": 908
+        "end_line": 1098,
+        "start_line": 994
       },
       "visibility": "PUBLIC"
     },
@@ -490,8 +490,8 @@
       },
       "kind": "FUNCTION",
       "location": {
-        "end_line": 1167,
-        "start_line": 1079
+        "end_line": 1264,
+        "start_line": 1176
       },
       "visibility": "PUBLIC"
     },
@@ -563,8 +563,8 @@
       },
       "kind": "FUNCTION",
       "location": {
-        "end_line": 1214,
-        "start_line": 1169
+        "end_line": 1311,
+        "start_line": 1266
       },
       "visibility": "PUBLIC"
     },
@@ -639,8 +639,8 @@
       },
       "kind": "FUNCTION",
       "location": {
-        "end_line": 1410,
-        "start_line": 1308
+        "end_line": 1507,
+        "start_line": 1405
       },
       "visibility": "PUBLIC"
     },
@@ -711,8 +711,8 @@
       },
       "kind": "FUNCTION",
       "location": {
-        "end_line": 1563,
-        "start_line": 1477
+        "end_line": 1660,
+        "start_line": 1574
       },
       "visibility": "PUBLIC"
     },
@@ -783,8 +783,8 @@
       },
       "kind": "FUNCTION",
       "location": {
-        "end_line": 1699,
-        "start_line": 1582
+        "end_line": 1803,
+        "start_line": 1679
       },
       "visibility": "PUBLIC"
     },
@@ -855,8 +855,8 @@
       },
       "kind": "FUNCTION",
       "location": {
-        "end_line": 1791,
-        "start_line": 1701
+        "end_line": 1895,
+        "start_line": 1805
       },
       "visibility": "PUBLIC"
     },
@@ -927,8 +927,8 @@
       },
       "kind": "FUNCTION",
       "location": {
-        "end_line": 1855,
-        "start_line": 1793
+        "end_line": 1959,
+        "start_line": 1897
       },
       "visibility": "PUBLIC"
     },
@@ -999,8 +999,8 @@
       },
       "kind": "FUNCTION",
       "location": {
-        "end_line": 1994,
-        "start_line": 1857
+        "end_line": 2098,
+        "start_line": 1961
       },
       "visibility": "PUBLIC"
     },
@@ -1075,8 +1075,8 @@
       },
       "kind": "FUNCTION",
       "location": {
-        "end_line": 2168,
-        "start_line": 1996
+        "end_line": 2272,
+        "start_line": 2100
       },
       "visibility": "PUBLIC"
     },
@@ -1153,8 +1153,8 @@
       },
       "kind": "FUNCTION",
       "location": {
-        "end_line": 2600,
-        "start_line": 2294
+        "end_line": 2709,
+        "start_line": 2398
       },
       "visibility": "PUBLIC"
     },
@@ -1230,8 +1230,8 @@
       },
       "kind": "FUNCTION",
       "location": {
-        "end_line": 2739,
-        "start_line": 2602
+        "end_line": 2859,
+        "start_line": 2711
       },
       "visibility": "PUBLIC"
     },
@@ -1303,8 +1303,8 @@
       },
       "kind": "FUNCTION",
       "location": {
-        "end_line": 2987,
-        "start_line": 2836
+        "end_line": 3107,
+        "start_line": 2956
       },
       "visibility": "PUBLIC"
     },
@@ -1378,8 +1378,8 @@
       },
       "kind": "FUNCTION",
       "location": {
-        "end_line": 3177,
-        "start_line": 2989
+        "end_line": 3297,
+        "start_line": 3109
       },
       "visibility": "PUBLIC"
     },
@@ -1413,8 +1413,8 @@
       },
       "kind": null,
       "location": {
-        "end_line": 3207,
-        "start_line": 3179
+        "end_line": 3327,
+        "start_line": 3299
       },
       "visibility": null
     },
@@ -1444,8 +1444,8 @@
       },
       "kind": null,
       "location": {
-        "end_line": 3247,
-        "start_line": 3209
+        "end_line": 3367,
+        "start_line": 3329
       },
       "visibility": null
     },
@@ -1483,8 +1483,8 @@
       },
       "kind": null,
       "location": {
-        "end_line": 3279,
-        "start_line": 3249
+        "end_line": 3399,
+        "start_line": 3369
       },
       "visibility": null
     }
@@ -1556,8 +1556,8 @@
         "value": "How the s0ma authoring MCP server hosts itself: its tools, resources, and prompts are authored as s0ma modules, registered at bootstrap, served from the self-model registry — and the running server will tell you so."
       },
       "location": {
-        "end_line": 3316,
-        "start_line": 3300
+        "end_line": 3436,
+        "start_line": 3420
       },
       "module": "tools",
       "name": "selfhost_walkthrough",
@@ -1593,8 +1593,8 @@
         "value": "Generated reference of every PUBLIC nerve the s0ma authoring MCP server registers — served tools, resource providers, and prompt renderers with their contracts — rendered from the registry so it cannot drift from the served surface."
       },
       "location": {
-        "end_line": 3286,
-        "start_line": 3281
+        "end_line": 3406,
+        "start_line": 3401
       },
       "module": "tools",
       "name": "mcp_public_surface_reference",
@@ -1820,8 +1820,8 @@
         "value": "Asks the self-hosted authoring server what it is: the describe_server tool answers from the live self-model registry that the package's own built modules populate at import."
       },
       "location": {
-        "end_line": 3298,
-        "start_line": 3288
+        "end_line": 3418,
+        "start_line": 3408
       },
       "module": "tools",
       "name": "describe_the_running_server",
@@ -2042,7 +2042,28 @@
     {
       "body": {
         "state": "value",
-        "value": "def _resolve_root(project_root: str) -> tuple[Path | None, dict[str, Any] | None]:\n    \"\"\"Validate ``project_root``; return ``(path, None)`` or ``(None, error)``.\"\"\"\n    root = Path(project_root).expanduser()\n    if not root.is_dir():\n        return None, {\n            \"ok\": False,\n            \"error\": f\"project_root is not a directory: {project_root}\",\n        }\n    # The current MCP payloads and scaffolds describe Python. In\n    # particular, never tell a TypeScript project to add [tool.s0ma].\n    # Older compatible DSL installations predate target discovery.\n    require_python = getattr(S0maProject, \"require_python\", None)\n    root = root.resolve()\n    # Keep the existing, command-specific pyproject diagnostics on a\n    # Python-only tree. Node targets can also own a nested source path.\n    if require_python is not None and any(\n        (folder / \"package.json\").is_file() for folder in (root, *root.parents)\n    ):\n        try:\n            require_python(root)\n        except (OSError, ValueError) as exc:\n            return None, {\n                \"ok\": False,\n                \"error\": (\n                    f\"{exc} Authoring MCP requires a Python project. \"\n                    \"For TypeScript, run s0ma check and s0ma build in the project directory.\"\n                ),\n            }\n    return root, None"
+        "value": "def _typescript_tool(\n    directory: str, command: str, *, mode: str | None = None,\n    path: Path | None = None, unsupported: bool = False,\n    node: str | None = None, expected_build: str | None = None,\n    gate_mode: str | None = None, timeout: float = 30,\n    example_name: str | None = None,\n) -> dict[str, Any] | None:\n    start = Path(directory).expanduser().resolve()\n    discovery = getattr(S0maProject, \"implementation_target\", None)\n    explicit_node = node is not None or expected_build is not None\n    if not start.is_dir() or discovery is None or not any(\n        (folder / \"package.json\").is_file() for folder in (start, *start.parents)\n    ):\n        return {\"ok\": False, \"error\": \"Node options require a TypeScript project.\"} if explicit_node else None\n    try:\n        target = discovery(start)\n    except (OSError, ValueError) as exc:\n        return {\"ok\": False, \"error\": str(exc)}\n    if target is None or target.language != \"typescript\":\n        return {\"ok\": False, \"error\": \"Node options require a TypeScript project.\"} if explicit_node else None\n    root = target.root\n    context = {\"language\": \"typescript\", \"runtime\": \"node\", \"project_root\": str(root)}\n    def refuse(message: str) -> dict[str, Any]:\n        return {**context, \"ok\": False, \"error\": \"TypeScript: \" + message}\n    if command not in (\"status\", \"check\") and start != root:\n        return refuse(\"Use the package.json project root for this operation.\")\n    if unsupported:\n        return refuse(\"Unsupported options. Use s0ma check or build without Python-specific overrides.\")\n    if path is not None and (not path.exists() or not path.resolve().is_relative_to(root)):\n        return refuse(\"Select an existing source inside this project.\")\n    if mode is not None and mode not in {\"dev\", \"strict\", \"migration\", \"release\"}:\n        return refuse(\"Unknown mode.\")\n    if gate_mode is not None and gate_mode not in {\"dev\", \"strict\", \"migration\", \"release\"}:\n        return refuse(\"Unknown gate mode.\")\n    manifest = root / \"build\" / \"build.s0ma.json\"\n    def digest() -> str | None:\n        if manifest.parent.is_symlink() or manifest.is_symlink() or not manifest.is_file():\n            return None\n        return \"sha256:\" + hashlib.sha256(manifest.read_bytes()).hexdigest()\n    if command == \"status\":\n        selected = digest()\n        return {\n            **context, \"ok\": True, \"is_project\": True,\n            \"result\": {\"mode\": target.settings.get(\"mode\", \"dev\"), \"build\": selected},\n            \"next_actions\": [\"check\", \"build_project\", \"verify_host\", \"run_example\"],\n            \"execution\": \"Only run trusted code. Pass node='node' and expected_build from build_project.\",\n        }\n    args = [\"--project-root\", str(root), command]\n    if command in {\"verify-host\", \"examples\"}:\n        if node != \"node\" or not expected_build or expected_build != digest():\n            return refuse(\"Execution requires node='node' and the matching expected_build digest from build_project.\")\n        if command == \"examples\":\n            if not example_name or not all(n.isidentifier() for n in example_name.split(\"::\")):\n                return refuse(\"Select one named standalone example.\")\n            args.extend([\"run\", str(path or root), example_name])\n        args.extend([\"--node\", \"node\", \"--expected-build\", expected_build, \"--timeout\", str(timeout)])\n        if gate_mode is not None:\n            args.extend([\"--gate-mode\", gate_mode])\n    if command == \"check\" and path is not None:\n        args.append(str(path.resolve()))\n    if mode is not None:\n        args.extend([\"--mode\", mode])\n    code, stdout, stderr = _run_cli([*args, \"--format\", \"json\"])\n    payload = _parse_json_payload(stdout)\n    if code or not isinstance(payload, dict):\n        return {**refuse(stderr.strip() or \"Check the diagnostics.\"), \"exit_code\": code, \"result\": payload}\n    response: dict[str, Any] = {**context, \"ok\": True, \"exit_code\": 0, \"result\": payload}\n    if command == \"build\":\n        response[\"build\"] = digest()\n        if response[\"build\"] is None or payload.get(\"language\") != \"typescript\":\n            return refuse(\"Build evidence is missing. Run s0ma check and rebuild.\")\n    if stderr.strip():\n        response[\"warnings\"] = stderr.strip()\n    return response"
+      },
+      "body_kind": "function",
+      "canonical_id": "tools::_typescript_tool",
+      "inline": false,
+      "intent": {
+        "state": "value",
+        "value": "Route TypeScript operations through the same target discovery and CLI as the terminal, leaving Python tools and older DSL installations alone."
+      },
+      "layer": "PRESENTATION",
+      "location": {
+        "end_line": 626,
+        "start_line": 550
+      },
+      "module": "tools",
+      "name": "_typescript_tool",
+      "tags": []
+    },
+    {
+      "body": {
+        "state": "value",
+        "value": "def _resolve_root(project_root: str) -> tuple[Path | None, dict[str, Any] | None]:\n    \"\"\"Validate ``project_root``; return ``(path, None)`` or ``(None, error)``.\"\"\"\n    root = Path(project_root).expanduser()\n    if not root.is_dir():\n        return None, {\n            \"ok\": False,\n            \"error\": f\"project_root is not a directory: {project_root}\",\n        }\n    # The remaining tools and scaffolds describe Python. In\n    # particular, never tell a TypeScript project to add [tool.s0ma].\n    # Older compatible DSL installations predate target discovery.\n    require_python = getattr(S0maProject, \"require_python\", None)\n    root = root.resolve()\n    # Keep the existing, command-specific pyproject diagnostics on a\n    # Python-only tree. Node targets can also own a nested source path.\n    if require_python is not None and any(\n        (folder / \"package.json\").is_file() for folder in (root, *root.parents)\n    ):\n        try:\n            require_python(root)\n        except (OSError, ValueError) as exc:\n            return None, {\n                \"ok\": False,\n                \"error\": (\n                    f\"{exc} This tool requires a Python project. \"\n                    \"For TypeScript, run s0ma check and s0ma build in the project directory.\"\n                ),\n            }\n    return root, None"
       },
       "body_kind": "function",
       "canonical_id": "tools::_resolve_root",
@@ -2053,8 +2074,8 @@
       },
       "layer": "PRESENTATION",
       "location": {
-        "end_line": 581,
-        "start_line": 550
+        "end_line": 659,
+        "start_line": 628
       },
       "module": "tools",
       "name": "_resolve_root",
@@ -2074,8 +2095,8 @@
       },
       "layer": "PRESENTATION",
       "location": {
-        "end_line": 591,
-        "start_line": 583
+        "end_line": 669,
+        "start_line": 661
       },
       "module": "tools",
       "name": "_contained",
@@ -2095,8 +2116,8 @@
       },
       "layer": "PRESENTATION",
       "location": {
-        "end_line": 604,
-        "start_line": 593
+        "end_line": 682,
+        "start_line": 671
       },
       "module": "tools",
       "name": "_outside_tree_error",
@@ -2116,8 +2137,8 @@
       },
       "layer": "PRESENTATION",
       "location": {
-        "end_line": 619,
-        "start_line": 606
+        "end_line": 697,
+        "start_line": 684
       },
       "module": "tools",
       "name": "_diagnostic_codes",
@@ -2137,8 +2158,8 @@
       },
       "layer": "PRESENTATION",
       "location": {
-        "end_line": 635,
-        "start_line": 621
+        "end_line": 713,
+        "start_line": 699
       },
       "module": "tools",
       "name": "_lead_with_cause",
@@ -2158,8 +2179,8 @@
       },
       "layer": "PRESENTATION",
       "location": {
-        "end_line": 686,
-        "start_line": 637
+        "end_line": 764,
+        "start_line": 715
       },
       "module": "tools",
       "name": "_diagnostics_result",
@@ -2179,8 +2200,8 @@
       },
       "layer": "PRESENTATION",
       "location": {
-        "end_line": 742,
-        "start_line": 688
+        "end_line": 820,
+        "start_line": 766
       },
       "module": "tools",
       "name": "_attach_finding_owners",
@@ -2200,8 +2221,8 @@
       },
       "layer": "PRESENTATION",
       "location": {
-        "end_line": 1053,
-        "start_line": 1003
+        "end_line": 1150,
+        "start_line": 1100
       },
       "module": "tools",
       "name": "_module_neighbor_actions",
@@ -2221,8 +2242,8 @@
       },
       "layer": "PRESENTATION",
       "location": {
-        "end_line": 1077,
-        "start_line": 1055
+        "end_line": 1174,
+        "start_line": 1152
       },
       "module": "tools",
       "name": "_derived_adopted_surface",
@@ -2242,8 +2263,8 @@
       },
       "layer": "PRESENTATION",
       "location": {
-        "end_line": 1236,
-        "start_line": 1216
+        "end_line": 1333,
+        "start_line": 1313
       },
       "module": "tools",
       "name": "_related_topics",
@@ -2263,8 +2284,8 @@
       },
       "layer": "PRESENTATION",
       "location": {
-        "end_line": 1247,
-        "start_line": 1238
+        "end_line": 1344,
+        "start_line": 1335
       },
       "module": "tools",
       "name": "_docs_resource_for",
@@ -2284,8 +2305,8 @@
       },
       "layer": "PRESENTATION",
       "location": {
-        "end_line": 1306,
-        "start_line": 1249
+        "end_line": 1403,
+        "start_line": 1346
       },
       "module": "tools",
       "name": "_topic_not_resolved",
@@ -2305,8 +2326,8 @@
       },
       "layer": "PRESENTATION",
       "location": {
-        "end_line": 1475,
-        "start_line": 1412
+        "end_line": 1572,
+        "start_line": 1509
       },
       "module": "tools",
       "name": "_collect_artifacts",
@@ -2326,8 +2347,8 @@
       },
       "layer": "PRESENTATION",
       "location": {
-        "end_line": 1580,
-        "start_line": 1565
+        "end_line": 1677,
+        "start_line": 1662
       },
       "module": "tools",
       "name": "_find_manifest",
@@ -2347,8 +2368,8 @@
       },
       "layer": "PRESENTATION",
       "location": {
-        "end_line": 2189,
-        "start_line": 2170
+        "end_line": 2293,
+        "start_line": 2274
       },
       "module": "tools",
       "name": "_declared_mode",
@@ -2368,8 +2389,8 @@
       },
       "layer": "PRESENTATION",
       "location": {
-        "end_line": 2249,
-        "start_line": 2191
+        "end_line": 2353,
+        "start_line": 2295
       },
       "module": "tools",
       "name": "_runtime_section",
@@ -2389,8 +2410,8 @@
       },
       "layer": "PRESENTATION",
       "location": {
-        "end_line": 2292,
-        "start_line": 2251
+        "end_line": 2396,
+        "start_line": 2355
       },
       "module": "tools",
       "name": "_current_roster_module_row",
@@ -2410,8 +2431,8 @@
       },
       "layer": "PRESENTATION",
       "location": {
-        "end_line": 2771,
-        "start_line": 2741
+        "end_line": 2891,
+        "start_line": 2861
       },
       "module": "tools",
       "name": "_feedback_shaped",
@@ -2431,8 +2452,8 @@
       },
       "layer": "PRESENTATION",
       "location": {
-        "end_line": 2834,
-        "start_line": 2773
+        "end_line": 2954,
+        "start_line": 2893
       },
       "module": "tools",
       "name": "_feedback_approval_request",
@@ -2497,6 +2518,7 @@
         "contextlib",
         "ctypes",
         "functools",
+        "hashlib",
         "inspect",
         "io",
         "json",
@@ -2527,7 +2549,7 @@
   },
   "integrations": [],
   "module": {
-    "content_hash": "sha256:6339f72284b3e822e2a79122c99baab5afbadd70f094c0b53df91ee4043dbb21",
+    "content_hash": "sha256:a4117f24caa6dab31ab6a80e3fe5fe52f9a4b82a5205cd5127af9649c54e1356",
     "exports_helpers": {
       "state": "none"
     },
@@ -2543,6 +2565,6 @@
     "version": "0.7.0"
   },
   "schema_version": "3.0.0",
-  "source_hash": "sha256:6339f72284b3e822",
+  "source_hash": "sha256:a4117f24caa6dab3",
   "transpiler_version": "1.0.0"
 }

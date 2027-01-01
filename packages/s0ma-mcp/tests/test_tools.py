@@ -1766,8 +1766,10 @@ def test_typescript_never_gets_python_bootstrap_advice_or_writes(
         (tmp_path / "pyproject.toml").write_text("[tool.s0ma]\n", encoding="utf-8")
     for directory in (root, root / "src"):
         path = str(directory)
+        status = tools.project_status_tool(path)
+        assert status["ok"] and status["language"] == "typescript"
+        assert status["result"]["build"] is None
         for result in (
-            tools.project_status_tool(path),
             tools.init_project_tool(path),
             tools.scaffold_module_tool(path, "shipment"),
             tools.check_tool(project_root=path),
@@ -1775,7 +1777,7 @@ def test_typescript_never_gets_python_bootstrap_advice_or_writes(
             tools.verify_host_tool(path),
         ):
             assert not result["ok"]
-            assert "TypeScript" in result["error"] and "s0ma check" in result["error"]
+            assert "TypeScript" in result["error"]
             assert "init_project" not in result["error"]
     assert set(root.rglob("*")) == {config, root / "src"}
     assert config.read_bytes() == content

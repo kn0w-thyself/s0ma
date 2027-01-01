@@ -349,7 +349,7 @@
     },
     {
       "authority_class": "declared",
-      "content_sha256": "237a8a5908dfa430520eec18e7f49a5761f9634cc81b02760814ff803b6f48fb",
+      "content_sha256": "21081cd969642e98f9313f577148e206c9e23722d70ae9a3f3776fd3ae0f5758",
       "delegates": [],
       "id": "authority:declared/release",
       "section": "[0.26.1] — 2026-12-15",
@@ -1543,7 +1543,7 @@
     },
     {
       "authority_class": "spec",
-      "content_sha256": "066b15daa19100c6d1fef1af7d90f8b6564c2ddf02d15f0cc2a8a3f7470b667d",
+      "content_sha256": "d1a6ce54a05ed11ad53ffbc87635c4bdadbf7f43c626d5a30bfa8b3fb8011b92",
       "delegates": [],
       "id": "authority:spec/axon-declaration",
       "section": "4.4",
@@ -1552,7 +1552,7 @@
     },
     {
       "authority_class": "spec",
-      "content_sha256": "066b15daa19100c6d1fef1af7d90f8b6564c2ddf02d15f0cc2a8a3f7470b667d",
+      "content_sha256": "d1a6ce54a05ed11ad53ffbc87635c4bdadbf7f43c626d5a30bfa8b3fb8011b92",
       "delegates": [],
       "id": "authority:spec/body-separator",
       "section": "4.9",
@@ -1561,7 +1561,7 @@
     },
     {
       "authority_class": "spec",
-      "content_sha256": "066b15daa19100c6d1fef1af7d90f8b6564c2ddf02d15f0cc2a8a3f7470b667d",
+      "content_sha256": "d1a6ce54a05ed11ad53ffbc87635c4bdadbf7f43c626d5a30bfa8b3fb8011b92",
       "delegates": [],
       "id": "authority:spec/build-pipeline",
       "section": "2.1",
@@ -1570,7 +1570,7 @@
     },
     {
       "authority_class": "spec",
-      "content_sha256": "066b15daa19100c6d1fef1af7d90f8b6564c2ddf02d15f0cc2a8a3f7470b667d",
+      "content_sha256": "d1a6ce54a05ed11ad53ffbc87635c4bdadbf7f43c626d5a30bfa8b3fb8011b92",
       "delegates": [],
       "id": "authority:spec/canonical-ir",
       "section": "4.14.5",
@@ -1579,7 +1579,7 @@
     },
     {
       "authority_class": "spec",
-      "content_sha256": "066b15daa19100c6d1fef1af7d90f8b6564c2ddf02d15f0cc2a8a3f7470b667d",
+      "content_sha256": "d1a6ce54a05ed11ad53ffbc87635c4bdadbf7f43c626d5a30bfa8b3fb8011b92",
       "delegates": [],
       "id": "authority:spec/cell-declaration",
       "section": "4.2",
@@ -1588,7 +1588,7 @@
     },
     {
       "authority_class": "spec",
-      "content_sha256": "066b15daa19100c6d1fef1af7d90f8b6564c2ddf02d15f0cc2a8a3f7470b667d",
+      "content_sha256": "d1a6ce54a05ed11ad53ffbc87635c4bdadbf7f43c626d5a30bfa8b3fb8011b92",
       "delegates": [],
       "id": "authority:spec/current",
       "section": "s0ma DSL — Language Specification & Coding Agent Rulebook",
@@ -1597,7 +1597,7 @@
     },
     {
       "authority_class": "spec",
-      "content_sha256": "066b15daa19100c6d1fef1af7d90f8b6564c2ddf02d15f0cc2a8a3f7470b667d",
+      "content_sha256": "d1a6ce54a05ed11ad53ffbc87635c4bdadbf7f43c626d5a30bfa8b3fb8011b92",
       "delegates": [],
       "id": "authority:spec/declaration-types",
       "section": "4",
@@ -1606,7 +1606,7 @@
     },
     {
       "authority_class": "spec",
-      "content_sha256": "066b15daa19100c6d1fef1af7d90f8b6564c2ddf02d15f0cc2a8a3f7470b667d",
+      "content_sha256": "d1a6ce54a05ed11ad53ffbc87635c4bdadbf7f43c626d5a30bfa8b3fb8011b92",
       "delegates": [],
       "id": "authority:spec/dependency-categories",
       "section": "4.5.1",
@@ -1615,7 +1615,7 @@
     },
     {
       "authority_class": "spec",
-      "content_sha256": "066b15daa19100c6d1fef1af7d90f8b6564c2ddf02d15f0cc2a8a3f7470b667d",
+      "content_sha256": "d1a6ce54a05ed11ad53ffbc87635c4bdadbf7f43c626d5a30bfa8b3fb8011b92",
       "delegates": [],
       "id": "authority:spec/doc-guide-declaration",
       "section": "4.12.2",
@@ -1624,7 +1624,7 @@
     },
     {
       "authority_class": "spec",
-      "content_sha256": "066b15daa19100c6d1fef1af7d90f8b6564c2ddf02d15f0cc2a8a3f7470b667d",
+      "content_sha256": "d1a6ce54a05ed11ad53ffbc87635c4bdadbf7f43c626d5a30bfa8b3fb8011b92",
       "delegates": [],
       "id": "authority:spec/doc-ref-declaration",
       "section": "4.12.1",
@@ -1633,7 +1633,7 @@
     },
     {
       "authority_class": "spec",
-      "content_sha256": "066b15daa19100c6d1fef1af7d90f8b6564c2ddf02d15f0cc2a8a3f7470b667d",
+      "content_sha256": "d1a6ce54a05ed11ad53ffbc87635c4bdadbf7f43c626d5a30bfa8b3fb8011b92",
       "delegates": [],
       "id": "authority:spec/doc-validation-layers",
       "section": "4.12.4",
@@ -1642,7 +1642,7 @@
     },
     {
       "authority_class": "spec",
-      "content_sha256": "066b15daa19100c6d1fef1af7d90f8b6564c2ddf02d15f0cc2a8a3f7470b667d",
+      "content_sha256": "d1a6ce54a05ed11ad53ffbc87635c4bdadbf7f43c626d5a30bfa8b3fb8011b92",
       "delegates": [],
       "id": "authority:spec/documentation-declarations",
       "section": "4.12",
@@ -1651,7 +1651,7 @@
     },
     {
       "authority_class": "spec",
-      "content_sha256": "066b15daa19100c6d1fef1af7d90f8b6564c2ddf02d15f0cc2a8a3f7470b667d",
+      "content_sha256": "d1a6ce54a05ed11ad53ffbc87635c4bdadbf7f43c626d5a30bfa8b3fb8011b92",
       "delegates": [],
       "id": "authority:spec/drift-check",
       "section": "4.12.5",
@@ -1660,7 +1660,7 @@
     },
     {
       "authority_class": "spec",
-      "content_sha256": "066b15daa19100c6d1fef1af7d90f8b6564c2ddf02d15f0cc2a8a3f7470b667d",
+      "content_sha256": "d1a6ce54a05ed11ad53ffbc87635c4bdadbf7f43c626d5a30bfa8b3fb8011b92",
       "delegates": [],
       "id": "authority:spec/example-declaration",
       "section": "4.12.3",
@@ -1669,7 +1669,7 @@
     },
     {
       "authority_class": "spec",
-      "content_sha256": "066b15daa19100c6d1fef1af7d90f8b6564c2ddf02d15f0cc2a8a3f7470b667d",
+      "content_sha256": "d1a6ce54a05ed11ad53ffbc87635c4bdadbf7f43c626d5a30bfa8b3fb8011b92",
       "delegates": [],
       "id": "authority:spec/ganglion-declaration",
       "section": "4.3",
@@ -1678,7 +1678,7 @@
     },
     {
       "authority_class": "spec",
-      "content_sha256": "066b15daa19100c6d1fef1af7d90f8b6564c2ddf02d15f0cc2a8a3f7470b667d",
+      "content_sha256": "d1a6ce54a05ed11ad53ffbc87635c4bdadbf7f43c626d5a30bfa8b3fb8011b92",
       "delegates": [],
       "id": "authority:spec/helper-declaration",
       "section": "4.4a",
@@ -1687,7 +1687,7 @@
     },
     {
       "authority_class": "spec",
-      "content_sha256": "066b15daa19100c6d1fef1af7d90f8b6564c2ddf02d15f0cc2a8a3f7470b667d",
+      "content_sha256": "d1a6ce54a05ed11ad53ffbc87635c4bdadbf7f43c626d5a30bfa8b3fb8011b92",
       "delegates": [],
       "id": "authority:spec/integration-declaration",
       "section": "4.4b",
@@ -1696,7 +1696,7 @@
     },
     {
       "authority_class": "spec",
-      "content_sha256": "066b15daa19100c6d1fef1af7d90f8b6564c2ddf02d15f0cc2a8a3f7470b667d",
+      "content_sha256": "d1a6ce54a05ed11ad53ffbc87635c4bdadbf7f43c626d5a30bfa8b3fb8011b92",
       "delegates": [],
       "id": "authority:spec/intermediate-representation",
       "section": "4.10.5",
@@ -1705,7 +1705,7 @@
     },
     {
       "authority_class": "spec",
-      "content_sha256": "066b15daa19100c6d1fef1af7d90f8b6564c2ddf02d15f0cc2a8a3f7470b667d",
+      "content_sha256": "d1a6ce54a05ed11ad53ffbc87635c4bdadbf7f43c626d5a30bfa8b3fb8011b92",
       "delegates": [],
       "id": "authority:spec/kind-taxonomy",
       "section": "3.1",
@@ -1714,7 +1714,7 @@
     },
     {
       "authority_class": "spec",
-      "content_sha256": "066b15daa19100c6d1fef1af7d90f8b6564c2ddf02d15f0cc2a8a3f7470b667d",
+      "content_sha256": "d1a6ce54a05ed11ad53ffbc87635c4bdadbf7f43c626d5a30bfa8b3fb8011b92",
       "delegates": [],
       "id": "authority:spec/layer-consistency",
       "section": "4.0.1",
@@ -1723,7 +1723,7 @@
     },
     {
       "authority_class": "spec",
-      "content_sha256": "066b15daa19100c6d1fef1af7d90f8b6564c2ddf02d15f0cc2a8a3f7470b667d",
+      "content_sha256": "d1a6ce54a05ed11ad53ffbc87635c4bdadbf7f43c626d5a30bfa8b3fb8011b92",
       "delegates": [],
       "id": "authority:spec/layer-reachability",
       "section": "4.0.2",
@@ -1732,7 +1732,7 @@
     },
     {
       "authority_class": "spec",
-      "content_sha256": "066b15daa19100c6d1fef1af7d90f8b6564c2ddf02d15f0cc2a8a3f7470b667d",
+      "content_sha256": "d1a6ce54a05ed11ad53ffbc87635c4bdadbf7f43c626d5a30bfa8b3fb8011b92",
       "delegates": [],
       "id": "authority:spec/module-declaration",
       "section": "4.5",
@@ -1741,7 +1741,7 @@
     },
     {
       "authority_class": "spec",
-      "content_sha256": "066b15daa19100c6d1fef1af7d90f8b6564c2ddf02d15f0cc2a8a3f7470b667d",
+      "content_sha256": "d1a6ce54a05ed11ad53ffbc87635c4bdadbf7f43c626d5a30bfa8b3fb8011b92",
       "delegates": [],
       "id": "authority:spec/namespace-model",
       "section": "4.10.1",
@@ -1750,7 +1750,7 @@
     },
     {
       "authority_class": "spec",
-      "content_sha256": "066b15daa19100c6d1fef1af7d90f8b6564c2ddf02d15f0cc2a8a3f7470b667d",
+      "content_sha256": "d1a6ce54a05ed11ad53ffbc87635c4bdadbf7f43c626d5a30bfa8b3fb8011b92",
       "delegates": [],
       "id": "authority:spec/nerve-declaration",
       "section": "4.1",
@@ -1759,7 +1759,7 @@
     },
     {
       "authority_class": "spec",
-      "content_sha256": "066b15daa19100c6d1fef1af7d90f8b6564c2ddf02d15f0cc2a8a3f7470b667d",
+      "content_sha256": "d1a6ce54a05ed11ad53ffbc87635c4bdadbf7f43c626d5a30bfa8b3fb8011b92",
       "delegates": [],
       "id": "authority:spec/primitive-vocabulary",
       "section": "3",
@@ -1768,7 +1768,7 @@
     },
     {
       "authority_class": "spec",
-      "content_sha256": "066b15daa19100c6d1fef1af7d90f8b6564c2ddf02d15f0cc2a8a3f7470b667d",
+      "content_sha256": "d1a6ce54a05ed11ad53ffbc87635c4bdadbf7f43c626d5a30bfa8b3fb8011b92",
       "delegates": [],
       "id": "authority:spec/registry-storage",
       "section": "4.10.4",
@@ -1777,7 +1777,7 @@
     },
     {
       "authority_class": "spec",
-      "content_sha256": "066b15daa19100c6d1fef1af7d90f8b6564c2ddf02d15f0cc2a8a3f7470b667d",
+      "content_sha256": "d1a6ce54a05ed11ad53ffbc87635c4bdadbf7f43c626d5a30bfa8b3fb8011b92",
       "delegates": [],
       "id": "authority:spec/strictness-modes",
       "section": "2.4",
@@ -1786,7 +1786,7 @@
     },
     {
       "authority_class": "spec",
-      "content_sha256": "066b15daa19100c6d1fef1af7d90f8b6564c2ddf02d15f0cc2a8a3f7470b667d",
+      "content_sha256": "d1a6ce54a05ed11ad53ffbc87635c4bdadbf7f43c626d5a30bfa8b3fb8011b92",
       "delegates": [],
       "id": "authority:spec/test-declaration",
       "section": "4.8",
@@ -1795,7 +1795,7 @@
     },
     {
       "authority_class": "spec",
-      "content_sha256": "066b15daa19100c6d1fef1af7d90f8b6564c2ddf02d15f0cc2a8a3f7470b667d",
+      "content_sha256": "d1a6ce54a05ed11ad53ffbc87635c4bdadbf7f43c626d5a30bfa8b3fb8011b92",
       "delegates": [],
       "id": "authority:spec/test-execution",
       "section": "4.15",
@@ -1804,7 +1804,7 @@
     },
     {
       "authority_class": "spec",
-      "content_sha256": "066b15daa19100c6d1fef1af7d90f8b6564c2ddf02d15f0cc2a8a3f7470b667d",
+      "content_sha256": "d1a6ce54a05ed11ad53ffbc87635c4bdadbf7f43c626d5a30bfa8b3fb8011b92",
       "delegates": [],
       "id": "authority:spec/validation-command",
       "section": "4.16",
@@ -1813,7 +1813,7 @@
     },
     {
       "authority_class": "spec",
-      "content_sha256": "066b15daa19100c6d1fef1af7d90f8b6564c2ddf02d15f0cc2a8a3f7470b667d",
+      "content_sha256": "d1a6ce54a05ed11ad53ffbc87635c4bdadbf7f43c626d5a30bfa8b3fb8011b92",
       "delegates": [],
       "id": "authority:spec/visibility-system",
       "section": "5",
@@ -4048,6 +4048,15 @@
     },
     {
       "authority": "",
+      "canonical_source": "experiments/bindings/README.md",
+      "covers": [],
+      "governed_by": [],
+      "id": "doc:guide/experimental-bindings",
+      "prose_locator": "experiments/bindings/README.md",
+      "title": "Exploring a Go implementation binding"
+    },
+    {
+      "authority": "",
       "canonical_source": "docs/guides/first-module.md",
       "covers": [
         "journey:first-module"
@@ -5946,7 +5955,7 @@
     "build_channel": "preview",
     "release_version": "0.26.1",
     "schema": "s0ma-docs-model@1",
-    "snapshot_hash": "sha256:4c2ebb4ac4b8411b"
+    "snapshot_hash": "sha256:eceec077ed3b8d2c"
   },
   "surfaces": [
     {
@@ -6908,7 +6917,7 @@
         "adapter_id": "config",
         "schema_version": "s0ma-docs-model@1",
         "source": "packages/s0ma-dsl/src/s0ma_dsl/project.py",
-        "source_sha256": "91da7aa938d74c09c7cfab80a30840092c0f8b11cb7795dee9da89129f225d5d"
+        "source_sha256": "973f77cc4b8582233934208ecd4f3633e9041cbc379c6e5f04acfa47185caae9"
       },
       "public_name": "[tool.s0ma].adoption_exempt",
       "side_effects": [
@@ -6931,7 +6940,7 @@
         "adapter_id": "config",
         "schema_version": "s0ma-docs-model@1",
         "source": "packages/s0ma-dsl/src/s0ma_dsl/project.py",
-        "source_sha256": "91da7aa938d74c09c7cfab80a30840092c0f8b11cb7795dee9da89129f225d5d"
+        "source_sha256": "973f77cc4b8582233934208ecd4f3633e9041cbc379c6e5f04acfa47185caae9"
       },
       "public_name": "[tool.s0ma].attribute_budgets",
       "side_effects": [
@@ -6954,7 +6963,7 @@
         "adapter_id": "config",
         "schema_version": "s0ma-docs-model@1",
         "source": "packages/s0ma-dsl/src/s0ma_dsl/project.py",
-        "source_sha256": "91da7aa938d74c09c7cfab80a30840092c0f8b11cb7795dee9da89129f225d5d"
+        "source_sha256": "973f77cc4b8582233934208ecd4f3633e9041cbc379c6e5f04acfa47185caae9"
       },
       "public_name": "[tool.s0ma].authoring",
       "side_effects": [
@@ -6977,7 +6986,7 @@
         "adapter_id": "config",
         "schema_version": "s0ma-docs-model@1",
         "source": "packages/s0ma-dsl/src/s0ma_dsl/project.py",
-        "source_sha256": "91da7aa938d74c09c7cfab80a30840092c0f8b11cb7795dee9da89129f225d5d"
+        "source_sha256": "973f77cc4b8582233934208ecd4f3633e9041cbc379c6e5f04acfa47185caae9"
       },
       "public_name": "[tool.s0ma].bootstrap_files",
       "side_effects": [
@@ -7000,7 +7009,7 @@
         "adapter_id": "config",
         "schema_version": "s0ma-docs-model@1",
         "source": "packages/s0ma-dsl/src/s0ma_dsl/project.py",
-        "source_sha256": "91da7aa938d74c09c7cfab80a30840092c0f8b11cb7795dee9da89129f225d5d"
+        "source_sha256": "973f77cc4b8582233934208ecd4f3633e9041cbc379c6e5f04acfa47185caae9"
       },
       "public_name": "[tool.s0ma].build_dir",
       "side_effects": [
@@ -7023,7 +7032,7 @@
         "adapter_id": "config",
         "schema_version": "s0ma-docs-model@1",
         "source": "packages/s0ma-dsl/src/s0ma_dsl/project.py",
-        "source_sha256": "91da7aa938d74c09c7cfab80a30840092c0f8b11cb7795dee9da89129f225d5d"
+        "source_sha256": "973f77cc4b8582233934208ecd4f3633e9041cbc379c6e5f04acfa47185caae9"
       },
       "public_name": "[tool.s0ma].env",
       "side_effects": [
@@ -7046,7 +7055,7 @@
         "adapter_id": "config",
         "schema_version": "s0ma-docs-model@1",
         "source": "packages/s0ma-dsl/src/s0ma_dsl/project.py",
-        "source_sha256": "91da7aa938d74c09c7cfab80a30840092c0f8b11cb7795dee9da89129f225d5d"
+        "source_sha256": "973f77cc4b8582233934208ecd4f3633e9041cbc379c6e5f04acfa47185caae9"
       },
       "public_name": "[tool.s0ma].fixtures_format",
       "side_effects": [
@@ -7068,7 +7077,7 @@
         "adapter_id": "config",
         "schema_version": "s0ma-docs-model@1",
         "source": "packages/s0ma-dsl/src/s0ma_dsl/project.py",
-        "source_sha256": "91da7aa938d74c09c7cfab80a30840092c0f8b11cb7795dee9da89129f225d5d"
+        "source_sha256": "973f77cc4b8582233934208ecd4f3633e9041cbc379c6e5f04acfa47185caae9"
       },
       "public_name": "[tool.s0ma].health_command",
       "side_effects": [
@@ -7091,7 +7100,7 @@
         "adapter_id": "config",
         "schema_version": "s0ma-docs-model@1",
         "source": "packages/s0ma-dsl/src/s0ma_dsl/project.py",
-        "source_sha256": "91da7aa938d74c09c7cfab80a30840092c0f8b11cb7795dee9da89129f225d5d"
+        "source_sha256": "973f77cc4b8582233934208ecd4f3633e9041cbc379c6e5f04acfa47185caae9"
       },
       "public_name": "[tool.s0ma].mode",
       "side_effects": [
@@ -7114,7 +7123,7 @@
         "adapter_id": "config",
         "schema_version": "s0ma-docs-model@1",
         "source": "packages/s0ma-dsl/src/s0ma_dsl/project.py",
-        "source_sha256": "91da7aa938d74c09c7cfab80a30840092c0f8b11cb7795dee9da89129f225d5d"
+        "source_sha256": "973f77cc4b8582233934208ecd4f3633e9041cbc379c6e5f04acfa47185caae9"
       },
       "public_name": "[tool.s0ma].package_markers",
       "side_effects": [
@@ -7136,7 +7145,7 @@
         "adapter_id": "config",
         "schema_version": "s0ma-docs-model@1",
         "source": "packages/s0ma-dsl/src/s0ma_dsl/project.py",
-        "source_sha256": "91da7aa938d74c09c7cfab80a30840092c0f8b11cb7795dee9da89129f225d5d"
+        "source_sha256": "973f77cc4b8582233934208ecd4f3633e9041cbc379c6e5f04acfa47185caae9"
       },
       "public_name": "[tool.s0ma].run_command",
       "side_effects": [
@@ -7158,7 +7167,7 @@
         "adapter_id": "config",
         "schema_version": "s0ma-docs-model@1",
         "source": "packages/s0ma-dsl/src/s0ma_dsl/project.py",
-        "source_sha256": "91da7aa938d74c09c7cfab80a30840092c0f8b11cb7795dee9da89129f225d5d"
+        "source_sha256": "973f77cc4b8582233934208ecd4f3633e9041cbc379c6e5f04acfa47185caae9"
       },
       "public_name": "[tool.s0ma].runbook_notes",
       "side_effects": [
@@ -7181,7 +7190,7 @@
         "adapter_id": "config",
         "schema_version": "s0ma-docs-model@1",
         "source": "packages/s0ma-dsl/src/s0ma_dsl/project.py",
-        "source_sha256": "91da7aa938d74c09c7cfab80a30840092c0f8b11cb7795dee9da89129f225d5d"
+        "source_sha256": "973f77cc4b8582233934208ecd4f3633e9041cbc379c6e5f04acfa47185caae9"
       },
       "public_name": "[tool.s0ma].source_roots",
       "side_effects": [
@@ -7203,7 +7212,7 @@
         "adapter_id": "config",
         "schema_version": "s0ma-docs-model@1",
         "source": "packages/s0ma-dsl/src/s0ma_dsl/project.py",
-        "source_sha256": "91da7aa938d74c09c7cfab80a30840092c0f8b11cb7795dee9da89129f225d5d"
+        "source_sha256": "973f77cc4b8582233934208ecd4f3633e9041cbc379c6e5f04acfa47185caae9"
       },
       "public_name": "[tool.s0ma].state_paths",
       "side_effects": [
@@ -7226,7 +7235,7 @@
         "adapter_id": "config",
         "schema_version": "s0ma-docs-model@1",
         "source": "packages/s0ma-dsl/src/s0ma_dsl/project.py",
-        "source_sha256": "91da7aa938d74c09c7cfab80a30840092c0f8b11cb7795dee9da89129f225d5d"
+        "source_sha256": "973f77cc4b8582233934208ecd4f3633e9041cbc379c6e5f04acfa47185caae9"
       },
       "public_name": "[tool.s0ma].test_layering",
       "side_effects": [
@@ -7248,7 +7257,7 @@
         "adapter_id": "config",
         "schema_version": "s0ma-docs-model@1",
         "source": "packages/s0ma-dsl/src/s0ma_dsl/project.py",
-        "source_sha256": "91da7aa938d74c09c7cfab80a30840092c0f8b11cb7795dee9da89129f225d5d"
+        "source_sha256": "973f77cc4b8582233934208ecd4f3633e9041cbc379c6e5f04acfa47185caae9"
       },
       "public_name": "[tool.s0ma].test_module_name_prefix_by_dir",
       "side_effects": [
@@ -7271,7 +7280,7 @@
         "adapter_id": "config",
         "schema_version": "s0ma-docs-model@1",
         "source": "packages/s0ma-dsl/src/s0ma_dsl/project.py",
-        "source_sha256": "91da7aa938d74c09c7cfab80a30840092c0f8b11cb7795dee9da89129f225d5d"
+        "source_sha256": "973f77cc4b8582233934208ecd4f3633e9041cbc379c6e5f04acfa47185caae9"
       },
       "public_name": "[tool.s0ma].test_roots",
       "side_effects": [
@@ -7294,7 +7303,7 @@
         "adapter_id": "config",
         "schema_version": "s0ma-docs-model@1",
         "source": "packages/s0ma-dsl/src/s0ma_dsl/project.py",
-        "source_sha256": "91da7aa938d74c09c7cfab80a30840092c0f8b11cb7795dee9da89129f225d5d"
+        "source_sha256": "973f77cc4b8582233934208ecd4f3633e9041cbc379c6e5f04acfa47185caae9"
       },
       "public_name": "[tool.s0ma].test_runner",
       "side_effects": [
@@ -7316,7 +7325,7 @@
         "adapter_id": "config",
         "schema_version": "s0ma-docs-model@1",
         "source": "packages/s0ma-dsl/src/s0ma_dsl/project.py",
-        "source_sha256": "91da7aa938d74c09c7cfab80a30840092c0f8b11cb7795dee9da89129f225d5d"
+        "source_sha256": "973f77cc4b8582233934208ecd4f3633e9041cbc379c6e5f04acfa47185caae9"
       },
       "public_name": "[tool.s0ma].venv_path",
       "side_effects": [
@@ -10431,7 +10440,7 @@
         "adapter_id": "mcp",
         "schema_version": "s0ma-docs-model@1",
         "source": "python:s0ma_mcp.create_server",
-        "source_sha256": "aeb9d76dc2c4d5904c7ed88d0c51c1908a8905f8a377174189ccd6f846860dc0"
+        "source_sha256": "086ea204e388f3a753d613168559259f0b17dac20f59c822986ce8eef2bde132"
       },
       "public_name": "author_module",
       "side_effects": [
@@ -10452,7 +10461,7 @@
         "adapter_id": "mcp",
         "schema_version": "s0ma-docs-model@1",
         "source": "python:s0ma_mcp.create_server",
-        "source_sha256": "aeb9d76dc2c4d5904c7ed88d0c51c1908a8905f8a377174189ccd6f846860dc0"
+        "source_sha256": "086ea204e388f3a753d613168559259f0b17dac20f59c822986ce8eef2bde132"
       },
       "public_name": "diagnose_fault",
       "side_effects": [
@@ -10473,7 +10482,7 @@
         "adapter_id": "mcp",
         "schema_version": "s0ma-docs-model@1",
         "source": "python:s0ma_mcp.create_server",
-        "source_sha256": "aeb9d76dc2c4d5904c7ed88d0c51c1908a8905f8a377174189ccd6f846860dc0"
+        "source_sha256": "086ea204e388f3a753d613168559259f0b17dac20f59c822986ce8eef2bde132"
       },
       "public_name": "feedback",
       "side_effects": [
@@ -10494,7 +10503,7 @@
         "adapter_id": "mcp",
         "schema_version": "s0ma-docs-model@1",
         "source": "python:s0ma_mcp.create_server",
-        "source_sha256": "aeb9d76dc2c4d5904c7ed88d0c51c1908a8905f8a377174189ccd6f846860dc0"
+        "source_sha256": "086ea204e388f3a753d613168559259f0b17dac20f59c822986ce8eef2bde132"
       },
       "public_name": "fix_check_failures",
       "side_effects": [
@@ -10515,7 +10524,7 @@
         "adapter_id": "mcp",
         "schema_version": "s0ma-docs-model@1",
         "source": "python:s0ma_mcp.create_server",
-        "source_sha256": "aeb9d76dc2c4d5904c7ed88d0c51c1908a8905f8a377174189ccd6f846860dc0"
+        "source_sha256": "086ea204e388f3a753d613168559259f0b17dac20f59c822986ce8eef2bde132"
       },
       "public_name": "migrate_project",
       "side_effects": [
@@ -10570,7 +10579,7 @@
         "adapter_id": "mcp",
         "schema_version": "s0ma-docs-model@1",
         "source": "python:s0ma_mcp.create_server",
-        "source_sha256": "aeb9d76dc2c4d5904c7ed88d0c51c1908a8905f8a377174189ccd6f846860dc0"
+        "source_sha256": "086ea204e388f3a753d613168559259f0b17dac20f59c822986ce8eef2bde132"
       },
       "public_name": "s0ma://docs/concepts",
       "side_effects": [
@@ -10591,7 +10600,7 @@
         "adapter_id": "mcp",
         "schema_version": "s0ma-docs-model@1",
         "source": "python:s0ma_mcp.create_server",
-        "source_sha256": "aeb9d76dc2c4d5904c7ed88d0c51c1908a8905f8a377174189ccd6f846860dc0"
+        "source_sha256": "086ea204e388f3a753d613168559259f0b17dac20f59c822986ce8eef2bde132"
       },
       "public_name": "s0ma://docs/index",
       "side_effects": [
@@ -10612,7 +10621,7 @@
         "adapter_id": "mcp",
         "schema_version": "s0ma-docs-model@1",
         "source": "python:s0ma_mcp.create_server",
-        "source_sha256": "aeb9d76dc2c4d5904c7ed88d0c51c1908a8905f8a377174189ccd6f846860dc0"
+        "source_sha256": "086ea204e388f3a753d613168559259f0b17dac20f59c822986ce8eef2bde132"
       },
       "public_name": "s0ma://docs/journeys",
       "side_effects": [
@@ -10667,7 +10676,7 @@
         "adapter_id": "mcp",
         "schema_version": "s0ma-docs-model@1",
         "source": "python:s0ma_mcp.create_server",
-        "source_sha256": "aeb9d76dc2c4d5904c7ed88d0c51c1908a8905f8a377174189ccd6f846860dc0"
+        "source_sha256": "086ea204e388f3a753d613168559259f0b17dac20f59c822986ce8eef2bde132"
       },
       "public_name": "s0ma://guide/errors",
       "side_effects": [
@@ -10688,7 +10697,7 @@
         "adapter_id": "mcp",
         "schema_version": "s0ma-docs-model@1",
         "source": "python:s0ma_mcp.create_server",
-        "source_sha256": "aeb9d76dc2c4d5904c7ed88d0c51c1908a8905f8a377174189ccd6f846860dc0"
+        "source_sha256": "086ea204e388f3a753d613168559259f0b17dac20f59c822986ce8eef2bde132"
       },
       "public_name": "s0ma://guide/getting-started",
       "side_effects": [
@@ -10709,7 +10718,7 @@
         "adapter_id": "mcp",
         "schema_version": "s0ma-docs-model@1",
         "source": "python:s0ma_mcp.create_server",
-        "source_sha256": "aeb9d76dc2c4d5904c7ed88d0c51c1908a8905f8a377174189ccd6f846860dc0"
+        "source_sha256": "086ea204e388f3a753d613168559259f0b17dac20f59c822986ce8eef2bde132"
       },
       "public_name": "s0ma://guide/patterns",
       "side_effects": [
@@ -10730,7 +10739,7 @@
         "adapter_id": "mcp",
         "schema_version": "s0ma-docs-model@1",
         "source": "python:s0ma_mcp.create_server",
-        "source_sha256": "aeb9d76dc2c4d5904c7ed88d0c51c1908a8905f8a377174189ccd6f846860dc0"
+        "source_sha256": "086ea204e388f3a753d613168559259f0b17dac20f59c822986ce8eef2bde132"
       },
       "public_name": "s0ma://guide/quick-reference",
       "side_effects": [
@@ -10751,7 +10760,7 @@
         "adapter_id": "mcp",
         "schema_version": "s0ma-docs-model@1",
         "source": "python:s0ma_mcp.create_server",
-        "source_sha256": "aeb9d76dc2c4d5904c7ed88d0c51c1908a8905f8a377174189ccd6f846860dc0"
+        "source_sha256": "086ea204e388f3a753d613168559259f0b17dac20f59c822986ce8eef2bde132"
       },
       "public_name": "s0ma://guide/quick-reference.json",
       "side_effects": [
@@ -10772,7 +10781,7 @@
         "adapter_id": "mcp",
         "schema_version": "s0ma-docs-model@1",
         "source": "python:s0ma_mcp.create_server",
-        "source_sha256": "aeb9d76dc2c4d5904c7ed88d0c51c1908a8905f8a377174189ccd6f846860dc0"
+        "source_sha256": "086ea204e388f3a753d613168559259f0b17dac20f59c822986ce8eef2bde132"
       },
       "public_name": "s0ma://guide/self-prompting",
       "side_effects": [
@@ -10793,7 +10802,7 @@
         "adapter_id": "mcp",
         "schema_version": "s0ma-docs-model@1",
         "source": "python:s0ma_mcp.create_server",
-        "source_sha256": "aeb9d76dc2c4d5904c7ed88d0c51c1908a8905f8a377174189ccd6f846860dc0"
+        "source_sha256": "086ea204e388f3a753d613168559259f0b17dac20f59c822986ce8eef2bde132"
       },
       "public_name": "s0ma://guide/survival-card",
       "side_effects": [
@@ -10814,7 +10823,7 @@
         "adapter_id": "mcp",
         "schema_version": "s0ma-docs-model@1",
         "source": "python:s0ma_mcp.create_server",
-        "source_sha256": "aeb9d76dc2c4d5904c7ed88d0c51c1908a8905f8a377174189ccd6f846860dc0"
+        "source_sha256": "086ea204e388f3a753d613168559259f0b17dac20f59c822986ce8eef2bde132"
       },
       "public_name": "s0ma://guide/system-prompt",
       "side_effects": [
@@ -10835,7 +10844,7 @@
         "adapter_id": "mcp",
         "schema_version": "s0ma-docs-model@1",
         "source": "python:s0ma_mcp.create_server",
-        "source_sha256": "aeb9d76dc2c4d5904c7ed88d0c51c1908a8905f8a377174189ccd6f846860dc0"
+        "source_sha256": "086ea204e388f3a753d613168559259f0b17dac20f59c822986ce8eef2bde132"
       },
       "public_name": "s0ma://meta/changelog",
       "side_effects": [
@@ -10856,7 +10865,7 @@
         "adapter_id": "mcp",
         "schema_version": "s0ma-docs-model@1",
         "source": "python:s0ma_mcp.create_server",
-        "source_sha256": "aeb9d76dc2c4d5904c7ed88d0c51c1908a8905f8a377174189ccd6f846860dc0"
+        "source_sha256": "086ea204e388f3a753d613168559259f0b17dac20f59c822986ce8eef2bde132"
       },
       "public_name": "s0ma://meta/version",
       "side_effects": [
@@ -10945,7 +10954,7 @@
         "adapter_id": "mcp",
         "schema_version": "s0ma-docs-model@1",
         "source": "python:s0ma_mcp.create_server",
-        "source_sha256": "aeb9d76dc2c4d5904c7ed88d0c51c1908a8905f8a377174189ccd6f846860dc0"
+        "source_sha256": "086ea204e388f3a753d613168559259f0b17dac20f59c822986ce8eef2bde132"
       },
       "public_name": "s0ma://project/runbook",
       "side_effects": [
@@ -10966,7 +10975,7 @@
         "adapter_id": "mcp",
         "schema_version": "s0ma-docs-model@1",
         "source": "python:s0ma_mcp.create_server",
-        "source_sha256": "aeb9d76dc2c4d5904c7ed88d0c51c1908a8905f8a377174189ccd6f846860dc0"
+        "source_sha256": "086ea204e388f3a753d613168559259f0b17dac20f59c822986ce8eef2bde132"
       },
       "public_name": "s0ma://self/model",
       "side_effects": [
@@ -10987,7 +10996,7 @@
         "adapter_id": "mcp",
         "schema_version": "s0ma-docs-model@1",
         "source": "python:s0ma_mcp.create_server",
-        "source_sha256": "aeb9d76dc2c4d5904c7ed88d0c51c1908a8905f8a377174189ccd6f846860dc0"
+        "source_sha256": "086ea204e388f3a753d613168559259f0b17dac20f59c822986ce8eef2bde132"
       },
       "public_name": "s0ma://spec/current",
       "side_effects": [
@@ -11008,7 +11017,7 @@
         "adapter_id": "mcp",
         "schema_version": "s0ma-docs-model@1",
         "source": "python:s0ma_mcp.create_server",
-        "source_sha256": "aeb9d76dc2c4d5904c7ed88d0c51c1908a8905f8a377174189ccd6f846860dc0"
+        "source_sha256": "086ea204e388f3a753d613168559259f0b17dac20f59c822986ce8eef2bde132"
       },
       "public_name": "adopt_file",
       "side_effects": [
@@ -11023,13 +11032,13 @@
       "errors": [],
       "governed_by": [],
       "id": "mcp:tool/build_project",
-      "intent": "After check is clean, build the complete configured project.",
+      "intent": "Build the configured project. TypeScript returns a build digest for explicit execution.",
       "manual_exception": "",
       "provenance": {
         "adapter_id": "mcp",
         "schema_version": "s0ma-docs-model@1",
         "source": "python:s0ma_mcp.create_server",
-        "source_sha256": "aeb9d76dc2c4d5904c7ed88d0c51c1908a8905f8a377174189ccd6f846860dc0"
+        "source_sha256": "086ea204e388f3a753d613168559259f0b17dac20f59c822986ce8eef2bde132"
       },
       "public_name": "build_project",
       "side_effects": [
@@ -11044,13 +11053,13 @@
       "errors": [],
       "governed_by": [],
       "id": "mcp:tool/check",
-      "intent": "After editing intent or code, validate before building.",
+      "intent": "Check Python or TypeScript before building. TypeScript checks the full project without executing application code.",
       "manual_exception": "",
       "provenance": {
         "adapter_id": "mcp",
         "schema_version": "s0ma-docs-model@1",
         "source": "python:s0ma_mcp.create_server",
-        "source_sha256": "aeb9d76dc2c4d5904c7ed88d0c51c1908a8905f8a377174189ccd6f846860dc0"
+        "source_sha256": "086ea204e388f3a753d613168559259f0b17dac20f59c822986ce8eef2bde132"
       },
       "public_name": "check",
       "side_effects": [
@@ -11088,7 +11097,7 @@
         "adapter_id": "mcp",
         "schema_version": "s0ma-docs-model@1",
         "source": "python:s0ma_mcp.create_server",
-        "source_sha256": "aeb9d76dc2c4d5904c7ed88d0c51c1908a8905f8a377174189ccd6f846860dc0"
+        "source_sha256": "086ea204e388f3a753d613168559259f0b17dac20f59c822986ce8eef2bde132"
       },
       "public_name": "describe_server",
       "side_effects": [
@@ -11245,7 +11254,7 @@
         "adapter_id": "mcp",
         "schema_version": "s0ma-docs-model@1",
         "source": "python:s0ma_mcp.create_server",
-        "source_sha256": "aeb9d76dc2c4d5904c7ed88d0c51c1908a8905f8a377174189ccd6f846860dc0"
+        "source_sha256": "086ea204e388f3a753d613168559259f0b17dac20f59c822986ce8eef2bde132"
       },
       "public_name": "init_project",
       "side_effects": [
@@ -11266,7 +11275,7 @@
         "adapter_id": "mcp",
         "schema_version": "s0ma-docs-model@1",
         "source": "python:s0ma_mcp.create_server",
-        "source_sha256": "aeb9d76dc2c4d5904c7ed88d0c51c1908a8905f8a377174189ccd6f846860dc0"
+        "source_sha256": "086ea204e388f3a753d613168559259f0b17dac20f59c822986ce8eef2bde132"
       },
       "public_name": "inspect_module",
       "side_effects": [
@@ -11304,7 +11313,7 @@
         "adapter_id": "mcp",
         "schema_version": "s0ma-docs-model@1",
         "source": "python:s0ma_mcp.create_server",
-        "source_sha256": "aeb9d76dc2c4d5904c7ed88d0c51c1908a8905f8a377174189ccd6f846860dc0"
+        "source_sha256": "086ea204e388f3a753d613168559259f0b17dac20f59c822986ce8eef2bde132"
       },
       "public_name": "learn_s0ma",
       "side_effects": [
@@ -11325,7 +11334,7 @@
         "adapter_id": "mcp",
         "schema_version": "s0ma-docs-model@1",
         "source": "python:s0ma_mcp.create_server",
-        "source_sha256": "aeb9d76dc2c4d5904c7ed88d0c51c1908a8905f8a377174189ccd6f846860dc0"
+        "source_sha256": "086ea204e388f3a753d613168559259f0b17dac20f59c822986ce8eef2bde132"
       },
       "public_name": "migrate_ext",
       "side_effects": [
@@ -11346,7 +11355,7 @@
         "adapter_id": "mcp",
         "schema_version": "s0ma-docs-model@1",
         "source": "python:s0ma_mcp.create_server",
-        "source_sha256": "aeb9d76dc2c4d5904c7ed88d0c51c1908a8905f8a377174189ccd6f846860dc0"
+        "source_sha256": "086ea204e388f3a753d613168559259f0b17dac20f59c822986ce8eef2bde132"
       },
       "public_name": "prepare_feedback",
       "side_effects": [
@@ -11361,13 +11370,13 @@
       "errors": [],
       "governed_by": [],
       "id": "mcp:tool/project_status",
-      "intent": "When landing in a tree or diagnosing it, orient in one call.",
+      "intent": "Identify a Python or TypeScript project. TypeScript reports mode, build digest and next steps.",
       "manual_exception": "",
       "provenance": {
         "adapter_id": "mcp",
         "schema_version": "s0ma-docs-model@1",
         "source": "python:s0ma_mcp.create_server",
-        "source_sha256": "aeb9d76dc2c4d5904c7ed88d0c51c1908a8905f8a377174189ccd6f846860dc0"
+        "source_sha256": "086ea204e388f3a753d613168559259f0b17dac20f59c822986ce8eef2bde132"
       },
       "public_name": "project_status",
       "side_effects": [
@@ -11399,13 +11408,13 @@
       "errors": [],
       "governed_by": [],
       "id": "mcp:tool/run_example",
-      "intent": "When documentation claims behavior, run its executable example.",
+      "intent": "Run a trusted example. TypeScript requires one example_name, node and expected_build.",
       "manual_exception": "The subprocess fact was classified by hand. The tool's annotations say destructive and not read-only, which says an effect happens but not where; its served description says the declaration is executed in a timeout-bounded subprocess, and that is the fact a reader needs before running one.",
       "provenance": {
         "adapter_id": "mcp",
         "schema_version": "s0ma-docs-model@1",
         "source": "python:s0ma_mcp.create_server",
-        "source_sha256": "aeb9d76dc2c4d5904c7ed88d0c51c1908a8905f8a377174189ccd6f846860dc0"
+        "source_sha256": "086ea204e388f3a753d613168559259f0b17dac20f59c822986ce8eef2bde132"
       },
       "public_name": "run_example",
       "side_effects": [
@@ -11427,7 +11436,7 @@
         "adapter_id": "mcp",
         "schema_version": "s0ma-docs-model@1",
         "source": "python:s0ma_mcp.create_server",
-        "source_sha256": "aeb9d76dc2c4d5904c7ed88d0c51c1908a8905f8a377174189ccd6f846860dc0"
+        "source_sha256": "086ea204e388f3a753d613168559259f0b17dac20f59c822986ce8eef2bde132"
       },
       "public_name": "scaffold_module",
       "side_effects": [
@@ -11448,7 +11457,7 @@
         "adapter_id": "mcp",
         "schema_version": "s0ma-docs-model@1",
         "source": "python:s0ma_mcp.create_server",
-        "source_sha256": "aeb9d76dc2c4d5904c7ed88d0c51c1908a8905f8a377174189ccd6f846860dc0"
+        "source_sha256": "086ea204e388f3a753d613168559259f0b17dac20f59c822986ce8eef2bde132"
       },
       "public_name": "submit_feedback",
       "side_effects": [
@@ -11488,7 +11497,7 @@
         "adapter_id": "mcp",
         "schema_version": "s0ma-docs-model@1",
         "source": "python:s0ma_mcp.create_server",
-        "source_sha256": "aeb9d76dc2c4d5904c7ed88d0c51c1908a8905f8a377174189ccd6f846860dc0"
+        "source_sha256": "086ea204e388f3a753d613168559259f0b17dac20f59c822986ce8eef2bde132"
       },
       "public_name": "transpile",
       "side_effects": [
@@ -11503,13 +11512,13 @@
       "errors": [],
       "governed_by": [],
       "id": "mcp:tool/verify_host",
-      "intent": "After static checks pass, prove imports in the app's real Python.",
+      "intent": "Verify imports in a trusted Python or Node host. TypeScript requires node and expected_build.",
       "manual_exception": "The approval and subprocess facts were classified by hand. The annotations say destructive, not read-only and open world, which is as far as a hint goes; the served description says it imports trusted project code in the application's own Python without a sandbox and that execution must be approved explicitly first.",
       "provenance": {
         "adapter_id": "mcp",
         "schema_version": "s0ma-docs-model@1",
         "source": "python:s0ma_mcp.create_server",
-        "source_sha256": "aeb9d76dc2c4d5904c7ed88d0c51c1908a8905f8a377174189ccd6f846860dc0"
+        "source_sha256": "086ea204e388f3a753d613168559259f0b17dac20f59c822986ce8eef2bde132"
       },
       "public_name": "verify_host",
       "side_effects": [

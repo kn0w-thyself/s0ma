@@ -1501,6 +1501,20 @@
     },
     {
       "audiences": [
+        "contributor"
+      ],
+      "authority": "",
+      "canonical_source": "experiments/bindings/README.md",
+      "covers": [],
+      "governed_by": [],
+      "id": "doc:guide/experimental-bindings",
+      "kind": "guide",
+      "prose_locator": "experiments/bindings/README.md",
+      "status": "living",
+      "title": "Exploring a Go implementation binding"
+    },
+    {
+      "audiences": [
         "user"
       ],
       "authority": "",

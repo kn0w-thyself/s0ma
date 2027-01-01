@@ -61,6 +61,18 @@ mode and the tool versions match. Any source edit invalidates the whole
 program. Use s0ma build --no-cache to compile again unconditionally.
 The check command always analyzes current source.
 
+Verify the build without running it
+
+    s0ma verify . --format json
+    s0ma score . --format json
+
+Verify recompiles in a temporary directory and compares the whole output,
+including the manifest. It rejects extra executable files in src or tests.
+It says nothing about files elsewhere in the repository. Score measures the
+mean of doc-ref coverage and declared test coverage for public nerves after
+that verification. No public nerves means no score. This experimental
+metric is separate from the Python score. Neither command runs tests.
+
 These three commands execute the trusted application. They require an
 explicit Node executable. Pin any of them to the same manifest with
 --expected-build and the sha256:… value from the first report.
@@ -73,6 +85,30 @@ Look for three tests and an example that prints 750. Check and build
 cover the whole project, including tests. Use one named example at a
 time. The old probe.py and run.py exercise the same implementation.
 
+To check the original shop at release strictness, run these commands before
+adding the next example. Replace DIGEST with the entire sha256:… value in
+the score report. The caller chooses the gate. The mode must match the build.
+
+    s0ma build --mode release
+    s0ma score . --gate-mode release --gate --format json
+    s0ma verify-host --node node --gate-mode release --expected-build DIGEST
+    s0ma test --node node --expected-build DIGEST
+
+The score gate uses the usual mode floors. A host gate checks the matching
+static build and loads its production registrations. A successful import
+alone cannot prove the application's behavior. Keep all results together.
+
+Authoring through MCP
+---------------------
+
+Project status identifies the language, project root and last build digest.
+A digest alone cannot establish freshness. Check the project before building.
+With an explicit project_root, call check and then build_project. For trusted
+execution, pass node="node" and expected_build from build_project's top-level
+build field to verify_host or run_example. For the shop, set example_name
+to "place_order". These calls use the server's Node on PATH. Keep Python
+bootstrap, migration and module scaffolding tools away from Node projects.
+
 Add a documented rule
 ---------------------
 
@@ -82,6 +118,15 @@ lists its imports and exports. A public function names the promise it makes
 and the outcomes it forbids. Write none explicitly for inapplicable fields.
 An unresolved field can use pending("reason") where the spec allows it.
 Strict mode will flag the unfinished work.
+
+Why does a function returning a number say returns: none? TypeScript owns
+the return type. The s0ma field lists named keys in a returned dictionary
+of capabilities. This function returns a scalar, so it has no keys to list.
+Likewise, raises: none says there is no declared link to an EXCEPTION cell.
+The function can still throw a native RangeError. The example checks this.
+Use covered_by for links to declared tests. An example demonstrates behavior
+but does not count as a declared test. Leave expected_exceptions as none
+in this binding.
 
 The four-space margin belongs to s0ma. Inside the function, indent further
 as you would in TypeScript. The guide checks a declaration. The example tests
@@ -171,7 +216,8 @@ From the repository root run
 
 It builds local wheels for core and DSL, packs the runtime and authoring
 tools, and installs the consumers offline outside the checkout. The npm
-cache needs the lockfile dependencies from npm ci. The Python cache needs
+cache needs the lockfile dependencies from npm ci. Set S0MA_WHEELHOUSE to
+a directory of locked dependency wheels as CI does, or use a Python cache with
 the dependencies from uv sync. Building wheels may fetch a build backend.
 For manual use, install both wheels in a fresh environment. Install both
 tarballs together with npm install --prefix PREFIX --ignore-scripts.
@@ -199,19 +245,22 @@ Limits
 
 Each project sets type to module and puts language "typescript" and runtime
 "node" under s0ma in package.json. The only supported project settings
-are the defaults for src, tests and build, with dev or strict mode.
+are the defaults for src, tests and build. Modes are migration, dev
+(the default), strict and release.
 Set s0ma.mode in package.json or use --mode strict with new project,
 check or build. Shared checks cover declaration metadata, references
 and documentation assertions. Pending semantic fields warn in dev
 and block strict builds. Changing the configured mode makes an old
-build stale. Neither mode supplies release evidence. The optional
+build stale. Release checks public doc and test coverage. The optional
 tsconfig.json is plain JSON. Only compilerOptions matching the virtual
 program are accepted. This avoids loading project plugins or extending the
-input set. The compiler runs with strict TypeScript checking in both modes.
+input set. The compiler runs with strict TypeScript checking in every mode.
 
     Declaration           Supported behavior
     MODEL                 Named interface, metadata only
     CONSTANT              Named const with an initializer
+    EXCEPTION             Empty class extending Error
+    helper                Named, module-private function
     FUNCTION, SERVICE,    Named function, synchronous or async
     ADAPTER
     GANGLION              Local FUNCTION_BOUNDARY part and synchronous verdict
@@ -219,12 +268,29 @@ input set. The compiler runs with strict TypeScript checking in both modes.
     example               Standalone, checked and executed separately
     uses                  Project imports, aliases and type-only MODEL names
 
+Use a block helper when a private function needs no registration or edges.
+Call it by name from the same module. Helpers do not create transitive
+component edges. Keep architectural dependencies in registered bodies.
+For an explicit RAISES edge, declare a local EXCEPTION cell named OrderError
+with a body of class OrderError extends Error {} and list raises: [OrderError]
+on the nerve. A throw expression alone never creates that edge.
+
+A small npm subset is available for trusted local packages. For example,
+pin prices to "1.0.0" in dependencies, install it separately and put
+requires: [prices] on the module. Use prices.identity(value) in a function.
+The name must be a lowercase unscoped identifier. The installed package
+must be standalone ESM with a matching name and version, index.js,
+index.d.ts, entry points for both files and an MIT or ISC LICENSE file.
+The compiler copies these files into the build with the version. A change
+requires rebuilding. Check redistribution terms yourself. Static analysis
+checks exported names and cannot establish that the JS implements its types.
+No downloads, transitive imports, install scripts or Node builtins.
+
 The model preserves value, none and pending(reason). The compiler refuses
-values for Python dataclass invariants, exception references, expected
+values for Python dataclass invariants, nonlocal exception references, expected
 exceptions, inline helpers, serves_as, consumes_via_dict, declares_attributes
-and test mocks. It rejects external dependencies and standalone axons.
-Release scoring, migration, authoring MCP and live overlays remain outside
-this experiment. A managed startup verifies a trusted build for
+and test mocks. It rejects standalone axons. Automated adoption, live
+overlays and general npm resolution remain outside this experiment. A managed startup verifies a trusted build for
 drift. It cannot authenticate a hostile replacement. The experimental
 manifest is intentionally incompatible with the Python executable loader.
 Never publish it as a supported schema or feed it to release tooling.

@@ -525,6 +525,10 @@ class S0maProject:
 
     # ---- Construction ---------------------------------------------------
 
+    # Expose the same discovery operation to consumers supporting more
+    # than one target without constructing a Python-only S0maProject.
+    implementation_target = staticmethod(discover_target)
+
     @staticmethod
     def require_python(start: Path, *, explicit: bool = False) -> None:
         """Keep Python-only operations from falling through in an unsupported project."""

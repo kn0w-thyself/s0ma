@@ -3788,7 +3788,7 @@
       "errors": [],
       "governed_by": [],
       "id": "mcp:tool/build_project",
-      "intent": "After check is clean, build the complete configured project.",
+      "intent": "Build the configured project. TypeScript returns a build digest for explicit execution.",
       "public_name": "build_project",
       "side_effects": [
         "write"
@@ -3803,7 +3803,7 @@
       "errors": [],
       "governed_by": [],
       "id": "mcp:tool/check",
-      "intent": "After editing intent or code, validate before building.",
+      "intent": "Check Python or TypeScript before building. TypeScript checks the full project without executing application code.",
       "public_name": "check",
       "side_effects": [
         "read"
@@ -4018,7 +4018,7 @@
       "errors": [],
       "governed_by": [],
       "id": "mcp:tool/project_status",
-      "intent": "When landing in a tree or diagnosing it, orient in one call.",
+      "intent": "Identify a Python or TypeScript project. TypeScript reports mode, build digest and next steps.",
       "public_name": "project_status",
       "side_effects": [
         "read"
@@ -4044,7 +4044,7 @@
       "errors": [],
       "governed_by": [],
       "id": "mcp:tool/run_example",
-      "intent": "When documentation claims behavior, run its executable example.",
+      "intent": "Run a trusted example. TypeScript requires one example_name, node and expected_build.",
       "public_name": "run_example",
       "side_effects": [
         "subprocess",
@@ -4118,7 +4118,7 @@
       "errors": [],
       "governed_by": [],
       "id": "mcp:tool/verify_host",
-      "intent": "After static checks pass, prove imports in the app's real Python.",
+      "intent": "Verify imports in a trusted Python or Node host. TypeScript requires node and expected_build.",
       "public_name": "verify_host",
       "side_effects": [
         "approval",
@@ -4609,6 +4609,6 @@
   "source": {
     "model_schema": "s0ma-docs-model@1",
     "release_version": "0.26.1",
-    "snapshot_hash": "sha256:4c2ebb4ac4b8411b"
+    "snapshot_hash": "sha256:eceec077ed3b8d2c"
   }
 }

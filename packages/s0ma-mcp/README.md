@@ -49,20 +49,20 @@ The tables below are generated from the served-surface snapshot. Do not edit the
 | Tool | Inputs | Job to be done |
 |---|---|---|
 | `adopt_file` | `description` (required), `path` (required), `project_root` (required) | When migrating old Python, record it as interim roster debt. |
-| `build_project` | `allow_new_errors`, `clean`, `force`, `mode`, `project_root` (required) | After check is clean, build the complete configured project. |
-| `check` | `adoption_policy`, `expected_adoption_policy_hash`, `gate_mode`, `mode`, `path`, `project_root` | After editing intent or code, validate before building. |
+| `build_project` | `allow_new_errors`, `clean`, `force`, `mode`, `project_root` (required) | Build the configured project. |
+| `check` | `adoption_policy`, `expected_adoption_policy_hash`, `gate_mode`, `mode`, `path`, `project_root` | Check Python or TypeScript before building. |
 | `describe_server` | None | When you do not know which s0ma surface fits, ask the server. |
 | `init_project` | `mode`, `project_root` (required) | When project_status says false, add the canonical project table. |
 | `inspect_module` | `module`, `project_root` (required) | Before grepping for where X is handled, inspect the self-model. |
 | `learn_s0ma` | `topic` (required) | Ask s0ma one question about s0ma, and get a short answer back. |
 | `migrate_ext` | `dry_run`, `project_root` (required) | When legacy extension names remain, preview and apply their migration. |
 | `prepare_feedback` | `actual`, `category` (required), `details`, `diagnostic_codes`, `expected`, `impact` (required), `reproduction`, `summary` (required), `surface_kind`, `surface_name` | Write up feedback about s0ma for the user to review — read-only. |
-| `project_status` | `project_root` (required) | When landing in a tree or diagnosing it, orient in one call. |
-| `run_example` | `example_name`, `project_root` (required), `source_path`, `timeout_seconds` | When documentation claims behavior, run its executable example. |
+| `project_status` | `project_root` (required) | Identify a Python or TypeScript project. |
+| `run_example` | `example_name`, `expected_build`, `node`, `project_root` (required), `source_path`, `timeout_seconds` | Run a trusted example. |
 | `scaffold_module` | `kind`, `layer`, `module_name` (required), `output_dir`, `project_root` (required) | When starting new behavior, create a valid intent-first component. |
 | `submit_feedback` | `envelope` (required), `payload_sha256` (required) | Ask the user to approve this exact feedback data, then send it. |
 | `transpile` | `mode`, `output_dir`, `project_root`, `source_path` (required) | When iterating on one source, emit its Python, IR, and source map. |
-| `verify_host` | `gate_mode`, `module_timeout_seconds`, `project_root` (required), `python`, `timeout_seconds` | After static checks pass, prove imports in the app's real Python. |
+| `verify_host` | `expected_build`, `gate_mode`, `module_timeout_seconds`, `node`, `project_root` (required), `python`, `timeout_seconds` | Verify imports in a trusted Python or Node host. |
 
 ### Tool annotations
 

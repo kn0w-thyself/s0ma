@@ -126,6 +126,15 @@ def smoke(work):
     )
     assert example["stdout"].strip() == "750"
     assert receipt["build"] == tests["build"] == example["build"]
+    # Verify fresh, installed release evidence before extending the demo.
+    command("build", "--mode", "release", cwd=root)
+    gate = ("--gate-mode", "release")
+    score = json.loads(command("score", ".", *gate, "--gate", *output, cwd=root))
+    assert score["gate"]["passes"] and not score["host_verified"]
+    release_pin = (*host, "--expected-build", score["build"])
+    proof = json.loads(command("verify-host", *gate, *release_pin, *output, cwd=root))
+    assert proof["build"] == score["build"] and proof["gate"]["passes"]
+    assert json.loads(command("test", *release_pin, cwd=root))["build"] == proof["build"]
     # Exercise exactly what an author sees in the installed package.
     guide = prefix / "node_modules/s0ma-typescript-tools-local/README"
     source = guide.read_text(encoding="utf-8").split("```s0ma\n")[1].split("```")[0]

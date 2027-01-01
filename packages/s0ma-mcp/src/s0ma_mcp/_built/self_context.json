@@ -2081,12 +2081,12 @@
       },
       "guarantees": {
         "state": "value",
-        "value": "Returns s0ma-host-verification@1 evidence and never raises across the MCP boundary; imported trusted project code may perform arbitrary side effects"
+        "value": "Returns target-specific host evidence and never raises across the MCP boundary; imported trusted project code may perform arbitrary side effects"
       },
       "id": "tools::verify_host_tool",
       "intent": {
         "state": "value",
-        "value": "Explicitly executes each built production module under the host application's selected Python and reports interpreter, dependency, and isolated import evidence without pretending project code is sandboxed"
+        "value": "Explicitly executes built production modules under the selected Python or Node host and reports interpreter, dependency, and isolated import evidence without pretending project code is sandboxed"
       },
       "kind": "FUNCTION",
       "layer": "PRESENTATION",
@@ -2152,7 +2152,7 @@
     },
     {
       "path": "tools.s0ma.json",
-      "sha256": "sha256:fda57ec28956615c0a0feb12d19cb6cd720d9af1116dd73abc6ac98e7fb42afc"
+      "sha256": "sha256:5c8ea9dba0e52bcb10d5b6465d38a7f577029e9f81a9a60e37f7625be4f8fd71"
     }
   ]
 }

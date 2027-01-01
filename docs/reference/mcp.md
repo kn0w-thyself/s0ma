@@ -33,20 +33,20 @@ What a coding agent talks to while it writes s0ma. It scaffolds modules, runs th
 | Name | Id | What it does | Effects | Asks you first |
 | --- | --- | --- | --- | --- |
 | `adopt_file` | `mcp:tool/adopt_file` | When migrating old Python, record it as interim roster debt. | write | no |
-| `build_project` | `mcp:tool/build_project` | After check is clean, build the complete configured project. | write | no |
-| `check` | `mcp:tool/check` | After editing intent or code, validate before building. | read | no |
+| `build_project` | `mcp:tool/build_project` | Build the configured project. TypeScript returns a build digest for explicit execution. | write | no |
+| `check` | `mcp:tool/check` | Check Python or TypeScript before building. TypeScript checks the full project without executing application code. | read | no |
 | `describe_server` | `mcp:tool/describe_server` | When you do not know which s0ma surface fits, ask the server. | read | no |
 | `init_project` | `mcp:tool/init_project` | When project_status says false, add the canonical project table. | write | no |
 | `inspect_module` | `mcp:tool/inspect_module` | Before grepping for where X is handled, inspect the self-model. | read | no |
 | `learn_s0ma` | `mcp:tool/learn_s0ma` | Ask s0ma one question about s0ma, and get a short answer back. | read | no |
 | `migrate_ext` | `mcp:tool/migrate_ext` | When legacy extension names remain, preview and apply their migration. | write | no |
 | `prepare_feedback` | `mcp:tool/prepare_feedback` | Write up feedback about s0ma for the user to review — read-only. | read | no |
-| `project_status` | `mcp:tool/project_status` | When landing in a tree or diagnosing it, orient in one call. | read | no |
-| `run_example` | `mcp:tool/run_example` | When documentation claims behavior, run its executable example. | subprocess, write | no |
+| `project_status` | `mcp:tool/project_status` | Identify a Python or TypeScript project. TypeScript reports mode, build digest and next steps. | read | no |
+| `run_example` | `mcp:tool/run_example` | Run a trusted example. TypeScript requires one example_name, node and expected_build. | subprocess, write | no |
 | `scaffold_module` | `mcp:tool/scaffold_module` | When starting new behavior, create a valid intent-first component. | write | no |
 | `submit_feedback` | `mcp:tool/submit_feedback` | Ask the user to approve this exact feedback data, then send it. | approval, network, write | yes |
 | `transpile` | `mcp:tool/transpile` | When iterating on one source, emit its Python, IR, and source map. | write | no |
-| `verify_host` | `mcp:tool/verify_host` | After static checks pass, prove imports in the app's real Python. | approval, subprocess, write | yes |
+| `verify_host` | `mcp:tool/verify_host` | Verify imports in a trusted Python or Node host. TypeScript requires node and expected_build. | approval, subprocess, write | yes |
 
 ### Resources
 

@@ -64,8 +64,8 @@ Effects are read from the thing itself wherever the thing declares them: `none`,
 | Name | Id | What it does | Effects | Binding |
 | --- | --- | --- | --- | --- |
 | adopt_file | `mcp:tool/adopt_file` | When migrating old Python, record it as interim roster debt. | write | bound |
-| build_project | `mcp:tool/build_project` | After check is clean, build the complete configured project. | write | bound |
-| check | `mcp:tool/check` | After editing intent or code, validate before building. | read | bound |
+| build_project | `mcp:tool/build_project` | Build the configured project. TypeScript returns a build digest for explicit execution. | write | bound |
+| check | `mcp:tool/check` | Check Python or TypeScript before building. TypeScript checks the full project without executing application code. | read | bound |
 | check_health | `mcp:tool/check_health` | Get the system's current health status and anomalies. | not declared | exception |
 | describe_server | `mcp:tool/describe_server` | When you do not know which s0ma surface fits, ask the server. | read | bound |
 | describe_system | `mcp:tool/describe_system` | Get a natural language overview of the system architecture. | not declared | exception |
@@ -82,14 +82,14 @@ Effects are read from the thing itself wherever the thing declares them: `none`,
 | learn_s0ma | `mcp:tool/learn_s0ma` | Ask s0ma one question about s0ma, and get a short answer back. | read | bound |
 | migrate_ext | `mcp:tool/migrate_ext` | When legacy extension names remain, preview and apply their migration. | write | bound |
 | prepare_feedback | `mcp:tool/prepare_feedback` | Write up feedback about s0ma for the user to review — read-only. | read | bound |
-| project_status | `mcp:tool/project_status` | When landing in a tree or diagnosing it, orient in one call. | read | bound |
+| project_status | `mcp:tool/project_status` | Identify a Python or TypeScript project. TypeScript reports mode, build digest and next steps. | read | bound |
 | query_system | `mcp:tool/query_system` | Ask a natural language question about the system. | not declared | exception |
-| run_example | `mcp:tool/run_example` | When documentation claims behavior, run its executable example. | subprocess, write | bound |
+| run_example | `mcp:tool/run_example` | Run a trusted example. TypeScript requires one example_name, node and expected_build. | subprocess, write | bound |
 | scaffold_module | `mcp:tool/scaffold_module` | When starting new behavior, create a valid intent-first component. | write | bound |
 | submit_feedback | `mcp:tool/submit_feedback` | Ask the user to approve this exact feedback data, then send it. | approval, network, write | bound |
 | suggest_fix | `mcp:tool/suggest_fix` | Given an anomaly description, suggest how to fix it. | not declared | exception |
 | transpile | `mcp:tool/transpile` | When iterating on one source, emit its Python, IR, and source map. | write | bound |
-| verify_host | `mcp:tool/verify_host` | After static checks pass, prove imports in the app's real Python. | approval, subprocess, write | bound |
+| verify_host | `mcp:tool/verify_host` | Verify imports in a trusted Python or Node host. TypeScript requires node and expected_build. | approval, subprocess, write | bound |
 
 ## Resources an agent can read
 

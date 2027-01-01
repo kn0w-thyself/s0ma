@@ -316,7 +316,7 @@
         "readOnlyHint": false,
         "title": "Build the project"
       },
-      "description": "After check is clean, build the complete configured project.\n\nExample: build_project(project_root=\"/work/app\", mode=\"dev\") resolves\ncross-module edges, writes deterministic artifacts and manifest, and\nreturns a health_echo for the declared runtime command. It refuses NEW\ncheck errors and hand-edited generated files; overrides are explicit\nand separately recorded. Mutating, non-destructive, idempotent, and\nclosed-world.\n\nArgs:\n    project_root: Directory whose pyproject.toml carries the\n        [tool.s0ma] table (explicit; never the server's cwd).\n    mode: Strictness mode \u2014 migration, dev, strict, or release.\n    clean: Remove cached transpiler output before building.\n    force: Overwrite generated .py files even when they were\n        edited by hand (discards those edits). Default false \u2014\n        the build refuses and reports GENERATED_FILE_DRIFT.\n    allow_new_errors: Build even when the edit introduces NEW\n        check errors since the last baseline (the override is\n        recorded in the build manifest). Default false \u2014 the\n        build refuses and lists them. Distinct from force (which\n        discards hand-edits to generated files).",
+      "description": "Build the configured project. TypeScript returns a build digest for explicit execution.\n\nExample: build_project(project_root=\"/work/app\", mode=\"dev\") resolves\ncross-module edges, writes deterministic artifacts and manifest, and\nreturns a health_echo for the declared runtime command. It refuses NEW\ncheck errors and hand-edited generated files; overrides are explicit\nand separately recorded. Mutating, non-destructive, idempotent, and\nclosed-world.\n\nArgs:\n    project_root: Explicit project directory with pyproject.toml or package.json.\n    mode: Migration, dev, strict or release. Defaults to dev for Python\n        and the configured mode for TypeScript.\n    clean: Remove cached transpiler output before building.\n    force: Overwrite generated .py files even when they were\n        edited by hand (discards those edits). Default false \u2014\n        the build refuses and reports GENERATED_FILE_DRIFT.\n    allow_new_errors: Build even when the edit introduces NEW\n        check errors since the last baseline (the override is\n        recorded in the build manifest). Default false \u2014 the\n        build refuses and lists them. Distinct from force (which\n        discards hand-edits to generated files).",
       "execution": null,
       "icons": null,
       "inputSchema": {
@@ -337,9 +337,16 @@
             "type": "boolean"
           },
           "mode": {
-            "default": "dev",
-            "title": "Mode",
-            "type": "string"
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Mode"
           },
           "project_root": {
             "title": "Project Root",
@@ -369,7 +376,7 @@
         "readOnlyHint": true,
         "title": "Check s0ma source"
       },
-      "description": "After editing intent or code, validate before building.\n\nExample: check(project_root=\"/work/app\", mode=\"strict\") returns\nstructured findings with owner, owner_intent, and remediation; fix\neach finding, then follow next_actions. Add gate_mode=\"release\" only\nwhen the caller intends to evaluate the frozen release policy.\nRead-only and closed-world.\n\nArgs:\n    path: A .s0ma file or directory. Omit to check every\n        configured source_roots + test_roots entry of the\n        project at project_root.\n    project_root: Explicit project root for [tool.s0ma]\n        discovery; defaults to the path's own directory.\n    mode: Strictness mode. Omit to use the project's\n        [tool.s0ma] mode, or strict when it sets none, the same\n        way s0ma check does. An explicit mode wins.\n    gate_mode: Optional caller-selected evaluation policy\n        (migration, dev, strict, or release). When omitted, this\n        remains a diagnostic-only check. It is never read from the\n        project's authoring mode.\n    adoption_policy: Optional explicit path to a\n        s0ma-adoption-policy@1 document. Project-local\n        adoption_exempt entries classify only and never waive debt.\n    expected_adoption_policy_hash: Optional normalized sha256 pin;\n        requires adoption_policy and refuses on mismatch.",
+      "description": "Check Python or TypeScript before building. TypeScript checks the full project without executing application code.\n\nExample: check(project_root=\"/work/app\", mode=\"strict\") returns\nstructured findings with owner, owner_intent, and remediation; fix\neach finding, then follow next_actions. Add gate_mode=\"release\" only\nwhen the caller intends to evaluate the frozen release policy.\nRead-only and closed-world.\n\nArgs:\n    path: A .s0ma file or directory. Omit to check every\n        configured source_roots + test_roots entry of the\n        project at project_root.\n    project_root: Explicit project root for [tool.s0ma]\n        discovery; defaults to the path's own directory.\n    mode: Strictness mode. Omit to use the project's\n        [tool.s0ma] mode, or strict when it sets none, the same\n        way s0ma check does. An explicit mode wins.\n    gate_mode: Optional caller-selected evaluation policy\n        (migration, dev, strict, or release). When omitted, this\n        remains a diagnostic-only check. It is never read from the\n        project's authoring mode.\n    adoption_policy: Optional explicit path to a\n        s0ma-adoption-policy@1 document. Project-local\n        adoption_exempt entries classify only and never waive debt.\n    expected_adoption_policy_hash: Optional normalized sha256 pin;\n        requires adoption_policy and refuses on mismatch.",
       "execution": null,
       "icons": null,
       "inputSchema": {
@@ -796,7 +803,7 @@
         "readOnlyHint": true,
         "title": "Project status"
       },
-      "description": "When landing in a tree or diagnosing it, orient in one call.\n\nExample: project_status(project_root=\"/work/app\") returns project and\nbuild posture, mapped/roster module rows and counts, pending semantic\ndebt, runtime/runbook facts, survival rules, and structured next\nactions. With run/health context it also embeds the look-inward-first\ndiagnostic journey. A non-project is a valid answer pointing to\ninit_project. Read-only and closed-world.\n\nArgs:\n    project_root: Directory to orient from (explicit; never\n        the server's cwd). Discovery walks upward from here.",
+      "description": "Identify a Python or TypeScript project. TypeScript reports mode, build digest and next steps.\n\nExample: project_status(project_root=\"/work/app\") returns project and\nbuild posture, mapped/roster module rows and counts, pending semantic\ndebt, runtime/runbook facts, survival rules, and structured next\nactions. With run/health context it also embeds the look-inward-first\ndiagnostic journey. A non-project is a valid answer pointing to\ninit_project. Read-only and closed-world.\n\nArgs:\n    project_root: Directory to orient from (explicit; never\n        the server's cwd). Discovery walks upward from here.",
       "execution": null,
       "icons": null,
       "inputSchema": {
@@ -829,7 +836,7 @@
         "readOnlyHint": false,
         "title": "Run a documented example"
       },
-      "description": "When documentation claims behavior, run its executable example.\n\nExample: run_example(project_root=\"/work/app\",\nexample_name=\"checkout_happy_path\") executes that declaration in a\ntimeout-bounded subprocess and returns stdout, stderr, duration, and\npass/fail evidence. This executes trusted project code: not read-only,\npotentially destructive, non-idempotent, and closed-world.\n\nArgs:\n    project_root: The project containing the examples.\n    example_name: Run only this example (default: run all).\n    source_path: Narrow discovery to one file or directory\n        (default: the whole project root).\n    timeout_seconds: Per-example subprocess timeout.",
+      "description": "Run a trusted example. TypeScript requires one example_name, node and expected_build.\n\nExample: run_example(project_root=\"/work/app\",\nexample_name=\"checkout_happy_path\") executes that declaration in a\ntimeout-bounded subprocess and returns stdout, stderr, duration, and\npass/fail evidence. This executes trusted project code: not read-only,\npotentially destructive, non-idempotent, and closed-world.\n\nArgs:\n    node: For trusted TypeScript projects select \"node\" explicitly.\n    expected_build: Required TypeScript manifest digest from build_project.\n    project_root: The project containing the examples.\n    example_name: Run only this example (default: run all).\n    source_path: Narrow discovery to one file or directory\n        (default: the whole project root).\n    timeout_seconds: Per-example subprocess timeout.",
       "execution": null,
       "icons": null,
       "inputSchema": {
@@ -845,6 +852,30 @@
             ],
             "default": null,
             "title": "Example Name"
+          },
+          "expected_build": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Expected Build"
+          },
+          "node": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Node"
           },
           "project_root": {
             "title": "Project Root",
@@ -1054,11 +1085,23 @@
         "readOnlyHint": false,
         "title": "Verify imports in the app's Python"
       },
-      "description": "After static checks pass, prove imports in the app's real Python.\n\nExample: verify_host(project_root=\"/work/app\",\npython=\"/work/app/.venv/bin/python\", gate_mode=\"release\") returns a\nnested s0ma-host-verification@1 document with interpreter, dependency,\nand isolated import evidence. DANGER: this imports trusted project code\nwithout a sandbox; it may perform arbitrary side effects. Explicitly\napprove execution first. Not read-only, potentially destructive,\nnon-idempotent, and open-world.\n\nArgs:\n    project_root: Explicit root containing pyproject.toml and build.\n    python: Explicit host Python executable. Omit to resolve\n        [tool.s0ma].venv_path, then platform .venv, else refuse.\n    gate_mode: Optional caller-selected gate policy. Omit for a\n        report-only probe whose gate.passes is null.\n    module_timeout_seconds: Per-module import timeout.\n    timeout_seconds: Whole-run timeout.",
+      "description": "Verify imports in a trusted Python or Node host. TypeScript requires node and expected_build.\n\nExample: verify_host(project_root=\"/work/app\",\npython=\"/work/app/.venv/bin/python\", gate_mode=\"release\") returns a\nnested s0ma-host-verification@1 document with interpreter, dependency,\nand isolated import evidence. DANGER: this imports trusted project code\nwithout a sandbox; it may perform arbitrary side effects. Explicitly\napprove execution first. Not read-only, potentially destructive,\nnon-idempotent, and open-world.\n\nArgs:\n    node: For trusted TypeScript projects select \"node\" explicitly.\n    expected_build: Required TypeScript manifest digest from build_project.\n    project_root: Explicit project root containing the build.\n    python: Explicit host Python executable. Omit to resolve\n        [tool.s0ma].venv_path, then platform .venv, else refuse.\n    gate_mode: Optional caller-selected gate policy. Omit for a\n        report-only probe whose gate.passes is null.\n    module_timeout_seconds: Per-module import timeout.\n    timeout_seconds: Whole-run timeout.",
       "execution": null,
       "icons": null,
       "inputSchema": {
         "properties": {
+          "expected_build": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Expected Build"
+          },
           "gate_mode": {
             "anyOf": [
               {
@@ -1075,6 +1118,18 @@
             "default": 10.0,
             "title": "Module Timeout Seconds",
             "type": "number"
+          },
+          "node": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Node"
           },
           "project_root": {
             "title": "Project Root",
