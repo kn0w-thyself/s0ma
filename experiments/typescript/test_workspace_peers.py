@@ -8,6 +8,7 @@ import pytest
 from test_installed import change, s0ma, tree
 from test_migrate_imports import RUNTIME, package
 from test_migrate_workspace import (  # noqa: F401
+    HELPER,
     LINK,
     assert_accepted,
     assert_refused,
@@ -110,4 +111,22 @@ def test_incompatible_peer_is_refused(workspace, optional):  # noqa: F811
     assert_accepted(workspace)
     # The root and its lock agree on 2.0.0; only the helper's range rejects it.
     supply(workspace, "2.0.0")
+    assert_refused(workspace)
+
+
+@pytest.mark.parametrize("problem", ["identity", "range"])
+def test_declared_app_peer_is_checked_even_without_a_direct_import(workspace, problem):  # noqa: F811
+    declare(workspace)
+    supply(workspace, "1.0.0")
+    app = "packages/app"
+    set_both(workspace, app, "dependencies", {HELPER: "^1.0.0", PEER: "^1.0.0"})
+    assert_accepted(workspace)
+    if problem == "identity":
+        # Both copies satisfy both ranges. They are different instances.
+        folder = f"{app}/{FOLDER}"
+        manifest = {**package(PEER, "module", "import"), "version": "1.0.0"}
+        entry = install(workspace, folder, manifest, PEER_FILES)
+        set_json(workspace / LOCK, ("packages", folder), entry)
+    else:
+        set_both(workspace, app, "dependencies", {HELPER: "^1.0.0", PEER: "^2.0.0"})
     assert_refused(workspace)

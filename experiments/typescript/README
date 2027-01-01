@@ -490,8 +490,9 @@ Source maps are omitted. Other unsupported dist assets block conversion.
 Review the contents of dist before sharing a draft. Registry dependencies
 are copied from the existing installation. The draft preserves separate physical
 installations, including different versions under the same name. A plugin
-and its host must resolve a required peer to the same instance. An optional
-dependency or peer can be absent. Installed copies must satisfy the range.
+and its host must resolve a required peer to the same instance, even when
+the app only uses that peer through the plugin. An optional dependency or
+peer can be absent. Installed copies must satisfy the range.
 Conversion refuses layouts where a shared package would have to split,
 a missing optional package would become visible, or peer versions conflict.
 When both the manifest and pnpm lock mark a peer optional and only the

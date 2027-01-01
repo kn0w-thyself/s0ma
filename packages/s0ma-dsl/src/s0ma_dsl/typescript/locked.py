@@ -314,6 +314,7 @@ def snapshot(
 
     edges: dict[tuple[str, str], dict[str, Any]] = {}
     budget = _Budget()
+    peers: dict[str, set[str]] = {}
     closure: dict[str, dict[str, Any]] = {}
     virtual: dict[str, str] = {}
     while pending:
@@ -345,6 +346,7 @@ def snapshot(
         manifest_path = package / "package.json"
         manifest = _object(types["package.json"], manifest_path)
         ranges = _check_manifest(manifest, entry, actual, str(manifest_path))
+        peers[folder] = ranges.peer.keys() - ranges.required.keys() - ranges.optional.keys()
         closure[folder] = {
             "name": actual, "version": entry["version"], "files": dict(sorted(files.items()))
         }
@@ -355,6 +357,35 @@ def snapshot(
             (folder, dep, value, dep not in ranges.optional_peers)
             for dep, value in ranges.peer.items()
         ]
+    # A peer belongs to the host. A nested copy can pass every semver
+    # check and still split the runtime identity seen by the host and plugin.
+    host_ranges = {**declared.peer, **declared.required, **declared.optional}
+    consumers = list(edges.values())
+    while consumers:
+        edge = consumers.pop()
+        host = edge["parent"]
+        plugin = edge["folder"]
+        if not plugin:
+            continue
+        for name in sorted(peers[plugin]):
+            provider = edges[plugin, name]["folder"]
+            if _resolve(root, packages, host, name) != provider:
+                raise ValueError(f"{plugin}: incompatible {name} peer in {host or 'app'}")
+            if not host and name in host_ranges and ("", name) not in edges:
+                # A host declaration still constrains a peer used indirectly.
+                actual, wanted = _registry_target(name, host_ranges[name], str(project_path))
+                if provider is None:
+                    if name in declared.required or (
+                        name in declared.peer and name not in declared.optional_peers
+                    ):
+                        raise ValueError(f"{project_path}: missing required peer {name}")
+                    continue
+                if closure[provider]["name"] != actual:
+                    raise ValueError(f"{project_path}: inconsistent peer alias for {name}")
+                edges["", name] = {
+                    "parent": "", "name": name, "folder": provider, "ranges": [wanted],
+                }
+                consumers.append(edges["", name])
     record = {
         "schema": SCHEMA,
         "imports": dict(sorted(imports.items())),

@@ -402,7 +402,34 @@ class Workspace:
                     pending.append(key)
                 elif nodes[key] != child:
                     raise ValueError(f"{key}: conflicting workspace records")
+        self._host_peers(nodes, edges, peers)
         return self._bundle(nodes, edges, layout(edges, peers))
+
+    def _host_peers(
+        self, nodes: dict[str, _Package], edges: Edges, peers: dict[str, set[str]],
+    ) -> None:
+        """A declared host peer can be used only through a plugin, with no source import."""
+        app = locked._ranges(self.app.manifest, self.receipt["member"])
+        declared = {**app.peer, **app.required, **app.optional}
+        pending = list(edges[""].values())
+        while pending:
+            plugin = pending.pop()
+            if not plugin:
+                continue
+            for name in sorted((peers[plugin] & declared.keys()) - edges[""].keys()):
+                provider = edges[plugin][name]
+                required = name in app.required or (
+                    name in app.peer and name not in app.optional_peers
+                )
+                host = self._locate(
+                    self.app, name, declared[name], optional=not required, peer=name in app.peer,
+                )
+                if not provider and not host:
+                    continue
+                if not provider or nodes[provider] != host:
+                    raise ValueError(f"{plugin}: incompatible {name} peer in app")
+                edges[""][name] = provider
+                pending.append(provider)
 
     def _bundle(
         self, nodes: dict[str, _Package], edges: Edges, paths: dict[str, str],

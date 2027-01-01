@@ -220,3 +220,17 @@ def test_unexported_subpath_is_refused(locked, subpath):
 def test_invalid_package_mapping_is_refused(locked, target, mention):
     map_money(locked, target)
     assert_refused(locked, mention)
+
+
+@pytest.mark.parametrize("nested", [False, True])
+def test_plugin_peer_obeys_the_host_installation_and_range(shop, nested):  # noqa: F811
+    lock(shop, nested)
+    folder = f"node_modules/{MONEY}"
+    for path, prefix in ((shop / folder / "package.json", ()), (shop / LOCK, ("packages", folder))):
+        set_json(path, (*prefix, "dependencies"), {})
+        set_json(path, (*prefix, "peerDependencies"), {HELPER: "^2.0.0"})
+    if not nested:
+        s0ma(shop, "check")
+        for path, prefix in ((shop / "package.json", ()), (shop / LOCK, ("packages", ""))):
+            set_json(path, (*prefix, "dependencies", HELPER), "^1.0.0")
+    assert HELPER in s0ma(shop, "check", fails=True)
