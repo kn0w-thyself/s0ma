@@ -2501,9 +2501,11 @@ conflict, the following TypeScript rules apply in v0.2.
   name must be an unscoped lowercase ASCII identifier, excluding builtins.
   Require an exact three-part version in the project's `dependencies` and
   the same version installed locally. The preview accepts single-file ESM
-  with self-contained declarations, no runtime dependencies and an MIT or
-  ISC license file. Include code, declarations, license and version in
-  the build inventory. Never fetch dependencies or run install scripts.
+  with self-contained declarations and no runtime dependencies. Require
+  a license file matching the package metadata and the binding's supported
+  licenses (see `experiments/typescript/README`). Include code, declarations,
+  license and version in the build inventory. Never fetch dependencies or
+  run install scripts.
 - Reject unsupported executable values in every mode, including other
   `requires` variants, Python dataclass invariants and `expected_exceptions`.
   Reserve scoped names, subpaths, builtins such as `node:fs`, aliases and

@@ -12,7 +12,8 @@ Requirements
 
 Use the repository's development environment, Node and npm. The experiment
 was exercised on macOS arm64 with Python 3.11.14, Node 22.20.0 and TypeScript
-7.1.2. Other platforms and minimum versions still need validation.
+7.1.2. Hosted checks cover Linux, macOS and Windows. Support floors
+and interactive Windows desktop behavior still need validation.
 
 From the repository root run
 
@@ -319,7 +320,7 @@ The model preserves value, none and pending(reason). The compiler refuses
 values for Python dataclass invariants, nonlocal exception references, expected
 exceptions, inline helpers, serves_as, consumes_via_dict, declares_attributes
 and test mocks. It rejects standalone axons. Automated adoption, live
-overlays and general npm resolution remain outside this experiment. A managed startup verifies a trusted build for
-drift. It cannot authenticate a hostile replacement. The experimental
+overlays and general npm resolution remain outside this experiment.
+A managed startup verifies a trusted build for drift. It cannot authenticate a hostile replacement. The experimental
 manifest is intentionally incompatible with the Python executable loader.
 Never publish it as a supported schema or feed it to release tooling.
