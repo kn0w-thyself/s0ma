@@ -42,6 +42,7 @@ if TYPE_CHECKING:
 
     from s0ma_dsl.ast_nodes.nodes import GanglionDecl, NerveDecl
     from s0ma_dsl.codegen.observes_resolver import ProjectContext
+    from s0ma_dsl.codegen.watches_resolver import ResolvedWatches
 
 __all__ = [
     "NAMED_ONLY",
@@ -193,6 +194,8 @@ def prohibition_watches(
     module_names: Iterable[str],
     context: ProjectContext,
     module_filenames: Mapping[str, str],
+    *,
+    bound: Mapping[str, ResolvedWatches] | None = None,
 ) -> list[ProhibitionWatch]:
     """The watch state of each prohibition in *module_names*.
 
@@ -206,7 +209,12 @@ def prohibition_watches(
     for source in context.modules:
         source_name = source.module.name
         for ganglion in source.ganglia:
-            targets = resolve_watches(ganglion, source_name, context).targets
+            # A binding can supply its verified, emitted wiring. Never send
+            # those function bodies through the Python AST classifier.
+            targets = (
+                bound[f"{source_name}:{ganglion.name}"].targets
+                if bound is not None else resolve_watches(ganglion, source_name, context).targets
+            )
             if not targets:
                 continue
             origin[id(ganglion)] = f"{source_name}:{ganglion.name}"
@@ -220,12 +228,16 @@ def prohibition_watches(
         if module is None:
             continue
         filename = module_filenames.get(module_name, "<unknown>")
-        wiring = module_part_wiring(module_name, context)
+        wiring = module_part_wiring(module_name, context) if bound is None else {}
         for nerve in module.nerves:
             if not _has_sentence(nerve):
                 continue
             wired = wiring.get(nerve.name)
             watchers = set(wired.watchers) if wired is not None else set()
+            if bound is not None:
+                watchers = {
+                    origin[id(g)] for g in namers.get(f"{module_name}::{nerve.name}", ())
+                }
             named_by = tuple(sorted(
                 (
                     NamingGanglion(
@@ -326,6 +338,8 @@ class GanglionWatches:
 def ganglion_watches(
     module_names: Iterable[str],
     context: ProjectContext,
+    *,
+    bound: Mapping[str, ResolvedWatches] | None = None,
 ) -> list[GanglionWatches]:
     """The resolved ``watches:`` line of each ganglion in *module_names*.
 
@@ -343,11 +357,14 @@ def ganglion_watches(
         for ganglion in module.ganglia:
             if not ganglion.watches:
                 continue
-            resolved = resolve_watches(ganglion, module_name, context)
+            resolved = (
+                bound[f"{module_name}:{ganglion.name}"] if bound is not None
+                else resolve_watches(ganglion, module_name, context)
+            )
             found.append(GanglionWatches(
                 ganglion=f"{module_name}:{ganglion.name}",
                 scope=ganglion.scope.value,
-                not_wired=ganglion_not_wired_reason(ganglion),
+                not_wired=ganglion_not_wired_reason(ganglion) if bound is None else None,
                 entries=resolved.entries,
             ))
     return found

@@ -113,6 +113,11 @@ def language_differences(data):
 def comparable_graph(data):
     result = language_differences(data)
     result.pop("freshness", None)
+    for part in result["ganglion_watchers"]["parts"]:
+        part["file"] = Path(part["file"]).name
+        del part[
+            "line"
+        ]  # Host bodies place subsequent declarations on different lines.
     for c in result["components"].values():
         del c["location"]
     for m in result["modules"]:
@@ -144,7 +149,7 @@ def test_service_parity(tmp_path):
     )
     with pytest.raises(ManifestSchemaError):
         bootstrap_imports(ts)
-    p, t = graph(py), graph(ts)
+    p, t = graph(python), graph(ts)
     assert p["freshness"]["status"] == "fresh"
     assert t["freshness"]["status"] == "fresh"
     assert studi0_state.read_graph(ts.parent) == t
@@ -762,3 +767,32 @@ def test_source_edit_during_compilation_preserves_old_output(tmp_path, monkeypat
         build(root, dest, replace=True, no_cache=True)
     assert read(dest / "build.s0ma.json") == previous
     assert view(root, dest)["freshness"]["status"] == "stale"
+
+
+def test_refund_watchers_are_source_evidence_only(tmp_path):
+    root = fixture(tmp_path, "refund")
+    dest = root / "build"
+    build(root, dest)
+    watched = graph(root)["ganglion_watchers"]
+    assert watched["reported"] and watched["counts"]["watched"] == 1
+    assert watched["ganglia"][0]["wired"]
+    current = json.loads(
+        run(CLI, "check", root, "--report-unwatched", "--format", "json")
+    )
+    assert current["ganglion_watchers"] == watched
+    assert "refund watched" in run(CLI, "check", root, "--report-unwatched")
+    change(root / "src/refunds.s0ma", "Issue a refund", "Issue one refund")
+    stale = studi0_state.read_graph(root)["ganglion_watchers"]
+    assert not stale["reported"] and not stale["parts"] and not stale["ganglia"]
+
+
+def test_watcher_cannot_claim_a_missing_prohibition(tmp_path):
+    root = fixture(tmp_path, "refund")
+    change(
+        root / "src/refunds.s0ma",
+        'forbids: "Never issue a refund without human approval for this order and amount."',
+        "forbids: none",
+    )
+    run(CLI, "check", root, error="WATCH_TARGET_INVALID")
+    run(CLI, "build", root, error="WATCH_TARGET_INVALID")
+    assert not (root / "build").exists()

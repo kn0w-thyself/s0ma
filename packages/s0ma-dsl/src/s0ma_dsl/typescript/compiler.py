@@ -18,7 +18,9 @@ from s0ma_dsl.codegen.build_manifest import (
     ModuleManifestEntry,
     compute_file_hash,
 )
+from s0ma_dsl.codegen.observes_resolver import ProjectContext
 from s0ma_dsl.codegen.self_context import emit_self_context_artifacts
+from s0ma_dsl.codegen.watches_resolver import ResolvedWatches, resolve_watches
 from s0ma_dsl.config import StrictnessMode
 from s0ma_dsl.graph_export import inventory_freshness
 from s0ma_dsl.ir.builder import build_ir
@@ -137,7 +139,35 @@ def parse(
     return module
 
 
-def unit(path: str, text: str, m: S0maModule, modules: dict[str, S0maModule]) -> dict[str, Any]:
+def watcher_bindings(modules: dict[str, S0maModule]) -> dict[str, ResolvedWatches]:
+    """Exactly the local function wiring checked in the virtual program."""
+    context = ProjectContext(modules=list(modules.values()))
+    bound = {}
+    for name, m in modules.items():
+        local = {n.name for n in m.nerves}
+        for watcher in m.ganglia:
+            if (
+                watcher.scope.value != "FUNCTION_BOUNDARY"
+                or not watcher.body
+                or not set(watcher.observes) <= local
+            ):
+                raise ValueError(f"{name}: TypeScript watchers require local function targets")
+            resolved = resolve_watches(
+                watcher, name, context, function_targets=frozenset(f"{name}::{n}" for n in local)
+            )
+            if resolved.errors:
+                raise resolved.errors[0]
+            bound[f"{name}:{watcher.name}"] = resolved
+    return bound
+
+
+def unit(
+    path: str,
+    text: str,
+    m: S0maModule,
+    modules: dict[str, S0maModule],
+    bound: dict[str, ResolvedWatches],
+) -> dict[str, Any]:
     name = m.module.name
     if not re.fullmatch(r"[A-Za-z_][A-Za-z_0-9]*", name) or name.lower() in {
         "dispatch",
@@ -170,18 +200,11 @@ def unit(path: str, text: str, m: S0maModule, modules: dict[str, S0maModule]) ->
     if m.ganglia:
         emit('import { observed } from "./dispatch.mjs";')
     for watcher in m.ganglia:
-        if (
-            watcher.scope.value != "FUNCTION_BOUNDARY"
-            or not watcher.body
-            or not set(watcher.watches) <= set(watcher.observes)
-        ):
-            raise ValueError(f"{path}: unsupported watcher")
-        for target in watcher.observes:
-            if target not in {n.name for n in m.nerves}:
-                raise ValueError(f"{path}: only local nerves can be observed")
+        watched = bound[f"{name}:{watcher.name}"].targets
+        for target in dict.fromkeys(watcher.observes):
             wired = {
                 "name": name + "::" + watcher.name,
-                "watches": target in watcher.watches,
+                "watches": f"{name}::{target}" in watched,
             }
             wiring.setdefault(target, []).append(
                 "{..." + json.dumps(wired) + ", evaluate: " + watcher.name + "}"
@@ -321,7 +344,11 @@ def source_files(root: Path) -> Iterator[Path]:
 
 
 def compile_project(
-    root: Path, *, mode: StrictnessMode | None = None, warnings: list[S0maError] | None = None
+    root: Path,
+    *,
+    mode: StrictnessMode | None = None,
+    warnings: list[S0maError] | None = None,
+    watcher_report: dict[str, Any] | None = None,
 ) -> tuple[list[ModuleManifestEntry], dict[str, str]]:
     discovered, configured = project_settings(root)
     mode = mode or configured
@@ -366,7 +393,8 @@ def compile_project(
             raise finding
         if warnings is not None:
             warnings.append(finding)
-    units = [unit(*sources[n], m, modules) for n, m in modules.items()]
+    bound = watcher_bindings(modules)
+    units = [unit(*sources[n], m, modules, bound) for n, m in modules.items()]
     examples: list[dict[str, Any]] = []
     for n, m in modules.items():
         for example in m.examples:
@@ -481,6 +509,10 @@ def compile_project(
                 role,
             )
         )
+    if watcher_report is not None:
+        from s0ma_dsl.graph_export import source_watchers
+
+        watcher_report.update(source_watchers(modules, filenames, bound=bound))
     return entries, files
 
 

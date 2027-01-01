@@ -31,7 +31,7 @@ _INPUTS = {
 }
 _ALLOWED = {
     "new": {"--language", "--template", "--mode", "--quiet", "-q", "--format"},
-    "check": {"--mode", "--quiet", "-q", "--format"},
+    "check": {"--report-unwatched", "--mode", "--quiet", "-q", "--format"},
     "build": {"--mode", "--quiet", "-q", "--format", "--no-cache"},
     "graph": {"--format", "--detail"},
     "verify-host": {"--node", "--format", "--timeout", "--expected-build"},
@@ -238,14 +238,23 @@ def dispatch(
             )
         warnings: list[S0maError] = []
         if args.command == "check":
-            entries, _ = compiler.compile_project(root, mode=override, warnings=warnings)
+            watchers: dict[str, Any] | None = {} if args.report_unwatched else None
+            entries, _ = compiler.compile_project(
+                root, mode=override, warnings=warnings, watcher_report=watchers
+            )
             for warning in warnings:
                 print(warning, file=sys.stderr)
-            return _report(
-                args,
-                {"language": "typescript", "modules": [e.name for e in entries]},
-                f"Checked {len(entries)} modules. No application code ran.",
-            )
+            result: dict[str, Any] = {
+                "language": "typescript",
+                "modules": [e.name for e in entries],
+            }
+            message = f"Checked {len(entries)} modules. No application code ran."
+            if watchers is not None:
+                result["ganglion_watchers"] = watchers
+                message += "\n" + watchers["note"]
+                for part in watchers["parts"]:
+                    message += f"\n{part['file']}:{part['line']} {part['name']} {part['state']}"
+            return _report(args, result, message)
         if args.command == "build":
             manifest = compiler.build(
                 root, dest, replace=True, no_cache=args.no_cache, mode=override, warnings=warnings

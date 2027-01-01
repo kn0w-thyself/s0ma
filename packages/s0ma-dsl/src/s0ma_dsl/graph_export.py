@@ -61,7 +61,9 @@ from s0ma_dsl.ir.inspection import inspection_model
 from s0ma_dsl.ir.schema import validate_ir_schema_version
 
 if TYPE_CHECKING:
+    from s0ma_dsl.ast_nodes.nodes import S0maModule
     from s0ma_dsl.codegen.build_manifest import BuildManifest
+    from s0ma_dsl.codegen.watches_resolver import ResolvedWatches
     from s0ma_dsl.project import S0maProject
 
 __all__ = [
@@ -557,29 +559,79 @@ def _collect_ganglion_watchers(
 
 def _make_ganglion_watchers(project: S0maProject, mode: Any) -> dict[str, Any]:
     """Parse the project's sources and make the block from them."""
-    from s0ma_dsl.codegen.observes_resolver import ProjectContext
-    from s0ma_dsl.codegen.watch_report import (
-        WATCH_REPORT_NOT_MADE,
-        ganglion_watches,
-        prohibition_watches,
-        watch_report_payload,
-    )
+    from s0ma_dsl.codegen.watch_report import WATCH_REPORT_NOT_MADE
     from s0ma_dsl.project_sources import read_project_modules
 
     found = read_project_modules(project, mode)
     if not found.complete:
         return _watchers_not_made(WATCH_REPORT_NOT_MADE)
-    context = ProjectContext(modules=list(found.modules.values()))
     filenames = {
         name: _project_relative(str(path), project.root)
         for name, path in found.files.items()
     }
-    block = watch_report_payload(
-        prohibition_watches(found.modules, context, filenames)
+    return source_watchers(found.modules, filenames)
+
+
+def source_watchers(
+    modules: dict[str, S0maModule], filenames: dict[str, str],
+    *, bound: dict[str, ResolvedWatches] | None = None,
+) -> dict[str, Any]:
+    """Report declaration-level wiring. Runtime observations are separate evidence."""
+    from s0ma_dsl.codegen.observes_resolver import ProjectContext
+    from s0ma_dsl.codegen.watch_report import (
+        ganglion_watches,
+        prohibition_watches,
+        watch_report_payload,
     )
+
+    context = ProjectContext(modules=list(modules.values()))
+    block = watch_report_payload(prohibition_watches(modules, context, filenames, bound=bound))
     block["ganglia"] = [
-        each.to_dict() for each in ganglion_watches(found.modules, context)
+        each.to_dict() for each in ganglion_watches(modules, context, bound=bound)
     ]
+    return block
+
+
+def _typescript_watchers(root: Path, status: dict[str, Any]) -> dict[str, Any]:
+    """Reparse only the exact source set of a verified, fresh build, without Node."""
+    from s0ma_dsl.codegen.build_manifest import compute_file_hash
+    from s0ma_dsl.codegen.watch_report import WATCH_REPORT_NOT_MADE
+    from s0ma_dsl.config import StrictnessMode
+    from s0ma_dsl.errors import S0maError
+    from s0ma_dsl.typescript.compiler import parse, source_files, watcher_bindings
+
+    if status.get("status") != "fresh":
+        return _watchers_not_made(WATCHERS_NOT_FRESH)
+    try:
+        manifest = (root / "build" / MANIFEST_FILENAME).read_bytes()
+        data = json.loads(manifest)
+        key = ("typescript", compute_file_hash(manifest))
+        made = _WATCHERS_MADE.get(str(root))
+        if made and made[0] == key:
+            return copy.deepcopy(made[1])
+        mode = StrictnessMode(data["mode"])
+        expected = {e["source"]: e["source_hash"] for e in data["modules"]}
+        modules = {}
+        filenames = {}
+        for path in source_files(root):
+            relative = path.relative_to(root).as_posix()
+            text = path.read_text(encoding="utf-8")
+            if compute_file_hash(text) != expected.pop(relative, None):
+                return _watchers_not_made(WATCHERS_NOT_FRESH)
+            module = parse(text, relative, mode=mode)
+            name = module.module.name
+            if name != path.stem or name in modules:
+                return _watchers_not_made(WATCH_REPORT_NOT_MADE)
+            modules[name] = module
+            filenames[name] = relative
+        if expected:
+            return _watchers_not_made(WATCHERS_NOT_FRESH)
+        block = source_watchers(modules, filenames, bound=watcher_bindings(modules))
+    except (OSError, ValueError, KeyError, TypeError, S0maError):
+        return _watchers_not_made(WATCH_REPORT_NOT_MADE)
+    if len(_WATCHERS_MADE) >= _WATCHERS_KEPT:
+        _WATCHERS_MADE.clear()
+    _WATCHERS_MADE[str(root)] = (key, copy.deepcopy(block))
     return block
 
 
@@ -769,7 +821,9 @@ def collect_graph(
         )
         if freshness is not None:
             graph["freshness"] = freshness
-        if context.project is not None:
+        if ts_status is not None and context.project_root is not None and target.is_dir():
+            graph["ganglion_watchers"] = _typescript_watchers(context.project_root, ts_status)
+        elif context.project is not None:
             graph["ganglion_watchers"] = _collect_ganglion_watchers(
                 context.project, freshness, context.manifest_dir
             )

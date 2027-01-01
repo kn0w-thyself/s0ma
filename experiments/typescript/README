@@ -43,12 +43,15 @@ its virtual environment active. Use a new directory for shop.
     s0ma new project shop --language typescript --template service
     cd shop
     s0ma doctor
-    s0ma check
+    s0ma check --report-unwatched
     s0ma build
     s0ma graph . --detail full --format json
     s0ma studi0
 
 The viewer is optional. It and the graph command read files without Node.
+A fresh graph shows the same watcher wiring as check --report-unwatched.
+Stale builds withhold that report. Wiring tells you which rule a watcher
+is set up to check. It cannot tell you whether a request passed the check.
 Edit src/catalog_domain.s0ma and refresh to see the stale module, then
 run s0ma build again. A type error points back to the source and leaves
 the previous output intact. Move hand edits out of build before rebuilding.
