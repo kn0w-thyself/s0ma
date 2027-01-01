@@ -558,7 +558,27 @@ helper _resolve_root :: PRESENTATION
                 "ok": False,
                 "error": f"project_root is not a directory: {project_root}",
             }
-        return root.resolve(), None
+        # The current MCP payloads and scaffolds describe Python. In
+        # particular, never tell a TypeScript project to add [tool.s0ma].
+        # Older compatible DSL installations predate target discovery.
+        require_python = getattr(S0maProject, "require_python", None)
+        root = root.resolve()
+        # Keep the existing, command-specific pyproject diagnostics on a
+        # Python-only tree. Node targets can also own a nested source path.
+        if require_python is not None and any(
+            (folder / "package.json").is_file() for folder in (root, *root.parents)
+        ):
+            try:
+                require_python(root)
+            except (OSError, ValueError) as exc:
+                return None, {
+                    "ok": False,
+                    "error": (
+                        f"{exc} Authoring MCP requires a Python project. "
+                        "For TypeScript, run s0ma check and s0ma build in the project directory."
+                    ),
+                }
+        return root, None
 
 helper _contained :: PRESENTATION
     intent: "True when a candidate path resolves inside the given root — the NFR-6 write fence every writing tool consults before touching disk."

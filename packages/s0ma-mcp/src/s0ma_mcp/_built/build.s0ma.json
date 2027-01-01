@@ -52,10 +52,10 @@
       "logical_path": "tools.s0ma",
       "name": "tools",
       "output": "tools.py",
-      "output_hash": "sha256:06ea91d4f5afebe61d1fdde99de10c380c2e1e4637620c9801459e726330812b",
+      "output_hash": "sha256:b67a7fc8d8cdb63ced0024826e7c109414c49184f70ff733945ac39a8007af0c",
       "role": "source",
       "source": "s0ma_src/tools.s0ma",
-      "source_hash": "sha256:e3edca577150459668f8fbe0aaada24afd008a3a4ad719de02000e4eac875d10",
+      "source_hash": "sha256:6339f72284b3e822e2a79122c99baab5afbadd70f094c0b53df91ee4043dbb21",
       "source_map": "tools.s0ma.map",
       "source_root": "s0ma_src"
     }
@@ -65,7 +65,7 @@
   "self_context": {
     "json": {
       "path": "self_context.json",
-      "sha256": "sha256:7a9535ae5c7d01e549ad719cb9465be769a990b537c44cfd4c2f20779820db8d"
+      "sha256": "sha256:68f5e0f80239e4a2d3f9f733cd7d9da5009a5932cff45e01fc3d2360710703d5"
     },
     "prompt_card": {
       "path": "self_prompt_card.md",

@@ -1751,3 +1751,31 @@ class TestInBandTeaching:
         lines = led.splitlines()
         assert lines[0] == "File already exists: foo.s0ma"
         assert lines[-1].lower().startswith("warning")
+
+
+@pytest.mark.parametrize("nested", [True, False])
+def test_typescript_never_gets_python_bootstrap_advice_or_writes(
+    tmp_path: Path, nested: bool
+) -> None:
+    root = tmp_path / "shop"
+    (root / "src").mkdir(parents=True)
+    config = root / "package.json"
+    content = b'{"type":"module","s0ma":{"language":"typescript","runtime":"node"}}'
+    config.write_bytes(content)
+    if nested:
+        (tmp_path / "pyproject.toml").write_text("[tool.s0ma]\n", encoding="utf-8")
+    for directory in (root, root / "src"):
+        path = str(directory)
+        for result in (
+            tools.project_status_tool(path),
+            tools.init_project_tool(path),
+            tools.scaffold_module_tool(path, "shipment"),
+            tools.check_tool(project_root=path),
+            tools.build_project_tool(path),
+            tools.verify_host_tool(path),
+        ):
+            assert not result["ok"]
+            assert "TypeScript" in result["error"] and "s0ma check" in result["error"]
+            assert "init_project" not in result["error"]
+    assert set(root.rglob("*")) == {config, root / "src"}
+    assert config.read_bytes() == content

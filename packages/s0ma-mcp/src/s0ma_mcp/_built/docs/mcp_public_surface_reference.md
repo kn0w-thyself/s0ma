@@ -5,7 +5,7 @@ module: "tools"
 format: "markdown"
 intent: "Generated reference of every PUBLIC nerve the s0ma authoring MCP server registers — served tools, resource providers, and prompt renderers with their contracts — rendered from the registry so it cannot drift from the served surface."
 schema_version: "3.0.0"
-content_hash: "1:f21af569bcd28d60e7c21a92aeb769a1fdc6e861d392cb5ca712637922a4ce47"
+content_hash: "1:2605d46af97c312127c4db1e215bf4d5aecb52ae989a389325b9e1ec427c656d"
 ---
 
 # mcp_public_surface_reference
