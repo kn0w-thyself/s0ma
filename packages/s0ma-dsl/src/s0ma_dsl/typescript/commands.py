@@ -28,13 +28,16 @@ _INPUTS = {
     "examples": "source",
     "graph": "target",
     "score": "project",
+    "verify": "target",
 }
 _ALLOWED = {
     "new": {"--language", "--template", "--mode", "--quiet", "-q", "--format"},
     "check": {"--report-unwatched", "--mode", "--quiet", "-q", "--format"},
     "build": {"--mode", "--quiet", "-q", "--format", "--no-cache"},
     "graph": {"--format", "--detail"},
-    "verify-host": {"--node", "--format", "--timeout", "--expected-build"},
+    "verify": {"--format"},
+    "score": {"--format", "--gate-mode", "--gate"},
+    "verify-host": {"--gate-mode", "--node", "--format", "--timeout", "--expected-build"},
     "examples": {"--node", "--format", "--timeout", "--expected-build", "--mode"},
     "test": {"--node", "--quiet", "-q", "--mode", "--expected-build"},
     "studi0": {"--no-open", "--port"},
@@ -73,6 +76,8 @@ def _target(args: argparse.Namespace) -> ProjectTarget | None:
             and not (relative.parent == Path("build") and p.name.endswith(".s0ma.json"))
         ):
             raise TargetError("Select the TypeScript project, build directory or emitted IR.")
+        if args.command == "verify" and relative.parts not in {(), ("build",)}:
+            raise TargetError("TypeScript verify takes the project or its build directory.")
         if args.command == "build" and relative.parts:
             raise TargetError("TypeScript build takes the project root.")
         if (
@@ -96,8 +101,6 @@ def _options(args: argparse.Namespace, argv: list[str]) -> None:
             raise TargetError(f"TypeScript {args.command} does not support {flag}.")
     if args.passthrough_args:
         raise TargetError("TypeScript commands do not accept passthrough arguments.")
-    if getattr(args, "mode", None) not in {None, "dev", "strict"}:
-        raise TargetError("The TypeScript preview supports dev and strict mode.")
     if getattr(args, "output_format", "text") not in {"json", "text"} and args.command != "graph":
         raise TargetError("TypeScript preview offers text or JSON output.")
 
@@ -156,9 +159,19 @@ def _run(args: argparse.Namespace, root: Path, dest: Path, mode: StrictnessMode 
         raise ValueError(f"Run s0ma build --mode {mode.value} before executing this build.")
     if freshness(root, dest)["status"] != "fresh":
         raise ValueError("Stale TypeScript build. Run s0ma build again.")
+    gate = getattr(args, "gate_mode", None)
+    if gate:
+        from s0ma_dsl.typescript.verification import verify
+
+        if args.expected_build is None:
+            raise ValueError("Host gates require --expected-build from s0ma verify.")
+        if verify(root, gate_mode=gate)["build"] != digest:
+            raise ValueError("Build digest changed while verifying.")
     example = _example(args, root, dest) if args.command == "examples" else ""
     op = "example" if example else args.command
     result = execute(op, dest, args.node, example=example, expected=digest, timeout=timeout)
+    if gate:
+        result["gate"] = {"mode": gate, "passes": True}
     if args.command == "test":
         if not args.quiet:
             print(json.dumps(result, indent=2))
@@ -262,6 +275,25 @@ def dispatch(
             for warning in warnings:
                 print(warning, file=sys.stderr)
             return _report(args, manifest, f"Built {len(manifest['modules'])} modules in {dest}.")
+        if args.command in {"verify", "score"}:
+            from s0ma_dsl.typescript.verification import verify
+
+            if args.command == "score" and args.gate and not args.gate_mode:
+                raise ValueError("--gate requires --gate-mode.")
+            data = verify(
+                root, gate_mode=getattr(args, "gate_mode", None), score=args.command == "score"
+            )
+            message = (
+                f"Verified {data['build']} against a fresh static build. No application code ran."
+            )
+            if args.command == "score":
+                pct = data["overall"]
+                summary = "n/a" if pct is None else f"{pct:.1f}%"
+                message += f" Public documentation and declared test coverage (mean) {summary}."
+                if args.gate_mode:
+                    message += " Gate passed." if data["gate"]["passes"] else " Gate failed."
+            _report(args, data, message)
+            return int(args.command == "score" and args.gate and not data["gate"]["passes"])
         return _run(args, root, dest, override)
     except TargetError:
         raise

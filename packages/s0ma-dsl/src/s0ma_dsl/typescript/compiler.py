@@ -30,7 +30,7 @@ from s0ma_dsl.parser import s0ma_parser as parser
 from s0ma_dsl.parser.binding import BodyBinding
 from s0ma_dsl.resolver import dependency
 from s0ma_dsl.semantic.derived_edges import DerivedEdge
-from s0ma_dsl.semantic.doc_validator import validate_docs
+from s0ma_dsl.semantic.doc_validator import check_release_doc_coverage, validate_docs
 from s0ma_dsl.semantic.validator import IntraModuleValidator
 from s0ma_dsl.targets import discover_target
 from s0ma_dsl.typescript.publish import prior_build, publish, require_unlocked
@@ -279,8 +279,6 @@ def project_settings(source: Path) -> tuple[Path, StrictnessMode]:
         "mode": "dev",
     }
     defaults["mode"] = target.settings.get("mode", "dev")
-    if defaults["mode"] not in ("dev", "strict"):
-        raise ValueError("The TypeScript preview supports dev or strict mode.")
     for key, value in target.settings.items():
         if defaults.get(key) != value:
             raise ValueError(
@@ -352,8 +350,6 @@ def compile_project(
 ) -> tuple[list[ModuleManifestEntry], dict[str, str]]:
     discovered, configured = project_settings(root)
     mode = mode or configured
-    if mode not in (StrictnessMode.DEV, StrictnessMode.STRICT):
-        raise ValueError("The TypeScript preview supports dev or strict mode.")
     if discovered != root.resolve():
         raise ValueError("expected a project root")
     validate_tsconfig(root)
@@ -388,6 +384,7 @@ def compile_project(
         validator = IntraModuleValidator(mode=mode, filename=filenames[name])
         findings.extend(validator.validate_declarations(module))
     findings.extend(validate_docs(modules, filenames=filenames, mode=mode))
+    findings.extend(check_release_doc_coverage(modules, filenames=filenames, mode=mode))
     for finding in findings:
         if finding.severity == "error":
             raise finding
@@ -751,7 +748,9 @@ def freshness(root: Path, dest: Path) -> dict[str, Any]:
     metadata = BuildManifest(SCHEMA, root.name, dest.name, "experiment", modules=modules)
     freshness = inventory_freshness(metadata, root)
     _, configured = project_settings(root)
-    if raw.get("configured_mode") != configured.value or raw.get("mode") not in ("dev", "strict"):
+    if raw.get("configured_mode") != configured.value or raw.get("mode") not in {
+        item.value for item in StrictnessMode
+    }:
         freshness["status"] = "stale"
         freshness["stale_modules"] = sorted(m.name for m in modules)
     existing = {entry.source for entry in modules}
@@ -784,7 +783,7 @@ def scaffold(destination: Path, *, mode: StrictnessMode = StrictnessMode.DEV) ->
     destination.mkdir(parents=True)
     package = destination / "package.json"
     shutil.copyfile(template / "package.json", package)
-    if mode is StrictnessMode.STRICT:
+    if mode is not StrictnessMode.DEV:
         data = json.loads(package.read_bytes())
         data["s0ma"]["mode"] = mode.value
         package.write_bytes(encoded(data).encode())

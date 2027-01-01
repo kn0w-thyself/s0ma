@@ -199,7 +199,6 @@ def test_refuse_unsupported_or_mixed_requests(shop, tmp_path):
         ("check", "src", other / "src"),
         ("--project-root", other, "build", shop),
         ("build", "--output-dir", "out"),
-        ("build", "--mode", "release"),
         ("build", "--force"),
         ("build", "--clean"),
         ("test", *NODE, "--", "pytest-flag"),

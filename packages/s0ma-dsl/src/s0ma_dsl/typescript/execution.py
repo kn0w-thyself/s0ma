@@ -210,6 +210,8 @@ def execute(
         ]
         stdout, stderr = bounded(command, scratch, timeout)
         result = _check_receipt(_read_receipt(receipt), operation, digest, example)
+        if operation == "verify-host" and result["host"]["executable"] != _digest(Path(command[0])):
+            raise ValueError("Verification receipt does not identify the selected Node executable")
         if manifest.is_symlink() or _digest(manifest) != digest:
             raise ValueError(_MISMATCH)
         return {**result, "stdout": stdout, "stderr": stderr}
