@@ -55,6 +55,7 @@ export function scanCommonJS(source, path) {
   const parents = new Map();
   const requires = new Set();
   const dynamic = new Set();
+  const mandatory = new Set();
 
   function fail(reason, node) {
     throw Error(reason + ' in ' + path + ':' + source.slice(0, node.start).split('\n').length);
@@ -92,6 +93,14 @@ export function scanCommonJS(source, path) {
     const name = call.arguments.length === 1 ? text(call.arguments[0]) : undefined;
     if (name === undefined) fail('computed or nonstandard require', call);
     requires.add(name);
+    // The catch must enclose the call, not a function definition whose
+    // body could run long after leaving the try block.
+    for (let child = call, scope = parents.get(call); scope;
+         child = scope, scope = parents.get(scope)) {
+      if (scope.type === 'TryStatement' && scope.handler && scope.block === child) return;
+      if (scope.type.endsWith('FunctionExpression') || scope.type === 'FunctionDeclaration') break;
+    }
+    mandatory.add(name);
   }
   function checkIdentifier(node) {
     const parent = parents.get(node);
@@ -140,5 +149,5 @@ export function scanCommonJS(source, path) {
     }
   }
   const { exports: names, reexports } = lex(source, path);
-  return { requires: [...requires], dynamic: [...dynamic], names: [...new Set(names)], reexports: [...new Set(reexports)] };
+  return { requires: [...requires], mandatory, dynamic: [...dynamic], names: [...new Set(names)], reexports: [...new Set(reexports)] };
 }

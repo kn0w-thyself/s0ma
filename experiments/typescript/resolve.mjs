@@ -32,14 +32,13 @@ function read(path) {
     throw Error('changed npm input ' + path);
   return data.toString('utf8');
 }
-function isESM(path) {
-  if (path.endsWith('.mjs')) return true;
-  if (!path.endsWith('.js')) return false;
+function moduleFormat(path) {
+  if (path.endsWith('.mjs')) return 'module';
+  if (!path.endsWith('.js')) return 'commonjs';
   for (let dir = dirname(path); dir !== dirname(dir); dir = dirname(dir)) {
     const manifest = resolve(dir, 'package.json');
-    if (pins.has(manifest)) return JSON.parse(read(manifest)).type === 'module';
+    if (pins.has(manifest)) return JSON.parse(read(manifest)).type;
   }
-  return false;
 }
 // Node has distinct import and require resolution conditions. Record every
 // edge with its actual parent. Execution is reserved for the explicit host.
@@ -66,7 +65,18 @@ function inspect(name, parent, owner, requireMode = false) {
   const source = read(path);
   const item = {names: new Set(['default']), aliases: [], targets: new Map()};
   modules.set(path, item);
-  if (isESM(path)) {
+  const format = moduleFormat(path);
+  let facts;
+  if (format !== 'module' && (path.endsWith('.cjs') || path.endsWith('.js'))) {
+    try {
+      facts = scanCommonJS(source, path);
+    } catch (error) {
+      // Untyped .js with module-only syntax may be ESM on the pinned host.
+      // Never retry scanner policy refusals as a different format.
+      if (format != null || !(error instanceof SyntaxError)) throw error;
+    }
+  }
+  if (format === 'module' || (path.endsWith('.js') && !facts)) {
     item.mod = new SourceTextModule(source, {identifier: path});
     const [references] = parse(source, path);
     for (const ref of references) {
@@ -76,12 +86,26 @@ function inspect(name, parent, owner, requireMode = false) {
     }
   } else if (path.endsWith('.json')) {
     JSON.parse(source.replace(/^\uFEFF/, ''));
-  } else if (path.endsWith('.cjs') || path.endsWith('.js')) {
-    const facts = scanCommonJS(source, path);
+  } else if (facts) {
+    item.commonjs = true;
     for (const exported of facts.names) item.names.add(exported);
-    for (const dep of facts.requires) inspect(dep, path, pin.folder, true);
+    for (const dep of facts.requires) {
+      // Only skip an absent, declared optional whose every call is guarded.
+      if (!facts.mandatory.has(dep) && edges.some(edge => edge.parent === pin.folder &&
+          edge.folder === null && edge.name === dep)) {
+        try { createRequire(path).resolve(dep); }
+        catch (error) {
+          if (error.code === 'MODULE_NOT_FOUND') continue;
+          throw error;
+        }
+      }
+      inspect(dep, path, pin.folder, true);
+    }
     for (const dep of facts.dynamic) inspect(dep, path, pin.folder);
-    for (const dep of facts.reexports) item.aliases.push(inspect(dep, path, pin.folder, true));
+    for (const dep of facts.reexports) {
+      const target = inspect(dep, path, pin.folder, true);
+      if (target.commonjs) item.aliases.push(target);
+    }
   } else {
     throw Error('unsupported npm module format: ' + label);
   }

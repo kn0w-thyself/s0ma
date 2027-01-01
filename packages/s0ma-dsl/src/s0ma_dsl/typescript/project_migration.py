@@ -52,6 +52,8 @@ class ProjectInputs:
         self.package_type = metadata.get("type", "commonjs")
         if self.package_type not in ("module", "commonjs") or "s0ma" in metadata:
             raise ValueError("Expected an ordinary Node project with type module or commonjs")
+        if "bin" in metadata or "imports" in metadata:
+            raise ValueError("package.json: bin and internal imports need manual migration")
         for entry in self.roster["files"]:
             path = entry["path"]
             if entry["role"] == "asset" and Path(path).name.lower() == "package.json":
@@ -78,6 +80,8 @@ class ProjectInputs:
         opts = config.get("compilerOptions", {})
         if not isinstance(opts, dict):
             raise ValueError(f"{path}: expected a compilerOptions object")
+        if "outDir" in opts and "rootDir" not in opts:
+            raise ValueError(f"{path}: set rootDir to {root} explicitly when using outDir")
         declared = opts.pop("rootDir", root)
         if not isinstance(declared, str) or PurePosixPath(declared).as_posix() != root:
             raise ValueError(f"{path}: rootDir must match the selected source root {root}")
@@ -178,11 +182,17 @@ class ProjectInputs:
             entry["compatibility"] = "compat/" + path[:-2] + "js"
         package: dict[str, Any] = {"private": True, "type": self.package_type}
         manifest = self.manifest()
+        if "name" in manifest:
+            if not isinstance(manifest["name"], str):
+                raise ValueError("package.json: expected a string name")
+            package["name"] = manifest["name"]
         for key in ("main", "types", "typings", "exports"):
             if key in manifest:
                 _check_entry(key, manifest[key], facades)
                 package[key] = manifest[key]
-        contents["package.json"] = encoded(package).encode()
+        # Conditional exports are ordered. Sorting "default" before "require"
+        # can silently select a different runtime entry.
+        contents["package.json"] = (json.dumps(package, indent=2) + "\n").encode()
         plan["compatibility"] = []
         for name, data in sorted(contents.items()):
             _write(stage / "compat" / name, data)

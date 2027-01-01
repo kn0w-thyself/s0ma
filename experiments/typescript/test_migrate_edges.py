@@ -192,3 +192,18 @@ def test_comparator_rejects_retargeted_types_and_changed_exports():
     )
     blockers = json.loads(result.stdout)["blockers"]
     assert [s.split(":")[0] for s in blockers] == ["wrong provider", "wrong return", "missing export"]
+
+
+def test_regexp_literal_keeps_escapes_and_flags(tmp_path):
+    source = r"""const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}t/i;
+
+export function hasDate(text: string): boolean {
+  return DATE_PATTERN.test(text);
+}
+"""
+    files, _, values = evaluate(
+        tmp_path, {"dates.ts": source}, "dates.ts",
+        '[app.hasDate("2026-06-17T"), app.hasDate("xx-06-17T")]',
+    )
+    assert files["dates.ts"]["exports"] == ["hasDate"]
+    assert values == [True, False]

@@ -13,6 +13,7 @@ from test_commonjs import (
     prepend,
 )
 from test_dependencies import assert_refused
+from test_npm_lock import LOCK, set_json
 from test_installed import change, shop  # noqa: F401
 
 ESM_ONLY = {"exports": {".": CONDITIONS["import"]}}
@@ -87,3 +88,42 @@ def test_untraceable_loads_are_refused(shop, code, mention):  # noqa: F811
     lock(shop, DEFAULT, "money", MODULE_REQUIRE)
     prepend(shop / FOLDER / "index.cjs", code)
     assert_refused(shop, mention)
+
+
+@pytest.mark.parametrize("guarded", [True, False])
+def test_missing_optional_requires_a_real_catch(shop, guarded):  # noqa: F811
+    optional = {"s0ma-optional-fixture": "^1.0.0"}
+    lock(shop, REQUIRE, "money", CALLABLE)
+    set_json(shop / FOLDER / "package.json", ("optionalDependencies",), optional)
+    set_json(shop / LOCK, ("packages", FOLDER, "optionalDependencies"), optional)
+    attempt = 'require("s0ma-optional-fixture");'
+    code = "try { " + attempt + " } catch {}"
+    if not guarded:
+        code += "\ntry { const later = () => { " + attempt + " }; } catch {}"
+    prepend(shop / FOLDER / "index.cjs", code + "\n")
+    if guarded:
+        assert_works(shop)
+    else:
+        assert_refused(shop, "s0ma-optional-fixture")
+
+
+def test_builtin_reexport_does_not_create_named_esm_exports(shop):  # noqa: F811
+    files = {
+        "index.cjs": "module.exports = require('node:events');",
+        "index.d.cts": "export declare function EventEmitter(value: number): number;",
+    }
+    named = {"kind": "named", "from": LIB, "name": "EventEmitter"}
+    lock(shop, named, "money", files)
+    assert_refused(shop, "missing JS export EventEmitter")
+
+
+def test_esm_syntax_detection_only_when_package_type_is_absent(shop):  # noqa: F811
+    files = {
+        "index.js": "export function identity(value) { return value; }",
+        "index.d.mts": "export declare function identity(value: number): number;",
+    }
+    named = {"kind": "named", "from": LIB, "name": "identity"}
+    lock(shop, named, "money", files, {"main": "index.js", "types": "index.d.mts"})
+    assert_works(shop)
+    set_json(shop / FOLDER / "package.json", ("type",), "commonjs")
+    assert_refused(shop, "SyntaxError")

@@ -29,7 +29,9 @@ function literal(sf, node) {
 // A dependency on earlier local data survives the emitter's declaration
 // ordering. Never copy arbitrary expressions into a module initializer.
 function dataValue(sf, node, constants, shadowed) {
-  if (literal(sf, node)) return true;
+  // A regexp literal constructs a value without invoking user code.
+  // It is an object, so keep it out of the primitive computed-key set.
+  if (literal(sf, node) || node?.kind === K.RegularExpressionLiteral) return true;
   if (!node) return false;
   const data = child => dataValue(sf, child, constants, shadowed);
   if (node.kind === K.Identifier) return constants.has(node.text);

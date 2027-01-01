@@ -223,8 +223,9 @@ def test_inventory_is_independent_of_conversion(root):
 
 def test_published_entry_and_original_out_dir(root):
     package = {
-        "type": "module", "main": "./dist/app.js", "types": "./dist/app.d.ts",
-        "exports": {".": {"types": "./dist/app.d.ts", "default": "./dist/app.js"}},
+        "name": "quote-app", "type": "module", "main": "./dist/app.js", "types": "./dist/app.d.ts",
+        "exports": {".": {"types": "./dist/app.d.ts", "require": "./dist/app.js",
+                          "default": "./dist/pricing/index.js"}},
     }
     (root / "package.json").write_bytes(json.dumps(package).encode())
     config = {
@@ -242,12 +243,15 @@ def test_published_entry_and_original_out_dir(root):
     assert json.loads((out / "compat/package.json").read_bytes()) == dict(package, private=True)
     result = node(out, "--test", "compat/tests/app.test.mjs")
     assert result.returncode == 0, result.stderr
+    result = node(out / "compat", "-p", 'typeof require("quote-app").quote')
+    assert result.stdout.strip() == "function", result.stderr
     result = node(out, "-p", 'require("./compat").quote === require("./build/app.mjs").quote')
     assert result.stdout.strip() == "true", result.stderr
 
 
 @pytest.mark.parametrize("options", [
-    {"outDir": "../../escape"}, {"outDir": "node_modules/pkg"}, {"outDir": "tests"},
+    {"outDir": "dist"}, {"rootDir": "src", "outDir": "../../escape"},
+    {"rootDir": "src", "outDir": "node_modules/pkg"}, {"rootDir": "src", "outDir": "tests"},
     {"plugins": [{"name": "untrusted"}]}, {"rootDir": "other"}, {"target": "es5"},
 ])
 def test_project_rejects_unsafe_or_incompatible_config(root, options):

@@ -331,9 +331,9 @@ The original files stay in place. Discard the draft to undo the trial.
 
 Accept a .ts or .mts file or a directory of modules. Named exported
 functions become FUNCTION nerves, private functions become helpers, and
-interfaces and data constants become cells. Constants may use literals,
-arrays, plain records, earlier data constants and Object.freeze on a fresh
-record or array. Getters, spreads, arbitrary calls and shadowed Object.freeze
+interfaces and data constants become cells. Constants may use literals
+(including regular expressions), arrays, plain records, earlier data
+constants and Object.freeze on a fresh record or array. Getters, spreads, arbitrary calls and shadowed Object.freeze
 block conversion. Use named relative imports
 with .js or .mjs specifiers. Files must have unique stems after changing
 hyphens to underscores. Registered component names must remain unique
@@ -371,9 +371,10 @@ inside the original project. Repeating it is safe. A changed registration
 blocks conversion until you review the differences and move the old
 roster aside. Registration alone creates no declarations or score.
 
-Set type to module in package.json. Use src for production .ts or .mts
-files and tests for the original suite. Colocated .test and .spec files
-also count as tests. The inventory hashes code outside the roots, root
+Use src for production .ts, .mts or .cts files and tests for the original
+suite. Source packages may declare type module or commonjs. With no type,
+.ts files use CommonJS. The draft emits ES modules for the s0ma host.
+Colocated .test and .spec files also count as tests. The inventory hashes code outside the roots, root
 configuration and assets under the roots. It excludes .git, .s0ma and
 node_modules. The scan accepts up to 20,000 entries and 64 MiB of inputs,
 with no symlinks. An unsupported production file blocks the entire draft.
@@ -385,19 +386,21 @@ The leaf restrictions above still apply with these additions.
 * Use locked npm default, named and namespace imports. Give a local
   binding the same meaning across files. For CommonJS sources, use
   import price = require("price-lib") to preserve the require condition.
-  Raw module.exports assignments and untyped .cjs sources are unsupported. The draft copies the lock and
-  selected dependency files into its own node_modules. Project scripts,
-  test-only dependencies, assets and other configuration are not copied.
+  Raw module.exports assignments and untyped .cjs sources are unsupported.
+  The draft copies the lock and selected dependency files into its own
+  node_modules. It leaves out scripts, test-only package files, assets
+  and unrelated configuration.
   Review the dependency list before any reinstall or distribution.
 * compat preserves relative test paths and exports only the original API
   at each .js, .cjs or .mjs path. A CommonJS caller can require the matching
   entry on Node 22.20.0. Plain tsconfig.json can select the same source
-  directory via include and rootDir, plus a separate relative outDir.
-  Corresponding entry points are available in both layouts. The compatibility
-  package preserves explicit main, types, typings and exports destinations
-  pointing to these files. Unmatched entries block the conversion.
-  Use your existing test runner for TypeScript
-  tests. Check test fixtures, tooling and import paths before comparing
+  directory via include and rootDir. Set rootDir explicitly when you
+  specify a relative outDir. Both layouts get compatible entry points.
+  The compatibility package keeps the package name, explicit main, types,
+  typings and exports paths and the order of export conditions. Unmatched
+  entries, bin scripts and package-internal imports block conversion.
+  Use your existing test runner for TypeScript tests. Check test
+  fixtures, tooling and import paths before comparing
   both runs. The receipt lists compatibility hashes at conversion time.
 
 Only the converted src and tests roots count toward s0ma verification and
@@ -446,7 +449,10 @@ the tools because the installed-dependency inventory format has changed.
 The output is still ESM. On the pinned Node 22.20.0 a CommonJS caller can
 use require('./build/host.mjs').start({tests:true}) and await its promise.
 CommonJS package scanning follows literal require calls, local JSON and
-statically detectable re-exports. Properties assigned at runtime, cyclic
+statically detectable re-exports. A missing optional dependency must be
+declared and every require of it guarded by try/catch. A .js file without
+an explicit package type can use module syntax on the pinned host.
+Properties assigned at runtime, cyclic
 initialization and the behavior of functions require trusted runtime tests.
 Computed or indirect loaders, native addons, linked workspaces, install
 hooks and direct Node builtin bindings are outside the preview.
