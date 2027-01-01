@@ -1,5 +1,5 @@
 {
-  "name": "s0ma-typescript-feasibility",
+  "name": "s0ma-typescript-tools-local",
   "private": true,
   "type": "module",
   "scripts": {
@@ -7,7 +7,17 @@
     "types": "tsc --strict --noEmit --target es2022 --module nodenext --lib ES2022,DOM ../../packages/s0ma-core-ts/consumer.mts",
     "measure": "uv run --project ../.. python measure.py"
   },
-  "devDependencies": {
+  "version": "0.0.0-experimental",
+  "license": "Apache-2.0",
+  "files": [
+    "analyze.mjs",
+    "actions.mjs",
+    "fixtures/shop/package.json",
+    "fixtures/shop/src/*.s0ma",
+    "fixtures/shop/tests/*.s0ma",
+    "NOTICE"
+  ],
+  "dependencies": {
     "typescript": "7.1.2"
   }
 }

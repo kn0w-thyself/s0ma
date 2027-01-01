@@ -1,0 +1,623 @@
+"""Create, check, build or inspect an experimental TypeScript project on Node ESM."""
+
+from __future__ import annotations
+
+import json
+import re
+import shutil
+import subprocess
+import tempfile
+from pathlib import Path
+from typing import TYPE_CHECKING, Any
+
+from s0ma_dsl.ast_nodes.enums import Relation
+from s0ma_dsl.ast_nodes.nodes import GanglionDecl, TestDecl
+from s0ma_dsl.codegen.build_manifest import (
+    BuildManifest,
+    ModuleManifestEntry,
+    compute_file_hash,
+)
+from s0ma_dsl.codegen.self_context import emit_self_context_artifacts
+from s0ma_dsl.graph_export import inventory_freshness
+from s0ma_dsl.ir.builder import build_ir
+from s0ma_dsl.ir.inspection import TYPESCRIPT_ENVELOPE
+from s0ma_dsl.parser import body_extractor as bodies
+from s0ma_dsl.parser import s0ma_parser as parser
+from s0ma_dsl.parser.binding import BodyBinding
+from s0ma_dsl.resolver import dependency
+from s0ma_dsl.semantic.derived_edges import DerivedEdge
+from s0ma_dsl.targets import discover_target
+from s0ma_dsl.typescript.publish import prior_build, publish
+from s0ma_dsl.typescript.toolchain import TYPESCRIPT as TS_VERSION
+from s0ma_dsl.typescript.toolchain import node_env, toolchain
+
+if TYPE_CHECKING:
+    from collections.abc import Iterator
+
+    from s0ma_dsl.ast_nodes.enums import Kind
+    from s0ma_dsl.ast_nodes.nodes import CellDecl, NerveDecl, S0maModule
+    from s0ma_dsl.config import StrictnessMode
+    from s0ma_dsl.parser.binding import Diagnostics
+
+SCHEMA = "s0ma-build-manifest@2-experiment"
+
+
+def encoded(value: object) -> str:
+    return json.dumps(value, ensure_ascii=False, sort_keys=True, indent=2) + "\n"
+
+
+def extract(body: str, filename: str, line: int) -> bodies.BodyInfo:
+    rows = body.replace("\r\n", "\n").split("\n")
+    for offset, row in enumerate(rows):
+        if row and not row.startswith("    "):
+            raise ValueError(f"{filename}:{line + offset}: ambiguous body indentation")
+    canonical = "\n".join(row[4:] for row in rows)
+    if not canonical.strip():
+        raise ValueError(f"{filename}:{line}: empty TypeScript body")
+    return bodies.BodyInfo(bodies.BodyType.UNKNOWN, body, canonical)
+
+
+def validate_text(
+    info: bodies.BodyInfo, name: str, path: str, line: int, mode: StrictnessMode
+) -> Diagnostics:
+    # Syntax and type checks need the complete virtual program.
+    if "\x00" in info.dedented_text:
+        raise ValueError(f"{path}:{line}: unexpected NUL in {name}")
+    return []
+
+
+def validate_component(
+    info: bodies.BodyInfo,
+    declaration: str,
+    name: str,
+    kind: Kind | None,
+    path: str,
+    line: int,
+    mode: StrictnessMode,
+) -> Diagnostics:
+    if declaration == "helper":
+        raise ValueError(f"{path}:{line}: unsupported helper {name}")
+    return validate_text(info, name, path, line, mode)
+
+
+TYPESCRIPT = BodyBinding(extract, validate_component, validate_text)
+
+
+# Preserve none and pending markers through the canonical model. Only values
+# that need a host capability are refused here.
+UNSUPPORTED_FIELDS = {
+    "dataclass_invariants": "dataclass_invariants",
+    "expected_exceptions": "expected_exceptions",
+    "raises": "raises",
+    "internal_helpers": "internal",
+    "serves_as": "serves_as",
+    "consumes_via_dict": "consumes_via_dict",
+    "declares_attributes": "declares_attributes",
+    "mocks": "mocks",
+}
+
+
+def parse(text: str, path: str) -> S0maModule:
+    module = parser.parse_s0ma(text, path, _binding=TYPESCRIPT)
+    if (
+        module.helpers
+        or module.integrations
+        or module.axons
+        or module.module.requires
+        or module.module.soft_requires
+        or module.module.deferred_requires
+        or module.module.runtime_only_requires
+    ):
+        raise ValueError(f"{path}: unsupported declaration or external dependency")
+    for decl in module.all_declarations:
+        for key, spelling in UNSUPPORTED_FIELDS.items():
+            if getattr(decl, key, None):
+                raise ValueError(
+                    f"{path}:{decl.location.start_line if decl.location else 1}: "
+                    f"{getattr(decl, 'name', 'declaration')} uses unsupported "
+                    f"TypeScript field {spelling}"
+                )
+    return module
+
+
+def unit(path: str, text: str, m: S0maModule, modules: dict[str, S0maModule]) -> dict[str, Any]:
+    name = m.module.name
+    if not re.fullmatch(r"[A-Za-z_][A-Za-z_0-9]*", name) or name.lower() in {
+        "dispatch",
+        "inspect",
+        "host",
+    }:
+        raise ValueError(f"{path}: reserved or invalid module name")
+    starts = {d.start_line: d.body_start_line for d in parser._split_declarations(text, path)}
+    rows: list[str] = []
+    lines: list[int | None] = []
+    parts: list[dict[str, object]] = []
+
+    def emit(content: str, start: int | None = None) -> None:
+        for i, row in enumerate(content.split("\n")):
+            rows.append(row)
+            lines.append(None if start is None else start + i)
+
+    for item in m.module.uses:
+        dep, symbol = item.qualified_name.rsplit(".", 1)
+        if dep not in modules:
+            raise ValueError(f"{path}: missing module {dep}")
+        provider = modules[dep]
+        if symbol not in provider.module.exports:
+            raise ValueError(f"{path}: {symbol} is not exported")
+        type_only = any(c.name == symbol and c.kind.value == "MODEL" for c in provider.cells)
+        binding = symbol if not item.alias else f"{symbol} as {item.alias}"
+        emit(f'import {"type " if type_only else ""}{{ {binding} }} from "./{dep}.mjs";')
+
+    wiring: dict[str, list[str]] = {}
+    if m.ganglia:
+        emit('import { observed } from "./dispatch.mjs";')
+    for watcher in m.ganglia:
+        if (
+            watcher.scope.value != "FUNCTION_BOUNDARY"
+            or not watcher.body
+            or not set(watcher.watches) <= set(watcher.observes)
+        ):
+            raise ValueError(f"{path}: unsupported watcher")
+        for target in watcher.observes:
+            if target not in {n.name for n in m.nerves}:
+                raise ValueError(f"{path}: only local nerves can be observed")
+            wired = {
+                "name": name + "::" + watcher.name,
+                "watches": target in watcher.watches,
+            }
+            wiring.setdefault(target, []).append(
+                "{..." + json.dumps(wired) + ", evaluate: " + watcher.name + "}"
+            )
+
+    exports, records = [], []
+    components: list[CellDecl | NerveDecl | GanglionDecl | TestDecl] = [
+        *m.cells,
+        *m.nerves,
+        *m.ganglia,
+        *m.tests,
+    ]
+    for d in components:
+        kind = (
+            "TEST"
+            if isinstance(d, TestDecl)
+            else "GANGLION"
+            if isinstance(d, GanglionDecl)
+            else d.kind.value
+        )
+        if (
+            d.location is None
+            or not d.body
+            or kind
+            not in {
+                "FUNCTION",
+                "SERVICE",
+                "ADAPTER",
+                "MODEL",
+                "CONSTANT",
+                "TEST",
+                "GANGLION",
+            }
+        ):
+            raise ValueError(f"{path}: unsupported component {d.name}")
+        component_id = f"{name}::{d.name}"
+        wrapped = d.name in wiring
+        parts.append({"name": d.name, "kind": kind, "wrapped": wrapped})
+        if wrapped:
+            emit(f'const {d.name} = observed("{component_id}",')
+        emit(d.body, starts[d.location.start_line])
+        if wrapped:
+            emit(", [" + ", ".join(wiring[d.name]) + "]);")
+        type_only = kind == "MODEL"
+        value = "undefined" if type_only else d.name
+        records.append(f'{{id:"{component_id}",kind:"{kind}",value:{value}}}')
+        if d.name in m.module.exports:
+            exports.append(("type " if type_only else "") + d.name)
+    emit("export { " + ", ".join(exports) + " };")
+    emit("export const __s0ma = [" + ", ".join(records) + "];")
+    return {
+        "name": name,
+        "path": path,
+        "lines": lines,
+        "parts": parts,
+        "text": "\n".join(rows) + "\n",
+    }
+
+
+def project(source: Path) -> Path:
+    target = discover_target(source)
+    if target is None:
+        raise ValueError(f"{source}: no TypeScript project")
+    if target.language != "typescript":
+        raise ValueError(f"{target.root}: Python project, use s0ma directly")
+    defaults: dict[str, object] = {
+        "language": "typescript",
+        "runtime": "node",
+        "source_roots": ["src"],
+        "test_roots": ["tests"],
+        "build_dir": "build",
+        "mode": "dev",
+    }
+    for key, value in target.settings.items():
+        if defaults.get(key) != value:
+            raise ValueError(
+                f"{target.root}: unsupported experiment setting {key}={value!r}. "
+                f"This preview supports {defaults[key]!r}."
+            )
+    return target.root
+
+
+def validate_tsconfig(root: Path) -> None:
+    config = root / "tsconfig.json"
+    if config.is_symlink():
+        raise ValueError("tsconfig.json must be a regular file in the project")
+    if not config.exists():
+        return
+    # The virtual compiler always uses these settings. Never load a plugin,
+    # follow extends or use a tsconfig to expand the approved input files.
+    options: dict[str, Any] = {
+        "strict": True,
+        "target": "ES2022",
+        "module": "NodeNext",
+        "moduleResolution": "NodeNext",
+        "sourceMap": True,
+        "declaration": True,
+        "noEmitOnError": True,
+        "types": [],
+    }
+    data = json.loads(config.read_text(encoding="utf-8-sig"))
+    if not isinstance(data, dict) or data.keys() - {"compilerOptions"}:
+        raise ValueError("tsconfig.json supports only compilerOptions")
+    supplied = data.get("compilerOptions", {})
+    if not isinstance(supplied, dict):
+        raise ValueError("tsconfig.json compilerOptions must be an object")
+    for key, value in supplied.items():
+        if (
+            key not in options
+            or type(value) is not type(options[key])
+            or (
+                value != options[key]
+                and not (isinstance(value, str) and value.casefold() == options[key].casefold())
+            )
+        ):
+            raise ValueError(f"tsconfig.json: unsupported compiler option {key}={value!r}")
+
+
+def source_files(root: Path) -> Iterator[Path]:
+    for folder in ("src", "tests"):
+        base = root / folder
+        if base.is_symlink():
+            raise ValueError(f"{folder}: linked source root")
+        for f in sorted(base.rglob("*.s0ma")):
+            if not f.is_file() or f.is_symlink() or not f.resolve().is_relative_to(base.resolve()):
+                raise ValueError(f"{f.name}: unsafe source path")
+            if project(f) != root.resolve():
+                raise ValueError(f"{f.name}: mixed project roots")
+            yield f
+
+
+def compile_project(root: Path) -> tuple[list[ModuleManifestEntry], dict[str, str]]:
+    if project(root) != root.resolve():
+        raise ValueError("expected a project root")
+    validate_tsconfig(root)
+    modules: dict[str, S0maModule] = {}
+    sources: dict[str, tuple[str, str]] = {}
+    seen_names = set()
+    for f in source_files(root):
+        path = f.relative_to(root).as_posix()
+        text = f.read_text(encoding="utf-8")
+        m = parse(text, path)
+        name = m.module.name
+        if name.casefold() in seen_names:
+            raise ValueError(f"{path}: duplicate module")
+        if name != f.stem:
+            raise ValueError(f"{path}: module name must match file stem")
+        if path.startswith("src/") and m.tests:
+            raise ValueError(f"{path}: test declarations require a test module")
+        seen_names.add(name.casefold())
+        modules[name] = m
+        sources[name] = (path, text)
+    if not any(path.startswith("src/") for path, _ in sources.values()):
+        raise ValueError("empty project")
+    for name, m in modules.items():
+        if sources[name][0].startswith("src/"):
+            for use in m.module.uses:
+                owner = use.qualified_name.rpartition(".")[0]
+                if owner in sources and sources[owner][0].startswith("tests/"):
+                    raise ValueError(f"{name}: production cannot use test module {owner}")
+    units = [unit(*sources[n], m, modules) for n, m in modules.items()]
+    examples: list[dict[str, Any]] = []
+    for n, m in modules.items():
+        for example in m.examples:
+            if example.runs_in != "standalone" or not re.fullmatch(r"[A-Za-z_]\w*", example.name):
+                raise ValueError("only standalone examples supported")
+            path, text = sources[n]
+            start = next(
+                d.body_start_line
+                for d in parser._split_declarations(text, path)
+                if example.location is not None and d.start_line == example.location.start_line
+            )
+            if start is None:
+                raise ValueError(f"{path}: missing example body")
+            body = example.python_body
+            examples.append(
+                {
+                    "name": f"{n}.example.{example.name}",
+                    "path": path,
+                    "example": True,
+                    "text": body,
+                    "lines": [start + i for i in range(len(body.splitlines()))],
+                }
+            )
+    if not shutil.which("node"):
+        raise ValueError("Node is missing. Put the tested Node 22.20.0 executable on PATH.")
+    tools = toolchain().tools
+    result = subprocess.run(
+        ["node", str(tools / "analyze.mjs")],
+        input=json.dumps(units + examples),
+        text=True,
+        capture_output=True,
+        timeout=25,
+        cwd=tools,
+        env=node_env(),
+        encoding="utf-8",
+    )
+    if result.returncode:
+        raise ValueError(result.stderr)
+    facts = json.loads(result.stdout)
+    if "diagnostics" in facts:
+        raise TypeScriptDiagnosticsError(facts["diagnostics"])
+    evidence = {}
+    for name in modules:
+        relations = frozenset(
+            (
+                edge["source"].split("::")[1],
+                edge["target"].split("::")[1],
+                Relation(edge["relation"]),
+            )
+            for edge in facts["edges"]
+            if edge["source"].startswith(name + "::")
+        )
+        evidence[name] = dependency.ModuleEvidence(frozenset(facts["references"][name]), relations)
+    errors = dependency.resolve_dependencies(modules, check_imports=False, evidence=evidence)
+    if errors:
+        raise ValueError(
+            "resolution or missing symbol evidence: " + str([e.message for e in errors])
+        )
+    files = facts["artifacts"]
+    for unit_example in examples:
+        files[unit_example["name"] + ".s0ma.map"] = encoded(
+            {"source": unit_example["path"], "lines": unit_example["lines"]}
+        )
+    entries = []
+    for u in units:
+        name = u["name"]
+        m = modules[name]
+        path, text = sources[name]
+        output = name + ".mjs"
+        ir_name, mapping = name + ".s0ma.json", name + ".s0ma.map"
+        authored = build_ir(
+            m, source_file=path, source_text=text, transpiled_file=output
+        ).to_dict()["edges"]["authored"]
+        declared = {(e["source"], e["target"], e["relation"]) for e in authored}
+        seen = {
+            (e["source"], e["target"], e["relation"], e["origin"])
+            for e in facts["edges"]
+            if e["source"].startswith(name + "::")
+        }
+        missing = declared - {(s, t, r) for s, t, r, _ in seen}
+        if missing:
+            raise ValueError(f"{path}: missing symbol evidence {sorted(missing)}")
+        derived = [
+            DerivedEdge(s.split("::")[1], t.split("::")[1], t, Relation(r), origin)
+            for s, t, r, origin in sorted(seen)
+            if (s, t, r) not in declared
+        ]
+        ir = build_ir(
+            m, derived_edges=derived, source_file=path, source_text=text, transpiled_file=output
+        ).to_dict()
+        files[ir_name] = encoded(
+            {
+                "schema_version": TYPESCRIPT_ENVELOPE,
+                "language": "typescript",
+                "runtime": "node",
+                "model": ir,
+            }
+        )
+        files[mapping] = encoded({"source": path, "lines": u["lines"]})
+        role = "test" if path.startswith("tests/") else "source"
+        entries.append(
+            ModuleManifestEntry(
+                name,
+                path,
+                output,
+                ir_name,
+                mapping,
+                compute_file_hash(text),
+                compute_file_hash(files[output]),
+                role,
+            )
+        )
+    return entries, files
+
+
+def dependency_order(entries: list[ModuleManifestEntry], files: dict[str, str]) -> list[str]:
+    """Stable dependency-first order, checked independently by the Node host."""
+    requires: dict[str, list[str]] = {}
+    for entry in entries:
+        model = json.loads(files[entry.ir])["model"]
+        uses = model["imports"]["uses"].get("value") or []
+        requires[entry.name] = sorted({item.split(".")[0] for item in uses})
+    active: set[str] = set()
+    ordered: dict[str, None] = {}
+
+    def visit(name: str) -> None:
+        if name in active:
+            raise ValueError(f"cyclic module dependency at {name}")
+        if name not in ordered:
+            active.add(name)
+            for target in requires[name]:
+                visit(target)
+            active.remove(name)
+            ordered[name] = None
+
+    for name in sorted(requires):
+        visit(name)
+    return list(ordered)
+
+
+def build(root: Path, dest: Path, *, replace: bool = False) -> dict[str, Any]:
+    if not replace and (dest.exists() or dest.is_symlink()):
+        raise FileExistsError(f"{dest}: choose a new build directory")
+    previous = prior_build(dest)
+    if previous is not None:
+        verify_inventory(dest)
+    entries, files = compile_project(root)
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=dest.parent) as scratch:
+        staging = Path(scratch) / "build"
+        staging.mkdir()
+        manifest = write_build(entries, files, staging)
+        verify_inventory(staging)
+        publish(staging, dest, expected=previous)
+        return manifest
+
+
+def verify_inventory(dest: Path) -> None:
+    """Run the trusted installed verifier, never a script from the build."""
+    result = subprocess.run(
+        [
+            "node",
+            "--input-type=module",
+            "-e",
+            'import { verify } from "./host.mjs"; verify(new URL(process.argv[1]));',
+            dest.resolve().as_uri() + "/",
+        ],
+        capture_output=True,
+        encoding="utf-8",
+        timeout=15,
+        cwd=toolchain(compiler=False).runtime,
+        env=node_env(),
+    )
+    if result.returncode:
+        raise ValueError(result.stderr[:2048])
+
+
+def write_build(
+    entries: list[ModuleManifestEntry], files: dict[str, str], dest: Path
+) -> dict[str, Any]:
+    binding = toolchain()
+    tools = binding.tools
+    for filename, data in files.items():
+        if Path(filename).name != filename or filename in {"", ".", ".."} or "\\" in filename:
+            raise ValueError("Invalid output filename")
+        (dest / filename).write_bytes(data.encode())
+    for runtime in ("dispatch.mjs", "inspect.mjs", "host.mjs"):
+        shutil.copyfile(binding.runtime / runtime, dest / runtime)
+    refs = emit_self_context_artifacts(dest, entries)
+    manifest = {
+        "schema": SCHEMA,
+        "language": "typescript",
+        "runtime": "node",
+        "toolchain": {
+            "node": subprocess.check_output(
+                ["node", "--version"], text=True, timeout=5, env=node_env(), cwd=tools
+            ).strip(),
+            "typescript": TS_VERSION,
+        },
+        "topological_import_order": dependency_order(entries, files),
+        "modules": [e.to_dict() for e in entries],
+        "self_context": refs.to_dict(),
+        "hashes": {p.name: compute_file_hash(p.read_bytes()) for p in dest.iterdir()},
+    }
+    (dest / "build.s0ma.json").write_bytes(encoded(manifest).encode())
+    return manifest
+
+
+def freshness(root: Path, dest: Path) -> dict[str, Any]:
+    """Inspect source and inventory drift without importing any built application."""
+    if dest.is_symlink():
+        raise ValueError("Linked TypeScript build directory")
+    root, dest = root.resolve(), dest.resolve()
+    if dest.parent != root:
+        raise ValueError("view expects a build directly under its project")
+    verify_inventory(dest)
+    raw = json.loads((dest / "build.s0ma.json").read_text(encoding="utf-8"))
+    if (raw["schema"], raw["language"], raw["runtime"]) != (
+        SCHEMA,
+        "typescript",
+        "node",
+    ):
+        raise ValueError("wrong target")
+    modules = tuple(ModuleManifestEntry(**data) for data in raw["modules"])
+    if not modules or len({m.name for m in modules}) != len(modules):
+        raise ValueError("invalid module inventory")
+    for m in modules:
+        src = Path(m.source)
+        if (
+            m.role not in ("source", "test")
+            or not src.parts
+            or src.is_absolute()
+            or ".." in src.parts
+            or not (root / src).resolve().is_relative_to(root)
+            or src.parts[0] != ("src" if m.role == "source" else "tests")
+            or src.suffix != ".s0ma"
+        ):
+            raise ValueError("invalid source path or role")
+    if {m.ir for m in modules} != {
+        p.name for p in dest.glob("*.s0ma.json") if p.name != "build.s0ma.json"
+    }:
+        raise ValueError("unmanaged IR")
+    for m in modules:
+        path = dest / m.ir
+        if path.is_symlink() or compute_file_hash(path.read_bytes()) != raw["hashes"][m.ir]:
+            raise ValueError("IR drift")
+    validate_tsconfig(root)
+    metadata = BuildManifest(SCHEMA, root.name, dest.name, "experiment", modules=modules)
+    freshness = inventory_freshness(metadata, root)
+    existing = {entry.source for entry in modules}
+    additions = {
+        f.stem for f in source_files(root) if f.relative_to(root).as_posix() not in existing
+    }
+    if additions:
+        freshness["stale_modules"] = sorted(set(freshness["stale_modules"]) | additions)
+        freshness["status"] = "stale"
+    return freshness
+
+
+def view(root: Path, dest: Path) -> dict[str, Any]:
+    from s0ma_dsl.graph_export import collect_graph
+
+    status = freshness(root, dest)
+    graph = collect_graph(dest, detail="full")
+    graph["freshness"] = status
+    return graph
+
+
+def scaffold(destination: Path) -> None:
+    if destination.exists() or destination.is_symlink():
+        raise ValueError(f"{destination} already exists. Choose a new directory.")
+    template = toolchain(compiler=False).tools / "fixtures/shop"
+    sources = list(source_files(template))
+    if not sources:
+        raise ValueError("Missing TypeScript service template")
+    destination.mkdir(parents=True)
+    shutil.copyfile(template / "package.json", destination / "package.json")
+    for source in sources:
+        target = destination / source.relative_to(template)
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(source, target)
+
+
+class TypeScriptDiagnosticsError(ValueError):
+    def __init__(self, findings: list[dict[str, Any]]) -> None:
+        self.findings = findings
+        super().__init__(encoded(findings))
+
+    def describe(self) -> Iterator[str]:
+        for item in self.findings:
+            label = "generated " if item["generated"] else ""
+            yield (
+                f"{label}{item['file']}:{item['line']}:{item['column']}: "
+                f"TS{item['code']} {item['text']}"
+            )

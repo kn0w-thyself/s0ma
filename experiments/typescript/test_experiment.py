@@ -635,7 +635,7 @@ def test_build_preflight_and_changes_to_inventory(tmp_path, monkeypatch):
 
 
 def test_staged_output_rejected_before_publication(tmp_path, monkeypatch):
-    import probe
+    from s0ma_dsl.typescript import compiler as probe
 
     root = fixture(tmp_path)
     dest = root / "build"

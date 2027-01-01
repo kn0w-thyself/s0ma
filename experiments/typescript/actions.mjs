@@ -2,7 +2,9 @@
 import { createHash } from 'node:crypto';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { start, verify } from '../../packages/s0ma-core-ts/host.mjs';
+// Both packages are installed under the same trusted prefix. The source tree
+// has a different layout, selected by the Python toolchain before execution.
+const { start, verify } = await import(process.env.S0MA_TS_HOST ?? 's0ma-core-ts-local');
 
 const [, , operation, location, expected, receipt, example] = process.argv;
 const root = new URL(location);
