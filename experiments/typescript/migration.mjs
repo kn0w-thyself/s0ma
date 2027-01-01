@@ -144,6 +144,23 @@ function classify(sf, stmt, exported, block, constants, shadowed) {
   if (extra.some(m => m.kind === K.DefaultKeyword))
     return block(stmt, 'default export is not supported');
   if (extra.length) return block(stmt, 'declaration modifier is not supported');
+  if (stmt.kind === K.ClassDeclaration && sources.classes) {
+    if (!stmt.name?.text) return block(stmt, 'expected a named class');
+    const base = stmt.heritageClauses?.find(c => c.token === K.ExtendsKeyword);
+    if (base && base.types[0]?.expression.kind !== K.Identifier)
+      return block(stmt, 'class extends must name a base directly');
+    let eager = false;
+    for (const member of stmt.members) {
+      if (member.kind === K.ClassStaticBlockDeclaration ||
+          member.name?.kind === K.ComputedPropertyName)
+        return block(member, 'static blocks and computed class members are unsupported');
+      if (member.initializer && member.modifiers?.some(m => m.kind === K.StaticKeyword) &&
+          !dataValue(sf, member.initializer, constants, shadowed)) eager = true;
+    }
+    if (eager && !sources.allowInitializers)
+      return block(stmt, 'computed static initialization requires --allow-initializers');
+    return ['SERVICE', stmt.name.text, eager];
+  }
   if (stmt.kind === K.FunctionDeclaration) {
     if (!stmt.name?.text) return block(stmt, 'anonymous function is not supported');
     if (!stmt.body) return block(stmt, 'overload or bodyless function is not supported');

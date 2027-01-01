@@ -1,6 +1,6 @@
 Topic: concept:nerve
 Release: 0.18.1 (preview)
-Snapshot: sha256:58b406fa44926a28
+Snapshot: sha256:88c25927f04ccee8
 Examples: none recorded
 Decided by: authority:spec/nerve-declaration
 

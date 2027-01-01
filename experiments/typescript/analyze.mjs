@@ -191,6 +191,14 @@ function analyze(program) {
       if (part.kind === 'MODEL') {
         if (decl.kind !== K.InterfaceDeclaration && decl.kind !== K.TypeAliasDeclaration)
           throw Error('Expected interface or type alias ' + id);
+      } else if (part.kind === 'SERVICE' && decl.kind === K.ClassDeclaration) {
+        if (part.wrapped || decl.modifiers?.length ||
+            decl.members.some(m => m.kind === K.ClassStaticBlockDeclaration ||
+              m.name?.kind === K.ComputedPropertyName) ||
+            decl.heritageClauses?.some(c => c.token === K.ExtendsKeyword &&
+              c.types[0]?.expression.kind !== K.Identifier))
+          throw Error('Expected an unobserved concrete class with a simple base ' + id);
+        functions.push({id, fn: decl});
       } else if (part.kind === 'EXCEPTION') {
         const bases = decl.heritageClauses;
         const parent = bases?.[0]?.types?.[0]?.expression;
@@ -234,12 +242,29 @@ function analyze(program) {
       node.forEachChild(signature);
     }
     function visit(node) {
-      if (node.kind === K.CallExpression && node.expression.kind === K.Identifier)
+      if ((node.kind === K.CallExpression || node.kind === K.NewExpression) &&
+          node.expression.kind === K.Identifier)
         reference(node.expression, 'CALLS', 'body_call');
       if (node.kind === K.ShorthandPropertyAssignment)
         reference(node.name, 'READS', 'constant_reference', checker.getShorthandAssignmentValueSymbol(node));
       if (node.kind === K.Identifier) reference(node, 'READS', 'constant_reference');
       node.forEachChild(visit);
+    }
+    if (fn.kind === K.ClassDeclaration) {
+      for (const clause of fn.heritageClauses ?? []) {
+        for (const base of clause.types) {
+          if (base.expression) reference(base.expression, 'TYPE_USES', 'function_signature');
+          signature(base);
+        }
+      }
+      for (const member of fn.members) {
+        for (const parameter of member.parameters ?? []) {
+          if (parameter.type) signature(parameter.type);
+        }
+        if (member.type) signature(member.type);
+        visit(member);
+      }
+      continue;
     }
     for (const parameter of fn.parameters) {
       if (parameter.type) signature(parameter.type);

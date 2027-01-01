@@ -251,6 +251,9 @@ def unit(
         *m.ganglia,
         *m.tests,
     ]
+    # Class declarations and constants have temporal dead zones. Keep their
+    # relative definition order, including static field initializers.
+    components.sort(key=lambda part: part.location.start_line if part.location else 0)
     for d in components:
         kind = (
             "TEST"

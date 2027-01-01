@@ -1310,7 +1310,7 @@
     "build_channel": "preview",
     "model_schema": "s0ma-docs-model@1",
     "release_version": "0.26.1",
-    "snapshot_hash": "sha256:689f95c987f8b2f5"
+    "snapshot_hash": "sha256:a7ae4e8f08f564cd"
   },
   "totals": {
     "covered": 372,

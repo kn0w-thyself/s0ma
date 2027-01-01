@@ -7,7 +7,7 @@ const ROOT = '/shape/';
 const REGISTRY = '__s0ma';
 const TRIVIA = /^(?:\s|\/\*[\s\S]*?\*\/|\/\/[^\r\n\u2028\u2029]*)+/;
 const KINDS = new Map([[SyntaxKind.InterfaceDeclaration, 'interface'],
-  [SyntaxKind.TypeAliasDeclaration, 'type'],
+  [SyntaxKind.TypeAliasDeclaration, 'type'], [SyntaxKind.ClassDeclaration, 'class'],
   [SyntaxKind.FunctionDeclaration, 'function'], [SyntaxKind.VariableStatement, 'const']]);
 
 class Unsupported extends Error {}

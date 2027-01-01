@@ -83,10 +83,10 @@ def _declaration(part: dict[str, Any]) -> str:
     schema: {_PENDING}
     invariants: none
     covered_by: none"""
-    elif kind == "FUNCTION":
+    elif kind in {"FUNCTION", "SERVICE"}:
         header = f"""nerve {name} :: DOMAIN
-    kind: FUNCTION
-    visibility: PUBLIC
+    kind: {kind}
+    visibility: {access}
     intent: {_PENDING}
     expects: {_PENDING}
     guarantees: {_PENDING}
@@ -129,7 +129,7 @@ def _render(
         if key not in modules or not _IDENTIFIER.fullmatch(ref["alias"]):
             raise ValueError(f"{path}: unsupported relative import {ref['from']}")
         if ref["typeOnly"] and (key, ref["symbol"]) not in models:
-            raise ValueError(f"{path}: only MODEL imports can be type-only")
+            raise ValueError(f"{path}: only MODEL and class imports can be type-only")
         targets[ref["from"]] = f"./{modules[key]}.mjs"
         use = f"{modules[key]}.{ref['symbol']}"
         if ref["alias"] != ref["symbol"]:
@@ -164,7 +164,7 @@ def _stage(
         (stage / "package.json").write_bytes(encoded(package).encode())
     models = {
         (item["path"], part["name"])
-        for item in files for part in item["declarations"] if part["kind"] == "MODEL"
+        for item in files for part in item["declarations"] if part["kind"] in ("MODEL", "SERVICE")
     }
     targets = {}
     for item, entry in zip(files, plan["files"], strict=True):
@@ -196,7 +196,7 @@ def migrate(
     source: Path, output: Path | None, *, apply: bool, project: bool = False,
     source_root: str | None = None, test_root: str | None = None, register: bool = False,
     inventory_only: bool = False, incremental: bool = False, allow_initializers: bool = False,
-    checked_indexes: bool = False,
+    checked_indexes: bool = False, classes: bool = False,
 ) -> dict[str, Any]:
     """Preview and apply run the same checks. Only a complete project may be published."""
     plan: dict[str, Any] = {
@@ -205,6 +205,8 @@ def migrate(
         "layer": "DOMAIN", "mode": "migration", "behavior_verified": False,
     }
     try:
+        if classes and (not project or inventory_only):
+            raise ValueError("--classes requires --project conversion")
         if checked_indexes and (not project or inventory_only):
             raise ValueError("--checked-indexes requires --project conversion")
         if allow_initializers and (not project or inventory_only):
@@ -258,6 +260,7 @@ def migrate(
                 "sources": sources, "project": True, "packageType": inputs.package_type,
                 "allowInitializers": allow_initializers, "aliases": inputs.aliases,
                 "checkedIndexes": inputs.checked_indexes, "directTypes": incremental,
+                "classes": classes,
             }
             files = _analyze(request)["files"]
             if incremental:

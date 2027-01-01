@@ -3754,6 +3754,10 @@ class S0maCLI:
             "--checked-indexes", action="store_true",
             help="Enable noUncheckedIndexedAccess in the input check and draft (--project)",
         )
+        migrate_ts.add_argument(
+            "--classes", action="store_true",
+            help="Convert named concrete TypeScript classes to SERVICE nerves (--project)",
+        )
         migrate_ts.add_argument("--source-root", help="Project sources relative to SOURCE (src)")
         migrate_ts.add_argument("--test-root", help="Project tests relative to SOURCE (tests)")
         migrate_ts.add_argument(
@@ -8111,6 +8115,7 @@ class S0maCLI:
             source_root=args.source_root, test_root=args.test_root,
             register=args.register, inventory_only=args.inventory, incremental=args.incremental,
             allow_initializers=args.allow_initializers, checked_indexes=args.checked_indexes,
+            classes=args.classes,
         )
         rows = [
             f"{item['path']} -> {item['destination']} ({', '.join(item['exports'])})"

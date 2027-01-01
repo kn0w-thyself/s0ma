@@ -37,6 +37,8 @@ Historical entries describe artifacts as they were named at the time.
   Preserve paired ESM and CommonJS entry points and checked indexed access.
   Pass `--checked-indexes` when a workspace inherits this setting. The
   generated registry no longer exposes private types in declarations.
+  Add `--classes` to migrate concrete named classes as services, preserving
+  constructor identity, private fields, inheritance and initialization order.
   Static verification rebuilds without executing the application. Verified
   projects use the Python scoring policy in a versioned TypeScript report. Authoring MCP
   can check and build TypeScript, then run trusted examples and verify

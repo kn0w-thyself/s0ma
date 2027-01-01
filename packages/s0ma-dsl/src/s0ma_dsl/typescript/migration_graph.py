@@ -53,8 +53,8 @@ def _binding(ref: dict[str, Any], exported: dict[str, str] | None) -> str | None
         return None
     if symbol not in exported:
         return f"{symbol} is not exported by {source}"
-    if ref["typeOnly"] and exported[symbol] != "MODEL":
-        return f"only MODEL imports can be type-only: {symbol} from {source}"
+    if ref["typeOnly"] and exported[symbol] not in ("MODEL", "SERVICE"):
+        return f"only MODEL and class imports can be type-only: {symbol} from {source}"
     return None
 
 
