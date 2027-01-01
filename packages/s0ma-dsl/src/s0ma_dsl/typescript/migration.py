@@ -191,7 +191,9 @@ def migrate(source: Path, output: Path | None, *, apply: bool) -> dict[str, Any]
                 raise ValueError("Choose an output directory outside the source")
         raw = _sources(source)
         files = _analyze([
-            {"path": path, "text": data.decode("utf-8").replace("\r\n", "\n")}
+            # ECMAScript treats CR CRLF as two line terminators. Replacing
+            # CRLF alone would leave a new CRLF and lose a template newline.
+            {"path": path, "text": re.sub(r"\r\n?", "\n", data.decode("utf-8"))}
             for path, data in raw.items()
         ])["files"]
         modules: dict[str, str] = {}

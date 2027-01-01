@@ -133,14 +133,14 @@ export function quote(item: Item, label: Label): number { return sum(item) + lab
 
 @pytest.mark.parametrize(
     "text",
-    ["a\n\n\n  b\n", "a  \n   \nb\n", "a\n---\nb\n", "a\r\n\r\nb\r\n"],
-    ids=["blank", "whitespace", "separator", "crlf"],
+    ["a\n\n\n  b\n", "a  \n   \nb\n", "a\n---\nb\n", "a\r\n\r\nb\r\n", "a\r\r\nb"],
+    ids=["blank", "whitespace", "separator", "crlf", "cr-then-crlf"],
 )
 def test_template_text_is_preserved(tmp_path, text):
     code = f"export function banner(name: string): string {{\n  return `{text}${{name}}`;\n}}\n"
     _, _, value = evaluate(tmp_path, {"text.ts": code}, "text.ts", 'app.banner("x")')
     # JavaScript itself normalizes CRLF inside template literals.
-    assert value == text.replace("\r\n", "\n") + "x"
+    assert value == text.replace("\r\n", "\n").replace("\r", "\n") + "x"
 
 
 @pytest.mark.parametrize(

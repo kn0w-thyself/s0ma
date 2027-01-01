@@ -87,3 +87,17 @@ def test_every_edge_must_satisfy_its_range(locked):  # noqa: F811
     # The project's own range still accepts the shared helper.
     set_money(locked, "dependencies", {HELPER: "^3.0.0"})
     assert_refused(locked, "satisfy")
+
+
+def test_internal_import_map_can_target_a_builtin(locked):  # noqa: F811
+    package = locked / FOLDER
+    set_json(package / "package.json", ("imports",), {"#path": "path"})
+    change(
+        package / "dist/identity.js",
+        "return keep(price);",
+        'return basename("/price") === "price" ? keep(price) : -1;',
+    )
+    with (package / "dist/identity.js").open("ab") as script:
+        script.write(b'import { basename } from "#path";\n')
+    build(locked)
+    assert_host_accepts(locked)

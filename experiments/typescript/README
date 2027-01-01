@@ -365,7 +365,8 @@ and exported subpaths. Use a package-lock.json v3 and keep node_modules
 beside build. Reinstall with npm ci --ignore-scripts before rebuilding.
 
 The compiler checks the installed versions against the lock and declared
-ranges. It links ES modules without evaluating them and checks declared
+ranges. An npm override outside a declared range is refused.
+It links ES modules without evaluating them and checks declared
 value exports against runtime names. It uses only the selected
 packages' manifests and type declarations in the virtual compiler. It
 hashes the installed files of those packages, including nested or hoisted

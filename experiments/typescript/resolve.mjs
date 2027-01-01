@@ -41,16 +41,17 @@ function isESM(path) {
   return false;
 }
 function inspect(name, parent, owner) {
-  if (isBuiltin(name) && owner) {
+  const url = import.meta.resolve(name, pathToFileURL(parent));
+  // The package's own imports map can resolve #aliases to Node builtins.
+  if (isBuiltin(url) && owner) {
     // Only Node's own builtins supply export names. Do not import any
     // installed dependency or run an initializer during linking.
-    if (!modules.has(name)) {
-      const keys = new Set(['default', ...Object.keys(process.getBuiltinModule(name))]);
-      modules.set(name, new SyntheticModule([...keys], () => {}, {identifier: name}));
+    if (!modules.has(url)) {
+      const keys = new Set(['default', ...Object.keys(process.getBuiltinModule(url))]);
+      modules.set(url, new SyntheticModule([...keys], () => {}, {identifier: url}));
     }
-    return modules.get(name);
+    return modules.get(url);
   }
-  const url = import.meta.resolve(name, pathToFileURL(parent));
   const path = fileURLToPath(url);
   const pin = pins.get(path);
   const label = name + ' from ' + parent;
