@@ -26,6 +26,53 @@ function literal(sf, node) {
   return PRIMITIVE.has(node.kind);
 }
 
+// A dependency on earlier local data survives the emitter's declaration
+// ordering. Never copy arbitrary expressions into a module initializer.
+function dataValue(sf, node, constants, shadowed) {
+  if (literal(sf, node)) return true;
+  if (!node) return false;
+  const data = child => dataValue(sf, child, constants, shadowed);
+  if (node.kind === K.Identifier) return constants.has(node.text);
+  if ([K.ParenthesizedExpression, K.AsExpression, K.SatisfiesExpression].includes(node.kind))
+    return data(node.expression);
+  if (node.kind === K.ArrayLiteralExpression)
+    return [...node.elements].every(data);
+  if (node.kind === K.ObjectLiteralExpression) {
+    return [...node.properties].every(prop => {
+      if (prop.kind === K.ShorthandPropertyAssignment)
+        return !prop.objectAssignmentInitializer && data(prop.name);
+      if (prop.kind !== K.PropertyAssignment) return false;
+      const key = prop.name;
+      if (key.kind === K.ComputedPropertyName) {
+        const expr = key.expression;
+        if (!literal(sf, expr) &&
+            !(expr.kind === K.Identifier && constants.get(expr.text))) return false;
+      } else if (![K.Identifier, K.StringLiteral, K.NumericLiteral].includes(key.kind)) {
+        return false;
+      }
+      return data(prop.initializer);
+    });
+  }
+  if (node.kind === K.CallExpression && !shadowed) {
+    const fn = node.expression;
+    return fn.kind === K.PropertyAccessExpression && fn.name.text === 'freeze' &&
+      fn.expression.kind === K.Identifier && fn.expression.text === 'Object' &&
+      node.arguments.length === 1 &&
+      [K.ObjectLiteralExpression, K.ArrayLiteralExpression].includes(node.arguments[0].kind) &&
+      data(node.arguments[0]);
+  }
+  return false;
+}
+
+function shadowsObject(stmt) {
+  if (stmt.name?.text === 'Object') return true;
+  if (stmt.kind === K.VariableStatement)
+    return [...stmt.declarationList.declarations].some(d => d.name.text === 'Object');
+  const clause = stmt.importClause;
+  return clause?.name?.text === 'Object' || clause?.namedBindings?.name?.text === 'Object' ||
+    [...(clause?.namedBindings?.elements ?? [])].some(d => d.name.text === 'Object');
+}
+
 function readImport(sf, stmt, result, block) {
   const clause = stmt.importClause;
   const from = stmt.moduleSpecifier.text;
@@ -61,7 +108,7 @@ function readImport(sf, stmt, result, block) {
 }
 
 // Return [kind, name], or undefined after reporting why the shape is refused.
-function classify(sf, stmt, exported, block) {
+function classify(sf, stmt, exported, block, constants, shadowed) {
   const extra = [...(stmt.modifiers ?? [])].filter(m =>
     m.kind !== K.ExportKeyword && m.kind !== K.AsyncKeyword);
   if (extra.some(m => m.kind === K.DefaultKeyword))
@@ -80,8 +127,10 @@ function classify(sf, stmt, exported, block) {
     const list = stmt.declarationList;
     const decl = list.declarations[0];
     if (!sf.text.startsWith('const', list.getStart(sf)) || list.declarations.length !== 1 ||
-        decl.name.kind !== K.Identifier || !literal(sf, decl.initializer))
-      return block(stmt, 'expected a single const with a primitive literal value');
+        decl.name.kind !== K.Identifier || !dataValue(sf, decl.initializer, constants, shadowed))
+      return block(stmt, 'expected a single const initialized with plain data');
+    // Only primitive data may become a computed property name.
+    constants.set(decl.name.text, literal(sf, decl.initializer));
     return ['CONSTANT', decl.name.text];
   }
   if (stmt.kind === K.ExportDeclaration)
@@ -121,7 +170,8 @@ function inspect(sf, result) {
   const block = (node, reason) => {
     result.blockers.push((node ? 'line ' + lineAt(node.getStart(sf)) + ': ' : '') + reason);
   };
-  const names = new Set();
+  const names = new Set(), constants = new Map();
+  const shadowed = [...sf.statements].some(shadowsObject);
   let end = 0, last;
   // Hand every comment to a declaration, or report that it has no owner.
   function claim(start) {
@@ -145,7 +195,7 @@ function inspect(sf, result) {
       continue;
     }
     const modifier = stmt.modifiers?.find(m => m.kind === K.ExportKeyword);
-    const found = classify(sf, stmt, !!modifier, block);
+    const found = classify(sf, stmt, !!modifier, block, constants, shadowed);
     if (!found) continue;
     const [kind, name] = found;
     if (names.has(name)) block(stmt, 'duplicate or merged declaration ' + name);

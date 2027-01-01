@@ -59,6 +59,55 @@ export function scaled(): number { return COUNT * RATE; }
     assert value == [public, -3, "9007199254740993", "a\nb", True, None, -1.5]
 
 
+def test_local_data_table_and_default_keep_their_runtime_shape(tmp_path):
+    code = """export const STANDARD = "standard";
+export const PLUS = "plus";
+const rate = 125;
+export const zones = Object.freeze({
+  [STANDARD]: { rate, days: [3, 4] },
+  [PLUS]: { rate: 320, days: [1] },
+});
+export const defaultZone = STANDARD;
+export function quote(code: keyof typeof zones): number { return zones[code].rate; }
+"""
+    expression = (
+        "[Object.isFrozen(app.zones), app.quote(app.defaultZone), "
+        "app.quote(app.PLUS), app.zones.standard.days]"
+    )
+    _, _, result = evaluate(tmp_path, {"zones.ts": code}, "zones.ts", expression)
+    assert result == [True, 125, 320, [3, 4]]
+
+
+@pytest.mark.parametrize(
+    "initializer",
+    [
+        "Object.freeze({ x: run() })",
+        "Object.freeze({ get x() { return run(); } })",
+        "Object.freeze({ [run()]: 1 })",
+        "Object.freeze([1, run()])",
+        "Object.freeze({ ...run() })",
+        "run()",
+    ],
+)
+def test_initializers_cannot_call_project_code(tmp_path, initializer):
+    source = f"""function run(): any {{ return 1; }}
+export const table = {initializer};
+"""
+    root = write(tmp_path, {"table.ts": source})
+    data = json.loads(migrate(tmp_path, root, fails=True))
+    assert "plain data" in str(data["blockers"])
+
+
+def test_shadowed_freeze_is_not_a_data_initializer(tmp_path):
+    source = """function factory(): number { return 1; }
+const Object = { freeze: factory };
+export const table = Object.freeze({foo: 2});
+"""
+    root = write(tmp_path, {"table.ts": source})
+    data = json.loads(migrate(tmp_path, root, fails=True))
+    assert any("line 3" in blocker and "plain data" in blocker for blocker in data["blockers"])
+
+
 def test_aliases_type_imports_and_private_interfaces(tmp_path):
     shapes = """interface Hidden { readonly note: string; }
 export interface Tag { readonly id: number; }

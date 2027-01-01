@@ -331,7 +331,10 @@ The original files stay in place. Discard the draft to undo the trial.
 
 Accept a .ts or .mts file or a directory of modules. Named exported
 functions become FUNCTION nerves, private functions become helpers, and
-interfaces and literal constants become cells. Use named relative imports
+interfaces and data constants become cells. Constants may use literals,
+arrays, plain records, earlier data constants and Object.freeze on a fresh
+record or array. Getters, spreads, arbitrary calls and shadowed Object.freeze
+block conversion. Use named relative imports
 with .js or .mjs specifiers. Files must have unique stems after changing
 hyphens to underscores. Registered component names must remain unique
 across modules. The scan excludes .git and node_modules. Unsupported
