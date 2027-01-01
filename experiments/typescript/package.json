@@ -3,7 +3,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node --test dispatch.test.mjs inspect.test.mjs host.test.mjs analyze.test.mjs && uv run --project ../.. python -m pytest -q test_experiment.py test_registry_parity.py",
+    "test": "npm run types && npm --prefix ../../packages/s0ma-core-ts test && node --test analyze.test.mjs && uv run --project ../.. python -m pytest -q test_experiment.py test_registry_parity.py",
+    "types": "tsc --strict --noEmit --target es2022 --module nodenext --lib ES2022,DOM ../../packages/s0ma-core-ts/consumer.mts",
     "measure": "uv run --project ../.. python measure.py"
   },
   "devDependencies": {

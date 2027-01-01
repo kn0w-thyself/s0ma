@@ -529,3 +529,53 @@ def test_both_parser_entry_points_keep_bindings_local(tmp_path):
     for entry in (parse_s0ma, parse_s0ma_with_warnings):
         with pytest.raises((S0maParseError, S0maSemanticError)):
             entry(source)
+
+
+def test_packed_runtime_offline_consumer(tmp_path):
+    from probe import RUNTIME
+
+    client = tmp_path / "installed client"
+    client.mkdir()
+    (client / "package.json").write_text('{"private":true,"type":"module"}', encoding="utf-8")
+    npm = shutil.which("npm")
+    node_bin = shutil.which("node")
+    assert npm and node_bin
+
+    def offline(*args):
+        return subprocess.run(
+            [npm, *args, "--offline", "--ignore-scripts", "--no-audit", "--no-fund"],
+            cwd=client,
+            capture_output=True,
+            text=True,
+            check=True,
+            timeout=40,
+            env={**os.environ, "npm_config_cache": str(client / "empty cache")},
+        ).stdout
+
+    packed = json.loads(offline("pack", str(RUNTIME), "--json"))
+    [archive] = packed
+    names = {f["path"] for f in archive["files"]}
+    assert {"host.mjs", "host.d.mts", "LICENSE", "NOTICE"} <= names
+    assert not any(name.endswith(".test.mjs") for name in names)
+    offline("install", "./" + archive["filename"])
+    dest = client / "app"
+    build(fixture(tmp_path), dest)
+    source = client / "consumer.mjs"
+    source.write_text(
+        """import assert from 'node:assert/strict';
+import { start, verify } from 's0ma-core-ts-local';
+const root = new URL('./app/', import.meta.url);
+assert.equal(verify(root).byName.size, 7);
+const {registry, inspect} = await start({root});
+assert.equal(registry.size, 4);
+assert.equal(registry.get('catalog_domain::Product').value, undefined);
+const price = registry.get('catalog_domain::price_of').value;
+assert.equal(price({unit_price_cents: 250}, 3), 750);
+assert.equal(inspect('component catalog_domain::price_of').ok, true);
+assert.equal(inspect('component missing').ok, false);
+""",
+        encoding="utf-8",
+    )
+    run(node_bin, source, PATH="", NODE_PATH="", NODE_OPTIONS="")
+    (dest / "catalog_domain.mjs").write_text("throw Error('should never load')", encoding="utf-8")
+    run(node_bin, source, error="artifact drift", PATH="", NODE_PATH="", NODE_OPTIONS="")

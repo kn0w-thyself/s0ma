@@ -25,6 +25,7 @@ from s0ma_dsl.resolver import dependency
 from s0ma_dsl.semantic.derived_edges import DerivedEdge
 
 HERE = Path(__file__).resolve().parent
+RUNTIME = HERE.parents[1] / "packages" / "s0ma-core-ts"
 SCHEMA = "s0ma-build-manifest@2-experiment"
 
 
@@ -285,7 +286,7 @@ def build(root, dest):
     for filename, data in files.items():
         (dest / filename).write_bytes(data.encode())
     for runtime in ("dispatch.mjs", "inspect.mjs", "host.mjs"):
-        shutil.copyfile(HERE / runtime, dest / runtime)
+        shutil.copyfile(RUNTIME / runtime, dest / runtime)
     refs = emit_self_context_artifacts(dest, entries)
     manifest = dict(
         schema=SCHEMA,

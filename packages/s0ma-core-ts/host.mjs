@@ -4,7 +4,7 @@ import { createHash } from 'node:crypto';
 import { readFileSync, lstatSync } from 'node:fs';
 import { createInspector } from './inspect.mjs';
 
-const root = new URL('.', import.meta.url);
+const defaultRoot = new URL('.', import.meta.url);
 const requireThat = (condition, message) => { if (!condition) throw Error(message); };
 const identifier = value => typeof value === 'string' && /^[A-Za-z_]\w*$/.test(value);
 const record = (value, what) => {
@@ -18,7 +18,7 @@ const list = (value, what) => {
 };
 const KINDS = new Set(['FUNCTION', 'SERVICE', 'ADAPTER', 'MODEL', 'CONSTANT', 'TEST', 'GANGLION']);
 const kindOf = component => component.kind ?? String(component.declaration_type).toUpperCase();
-const file = name => {
+const file = (root, name) => {
   requireThat(typeof name === 'string' && /^[a-zA-Z_][\w.-]*$/.test(name), 'unsafe artifact path');
   const url = new URL(name, root);
   requireThat(lstatSync(url).isFile(), 'expected regular file ' + name);
@@ -81,15 +81,17 @@ function loadOrder(byName, dependencies) {
   return ordered;
 }
 
-export function verify() {
-  const manifest = record(JSON.parse(readFileSync(file('build.s0ma.json'), 'utf8')), 'manifest');
+export function verify(root = defaultRoot) {
+  requireThat(root instanceof URL && root.protocol === 'file:' && root.pathname.endsWith('/') &&
+    !root.search && !root.hash, 'expected a local build directory URL');
+  const manifest = record(JSON.parse(readFileSync(file(root, 'build.s0ma.json'), 'utf8')), 'manifest');
   requireThat(manifest.schema === 's0ma-build-manifest@2-experiment' &&
     manifest.language === 'typescript' && manifest.runtime === 'node', 'wrong target');
   const hashes = record(manifest.hashes, 'hashes');
   const modules = list(manifest.modules, 'modules');
   const refs = record(manifest.self_context, 'self context');
   const read = path => {
-    const bytes = readFileSync(file(path));
+    const bytes = readFileSync(file(root, path));
     requireThat(hash(bytes) === hashes[path], 'artifact drift ' + path);
     return bytes.toString('utf8');
   };
@@ -152,12 +154,15 @@ export function verify() {
   return { byName: ordered, inspect: createInspector(context) };
 }
 
-export async function start({ tests = false } = {}) {
-  const {byName, inspect} = verify();
+export async function start({ tests = false, root = defaultRoot } = {}) {
+  requireThat(typeof tests === 'boolean', 'expected boolean tests flag');
+  // Keep one location for the full operation, even across asynchronous imports.
+  const directory = new URL(root.href);
+  const {byName, inspect} = verify(directory);
   const registry = new Map();
   for (const {entry, doc} of byName.values()) {
     if (entry.role === 'test' && !tests) continue;
-    const mod = await import(file(entry.output));
+    const mod = await import(file(directory, entry.output));
     const expected = new Map(doc.components.map(c => [c.canonical_id, c]));
     const exports = new Set(doc.exports.value ?? []);
     for (const { id, kind, value } of list(mod.__s0ma, 'registrations of ' + entry.name)) {

@@ -22,7 +22,13 @@ From the repository root run
     npm test
     npm run measure
 
-The repository gate and these experiment tests run separately. The price
+The repository gate and these experiment tests run separately.
+The private runtime lives in packages/s0ma-core-ts. Its declarations and
+consumer are checked with tsc --strict. The offline test packs it locally,
+installs from the archive into an empty npm cache and starts the built shop
+with Python and compiler commands absent from PATH. No package is published.
+
+The price
 and refund corpus uses fake in-memory providers. Test runs exercise guard
 bypass mutations, watcher failures, disabled dispatch and provider rejection.
 The parity test compares the stock Python service graph and inspection
