@@ -176,7 +176,7 @@ def unit(
     m: S0maModule,
     modules: dict[str, S0maModule],
     bound: dict[str, ResolvedWatches],
-    installed: dict[str, str],
+    installed: dict[str, dict[str, str]],
 ) -> dict[str, Any]:
     name = m.module.name
     if (
@@ -213,8 +213,19 @@ def unit(
 
     requires = [r.module_path for r in m.module.requires]
     for package in requires:
-        specifier = installed.get(package, f"./__npm_{package}.mjs")
-        emit(f"import * as {package} from {json.dumps(specifier)};")
+        npm_import = installed.get(package, {})
+        specifier = json.dumps(npm_import.get("from", f"./__npm_{package}.mjs"))
+        match npm_import.get("kind", "namespace"):
+            case "require":
+                emit(f"import {package} = require({specifier});")
+            case "default":
+                emit(f"import {package} from {specifier};")
+            case "named":
+                emit(f"import {{ {npm_import['name']} as {package} }} from {specifier};")
+            case "namespace":
+                emit(f"import * as {package} from {specifier};")
+            case _:
+                raise ValueError(f"{path}: unknown npm binding {package}")
     for helper in m.helpers:
         if not helper.location or not helper.body or helper.name in m.module.exports:
             raise ValueError(f"{path}: expected a module-private helper function")
@@ -374,7 +385,7 @@ NPM_LOCK = "npm.s0ma.lock"
 
 def _dependencies(
     root: Path, names: set[str], *, exports: dict[str, list[str]] | None = None
-) -> tuple[dict[str, str], dict[str, str], dict[str, str]]:
+) -> tuple[dict[str, dict[str, str]], dict[str, str], dict[str, str]]:
     """Return installed bindings, inventory artifacts and virtual declarations."""
     if not names:
         return {}, {}, {}
@@ -386,7 +397,10 @@ def _dependencies(
         raise ValueError("Invalid s0ma.imports")
     if not aliases and not os.path.lexists(root / "package-lock.json"):
         return {}, collect(root, names), {}
-    bindings = {key: aliases.get(key, key) for key in sorted(names)}
+    bindings: dict[str, dict[str, str]] = {}
+    for key in sorted(names):
+        value = aliases.get(key, key)
+        bindings[key] = {"from": value, "kind": "namespace"} if isinstance(value, str) else value
     inventory, virtual = snapshot(root, bindings)
     contents = encoded(inventory)
     if exports is not None:
@@ -643,6 +657,7 @@ def tool_versions() -> dict[str, str]:
         Path(__file__),
         binding.tools / "analyze.mjs",
         binding.tools / "resolve.mjs",
+        binding.tools / "commonjs.mjs",
         Path(__file__).with_name("locked.py"),
         *(binding.runtime / name for name in ("host.mjs", "inspect.mjs", "dispatch.mjs")),
     ]

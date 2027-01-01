@@ -1033,7 +1033,7 @@
   "sources": [
     {
       "path": "packages/s0ma-dsl/docs/s0ma-dsl-spec-v0.17.0.md",
-      "sha256": "8544e4d972e19902b35b929b01f262bd0b55390b423840f7354c9a47c465172e"
+      "sha256": "de779f129b91ae5bb3cd3329dbc59d77e08354b832aa4c7f7896d2c5e9ba8633"
     }
   ]
 }

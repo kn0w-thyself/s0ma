@@ -2454,7 +2454,7 @@ Application repositories should default to (1) and (2). Conceptual documentation
 
 ### 4.13 Project Configuration
 
-#### Implementation bindings v0.3 (experimental TypeScript)
+#### Implementation bindings v0.4 (experimental TypeScript)
 
 The remainder of this section describes Python. For target selection only,
 this subsection supersedes the discovery rule of DSL ADR-005. An explicit
@@ -2473,11 +2473,11 @@ uses a top-level object in `package.json` with this minimum configuration.
 The only other Node settings are `source_roots` and `test_roots` (arrays of
 relative directories, defaulting to `["src"]` and `["tests"]`), `build_dir`
 (default `"build"`), `mode` (the four existing modes) and `imports`
-(an object mapping a local name to an npm specifier). Require a source
+(an object mapping a local name to an npm binding). Require a source
 root. Reject any setting or mode an implementation cannot honor.
 
 Keep the common headers and guide prose. Where Python-specific body rules
-conflict, the following TypeScript rules apply in v0.3.
+conflict, the following TypeScript rules apply in v0.4.
 
 - Remove exactly four ASCII spaces of structural margin from each nonempty
   body line once. Normalize CRLF to LF. Preserve remaining whitespace,
@@ -2504,10 +2504,16 @@ conflict, the following TypeScript rules apply in v0.3.
 - With `package-lock.json` or a nonempty `s0ma.imports` map, resolve each
   local identifier through that map, defaulting to the name itself. For
   example, `"imports":{"prices":"@shop/unit-prices/round"}` selects the
-  exported subpath of a scoped package. Require a v3 lock, a direct entry
-  in `dependencies`, a matching installation and compatible versions along
-  the selected dependency paths. Check declarations with NodeNext and
-  resolve ES module entry points without running package code. Record
+  exported subpath of a scoped package. A string means a namespace import.
+  An object has `from` (the specifier) and `kind` (`namespace`, `default`,
+  `named` or `require`). Only `named` takes a third field, `name`, identifying
+  the export. Use the Node import condition except for `require`, which
+  binds the complete CommonJS value using the require condition. Keep
+  ES module output. Require a v2 or v3 lock with a packages table, a direct
+  entry in `dependencies`, a matching installation and compatible versions
+  along the selected paths. Support registry aliases and installed companion
+  declarations. Check declarations with NodeNext and resolve ES module and
+  literal CommonJS edges without evaluating package code. Record
   project configuration, lock, selected paths and installed file hashes in
   the inventory. Keep the installed tree separate from the build. Reject
   drift before managed execution. This is a check on a trusted installation.

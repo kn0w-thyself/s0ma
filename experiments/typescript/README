@@ -349,8 +349,8 @@ doc references and declared tests before attempting a release build. An API
 match on a draft does not establish behavior or make the rest of a repository
 part of its score.
 
-Use a trusted installed ES module
---------------------------------
+Use installed npm packages
+--------------------------
 
 Install dependencies yourself with npm. For example, start with the shop,
 run npm install --ignore-scripts date-fns, and add this property alongside
@@ -361,7 +361,7 @@ language and runtime inside the s0ma object in package.json.
 Set requires: [calendar] on a module and call calendar.addDays(date, 1)
 in a function. Use s0ma check and s0ma build. A local name without an
 override maps to the same npm name. The alias map supports scoped names
-and exported subpaths. Use a package-lock.json v3 and keep node_modules
+and exported subpaths. Use a package-lock.json v2 or v3 and keep node_modules
 beside build. Reinstall with npm ci --ignore-scripts before rebuilding.
 
 The compiler checks the installed versions against the lock and declared
@@ -373,9 +373,29 @@ hashes the installed files of those packages, including nested or hoisted
 dependencies. The managed host checks these records before importing
 application code. No package files are copied into the build in this mode.
 
-Use typed ESM packages with explicit module format. Linked workspaces,
-CommonJS entry points, native addons, install hooks, computed imports and
-direct Node builtins are outside the preview. The default limits are 256
+Choose a binding to match the library. For example, these entries inside
+s0ma.imports each bind one name in a module's requires list.
+
+    "paint": {"from":"picocolors","kind":"default"},
+    "parse": {"from":"yaml","kind":"named","name":"parse"},
+    "cache": {"from":"lru-cache","kind":"require"}
+
+The default and named forms use Node's import condition. The require form
+uses its require condition and binds the entire exports value. It also
+works for callable module.exports. A string is shorthand for namespace.
+Use a registry alias in dependencies to install two versions side by side.
+Install companion @types packages and @types/node explicitly when needed.
+The compiler includes their locked declarations. Rebuild after upgrading
+the tools because the installed-dependency inventory format has changed.
+
+The output is still ESM. On the pinned Node 22.20.0 a CommonJS caller can
+use require('./build/host.mjs').start({tests:true}) and await its promise.
+CommonJS package scanning follows literal require calls, local JSON and
+statically detectable re-exports. Properties assigned at runtime, cyclic
+initialization and the behavior of functions require trusted runtime tests.
+Computed or indirect loaders, native addons, linked workspaces, install
+hooks and direct Node builtin bindings are outside the preview.
+The default limits are 256
 packages, 20,000 entries, 16 MiB per file, 128 MiB total and 32 MiB of
 type information. The lock and file hashes detect changes since the build.
 They do not authenticate the initial installation, validate package behavior

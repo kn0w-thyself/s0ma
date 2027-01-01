@@ -160,7 +160,7 @@ function verifyInstalled(root, inventory, required) {
   requireThat(root instanceof URL && root.protocol === 'file:' && root.pathname.endsWith('/') &&
     !root.search && !root.hash, 'expected a local build directory URL');
   requireThat(required instanceof Set, 'expected a set of required imports');
-  requireThat(record(inventory, 'npm inventory').schema === 's0ma-npm@1-experiment',
+  requireThat(record(inventory, 'npm inventory').schema === 's0ma-npm@2-experiment',
     'wrong npm inventory');
   const build = resolve(fileURLToPath(root));
   requireThat(entryAt(build)?.isDirectory(), 'expected real build directory');
@@ -203,8 +203,12 @@ function verifyInstalled(root, inventory, required) {
   requireThat(Object.keys(imports).length === required.size, 'npm imports differ from IR');
   for (const local of required) {
     requireThat(identifier(local) && Object.hasOwn(imports, local), 'missing npm import ' + local);
-    const specifier = imports[local];
-    requireThat(specifier === (Object.hasOwn(declared, local) ? declared[local] : local),
+    const actual = record(imports[local], 'binding ' + local);
+    const setting = Object.hasOwn(declared, local) ? declared[local] : local;
+    const expected = typeof setting === 'string' ? {kind: 'namespace', from: setting} : setting;
+    const specifier = actual.from;
+    requireThat(['namespace', 'default', 'named', 'require'].includes(actual.kind) &&
+      actual.kind === expected.kind && specifier === expected.from && actual.name === expected.name,
       'changed npm import ' + local);
     const [, name] = (typeof specifier === 'string' && SPECIFIER.exec(specifier)) || [];
     requireThat(name && edges.get(' -> ' + name), 'unresolved npm import ' + local);

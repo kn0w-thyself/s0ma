@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 import tomllib
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Literal
@@ -107,6 +108,23 @@ def _python_target(path: Path, section: object) -> ProjectTarget:
     return ProjectTarget(path.parent, "python", "python", dict(section))
 
 
+def _valid_binding(value: object) -> bool:
+    if _is_text(value):
+        return True
+    if not isinstance(value, dict) or not _is_text(value.get("from")):
+        return False
+    if value.get("kind") == "named":
+        name = value.get("name")
+        return (
+            set(value) == {"from", "kind", "name"}
+            and isinstance(name, str)
+            and re.fullmatch(r"[A-Za-z_$][A-Za-z0-9_$]*", name) is not None
+        )
+    return set(value) == {"from", "kind"} and value.get("kind") in (
+        "namespace", "default", "require",
+    )
+
+
 def _typescript_target(path: Path, package: dict[str, object]) -> ProjectTarget:
     section = package["s0ma"]
     if not isinstance(section, dict):
@@ -121,9 +139,10 @@ def _typescript_target(path: Path, package: dict[str, object]) -> ProjectTarget:
             )
     aliases = section.get("imports", {})
     if not isinstance(aliases, dict) or any(
-        not _is_text(k) or not _is_text(v) for k, v in aliases.items()
+        not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", k) or not _valid_binding(v)
+        for k, v in aliases.items()
     ):
-        raise TargetError(f"{path}: s0ma.imports must map local names to npm specifiers")
+        raise TargetError(f"{path}: s0ma.imports needs local names and valid npm bindings")
     if package.get("type") != "module":
         raise TargetError(f"{path}: TypeScript targets require top-level type 'module'")
     for key in ("source_roots", "test_roots"):

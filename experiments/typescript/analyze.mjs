@@ -46,10 +46,15 @@ function enforce(unit, sf, checker, dispatcher, resolve) {
   const reject = reason => { throw Error(unit.path + ': ' + reason); };
   const modules = new Set(units.filter(u => !u.example).map(u => './' + u.name + '.mjs'));
   if (!unit.example) modules.add('./dispatch.mjs');
-  for (const name of unit.requires ?? []) modules.add(unit.lockedImports?.[name] ?? './__npm_' + name + '.mjs');
+  for (const name of unit.requires ?? []) modules.add(unit.lockedImports?.[name]?.from ?? './__npm_' + name + '.mjs');
   const literals = [];
   function walk(node) {
-    if (FORBIDDEN.has(node.kind)) reject(FORBIDDEN.get(node.kind) + ' is not supported');
+    if (node.kind === K.ImportEqualsDeclaration) {
+      const binding = unit.lockedImports?.[node.name.text];
+      if (authored(unit, sf, node) || binding?.kind !== 'require' ||
+          node.moduleReference?.expression?.text !== binding.from)
+        reject('import-equals is not supported');
+    } else if (FORBIDDEN.has(node.kind)) reject(FORBIDDEN.get(node.kind) + ' is not supported');
     if (node.kind === K.CallExpression && node.expression.kind === K.ImportKeyword)
       reject('dynamic import is not supported');
     if (node.kind === K.MetaProperty && sf.text.startsWith('import', node.getStart(sf)))
@@ -60,6 +65,14 @@ function enforce(unit, sf, checker, dispatcher, resolve) {
         reject('export modifier is not supported');
     }
     // Only generated lines may register components or touch the registry.
+    if (node.kind === K.Identifier &&
+        ['require', 'module', 'exports', '__dirname', '__filename'].includes(node.text) &&
+        authored(unit, sf, node)) {
+      const value = node.parent?.kind === K.ShorthandPropertyAssignment
+        ? checker.getShorthandAssignmentValueSymbol(node.parent) : checker.getSymbolAtLocation(node);
+      if (value?.declarations?.some(d => d.path.includes('/@types/node/')))
+        reject('unavailable CommonJS global ' + node.text + ' in ES module output');
+    }
     if (node.kind === K.Identifier && node.text === '__s0ma' && authored(unit, sf, node))
       reject('reserved registration name __s0ma');
     const shorthand = node.kind === K.ShorthandPropertyAssignment;
@@ -73,7 +86,7 @@ function enforce(unit, sf, checker, dispatcher, resolve) {
     node.forEachChild(walk);
   }
   for (const stmt of sf.statements) {
-    if (stmt.kind === K.ImportDeclaration || stmt.kind === K.ExportDeclaration) {
+    if (stmt.kind === K.ImportDeclaration || stmt.kind === K.ImportEqualsDeclaration || stmt.kind === K.ExportDeclaration) {
       if (!unit.example && authored(unit, sf, stmt))
         reject('imports and exports belong to the module header');
       if (stmt.moduleSpecifier && !modules.has(stmt.moduleSpecifier.text))
@@ -147,7 +160,7 @@ function analyze(program) {
       node.forEachChild(collect);
     }
     for (const stmt of sf.statements) {
-      if (stmt.kind !== K.ImportDeclaration && stmt.kind !== K.ExportDeclaration) collect(stmt);
+      if (stmt.kind !== K.ImportDeclaration && stmt.kind !== K.ImportEqualsDeclaration && stmt.kind !== K.ExportDeclaration) collect(stmt);
     }
     references[unit.name] = [...used].sort();
     const expected = new Map(unit.parts.map(part => [part.name, part]));
@@ -157,7 +170,7 @@ function analyze(program) {
     }
     for (const stmt of sf.statements) {
       // Already checked by enforce.
-      if (stmt.kind === K.ImportDeclaration || stmt.kind === K.ExportDeclaration) continue;
+      if (stmt.kind === K.ImportDeclaration || stmt.kind === K.ImportEqualsDeclaration || stmt.kind === K.ExportDeclaration) continue;
       const variable = stmt.kind === K.VariableStatement;
       const decl = variable ? stmt.declarationList.declarations[0] : stmt;
       const name = decl.name?.text;
@@ -279,16 +292,25 @@ function checkInstalledExports(program) {
   for (const unit of units) {
     if (!pending.size) return;
     for (const stmt of program.getSourceFile(file(unit.name)).statements) {
-      if (stmt.kind !== K.ImportDeclaration) continue;
-      const specifier = stmt.moduleSpecifier.text;
-      if (!pending.has(specifier)) continue;
-      const provided = new Set(pending.get(specifier));
-      for (const symbol of exportsOf(program, stmt.moduleSpecifier)) {
-        if (!provided.has(symbol)) throw Error(specifier + ': missing JS export ' + symbol);
+      if (stmt.kind !== K.ImportDeclaration && stmt.kind !== K.ImportEqualsDeclaration) continue;
+      const clause = stmt.importClause;
+      const local = stmt.name?.text ?? clause?.name?.text ?? clause?.namedBindings?.name?.text ??
+        clause?.namedBindings?.elements?.[0]?.name?.text;
+      const binding = unit.lockedImports?.[local];
+      if (!binding || !pending.has(local)) continue;
+      // CommonJS require returns the entire exports object. Its properties
+      // can be established only by running that module in a trusted host.
+      const names = binding.kind === 'require' ? [] :
+        binding.kind === 'named' ? [binding.name] :
+        binding.kind === 'default' ? ['default'] : exportsOf(program, stmt.moduleSpecifier);
+      const provided = new Set(pending.get(local));
+      for (const symbol of names) {
+        if (!provided.has(symbol)) throw Error(binding.from + ': missing JS export ' + symbol);
       }
-      pending.delete(specifier);
+      pending.delete(local);
     }
   }
+  if (pending.size) throw Error('Missing generated imports: ' + [...pending.keys()].join(', '));
 }
 
 const api = new API();
@@ -296,7 +318,8 @@ try {
   const snap = api.createSnapshot({
     fileSystem: createFileSystemWithLib([...files, ...implementations, ...installed]),
     createPrograms: [{rootFiles: files.map(([path]) => path), compilerOptions: {
-      strict: true, types: [], sourceMap: true, inlineSources: true, declaration: true, noEmitOnError: true,
+      strict: true, types: units[0]?.npmFiles?.['node_modules/@types/node/package.json'] ? ['node'] : [],
+      typeRoots: ['/s0ma/node_modules/@types'], sourceMap: true, inlineSources: true, declaration: true, noEmitOnError: true,
       target: ScriptTarget.ES2022, module: ModuleKind.NodeNext,
       moduleResolution: ModuleResolutionKind.NodeNext,
     }}, ...(implementations.length ? [{

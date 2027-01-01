@@ -19,8 +19,9 @@ Historical entries describe artifacts as they were named at the time.
   choose an explicit Node host for tests, examples or host verification.
   Rebuilds protect hand edits and the previous output on compilation failure.
   The preview includes module-local helpers, declared exceptions and
-  source maps with embedded TypeScript. Use typed ES modules from an
-  installed npm v3 lockfile, including scoped packages and subpaths.
+  source maps with embedded TypeScript. Import typed ES modules and
+  CommonJS packages from an installed npm v2 or v3 lockfile, including
+  scoped packages, subpaths, registry aliases and companion declarations.
   Preview a leaf with `s0ma migrate typescript SOURCE`. Applying creates a
   separate project with pending contracts and compares emitted declarations.
   Static verification rebuilds without executing the application. Verified

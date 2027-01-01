@@ -20,7 +20,7 @@ from s0ma_dsl.typescript.dependencies import BUILTINS, INSTALL_SCRIPTS, _entry, 
 if TYPE_CHECKING:
     from pathlib import Path
 
-SCHEMA = "s0ma-npm@1-experiment"
+SCHEMA = "s0ma-npm@2-experiment"
 INSTALL = "run npm ci --ignore-scripts"
 
 MAX_PACKAGES = 256
@@ -220,7 +220,7 @@ def _check_locked(entry: object, name: str, where: str) -> dict[str, Any]:
     ):
         raise ValueError(f"{where}: local, linked and git packages are unsupported")
     if entry.get("name", name) != name:
-        raise ValueError(f"{where}: npm aliases are unsupported, got {entry['name']!r}")
+        raise ValueError(f"{where}: expected {name!r}, got {entry['name']!r}")
     if entry.get("hasInstallScript"):
         raise ValueError(f"{where}: packages with install scripts are unsupported")
     version = entry.get("version")
@@ -248,7 +248,26 @@ def _check_manifest(
     return ranges
 
 
-def snapshot(root: Path, imports: dict[str, str]) -> tuple[dict[str, Any], dict[str, str]]:
+def _registry_target(name: str, wanted: str, where: str) -> tuple[str, str]:
+    """npm aliases retain their installed directory but pin a different manifest name."""
+    if wanted.startswith("npm:"):
+        target, separator, wanted = wanted[4:].rpartition("@")
+        if not separator or not wanted:
+            raise ValueError(f"{where}: npm alias {name} needs a registry version range")
+        _check_name(target, where)
+        name = target
+    if not RANGE.fullmatch(wanted):
+        raise ValueError(f"{where}: {name} needs a registry version range, got {wanted!r}")
+    return name, wanted
+
+
+def _types_name(name: str) -> str:
+    return "@types/" + name.removeprefix("@").replace("/", "__")
+
+
+def snapshot(
+    root: Path, imports: dict[str, dict[str, str]]
+) -> tuple[dict[str, Any], dict[str, str]]:
     """Return the npm closure record and its virtual TypeScript files."""
     root = root.resolve()
     project_path = _entry(root, "package.json")
@@ -258,8 +277,8 @@ def snapshot(root: Path, imports: dict[str, str]) -> tuple[dict[str, Any], dict[
     lock_bytes = _read(lock_path)
     lock = _object(_text(lock_bytes, lock_path), lock_path)
     packages = lock.get("packages")
-    if lock.get("lockfileVersion") != 3 or not isinstance(packages, dict):
-        raise ValueError(f"{lock_path}: expected lockfileVersion 3 with a packages table")
+    if lock.get("lockfileVersion") not in (2, 3) or not isinstance(packages, dict):
+        raise ValueError(f"{lock_path}: expected lockfileVersion 2 or 3 with a packages table")
     declared = _ranges(project, str(project_path))
     locked_root = packages.get("")
     if not isinstance(locked_root, dict) or _ranges(locked_root, str(lock_path)) != declared:
@@ -270,13 +289,26 @@ def snapshot(root: Path, imports: dict[str, str]) -> tuple[dict[str, Any], dict[
 
     # Each edge is the importing directory, package name, range and whether it is required.
     pending: list[tuple[str, str, str, bool]] = []
-    for local, specifier in sorted(imports.items()):
+    companions = {"@types/node"}
+    for local, binding in sorted(imports.items()):
+        specifier = binding["from"]
         name = _package_name(local, specifier)
         if name == project.get("name"):
             raise ValueError(f"{name}: project self-references are unsupported")
         if name not in declared.required:
             raise ValueError(f"{project_path}: {name} is not listed in dependencies")
         pending.append(("", name, declared.required[name], True))
+
+        companions.add(_types_name(name))
+    dev = _table(project, "devDependencies", str(project_path))
+    locked_dev = _table(locked_root, "devDependencies", str(lock_path))
+    for name in sorted(companions):
+        if name in declared.required:
+            pending.append(("", name, declared.required[name], True))
+        elif name in dev:
+            if locked_dev.get(name) != dev[name]:
+                raise ValueError(f"{lock_path}: {name} range differs from package.json")
+            pending.append(("", name, dev[name], True))
 
     edges: dict[tuple[str, str], dict[str, Any]] = {}
     budget = _Budget()
@@ -286,6 +318,7 @@ def snapshot(root: Path, imports: dict[str, str]) -> tuple[dict[str, Any], dict[
         parent, name, wanted, required = pending.pop()
         importer = str(root / parent / "package.json")
         _check_name(name, importer)
+        actual, wanted = _registry_target(name, wanted, importer)
         folder = _resolve(root, packages, parent, name)
         edge = edges.setdefault(
             (parent, name), {"parent": parent, "name": name, "folder": folder, "ranges": []}
@@ -296,21 +329,23 @@ def snapshot(root: Path, imports: dict[str, str]) -> tuple[dict[str, Any], dict[
             if required:
                 raise ValueError(f"{importer}: dependency {name} is not installed, {INSTALL}")
             continue
-        if not RANGE.fullmatch(wanted):
-            raise ValueError(f"{importer}: {name} needs a registry version range, got {wanted!r}")
         if folder in closure:
+            if closure[folder]["name"] != actual:
+                raise ValueError(f"{importer}: inconsistent alias for {name}")
             continue
         if len(closure) >= MAX_PACKAGES:
             raise ValueError(f"{importer}: npm closure exceeds {MAX_PACKAGES} packages")
-        entry = _check_locked(packages[folder], name, f"{lock_path}: {folder}")
+        entry = _check_locked(packages[folder], actual, f"{lock_path}: {folder}")
         package = root
         for part in folder.split("/"):
             package = _entry(package, part, directory=True)
         files, types = _scan(package, budget)
         manifest_path = package / "package.json"
         manifest = _object(types["package.json"], manifest_path)
-        ranges = _check_manifest(manifest, entry, name, str(manifest_path))
-        closure[folder] = {"version": entry["version"], "files": dict(sorted(files.items()))}
+        ranges = _check_manifest(manifest, entry, actual, str(manifest_path))
+        closure[folder] = {
+            "name": actual, "version": entry["version"], "files": dict(sorted(files.items()))
+        }
         virtual.update({f"{folder}/{path}": text for path, text in types.items()})
         pending += [(folder, dep, value, True) for dep, value in ranges.required.items()]
         pending += [(folder, dep, value, False) for dep, value in ranges.optional.items()]

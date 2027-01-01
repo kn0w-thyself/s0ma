@@ -67,4 +67,4 @@ nerve <name> :: <LAYER>
 
 - Topic id: `concept:visibility`
 - Release: `0.26.1 (preview)`
-- Documentation snapshot: `sha256:97ce8781bb960a5b`
+- Documentation snapshot: `sha256:dbab81dd9c97b85d`
