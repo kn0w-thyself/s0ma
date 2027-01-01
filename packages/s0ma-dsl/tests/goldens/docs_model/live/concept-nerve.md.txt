@@ -65,4 +65,4 @@ nerve <name> :: <LAYER>
 
 - Topic id: `concept:nerve`
 - Release: `0.18.1 (preview)`
-- Documentation snapshot: `sha256:5731b9a1b60a917a`
+- Documentation snapshot: `sha256:58b406fa44926a28`

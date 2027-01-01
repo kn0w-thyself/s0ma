@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "npm run types && npm --prefix ../../packages/s0ma-core-ts test && node --test analyze.test.mjs && uv run --project ../.. python -m pytest -q test_experiment.py test_registry_parity.py test_execution.py test_installed.py test_strict.py test_preview_commands.py test_score_parity.py test_score_debt.py test_migrate_ts.py test_roster.py test_project_migration.py test_migrate_imports.py test_migrate_barrel.py test_migrate_cjs.py test_migrate_require.py test_migrate_edges.py test_migration_behavior.py test_sourcemaps.py test_dependencies.py test_npm_lock.py test_commonjs.py test_cjs_graph.py test_npm_compat.py test_npm_surfaces.py test_installed_drift.py test_behavior_extensions.py test_mcp_authoring.py",
+    "test": "npm run types && npm --prefix ../../packages/s0ma-core-ts test && node --test analyze.test.mjs && uv run --project ../.. python -m pytest -q test_experiment.py test_registry_parity.py test_execution.py test_installed.py test_strict.py test_preview_commands.py test_score_parity.py test_score_debt.py test_migrate_ts.py test_roster.py test_project_migration.py test_incremental_migration.py test_migrate_imports.py test_migrate_barrel.py test_migrate_cjs.py test_migrate_require.py test_migrate_edges.py test_migration_paths.py test_migrate_type_aliases.py test_migration_behavior.py test_sourcemaps.py test_dependencies.py test_npm_lock.py test_commonjs.py test_cjs_graph.py test_npm_compat.py test_npm_surfaces.py test_installed_drift.py test_behavior_extensions.py test_mcp_authoring.py",
     "types": "tsc --strict --noEmit --target es2022 --module nodenext --lib ES2022,DOM ../../packages/s0ma-core-ts/consumer.mts",
     "measure": "uv run --project ../.. python measure.py"
   },

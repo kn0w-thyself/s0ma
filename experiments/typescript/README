@@ -262,7 +262,7 @@ program are accepted. This avoids loading project plugins or extending the
 input set. The compiler runs with strict TypeScript checking in every mode.
 
     Declaration           Supported behavior
-    MODEL                 Named interface, metadata only
+    MODEL                 Named interface or type alias, metadata only
     CONSTANT              Named const with an initializer
     EXCEPTION             Empty class extending Error
     helper                Named, module-private function
@@ -331,7 +331,7 @@ The original files stay in place. Discard the draft to undo the trial.
 
 Accept a .ts or .mts file or a directory of modules. Named exported
 functions become FUNCTION nerves, private functions become helpers, and
-interfaces and data constants become cells. Constants may use literals
+interfaces, type aliases and data constants become cells. Constants may use literals
 (including regular expressions), arrays, plain records, earlier data
 constants and Object.freeze on a fresh record or array. Getters, spreads, arbitrary calls and shadowed Object.freeze
 block conversion. Use named relative imports
@@ -406,6 +406,38 @@ The leaf restrictions above still apply with these additions.
 Only the converted src and tests roots count toward s0ma verification and
 scoring. The compat directory is outside them. Run your behavioral checks
 separately before deciding whether to switch over.
+
+Try one part of a larger application
+------------------------------------
+
+When a framework or workspace prevents full conversion, start with the
+modules that can run independently. Review the selected and deferred files.
+
+    s0ma migrate typescript app --project --incremental --format json
+    s0ma migrate typescript app --project --incremental --apply --output-dir slice
+    cd slice
+    s0ma verify .
+
+Incremental mode uses the strict NodeNext preview profile. It leaves the
+application tsconfig, published entry points, original tests and unconverted
+sources in place. It never loads workspace plugins. The separate draft has
+its own package, src and build. Its compat directory maps selected source
+paths to their converted public exports. The receipt lists the original
+file hashes, import rewrites and the reason each deferred source stayed
+behind. A blocked dependency also defers its importers. An empty selection
+cannot be applied. The regular --project mode still requires every source.
+
+For a comparison, run the application's tests on an isolated copy first.
+In a second copy, point just the selected modules at the compatibility
+exports. Check that the same tests ran and that they reached converted
+behavior. Review coverage separately because the original runner may
+measure a forwarding file. The static score applies only to the draft.
+
+Project conversion accepts named relative imports with .js, .mjs, .cjs
+and explicit TypeScript suffixes. An extensionless relative path can also
+resolve to a local .ts file or index.ts. The compiler rewrites static paths
+in memory, without touching the source. Use explicit paths where workspace
+resolution differs.
 
 Use installed npm packages
 --------------------------

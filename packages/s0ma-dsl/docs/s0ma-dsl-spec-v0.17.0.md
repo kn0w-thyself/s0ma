@@ -2454,7 +2454,7 @@ Application repositories should default to (1) and (2). Conceptual documentation
 
 ### 4.13 Project Configuration
 
-#### Implementation bindings v0.4 (experimental TypeScript)
+#### Implementation bindings v0.5 (experimental TypeScript)
 
 The remainder of this section describes Python. For target selection only,
 this subsection supersedes the discovery rule of DSL ADR-005. An explicit
@@ -2477,14 +2477,15 @@ relative directories, defaulting to `["src"]` and `["tests"]`), `build_dir`
 root. Reject any setting or mode an implementation cannot honor.
 
 Keep the common headers and guide prose. Where Python-specific body rules
-conflict, the following TypeScript rules apply in v0.4.
+conflict, the following TypeScript rules apply in v0.5.
 
 - Remove exactly four ASCII spaces of structural margin from each nonempty
   body line once. Normalize CRLF to LF. Preserve remaining whitespace,
   comments, template literal contents, interpolation and Unicode. Reject
   ambiguous indentation or declaration delimiters. Use this same text for
   parsing, hashing the body and emitting it. Keep Python extraction unchanged.
-- A MODEL is a named interface with a metadata record and no runtime value.
+- A MODEL is one named interface or type alias. It has metadata and no
+  runtime value. Reject merged declarations and value uses of type names.
   A CONSTANT is one named initialized const. FUNCTION, SERVICE, ADAPTER,
   TEST and GANGLION bodies each define their named function. Keep absent
   optional fields distinct from explicit null. Require synchronous boundary

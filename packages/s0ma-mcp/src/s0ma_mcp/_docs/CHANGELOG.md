@@ -28,6 +28,10 @@ Historical entries describe artifacts as they were named at the time.
   creates a separate draft with pending contracts, compatibility entry
   points for ES modules and CommonJS, and copies of existing test sources.
   Projects can preserve published paths through rootDir and outDir.
+  Use `--project --incremental` to draft a subset with all of its local
+  dependencies and list the reasons for deferring other files. The preview
+  now supports type aliases as type-only MODEL cells, local directory
+  imports and explicit TypeScript paths.
   Static verification rebuilds without executing the application. Verified
   projects use the Python scoring policy in a versioned TypeScript report. Authoring MCP
   can check and build TypeScript, then run trusted examples and verify

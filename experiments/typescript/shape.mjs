@@ -7,6 +7,7 @@ const ROOT = '/shape/';
 const REGISTRY = '__s0ma';
 const TRIVIA = /^(?:\s|\/\*[\s\S]*?\*\/|\/\/[^\r\n\u2028\u2029]*)+/;
 const KINDS = new Map([[SyntaxKind.InterfaceDeclaration, 'interface'],
+  [SyntaxKind.TypeAliasDeclaration, 'type'],
   [SyntaxKind.FunctionDeclaration, 'function'], [SyntaxKind.VariableStatement, 'const']]);
 
 class Unsupported extends Error {}
@@ -59,7 +60,7 @@ function inspect(sf, side, paths) {
     const isExport = has(SyntaxKind.ExportKeyword), isDeclare = has(SyntaxKind.DeclareKeyword);
     const text = sf.text.slice(modifiers.at(-1)?.end ?? node.pos, node.end).replace(TRIVIA, '');
     const targets = kind === 'const' ? [...node.declarationList.declarations] : [node];
-    if (modifiers.length !== isExport + isDeclare || isDeclare !== (kind !== 'interface')
+    if (modifiers.length !== isExport + isDeclare || isDeclare !== (!['interface', 'type'].includes(kind))
       || !text.startsWith(kind + ' ') || targets.length !== 1
       || targets[0].name?.kind !== SyntaxKind.Identifier) fail(`unsupported ${kind} form: ${text}`);
     const name = targets[0].name.text;
@@ -80,7 +81,7 @@ function inspect(sf, side, paths) {
   if (!listed) for (const name of declarations.keys()) exported.add(name);
   for (const name of exported) {
     if (!declarations.has(name)) fail(`export ${name} has no local declaration`);
-    if (typeOnly.has(name) && declarations.get(name).kind !== 'interface')
+    if (typeOnly.has(name) && !['interface', 'type'].includes(declarations.get(name).kind))
       fail(`${name} is a value but is exported as type only`);
   }
   return {declarations, exported, bindings: JSON.stringify(bindings.sort())};

@@ -189,7 +189,8 @@ function analyze(program) {
       }
       identities.set(symbol, { id, kind: part.kind });
       if (part.kind === 'MODEL') {
-        if (decl.kind !== K.InterfaceDeclaration) throw Error('Expected interface ' + id);
+        if (decl.kind !== K.InterfaceDeclaration && decl.kind !== K.TypeAliasDeclaration)
+          throw Error('Expected interface or type alias ' + id);
       } else if (part.kind === 'EXCEPTION') {
         const bases = decl.heritageClauses;
         const parent = bases?.[0]?.types?.[0]?.expression;

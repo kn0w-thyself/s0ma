@@ -1,6 +1,7 @@
 // Describe plain TypeScript modules for migration. Sources are virtual: the
 // project is never read and the application is never executed.
 import { readFileSync } from 'node:fs';
+import { posix } from 'node:path';
 import { API, ModuleKind, ModuleResolutionKind, ScriptTarget } from 'typescript/sync';
 import { SyntaxKind as K } from 'typescript/ast';
 import { createFileSystemWithLib } from 'typescript/fs';
@@ -130,7 +131,7 @@ function classify(sf, stmt, exported, block, constants, shadowed) {
     if (stmt.asteriskToken) return block(stmt, 'generator function is not supported');
     return [exported ? 'FUNCTION' : 'HELPER', stmt.name.text];
   }
-  if (stmt.kind === K.InterfaceDeclaration) {
+  if (stmt.kind === K.InterfaceDeclaration || stmt.kind === K.TypeAliasDeclaration) {
     return ['MODEL', stmt.name.text];
   }
   if (stmt.kind === K.VariableStatement) {
@@ -191,7 +192,7 @@ function inspect(sf, result, project) {
   }
   const names = new Set(), constants = new Map();
   const shadowed = [...sf.statements].some(shadowsObject);
-  let end = 0, last;
+  let end = 0, last, preamble = '';
   // Hand every comment to a declaration, or report that it has no owner.
   function claim(start) {
     const gap = text.slice(end, start);
@@ -208,9 +209,12 @@ function inspect(sf, result, project) {
     end = stmt.end;
     last = undefined;
     if (leading.startsWith('#!')) block(null, 'shebang is not supported');
+    if (project && (stmt.kind === K.ImportDeclaration || stmt.kind === K.ImportEqualsDeclaration)) {
+      if (leading) preamble += leading + '\n';
+    }
     if (project && stmt.kind === K.ImportEqualsDeclaration) {
       const expr = stmt.moduleReference.expression;
-      if (leading || /\/[/*]/.test(text.slice(start, end)) || stmt.modifiers?.length ||
+      if (/\/[/*]/.test(text.slice(start, end)) || stmt.modifiers?.length ||
           stmt.isTypeOnly || expr?.kind !== K.StringLiteral || !BARE.test(expr.text)) {
         block(stmt, 'expected an unmodified import name = require("package")');
         continue;
@@ -220,7 +224,7 @@ function inspect(sf, result, project) {
       continue;
     }
     if (stmt.kind === K.ImportDeclaration) {
-      if (leading) block(stmt, 'comment before import would be lost');
+      if (!project && leading) block(stmt, 'comment before import would be lost');
       readImport(sf, stmt, result, block, project);
       continue;
     }
@@ -232,11 +236,48 @@ function inspect(sf, result, project) {
     names.add(name);
     const source = modifier ? text.slice(start, modifier.getStart(sf)) +
       text.slice(modifier.end, end).trimStart() : text.slice(start, end);
-    last = {kind, name, body: leading + source, exported: !!modifier, line: lineAt(start)};
+    last = {kind, name, body: preamble + leading + source, exported: !!modifier, line: lineAt(start)};
+    preamble = '';
     result.declarations.push(last);
   }
+  if (preamble) block(null, 'import comment has no following declaration');
   if (claim(text.length).trim()) block(null, 'comment after the last declaration would be lost');
   checkNested(sf, block);
+}
+
+// Resolve only static relative specifiers in the selected input tree.
+// The parser supplies literal spans, so examples, comments and templates
+// containing import-like text stay intact. Never consult a workspace resolver.
+function normalizePaths(api, sources, results) {
+  const virtual = sources.map(({path, text}) => [ROOT + path, text]);
+  const files = new Set(sources.map(s => s.path));
+  const snap = api.createSnapshot({
+    fileSystem: createFileSystemWithLib(virtual),
+    createPrograms: [{rootFiles: virtual.map(([name]) => name),
+      compilerOptions: {noLib: true, noResolve: true, types: [], target: ScriptTarget.ES2022}}],
+  });
+  const [program] = snap.operation.createdPrograms;
+  for (const source of sources) {
+    const sf = program.getSourceFile(ROOT + source.path);
+    if (!sf || sf.text !== source.text) continue;
+    const dir = posix.dirname(source.path);
+    for (const stmt of [...sf.statements].reverse()) {
+      const spec = stmt.moduleSpecifier;
+      if (!spec || spec.kind !== K.StringLiteral || !/^\.\.?\//.test(spec.text)) continue;
+      const from = spec.text;
+      if (/[\\?#%]/.test(from) || /\.[cm]?js$/.test(from)) continue;
+      const base = posix.join(dir, from);
+      const targets = /\.[cm]?ts$/.test(from) ? [base] :
+        [base + '.ts', posix.join(base, 'index.ts')];
+      const match = targets.find(p => files.has(p));
+      if (!match) continue;
+      let to = posix.relative(dir, match).replace(/ts$/, 'js');
+      if (!to.startsWith('../')) to = './' + to;
+      const start = spec.getStart(sf);
+      source.text = source.text.slice(0, start) + JSON.stringify(to) + source.text.slice(spec.end);
+      (results.get(source.path).rewrites ??= []).unshift({from, to});
+    }
+  }
 }
 
 const sources = JSON.parse(readFileSync(0, 'utf8'));
@@ -277,6 +318,7 @@ function scan(sources, project = false, npmFiles = {}, packageType = "module") {
   if (supported.length) {
     const api = new API();
     try {
+      if (project) normalizePaths(api, supported, results);
       const files = supported.map(({path, text}) => [ROOT + path, text]);
       const installed = Object.entries(npmFiles).map(([path, text]) => [ROOT + path, text]);
       const snap = api.createSnapshot({

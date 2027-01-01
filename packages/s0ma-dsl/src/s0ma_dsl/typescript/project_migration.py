@@ -46,19 +46,21 @@ class ProjectInputs:
 
     package_type: str = "module"
     out_dir: str | None = None
+    incremental: bool = False
 
     def validate(self) -> None:
         metadata = self.manifest()
         self.package_type = metadata.get("type", "commonjs")
         if self.package_type not in ("module", "commonjs") or "s0ma" in metadata:
             raise ValueError("Expected an ordinary Node project with type module or commonjs")
-        if "bin" in metadata or "imports" in metadata:
+        if not self.incremental and ("bin" in metadata or "imports" in metadata):
             raise ValueError("package.json: bin and internal imports need manual migration")
         for entry in self.roster["files"]:
             path = entry["path"]
             if entry["role"] == "asset" and Path(path).name.lower() == "package.json":
                 raise ValueError(f"{path}: nested package boundaries are unsupported")
-        self._layout()
+        if not self.incremental:
+            self._layout()
         if not self.sources:
             raise ValueError("No TypeScript implementations under the source root")
 
@@ -162,7 +164,7 @@ class ProjectInputs:
         self, stage: Path, files: list[dict[str, Any]], plan: dict[str, Any]
     ) -> None:
         """Expose only original exports, with JS and declaration paths matching NodeNext."""
-        contents = self.tests.copy()
+        contents = {} if self.incremental else self.tests.copy()
         facades: set[str] = set()
         for item, entry in zip(files, plan["files"], strict=True):
             path = item["path"]
@@ -181,7 +183,7 @@ class ProjectInputs:
                 facades.update((js, types))
             entry["compatibility"] = "compat/" + path[:-2] + "js"
         package: dict[str, Any] = {"private": True, "type": self.package_type}
-        manifest = self.manifest()
+        manifest = {} if self.incremental else self.manifest()
         if "name" in manifest:
             if not isinstance(manifest["name"], str):
                 raise ValueError("package.json: expected a string name")

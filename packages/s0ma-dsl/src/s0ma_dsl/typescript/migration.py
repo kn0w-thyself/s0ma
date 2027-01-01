@@ -15,6 +15,7 @@ from typing import Any
 from s0ma_dsl.errors import S0maError
 from s0ma_dsl.typescript import perimeter
 from s0ma_dsl.typescript.compiler import build, encoded
+from s0ma_dsl.typescript.migration_graph import select
 from s0ma_dsl.typescript.project_migration import ProjectInputs
 from s0ma_dsl.typescript.toolchain import node_env, toolchain
 
@@ -194,7 +195,7 @@ def _stage(
 def migrate(
     source: Path, output: Path | None, *, apply: bool, project: bool = False,
     source_root: str | None = None, test_root: str | None = None, register: bool = False,
-    inventory_only: bool = False,
+    inventory_only: bool = False, incremental: bool = False,
 ) -> dict[str, Any]:
     """Preview and apply run the same checks. Only a complete project may be published."""
     plan: dict[str, Any] = {
@@ -203,6 +204,10 @@ def migrate(
         "layer": "DOMAIN", "mode": "migration", "behavior_verified": False,
     }
     try:
+        if incremental and (not project or inventory_only or register):
+            raise ValueError(
+                "Use --incremental with --project and without --inventory or --register"
+            )
         if not project and (source_root is not None or test_root is not None
                             or register or inventory_only):
             raise ValueError("Use --project to select roots, inventory or register a project")
@@ -222,7 +227,7 @@ def migrate(
                 source, "src" if source_root is None else source_root,
                 "tests" if test_root is None else test_root,
             )
-            inputs = ProjectInputs(source.resolve(), roster, raw, tests)
+            inputs = ProjectInputs(source.resolve(), roster, raw, tests, incremental=incremental)
             plan["roster"] = roster
             plan["registered"] = perimeter.registered(source, roster)
             if inventory_only:
@@ -242,12 +247,27 @@ def migrate(
         if inputs:
             request = {"sources": sources, "project": True, "packageType": inputs.package_type}
             files = _analyze(request)["files"]
+            if incremental:
+                files, deferred = select(files)
+                plan["schema"] = "s0ma-typescript-incremental-migration@1-experiment"
+                plan["deferred"] = [
+                    {"path": path, "reasons": reasons} for path, reasons in deferred.items()
+                ]
+                # Compile again in isolation. Excluded code must not supply
+                # ambient declarations or otherwise influence this draft.
+                paths = {item["path"] for item in files}
+                request["sources"] = [item for item in sources if item["path"] in paths]
+                files = _analyze(request)["files"] if paths else []
             virtual = inputs.dependencies(files)
             if virtual:
                 files = _analyze({**request, "npmFiles": virtual})["files"]
                 plan["imports"] = inputs.imports
         else:
             files = _analyze(sources)["files"]
+        if project:
+            plan["import_rewrites"] = {
+                item["path"]: item["rewrites"] for item in files if item.get("rewrites")
+            }
         modules: dict[str, str] = {}
         seen: set[str] = set()
         for item in files:

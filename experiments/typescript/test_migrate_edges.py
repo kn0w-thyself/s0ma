@@ -153,7 +153,7 @@ def test_template_text_is_preserved(tmp_path, text):
         '/// <reference lib="es2022" />',
         '"use client";',
         "export { one as two };",
-        "export type Id = string;",
+        "export type Id = MissingType;",
         "export const A = 1, B = 2;",
         "export function pick(x: string): string;\nexport function pick(x: any): any { return x; }",
     ],

@@ -148,8 +148,11 @@ for (const keyword of ['let', 'var'])
   test(`rejects a ${keyword} constant`, () => reject([unit('shop', [
     {name: 'LIMIT', kind: 'CONSTANT', body: `${keyword} LIMIT = 1;`}])], /Expected const value/));
 
-test('rejects a type alias as a model', () => reject([unit('shop', [
-  {name: 'Order', kind: 'MODEL', body: 'type Order = { total: number };'}])], /Expected interface/));
+test('accepts a type alias as a model', () => accept([unit('shop', [
+  {name: 'Order', kind: 'MODEL', body: 'type Order = { total: number };'}])]));
+
+test('rejects a value as a model', () => reject([unit('shop', [
+  {name: 'Order', kind: 'MODEL', body: 'const Order = 1;'}])], /Expected interface/));
 
 test('rejects an unsupported component kind', () =>
   reject([unit('shop', [fn(RUN, 'WIDGET')])], /Unsupported kind WIDGET/));

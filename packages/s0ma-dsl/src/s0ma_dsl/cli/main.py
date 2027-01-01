@@ -3742,6 +3742,10 @@ class S0maCLI:
         migrate_ts.add_argument(
             "--project", action="store_true", help="Inventory and convert a Node project"
         )
+        migrate_ts.add_argument(
+            "--incremental", action="store_true",
+            help="Draft a closed subset and list deferred source files (requires --project)",
+        )
         migrate_ts.add_argument("--source-root", help="Project sources relative to SOURCE (src)")
         migrate_ts.add_argument("--test-root", help="Project tests relative to SOURCE (tests)")
         migrate_ts.add_argument(
@@ -8097,12 +8101,19 @@ class S0maCLI:
         plan = migrate(
             Path(args.source), output, apply=args.apply, project=args.project,
             source_root=args.source_root, test_root=args.test_root,
-            register=args.register, inventory_only=args.inventory,
+            register=args.register, inventory_only=args.inventory, incremental=args.incremental,
         )
         rows = [
             f"{item['path']} -> {item['destination']} ({', '.join(item['exports'])})"
             for item in plan["files"]
         ]
+        if "deferred" in plan:
+            for item in plan["deferred"]:
+                rows.append(f"Deferred {item['path']}: " + " | ".join(item["reasons"]))
+            rows.append(
+                f"Incremental draft: {len(plan['files'])} selected, "
+                f"{len(plan['deferred'])} deferred. The original project remains authoritative."
+            )
         if "roster" in plan:
             for entry in plan["roster"]["files"]:
                 if args.inventory or entry["role"] != "source":

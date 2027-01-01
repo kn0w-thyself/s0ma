@@ -2,7 +2,7 @@
 
 This page is generated. Every line below is read from s0ma itself when the documentation is built, so editing it here would be undone by the next build — the place to make a change is the thing being described.
 
-Every command `s0ma` serves, read off the command-line parser your shell actually meets rather than from a list somebody kept up to date. This build serves 45 commands with 128 options and 34 arguments between them, and 39 of the 45 reach code the model can point at.
+Every command `s0ma` serves, read off the command-line parser your shell actually meets rather than from a list somebody kept up to date. This build serves 45 commands with 129 options and 34 arguments between them, and 39 of the 45 reach code the model can point at.
 
 A line here is wrong? The place to fix it is the command — its help text, its flags, or what its handler does — and the next build writes this page again.
 
@@ -646,7 +646,7 @@ Preview a TypeScript module or project as a separate s0ma draft (experimental).
 - **Running it touches** — `read`, `write`
 - **Implemented by** — `component:s0ma_dsl.cli.main.S0maCLI`
 
-The handler this command reaches was transcribed from the dispatch — argparse records none — and is s0ma_dsl.cli.main.S0maCLI._cmd_migrate_typescript, a method of a registered component; the binding names the class because a method is not separately registered. It previews a TypeScript leaf or project in temporary storage. --inventory stops before compilation. --register records the project roster under .s0ma. With --apply it writes a separate project with pending contracts and a migration receipt.
+The handler this command reaches was transcribed from the dispatch — argparse records none — and is s0ma_dsl.cli.main.S0maCLI._cmd_migrate_typescript, a method of a registered component; the binding names the class because a method is not separately registered. It previews a TypeScript leaf or project in temporary storage. --inventory stops before compilation. --register records the project roster under .s0ma. With --apply it writes a separate project with pending contracts and a migration receipt. --incremental selects a closed subset and reports deferred sources.
 
 | Argument | How many | Default | Accepted values |
 | --- | --- | --- | --- |
@@ -656,6 +656,7 @@ The handler this command reaches was transcribed from the dispatch — argparse 
 | --- | --- | --- | --- |
 | `--apply` | no value | `false` | — |
 | `--format` | a value | `text` | `text`, `json` |
+| `--incremental` | no value | `false` | — |
 | `--inventory` | no value | `false` | — |
 | `--output-dir` | a value | — | — |
 | `--project` | no value | `false` | — |
