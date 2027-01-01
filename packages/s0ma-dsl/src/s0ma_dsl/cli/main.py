@@ -3746,6 +3746,10 @@ class S0maCLI:
             "--incremental", action="store_true",
             help="Draft a closed subset and list deferred source files (requires --project)",
         )
+        migrate_ts.add_argument(
+            "--allow-initializers", action="store_true",
+            help="Preserve and report non-data const initializers for review (requires --project)",
+        )
         migrate_ts.add_argument("--source-root", help="Project sources relative to SOURCE (src)")
         migrate_ts.add_argument("--test-root", help="Project tests relative to SOURCE (tests)")
         migrate_ts.add_argument(
@@ -8102,11 +8106,19 @@ class S0maCLI:
             Path(args.source), output, apply=args.apply, project=args.project,
             source_root=args.source_root, test_root=args.test_root,
             register=args.register, inventory_only=args.inventory, incremental=args.incremental,
+            allow_initializers=args.allow_initializers,
         )
         rows = [
             f"{item['path']} -> {item['destination']} ({', '.join(item['exports'])})"
             for item in plan["files"]
         ]
+        for initializer in plan.get("initializers", []):
+            rows.append(
+                f"Review before running: {initializer['path']}:{initializer['line']} "
+                f"initializes {initializer['name']}"
+            )
+        for reason in plan.get("dependency_blockers", []):
+            rows.append(f"Deferred npm imports: {reason}")
         if "deferred" in plan:
             for item in plan["deferred"]:
                 rows.append(f"Deferred {item['path']}: " + " | ".join(item["reasons"]))

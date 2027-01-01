@@ -20,9 +20,9 @@ def _named(name: str) -> bool:
 def _own(item: dict[str, Any]) -> list[str]:
     """Reasons to refuse a module regardless of what it imports."""
     reasons = list(item["blockers"])
-    if item.get("barrel"):
-        reasons.append("barrel is not an implementation module")
-    elif not reasons and not any(p["exported"] for p in item["declarations"]):
+    if not item.get("barrel") and not reasons and not any(
+        p["exported"] for p in item["declarations"]
+    ):
         reasons.append("expected a named export")
     reasons.extend(
         f"unsupported or reserved declaration name {p['name']!r}"
@@ -102,7 +102,9 @@ def _closure(paths: Iterable[str], importers: dict[str, list[str]]) -> set[str]:
     return rejected
 
 
-def select(files: list[dict[str, Any]]) -> tuple[list[dict[str, Any]], dict[str, list[str]]]:
+def select(
+    files: list[dict[str, Any]], *, installed: frozenset[str] = frozenset()
+) -> tuple[list[dict[str, Any]], dict[str, list[str]]]:
     """Return the convertible modules in input order, and reasons for all other paths.
 
     Every member of an import cycle is refused, as is every otherwise convertible
@@ -118,13 +120,23 @@ def select(files: list[dict[str, Any]]) -> tuple[list[dict[str, Any]], dict[str,
     importers: dict[str, list[str]] = {path: [] for path in items}
     for path, item in items.items():
         targets: dict[str, None] = {}
+        # A pure re-export stays in compat. It requires every target, even
+        # a type-only one, for the original declaration surface to resolve.
+        for source in item.get("targets", []):
+            target = _target(path, source, items)
+            if target is None:
+                reasons[path].append(f"re-export target not found: {source}")
+            else:
+                targets[target] = None
         for ref in item["imports"]:
             source = ref["from"]
             if source.split("/", 1)[0] not in (".", ".."):
+                if source in installed and not ref["typeOnly"]:
+                    continue
                 alias = source.startswith(("@/", "~", "#", "/"))
                 reasons[path].append(
                     f"path alias has no target: {source}" if alias
-                    else f"npm import is not supported in incremental mode: {source}"
+                    else f"requires a supported installed and locked npm value import: {source}"
                 )
                 continue
             target = _target(path, source, items)

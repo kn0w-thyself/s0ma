@@ -19,20 +19,30 @@ const TEXTUAL = new Set([K.StringLiteral, K.NoSubstitutionTemplateLiteral,
   K.TemplateHead, K.TemplateMiddle, K.TemplateTail, K.RegularExpressionLiteral]);
 const PRIMITIVE = new Set([K.StringLiteral, K.NoSubstitutionTemplateLiteral, K.NumericLiteral,
   K.BigIntLiteral, K.TrueKeyword, K.FalseKeyword, K.NullKeyword]);
-function literal(sf, node) {
+const MATH = new Set([K.PlusToken, K.MinusToken, K.AsteriskToken, K.SlashToken, K.PercentToken]);
+
+function primitive(node, constants) {
   if (!node) return false;
+  if (node.kind === K.Identifier) return constants.get(node.text) === true;
+  if ([K.ParenthesizedExpression, K.AsExpression, K.SatisfiesExpression].includes(node.kind))
+    return primitive(node.expression, constants);
   if (node.kind === K.PrefixUnaryExpression)
-    return sf.text[node.getStart(sf)] === '-' &&
-      (node.operand.kind === K.NumericLiteral || node.operand.kind === K.BigIntLiteral);
+    return [K.MinusToken, K.PlusToken, K.ExclamationToken].includes(node.operator) &&
+      primitive(node.operand, constants);
+  if (node.kind === K.BinaryExpression)
+    return MATH.has(node.operatorToken.kind) && primitive(node.left, constants) &&
+      primitive(node.right, constants);
+  if (node.kind === K.TemplateExpression)
+    return [...node.templateSpans].every(span => primitive(span.expression, constants));
   return PRIMITIVE.has(node.kind);
 }
 
 // A dependency on earlier local data survives the emitter's declaration
-// ordering. Never copy arbitrary expressions into a module initializer.
+// ordering. Calls into project code require a separate explicit opt-in.
 function dataValue(sf, node, constants, shadowed) {
   // A regexp literal constructs a value without invoking user code.
   // It is an object, so keep it out of the primitive computed-key set.
-  if (literal(sf, node) || node?.kind === K.RegularExpressionLiteral) return true;
+  if (primitive(node, constants) || node?.kind === K.RegularExpressionLiteral) return true;
   if (!node) return false;
   const data = child => dataValue(sf, child, constants, shadowed);
   if (node.kind === K.Identifier) return constants.has(node.text);
@@ -48,15 +58,24 @@ function dataValue(sf, node, constants, shadowed) {
       const key = prop.name;
       if (key.kind === K.ComputedPropertyName) {
         const expr = key.expression;
-        if (!literal(sf, expr) &&
-            !(expr.kind === K.Identifier && constants.get(expr.text))) return false;
+        if (!primitive(expr, constants)) return false;
       } else if (![K.Identifier, K.StringLiteral, K.NumericLiteral].includes(key.kind)) {
         return false;
       }
       return data(prop.initializer);
     });
   }
-  if (node.kind === K.CallExpression && !shadowed) {
+  if (node.kind === K.NewExpression && node.expression.kind === K.Identifier) {
+    const name = node.expression.text;
+    if (shadowed.has(name)) return false;
+    const args = [...node.arguments ?? []];
+    if (name === 'RegExp')
+      return args.length <= 2 && args.every(arg => primitive(arg, constants));
+    if (name === 'Set' || name === 'Map')
+      return !args.length || (args.length === 1 && args[0].kind === K.ArrayLiteralExpression &&
+        data(args[0]));
+  }
+  if (node.kind === K.CallExpression && !shadowed.has('Object')) {
     const fn = node.expression;
     return fn.kind === K.PropertyAccessExpression && fn.name.text === 'freeze' &&
       fn.expression.kind === K.Identifier && fn.expression.text === 'Object' &&
@@ -67,13 +86,13 @@ function dataValue(sf, node, constants, shadowed) {
   return false;
 }
 
-function shadowsObject(stmt) {
-  if (stmt.name?.text === 'Object') return true;
+function declares(stmt, name) {
+  if (stmt.name?.text === name) return true;
   if (stmt.kind === K.VariableStatement)
-    return [...stmt.declarationList.declarations].some(d => d.name.text === 'Object');
+    return [...stmt.declarationList.declarations].some(d => d.name.text === name);
   const clause = stmt.importClause;
-  return clause?.name?.text === 'Object' || clause?.namedBindings?.name?.text === 'Object' ||
-    [...(clause?.namedBindings?.elements ?? [])].some(d => d.name.text === 'Object');
+  return clause?.name?.text === name || clause?.namedBindings?.name?.text === name ||
+    [...(clause?.namedBindings?.elements ?? [])].some(d => d.name.text === name);
 }
 
 function readImport(sf, stmt, result, block, project) {
@@ -138,11 +157,14 @@ function classify(sf, stmt, exported, block, constants, shadowed) {
     const list = stmt.declarationList;
     const decl = list.declarations[0];
     if (!sf.text.startsWith('const', list.getStart(sf)) || list.declarations.length !== 1 ||
-        decl.name.kind !== K.Identifier || !dataValue(sf, decl.initializer, constants, shadowed))
+        decl.name.kind !== K.Identifier || !decl.initializer)
       return block(stmt, 'expected a single const initialized with plain data');
     // Only primitive data may become a computed property name.
-    constants.set(decl.name.text, literal(sf, decl.initializer));
-    return ['CONSTANT', decl.name.text];
+    const plain = dataValue(sf, decl.initializer, constants, shadowed);
+    if (!plain && !sources.allowInitializers)
+      return block(stmt, 'expected a single const initialized with plain data');
+    constants.set(decl.name.text, primitive(decl.initializer, constants));
+    return ['CONSTANT', decl.name.text, !plain];
   }
   if (stmt.kind === K.ExportDeclaration)
     return block(stmt, stmt.moduleSpecifier ? 'reexport is not supported' : 'export list is not supported');
@@ -191,7 +213,8 @@ function inspect(sf, result, project) {
     return;
   }
   const names = new Set(), constants = new Map();
-  const shadowed = [...sf.statements].some(shadowsObject);
+  const shadowed = new Set(['Object', 'Set', 'Map', 'RegExp'].filter(name =>
+    [...sf.statements].some(stmt => declares(stmt, name))));
   let end = 0, last, preamble = '';
   // Hand every comment to a declaration, or report that it has no owner.
   function claim(start) {
@@ -231,24 +254,28 @@ function inspect(sf, result, project) {
     const modifier = stmt.modifiers?.find(m => m.kind === K.ExportKeyword);
     const found = classify(sf, stmt, !!modifier, block, constants, shadowed);
     if (!found) continue;
-    const [kind, name] = found;
+    const [kind, name, initializer] = found;
     if (names.has(name)) block(stmt, 'duplicate or merged declaration ' + name);
     names.add(name);
     const source = modifier ? text.slice(start, modifier.getStart(sf)) +
       text.slice(modifier.end, end).trimStart() : text.slice(start, end);
-    last = {kind, name, body: preamble + leading + source, exported: !!modifier, line: lineAt(start)};
+    last = {kind, name, initializer, body: preamble + leading + source, exported: !!modifier, line: lineAt(start)};
     preamble = '';
     result.declarations.push(last);
   }
   if (preamble) block(null, 'import comment has no following declaration');
-  if (claim(text.length).trim()) block(null, 'comment after the last declaration would be lost');
+  const tail = claim(text.length);
+  if (tail.trim()) {
+    if (last) last.body += '\n' + tail.trimEnd();
+    else block(null, 'comment after the last declaration would be lost');
+  }
   checkNested(sf, block);
 }
 
 // Resolve only static relative specifiers in the selected input tree.
 // The parser supplies literal spans, so examples, comments and templates
 // containing import-like text stay intact. Never consult a workspace resolver.
-function normalizePaths(api, sources, results) {
+function normalizePaths(api, sources, results, aliases) {
   const virtual = sources.map(({path, text}) => [ROOT + path, text]);
   const files = new Set(sources.map(s => s.path));
   const snap = api.createSnapshot({
@@ -263,11 +290,15 @@ function normalizePaths(api, sources, results) {
     const dir = posix.dirname(source.path);
     for (const stmt of [...sf.statements].reverse()) {
       const spec = stmt.moduleSpecifier;
-      if (!spec || spec.kind !== K.StringLiteral || !/^\.\.?\//.test(spec.text)) continue;
+      if (!spec || spec.kind !== K.StringLiteral) continue;
       const from = spec.text;
-      if (/[\\?#%]/.test(from) || /\.[cm]?js$/.test(from)) continue;
-      const base = posix.join(dir, from);
-      const targets = /\.[cm]?ts$/.test(from) ? [base] :
+      if (/[\\?#%]/.test(from)) continue;
+      const prefix = Object.keys(aliases).find(key => from.startsWith(key));
+      const tail = prefix ? from.slice(prefix.length) : from;
+      if (prefix ? tail.split('/').some(x => !x || x === '.' || x === '..')
+                 : !/^\.\.?\//.test(from) || /\.[cm]?js$/.test(from)) continue;
+      const base = prefix ? aliases[prefix] + tail : posix.join(dir, from);
+      const targets = /\.[cm]?[jt]s$/.test(from) ? [base.replace(/js$/, 'ts')] :
         [base + '.ts', posix.join(base, 'index.ts')];
       const match = targets.find(p => files.has(p));
       if (!match) continue;
@@ -285,11 +316,11 @@ if (Array.isArray(sources.compare)) {
   const {compareDeclarations} = await import('./shape.mjs');
   console.log(JSON.stringify({blockers: compareDeclarations(sources.compare)}));
 } else {
-  if (sources.project) scan(sources.sources, true, sources.npmFiles, sources.packageType);
+  if (sources.project) scan(sources.sources, true, sources.npmFiles, sources.packageType, sources.probeDependencies, sources.aliases);
   else scan(sources);
 }
 
-function scan(sources, project = false, npmFiles = {}, packageType = "module") {
+function scan(sources, project = false, npmFiles = {}, packageType = "module", probeDependencies = false, aliases = {}) {
   if (!Array.isArray(sources)) throw Error('expected an array of sources');
   const results = new Map();
   for (const {path, text} of sources) {
@@ -308,9 +339,16 @@ function scan(sources, project = false, npmFiles = {}, packageType = "module") {
     return false;
   });
 
+  const dependencyErrors = new Set();
   function report(diagnostic) {
     const {fileName, startPosition: pos, code, text} = diagnostic;
     const result = fileName?.startsWith(ROOT) && results.get(fileName.slice(ROOT.length));
+    if (!result && probeDependencies) {
+      // An ambient type conflict in an optional dependency must not prevent
+      // drafting independent modules. The selected set gets a strict rescan.
+      if (dependencyErrors.size < 10) dependencyErrors.add('TS' + code + ': ' + text);
+      return;
+    }
     if (!result) throw Error('TS' + code + ': ' + text);
     result.blockers.push('line ' + ((pos?.line ?? 0) + 1) + ': TS' + code + ': ' + text);
   }
@@ -318,7 +356,7 @@ function scan(sources, project = false, npmFiles = {}, packageType = "module") {
   if (supported.length) {
     const api = new API();
     try {
-      if (project) normalizePaths(api, supported, results);
+      if (project) normalizePaths(api, supported, results, aliases);
       const files = supported.map(({path, text}) => [ROOT + path, text]);
       const installed = Object.entries(npmFiles).map(([path, text]) => [ROOT + path, text]);
       const snap = api.createSnapshot({
@@ -362,5 +400,5 @@ function scan(sources, project = false, npmFiles = {}, packageType = "module") {
     }
   }
   for (const result of results.values()) result.blockers = [...new Set(result.blockers)];
-  console.log(JSON.stringify({files: [...results.values()]}));
+  console.log(JSON.stringify({files: [...results.values()], dependencyErrors: [...dependencyErrors]}));
 }

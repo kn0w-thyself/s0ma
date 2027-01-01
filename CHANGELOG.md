@@ -31,7 +31,9 @@ Historical entries describe artifacts as they were named at the time.
   Use `--project --incremental` to draft a subset with all of its local
   dependencies and list the reasons for deferring other files. The preview
   now supports type aliases as type-only MODEL cells, local directory
-  imports and explicit TypeScript paths.
+  imports and explicit TypeScript paths. Incremental drafts can also use
+  direct source-root aliases, locked npm packages and re-export files.
+  Review computed constants with the opt-in `--allow-initializers` flag.
   Static verification rebuilds without executing the application. Verified
   projects use the Python scoring policy in a versioned TypeScript report. Authoring MCP
   can check and build TypeScript, then run trusted examples and verify

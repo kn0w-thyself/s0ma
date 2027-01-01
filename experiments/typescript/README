@@ -333,8 +333,10 @@ Accept a .ts or .mts file or a directory of modules. Named exported
 functions become FUNCTION nerves, private functions become helpers, and
 interfaces, type aliases and data constants become cells. Constants may use literals
 (including regular expressions), arrays, plain records, earlier data
-constants and Object.freeze on a fresh record or array. Getters, spreads, arbitrary calls and shadowed Object.freeze
-block conversion. Use named relative imports
+constants, primitive arithmetic and string interpolation, and Object.freeze
+on a fresh record or array. Unshadowed Map and Set constructors with data
+arrays and RegExp with primitive arguments are supported. The default scan
+refuses getters, spreads, arbitrary calls and shadowed Object.freeze. Use named relative imports
 with .js or .mjs specifiers. Files must have unique stems after changing
 hyphens to underscores. Registered component names must remain unique
 across modules. The scan excludes .git and node_modules. Unsupported
@@ -393,7 +395,8 @@ The leaf restrictions above still apply with these additions.
   Review the dependency list before any reinstall or distribution.
 * compat preserves relative test paths and exports only the original API
   at each .js, .cjs or .mjs path. A CommonJS caller can require the matching
-  entry on Node 22.20.0. Plain tsconfig.json can select the same source
+  entry on Node 22.20.0. The source tsconfig.json can use comments and trailing commas.
+  It can select the same source
   directory via include and rootDir. Set rootDir explicitly when you
   specify a relative outDir. Both layouts get compatible entry points.
   The compatibility package keeps the package name, explicit main, types,
@@ -426,6 +429,22 @@ paths to their converted public exports. The receipt lists the original
 file hashes, import rewrites and the reason each deferred source stayed
 behind. A blocked dependency also defers its importers. An empty selection
 cannot be applied. The regular --project mode still requires every source.
+
+Incremental migration also reads a direct @/* or ~/* mapping to the
+source root from compilerOptions.paths. Use a project-relative baseUrl
+of "." or omit it. Inherited configs, fallback targets and overlapping
+prefix rules require manual review. A re-export file can join the draft
+when all its targets are selected. It stays in compat with no s0ma module.
+
+If npm declarations conflict during selection, the report lists sample
+diagnostics under dependency_blockers. The scan retries without npm
+consumers. The final selection always gets a separate strict compilation.
+
+Use --allow-initializers with --project to keep computed constants such
+as schema factory calls. The receipt lists each additional initializer
+to review by path, line and name. Migration does not execute these calls.
+Importing the draft can run them, including any side effects. Review
+each one before running any code. Entry-point scripts remain unsupported.
 
 For a comparison, run the application's tests on an isolated copy first.
 In a second copy, point just the selected modules at the compatibility

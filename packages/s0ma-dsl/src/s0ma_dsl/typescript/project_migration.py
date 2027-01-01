@@ -10,7 +10,7 @@ from dataclasses import dataclass, field
 from pathlib import Path, PurePosixPath
 from typing import Any
 
-from s0ma_dsl.typescript import locked, perimeter
+from s0ma_dsl.typescript import jsonc, locked, perimeter
 from s0ma_dsl.typescript.compiler import encoded, validate_compiler_options
 from s0ma_dsl.typescript.dependencies import _entry
 
@@ -64,12 +64,39 @@ class ProjectInputs:
         if not self.sources:
             raise ValueError("No TypeScript implementations under the source root")
 
+    def source_aliases(self) -> dict[str, str]:
+        """Read only a direct mapping onto the selected root, never a resolver or plugin."""
+        if not self.incremental or not (self.root / "tsconfig.json").exists():
+            return {}
+        try:
+            path = _entry(self.root, "tsconfig.json")
+            config = jsonc.loads(locked._read(path).decode("utf-8"))
+        except (OSError, ValueError):
+            return {}
+        opts = config.get("compilerOptions")
+        if not isinstance(opts, dict) or "extends" in config or opts.get("baseUrl", ".") not in (
+            ".", "./"
+        ):
+            return {}
+        paths = opts.get("paths")
+        if not isinstance(paths, dict):
+            return {}
+        root = self.roster["source_root"]
+        return {
+            prefix: root + "/" for prefix in ("@/", "~/")
+            if paths.get(prefix + "*") in ([root + "/*"], ["./" + root + "/*"])
+            and not any(k.startswith(prefix) and k != prefix + "*" for k in paths)
+        }
+
     def _layout(self) -> None:
         """Match the explicit perimeter, without inheriting compiler plugins or globs."""
         if not (self.root / "tsconfig.json").exists():
             return
         path = _entry(self.root, "tsconfig.json")
-        config = locked._object(locked._read(path).decode("utf-8-sig"), path)
+        try:
+            config = jsonc.loads(locked._read(path).decode("utf-8-sig"))
+        except ValueError as exc:
+            raise ValueError(f"{path}: {exc}") from exc
         if config.keys() - {"include", "compilerOptions"}:
             raise ValueError(f"{path}: expected only include and compilerOptions")
         root = self.roster["source_root"]
@@ -102,6 +129,41 @@ class ProjectInputs:
     def manifest(self) -> dict[str, Any]:
         path = _entry(self.root, "package.json")
         return locked._object(locked._text(locked._read(path), path), path)
+
+    def available(
+        self, files: list[dict[str, Any]]
+    ) -> tuple[frozenset[str], dict[str, str]]:
+        """Probe the lock only for possible candidates. Re-pin the final selection together."""
+        if not (self.root / "package-lock.json").is_file():
+            return frozenset(), {}
+        specifiers = {
+            ref["from"] for item in files
+            if all(re.match(r"line \d+: TS\d+:", issue) for issue in item["blockers"])
+            for ref in item["imports"] if not ref["from"].startswith(".") and not ref["typeOnly"]
+        }
+        packages: dict[str, set[str]] = {}
+        for spec in sorted(specifiers):
+            try:
+                name = locked._package_name("probe", spec)
+            except ValueError:
+                continue
+            packages.setdefault(name, set()).add(spec)
+        available = set()
+        virtual: dict[str, str] = {}
+        remaining = locked.MAX_TYPES_BYTES
+        for name, imports in packages.items():
+            try:
+                binding = {"from": name, "kind": "namespace"}
+                _, types = locked.snapshot(self.root, {"probe": binding})
+            except (ValueError, OSError):
+                continue
+            size = sum(len(v.encode()) for k, v in types.items() if k not in virtual)
+            if size > remaining:
+                continue
+            remaining -= size
+            available.update(imports)
+            virtual.update(types)
+        return frozenset(available), virtual
 
     def dependencies(self, files: list[dict[str, Any]]) -> dict[str, str]:
         for item in files:

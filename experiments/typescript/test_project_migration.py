@@ -262,3 +262,23 @@ def test_project_rejects_unsafe_or_incompatible_config(root, options):
 def test_unmapped_package_entry_refuses_publication(root):
     (root / "package.json").write_bytes(b'{"type":"module","main":"dist/missing.js"}')
     refuse(root, "--apply", "--output-dir", root.parent / "draft")
+
+
+def test_config_allows_jsonc(root):
+    (root / "tsconfig.json").write_bytes("""\ufeff{
+        // Keep the glob intact.
+        "include": ["src/**/*", /* comment */ ],
+        "compilerOptions": {"rootDir": "src",}, // trailing
+    }""".encode())
+    assert json.loads(project(root))["declarations_match"]
+
+
+@pytest.mark.parametrize("text", [
+    '{"compilerOptions":{},"compilerOptions":{}}',
+    '{"include":["src",,]}',
+    '{/* unclosed }',
+    '{"include": ["src"], "compilerOptions": {"strict":true,"str\\u0069ct":false}}',
+])
+def test_malformed_config_fails_closed(root, text):
+    (root / "tsconfig.json").write_bytes(text.encode())
+    refuse(root)

@@ -195,7 +195,7 @@ def _stage(
 def migrate(
     source: Path, output: Path | None, *, apply: bool, project: bool = False,
     source_root: str | None = None, test_root: str | None = None, register: bool = False,
-    inventory_only: bool = False, incremental: bool = False,
+    inventory_only: bool = False, incremental: bool = False, allow_initializers: bool = False,
 ) -> dict[str, Any]:
     """Preview and apply run the same checks. Only a complete project may be published."""
     plan: dict[str, Any] = {
@@ -204,6 +204,8 @@ def migrate(
         "layer": "DOMAIN", "mode": "migration", "behavior_verified": False,
     }
     try:
+        if allow_initializers and (not project or inventory_only):
+            raise ValueError("--allow-initializers requires --project conversion")
         if incremental and (not project or inventory_only or register):
             raise ValueError(
                 "Use --incremental with --project and without --inventory or --register"
@@ -245,10 +247,21 @@ def migrate(
             for path, data in raw.items()
         ]
         if inputs:
-            request = {"sources": sources, "project": True, "packageType": inputs.package_type}
+            request: dict[str, Any] = {
+                "sources": sources, "project": True, "packageType": inputs.package_type,
+                "allowInitializers": allow_initializers, "aliases": inputs.source_aliases(),
+            }
             files = _analyze(request)["files"]
             if incremental:
-                files, deferred = select(files)
+                installed, types = inputs.available(files)
+                if installed:
+                    probe = _analyze({**request, "npmFiles": types, "probeDependencies": True})
+                    if probe["dependencyErrors"]:
+                        plan["dependency_blockers"] = probe["dependencyErrors"]
+                        installed = frozenset()
+                    else:
+                        files = probe["files"]
+                files, deferred = select(files, installed=installed)
                 plan["schema"] = "s0ma-typescript-incremental-migration@1-experiment"
                 plan["deferred"] = [
                     {"path": path, "reasons": reasons} for path, reasons in deferred.items()
@@ -257,14 +270,18 @@ def migrate(
                 # ambient declarations or otherwise influence this draft.
                 paths = {item["path"] for item in files}
                 request["sources"] = [item for item in sources if item["path"] in paths]
-                files = _analyze(request)["files"] if paths else []
             virtual = inputs.dependencies(files)
-            if virtual:
+            if virtual or (incremental and files):
                 files = _analyze({**request, "npmFiles": virtual})["files"]
+            if virtual:
                 plan["imports"] = inputs.imports
         else:
             files = _analyze(sources)["files"]
         if project:
+            plan["initializers"] = [
+                {"path": item["path"], "name": part["name"], "line": part["line"]}
+                for item in files for part in item["declarations"] if part.get("initializer")
+            ]
             plan["import_rewrites"] = {
                 item["path"]: item["rewrites"] for item in files if item.get("rewrites")
             }
