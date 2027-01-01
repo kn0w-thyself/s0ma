@@ -6,15 +6,13 @@ import hashlib
 import json
 import os
 import sys
+from pathlib import Path
 from time import monotonic
-from typing import TYPE_CHECKING, Any
+from typing import Any
 
 import pytest
 
 from s0ma_dsl.typescript import execution
-
-if TYPE_CHECKING:
-    from pathlib import Path
 
 # Copies a prepared receipt, if any, to the location requested by execute().
 FAKE = """
@@ -58,7 +56,7 @@ def record(operation: str) -> dict[str, Any]:
             "version": "v24.1.0",
             "platform": "linux",
             "arch": "x64",
-            "executable": "sha256:" + "0" * 64,
+            "executable": "sha256:" + hashlib.sha256(Path(sys.executable).read_bytes()).hexdigest(),
         },
         "dispatch": True,
         "verification": True,
@@ -98,6 +96,11 @@ def test_complete_receipt_is_returned_with_output(build: Path, operation: str) -
             "verify-host",
             {"host": {**record("verify-host")["host"], "executable": "sha256:bad"}},
             "Malformed",
+        ),
+        (
+            "verify-host",
+            {"host": {**record("verify-host")["host"], "executable": "sha256:" + "0" * 64}},
+            "selected Node executable",
         ),
         ("verify-host", {"dispatch": False}, "requires contract checks"),
         ("verify-host", {"verification": False}, "requires contract checks"),

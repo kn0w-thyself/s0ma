@@ -629,6 +629,12 @@
       "path": "editors/README.md"
     },
     {
+      "audience": "contributor",
+      "disposition": "living-authored",
+      "note": "Offline compiler probe and limitations for a potential Go language binding.",
+      "path": "experiments/bindings/README.md"
+    },
+    {
       "audience": "user",
       "disposition": "living-authored",
       "note": "The Claude Code plugin's own README: what the plugin runs, fetches, sends and writes, for a person deciding whether to install it. A test holds every host the plugin's manifest declares to this page.",

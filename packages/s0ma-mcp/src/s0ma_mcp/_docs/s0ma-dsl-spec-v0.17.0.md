@@ -2454,7 +2454,7 @@ Application repositories should default to (1) and (2). Conceptual documentation
 
 ### 4.13 Project Configuration
 
-#### Implementation bindings v0.1 (experimental TypeScript)
+#### Implementation bindings v0.2 (experimental TypeScript)
 
 The remainder of this section describes Python. For target selection only,
 this subsection supersedes the discovery rule of DSL ADR-005. An explicit
@@ -2476,7 +2476,7 @@ relative directories, defaulting to `["src"]` and `["tests"]`), `build_dir`
 root. Reject any setting or mode an implementation cannot honor.
 
 Keep the common headers and guide prose. Where Python-specific body rules
-conflict, the following TypeScript rules apply in v0.1.
+conflict, the following TypeScript rules apply in v0.2.
 
 - Remove exactly four ASCII spaces of structural margin from each nonempty
   body line once. Normalize CRLF to LF. Preserve remaining whitespace,
@@ -2493,13 +2493,22 @@ conflict, the following TypeScript rules apply in v0.1.
   RAISES only from supported authored `raises` entries. A throw alone proves
   no such edge. Standalone examples belong to their declaring module. Label
   their language in any independent artifact containing executable text.
-- Reject unsupported executable values in all modes. This includes helpers,
-  external imports (all `requires` variants), Python dataclass invariants,
-  `expected_exceptions` and exception references without supported bindings.
-  Reserve scoped packages, subpaths, builtins such as `node:fs`, aliases
-  and type-only external imports for an explicit grammar. Do not apply the
-  Python colon convention. Preserve field states `value`, `none` and `pending`.
-  Partial implementations must reject unsupported shapes explicitly.
+- A block `helper` defines a module-private, named function. Record helpers
+  separately in the IR. They cannot be exported or registered. Reject inline
+  and class helpers. A local EXCEPTION cell defines a named, empty class
+  extending Error. Only local EXCEPTION cells may appear in `raises`.
+- For Node, `requires: [prices]` binds a namespace named `prices`. Each
+  name must be an unscoped lowercase ASCII identifier, excluding builtins.
+  Require an exact three-part version in the project's `dependencies` and
+  the same version installed locally. The preview accepts single-file ESM
+  with self-contained declarations, no runtime dependencies and an MIT or
+  ISC license file. Include code, declarations, license and version in
+  the build inventory. Never fetch dependencies or run install scripts.
+- Reject unsupported executable values in every mode, including other
+  `requires` variants, Python dataclass invariants and `expected_exceptions`.
+  Reserve scoped names, subpaths, builtins such as `node:fs`, aliases and
+  type-only external imports. Do not apply the Python colon convention.
+  Preserve field states `value`, `none` and `pending`.
 
 #### Python project configuration
 
