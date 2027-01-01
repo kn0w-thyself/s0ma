@@ -259,7 +259,7 @@
       "surface": "cli:s0ma/migrate/grammar"
     },
     {
-      "reason": "The TypeScript migration preview depends on a private companion. The installed guide covers supported declarations, signature checks and review of pending contracts.",
+      "reason": "`s0ma migrate typescript` depends on a private companion. The installed guide covers supported declarations, signature checks and review of pending contracts.",
       "surface": "cli:s0ma/migrate/typescript"
     },
     {

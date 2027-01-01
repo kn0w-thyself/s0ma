@@ -100,7 +100,9 @@ EXPECTED_CAPABILITIES = 10
 #: reference entry, not a rung. studi0's three installed-view routes took
 #: it from 25 to 28: studi0 ships no view, so nothing a journey can walk
 #: reaches them, and their reader is the author of a package that adds one.
-EXPECTED_SURFACE_EXCEPTIONS = 28
+#: The experimental TypeScript migration command is the 29th. It needs
+#: private Node tools outside the standard installed Python journeys.
+EXPECTED_SURFACE_EXCEPTIONS = 29
 EXPECTED_CHANNEL_EXCEPTIONS = 5
 #: Fifty-five since beta-prep-1-retrofit E3. D4 put `cli:s0ma/adopt/draft`
 #: into `retrofit-existing-codebase` rather than into the ledger above, E2
