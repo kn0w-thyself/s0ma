@@ -52,6 +52,7 @@ from s0ma_dsl.graph_export import (
 )
 from s0ma_dsl.ir.schema import IRSchemaVersionError, validate_ir_schema_version
 from s0ma_dsl.project import S0maProject, is_empty_package_marker
+from s0ma_dsl.targets import TargetError
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Collection, Sequence
@@ -3085,6 +3086,17 @@ def _unreadable_check_directory(
     )
 
 
+def _check_command_target(args: argparse.Namespace) -> None:
+    """Reject a foreign target before Python discovery, cache writes or --clean."""
+    root = Path(args.project_root) if args.project_root else Path.cwd()
+    S0maProject.require_python(root, explicit=bool(args.project_root))
+    if args.command in {"check", "transpile", "build", "test"}:
+        paths = getattr(args, "source", None) or getattr(args, "project_dir", None)
+        if paths:
+            for path in paths if isinstance(paths, list) else [paths]:
+                S0maProject.require_python(Path(path))
+
+
 def _resolve_project(args: argparse.Namespace) -> S0maProject:
     """Resolve a :class:`S0maProject` for this CLI invocation.
 
@@ -5224,9 +5236,14 @@ class S0maCLI:
         # in its place. This runs before the ``try`` below, so without the
         # catch the error left as a Python traceback.
         try:
+            if not self_managed_resolution:
+                _check_command_target(args)
             args.s0ma_project = (
                 None if self_managed_resolution else _resolve_project(args)
             )
+        except TargetError as exc:
+            print(f"s0ma {args.command}: {exc}", file=sys.stderr)
+            return EXIT_USAGE_ERROR
         except OSError as exc:
             print(_unreadable_during_resolution(exc), file=sys.stderr)
             return EXIT_USAGE_ERROR
@@ -6849,6 +6866,25 @@ class S0maCLI:
         if not project_dir.is_dir():
             print(f"Not a directory: {project_dir}", file=sys.stderr)
             return EXIT_USAGE_ERROR
+
+        # A foreign output stays untouched even when a caller requests --clean.
+        existing_manifest = (output_dir or project_dir) / "build.s0ma.json"
+        if existing_manifest.is_file():
+            try:
+                inventory = json.loads(existing_manifest.read_text(encoding="utf-8"))
+            except (OSError, ValueError):
+                inventory = None
+            if isinstance(inventory, dict) and (
+                inventory.get("language", "python") != "python"
+                or inventory.get("runtime", "python") != "python"
+                or str(inventory.get("schema", "")).startswith("s0ma-build-manifest@2")
+            ):
+                print(
+                    f"s0ma build: foreign target in {existing_manifest}. "
+                    "Choose a separate Python build directory.",
+                    file=sys.stderr,
+                )
+                return EXIT_USAGE_ERROR
 
         # M6a: incremental-rebuild cache lives under a hidden
         # ``.s0ma.cache/`` directory rooted at the build's input dir

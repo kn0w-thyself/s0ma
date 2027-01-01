@@ -26,6 +26,7 @@ from s0ma.types import ComponentKind, Layer
 
 from s0ma_dsl.adoption_policy import AdoptionException, parse_exceptions
 from s0ma_dsl.discovery import is_regular_file, path_exists
+from s0ma_dsl.targets import TargetError, discover_target
 
 __all__ = [
     "S0maProject",
@@ -523,6 +524,16 @@ class S0maProject:
     these as one-line notices."""
 
     # ---- Construction ---------------------------------------------------
+
+    @staticmethod
+    def require_python(start: Path, *, explicit: bool = False) -> None:
+        """Keep Python-only operations from falling through in an unsupported project."""
+        target = discover_target(start, explicit=explicit)
+        if target is not None and target.language != "python":
+            raise TargetError(
+                f"{target.root}: TypeScript on Node is experimental. This Python command "
+                "cannot process that target. Use the experimental TypeScript tools."
+            )
 
     @classmethod
     def discover(cls, start: Path | str) -> S0maProject:
