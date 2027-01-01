@@ -130,11 +130,7 @@
           },
           {
             "match": "line",
-            "text": "Derived edges (2):"
-          },
-          {
-            "match": "line",
-            "text": "  greeting_domain::greet --[TYPE_USES]--> core_domain::describe_self"
+            "text": "Derived edges (1):"
           },
           {
             "match": "line",

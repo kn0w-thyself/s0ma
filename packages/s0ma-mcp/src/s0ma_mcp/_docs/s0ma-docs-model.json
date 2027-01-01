@@ -187,12 +187,12 @@
     },
     {
       "authority_class": "adr",
-      "content_sha256": "3b08b7d0bc4dd150eea586bca80951dba4d75cecf1e57f28d8b11d66b8254dea",
+      "content_sha256": "f114a64e671b475aa59c04678500ad3abaf5d7052951028a9b88e7737c6bb7d0",
       "delegates": [],
       "id": "authority:adr/repo.ADR-019",
       "section": "ADR-019: Implementation languages",
       "source": "docs/adr/ADR-019-implementation-languages.md",
-      "status": "Unknown; index=none; tree=repo"
+      "status": "Accepted; index=none; tree=repo"
     },
     {
       "authority_class": "adr",
@@ -5946,7 +5946,7 @@
     "build_channel": "preview",
     "release_version": "0.26.1",
     "schema": "s0ma-docs-model@1",
-    "snapshot_hash": "sha256:6d6ac3c32047b2e0"
+    "snapshot_hash": "sha256:8bf126301fdbd3b0"
   },
   "surfaces": [
     {

@@ -1,6 +1,6 @@
 # ADR-019: Implementation languages
 
-**Status** Accepted by the owner on 2026-12-31.
+**Status:** Accepted by the owner on 2026-12-31.
 
 ## Decision
 

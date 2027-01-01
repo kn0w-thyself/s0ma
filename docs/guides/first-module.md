@@ -48,7 +48,10 @@ Four kinds are worth knowing before you write anything, because choosing between
 
 **Ganglion** (`concept:ganglion`) — a ganglion is a watcher. It names the parts it observes, says what it expects normal to look like, and says what to do when what it sees does not match. It is how a system notices its own trouble rather than waiting to be told. We are not writing one here: nothing in this feature is assessing anybody else's behaviour yet, and a watcher with nothing to watch is a declaration that means nothing.
 
-**Axon** (`concept:axon`) — an axon is a dependency somebody decided on, written down: which part leans on which, why, what travels along it, and how tightly the two are bound. It is reserved for decisions, because connections a machine can work out for itself are worked out for itself and may not be written by hand. We are not writing one here either, and the build will show you why in a moment: it works this particular connection out on its own, and says so if you declare it as well.
+**Axon** (`concept:axon`) — an axon records a dependency you chose, why
+it matters and what passes between the parts. Here the compiler can see
+that `greet` reads `GREETING_OPENER` directly. You’ll see that connection
+in the build without having to declare it.
 
 ## 5. What this file is allowed to reach
 
@@ -155,8 +158,7 @@ Module: greeting_domain
 Components (2):
   greeting_domain::GREETING_OPENER [INTERNAL CONSTANT cell]
   greeting_domain::greet [PUBLIC FUNCTION nerve]
-Derived edges (2):
-  greeting_domain::greet --[TYPE_USES]--> core_domain::describe_self
+Derived edges (1):
   greeting_domain::greet --[READS]--> greeting_domain::GREETING_OPENER
 Exports: greet
 ```
@@ -165,7 +167,11 @@ The real output prints a little more between those lines — the version, the in
 
 Read the middle of it back against what you wrote. Both parts are there, each with who may call it and which archetype it is, in the words you chose. Nothing here was inferred from a naming convention: it is your file, read back.
 
-The two lines under **Derived edges** are the answer to the axon question from step 4. Nobody declared either connection. The build saw `greet` reach across to `core_domain::describe_self` and recorded that edge itself, and it saw `greet` read the constant `GREETING_OPENER` in its own body and recorded that too, so the opener is connected to the part that uses it. That is exactly why writing an axon for either would be writing down something already known — and why an axon is worth spending on a decision a reader could not have worked out.
+Under **Derived edges**, `READS` tells you that `greet` uses the constant
+`GREETING_OPENER`. The module header lists `core_domain.describe_self`
+under `uses`. Calling that imported function creates no constructor edge.
+You can record an architectural decision about that call separately with
+an axon when you have a reason to document it.
 
 ## Where to go next
 
