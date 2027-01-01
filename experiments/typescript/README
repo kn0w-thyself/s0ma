@@ -494,6 +494,9 @@ and its host must resolve a required peer to the same instance. An optional
 dependency or peer can be absent. Installed copies must satisfy the range.
 Conversion refuses layouts where a shared package would have to split,
 a missing optional package would become visible, or peer versions conflict.
+When both the manifest and pnpm lock mark a peer optional and only the
+lock supplies a wildcard range, the draft makes that range explicit.
+The receipt lists these additions under implicitOptionalPeers.
 Hashed and patched pnpm store keys need a separate review.
 
 The workspace receipt records the member, original input hashes and

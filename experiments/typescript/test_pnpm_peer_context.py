@@ -138,3 +138,36 @@ def test_peer_range_must_match_registry_metadata(peered):
     change(peered / LOCK, "    peerDependencies:\n      numerics: 2.0.0",
            "    peerDependencies:\n      numerics: ^3.0.0")
     refuse(peered)
+
+
+def test_implicit_optional_wildcard_requires_manifest_metadata(peered, tmp_path):
+    path = (peered / DEPENDENCY).resolve() / "package.json"
+    manifest = json.loads(path.read_bytes())
+    del manifest["peerDependencies"]
+    path.write_bytes(json.dumps(manifest).encode())
+    change(peered / LOCK, "    peerDependencies:\n      numerics: 2.0.0",
+           "    peerDependencies:\n      numerics: '*'\n    peerDependenciesMeta:\n"
+           "      numerics:\n        optional: true")
+    refuse(peered)
+    manifest["peerDependenciesMeta"] = {"numerics": {"optional": True}}
+    path.write_bytes(json.dumps(manifest).encode())
+    original = path.read_bytes()
+    plan = json.loads(migrate(peered, "out"))
+    assert plan["workspace"]["packages"]["round-lib"]["implicitOptionalPeers"] == ["numerics"]
+    draft = tmp_path / "out"
+    normal = json.loads((draft / "node_modules/round-lib/package.json").read_bytes())
+    assert normal["peerDependencies"] == {"numerics": "*"}
+    assert path.read_bytes() == original
+    s0ma(draft, "verify", ".")
+
+
+def test_hoisted_peer_can_have_its_own_peer_context():
+    from s0ma_dsl.typescript.workspace import _check_pnpm_peers
+
+    meta = {"peerDependencies": {"@scope/ui": "*"}}
+    snapshot = {"dependencies": {"@scope/ui": "2.0.0(theme@1.0.0)"}}
+    for suffix in ("", "(theme@1.0.0)"):
+        key = f"1.0.0(@scope/ui@2.0.0{suffix})(nested@1.0.0(@scope/ui@3.0.0))"
+        assert not _check_pnpm_peers(key, meta, snapshot, meta, "plugin")
+    with pytest.raises(ValueError, match="differs from snapshot"):
+        _check_pnpm_peers("1.0.0(@scope/ui@2.0.0(theme@2.0.0))", meta, snapshot, meta, "plugin")

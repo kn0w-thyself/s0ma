@@ -73,26 +73,64 @@ def _store_key(name: str, version: str) -> str:
     return result
 
 
+def _contexts(version: str) -> dict[str, str]:
+    """Read only top-level pnpm peer contexts. A provider can itself have peers."""
+    groups: dict[str, str] = {}
+    depth = 0
+    start = 0
+    for i, char in enumerate(version):
+        if char == "(":
+            if not depth:
+                start = i + 1
+            depth += 1
+        elif char == ")":
+            depth -= 1
+            if depth < 0:
+                raise ValueError("Invalid pnpm peer context")
+            if not depth:
+                entry = version[start:i]
+                name, _, pin = entry.partition("(")[0].rpartition("@")
+                if not name or name in groups or not locked.VERSION.fullmatch(pin):
+                    raise ValueError(f"Unsupported pnpm peer context {entry!r}")
+                groups[name] = entry[len(name) + 1:]
+        elif not depth and start:
+            raise ValueError("Invalid pnpm peer context suffix")
+    if depth:
+        raise ValueError("Unclosed pnpm peer context")
+    return groups
+
+
 def _check_pnpm_peers(
     version: str, registry: dict[str, Any], snapshot: dict[str, Any],
-    ranges: locked._Ranges, key: str,
-) -> None:
-    """Check the registry ranges and each peer pin encoded in a snapshot key."""
+    manifest: dict[str, Any], key: str,
+) -> set[str]:
+    """Return optional wildcard peers that pnpm inferred from manifest metadata."""
     declared = locked._ranges(registry, key)
-    if (ranges.peer, ranges.optional_peers) != (declared.peer, declared.optional_peers):
+    ranges = locked._ranges(manifest, key)
+    meta = manifest.get("peerDependenciesMeta", {})
+    implicit = {
+        name for name in declared.optional_peers - ranges.peer.keys()
+        if declared.peer[name] == "*" and isinstance(meta.get(name), dict)
+        and meta[name].get("optional") is True
+    }
+    if (
+        {**ranges.peer, **dict.fromkeys(implicit, "*")} != declared.peer
+        or ranges.optional_peers | implicit != declared.optional_peers
+    ):
         raise ValueError(f"{key}: peer ranges differ from pnpm-lock.yaml")
     dependencies = {
         **locked._table(snapshot, "dependencies", key),
         **locked._table(snapshot, "optionalDependencies", key),
     }
-    for name in ranges.peer:
-        if f"({name}@" not in version:
-            continue
-        # A hoisted dependency's pin can itself have a peer context. Include
-        # that context when checking the parent snapshot.
+    contexts = _contexts(version)
+    for name in declared.peer.keys() & contexts.keys():
+        # A hoisted key may abbreviate a provider to its exact version.
+        # The provider's full snapshot and its own dependencies are checked
+        # separately when walking its edge.
         pin = dependencies.get(name)
-        if not pin or f"({name}@{pin})" not in version:
+        if not pin or contexts[name] not in (pin, pin.partition("(")[0]):
             raise ValueError(f"{key}: peer context for {name} differs from snapshot")
+    return implicit
 
 
 def _installed(parent: Path, root: Path, name: str) -> Path | None:
@@ -175,6 +213,7 @@ class _Package:
     record: dict[str, Any]
     local: bool
     hashes: dict[str, str] = field(default_factory=dict)
+    implicit: set[str] = field(default_factory=set)
 
 
 class Workspace:
@@ -315,10 +354,16 @@ class Workspace:
         manifest = _manifest(folder, hashes)
         expected = {**manifest, "version": exact} if self.pnpm else record
         locked._check_locked(expected, name, key)
-        ranges = locked._check_manifest(manifest, expected, name, key)
+        locked._check_manifest(manifest, expected, name, key)
+        package = _Package(folder, manifest, record, False, hashes)
         if pnpm_pin is not None:
-            _check_pnpm_peers(pnpm_pin, registry, record, ranges, key)
-        return _Package(folder, manifest, record, False, hashes)
+            package.implicit = _check_pnpm_peers(pnpm_pin, registry, record, manifest, key)
+            if package.implicit:
+                manifest["peerDependencies"] = {
+                    **manifest.get("peerDependencies", {}),
+                    **dict.fromkeys(sorted(package.implicit), "*"),
+                }
+        return package
 
     def resolve(self, roots: set[str]) -> Bundle:
         """Resolve physical dependencies before choosing any draft paths."""
@@ -387,9 +432,15 @@ class Workspace:
             pkg = nodes[key]
             files = _payloads(pkg.folder, pkg.local, budget)
             meta = dict(pkg.manifest)
-            origins[prefix.removeprefix("node_modules/")] = {
+            origin = prefix.removeprefix("node_modules/")
+            origins[origin] = {
                 "path": key, "version": meta["version"], "draft": prefix, **pkg.hashes,
             }
+            if pkg.implicit:
+                # Only the draft spells out the inferred ranges. Keep the
+                # original package.json digest and record this normalization.
+                origins[origin]["implicitOptionalPeers"] = sorted(pkg.implicit)
+                files["package.json"] = _encoded(meta)
             if pkg.local:
                 for field_name in ("scripts", "devDependencies", "packageManager"):
                     meta.pop(field_name, None)
