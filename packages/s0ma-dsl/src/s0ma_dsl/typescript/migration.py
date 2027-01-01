@@ -197,7 +197,8 @@ def migrate(
     source: Path, output: Path | None, *, apply: bool, project: bool = False,
     source_root: str | None = None, test_root: str | None = None, register: bool = False,
     inventory_only: bool = False, incremental: bool = False, allow_initializers: bool = False,
-    checked_indexes: bool = False, classes: bool = False, workspace_root: Path | None = None,
+    bundler: bool = False, checked_indexes: bool = False, classes: bool = False,
+    workspace_root: Path | None = None,
 ) -> dict[str, Any]:
     """Preview and apply run the same checks. Only a complete project may be published."""
     plan: dict[str, Any] = {
@@ -206,6 +207,8 @@ def migrate(
         "layer": "DOMAIN", "mode": "migration", "behavior_verified": False,
     }
     try:
+        if bundler and (not project or inventory_only):
+            raise ValueError("--bundler requires --project conversion")
         if workspace_root is not None and (not project or inventory_only):
             raise ValueError("--workspace-root requires --project conversion")
         if classes and (not project or inventory_only):
@@ -239,7 +242,7 @@ def migrate(
             )
             inputs = ProjectInputs(
                 source.resolve(), roster, raw, tests, incremental=incremental,
-                checked_indexes=checked_indexes,
+                checked_indexes=checked_indexes, bundler=bundler,
             )
             plan["roster"] = roster
             plan["registered"] = perimeter.registered(source, roster)
@@ -252,6 +255,9 @@ def migrate(
                 inputs.workspace = Workspace(workspace_root, inputs.root)
                 plan["workspace"] = inputs.workspace.receipt
             inputs.validate()
+            if bundler:
+                plan["moduleResolution"] = "bundler"
+                plan["sourceModule"] = inputs.source_module
             plan["noUncheckedIndexedAccess"] = inputs.checked_indexes
         else:
             raw = _sources(source)
@@ -266,7 +272,8 @@ def migrate(
                 "sources": sources, "project": True, "packageType": inputs.package_type,
                 "allowInitializers": allow_initializers, "aliases": inputs.aliases,
                 "checkedIndexes": inputs.checked_indexes, "directTypes": incremental,
-                "classes": classes,
+                "classes": classes, "bundler": bundler, "paths": inputs.paths,
+                "sourceModule": inputs.source_module,
             }
             files = _analyze(request)["files"]
             if incremental:

@@ -451,6 +451,28 @@ the source check and generated tsconfig. For an incremental draft whose
 workspace inherits that setting, pass --checked-indexes explicitly. The
 preview never loads inherited compiler configuration.
 
+For TypeScript authored as ES modules for a bundler, opt into --bundler.
+
+    s0ma migrate typescript app --project --incremental --bundler --format json
+
+The pinned compiler uses Bundler resolution with ESNext by default.
+It also accepts ES2015, ES2020, ES2022 and Preserve in compilerOptions.
+This works even when package.json has no type field. The preview
+records moduleResolution and the static import rewrites. A file import,
+directory index or explicit paths mapping becomes a relative JavaScript
+specifier. Use a literal key or a trailing /* and one or more ordered
+targets under the selected source root. The base is the project directory
+unless baseUrl names the source root. The compiler can split a named
+import type across multiple defining modules, retaining local names.
+Runtime imports never bypass an index file.
+
+The compatibility package and generated code use ES modules. The draft
+must still compile under NodeNext and match its checked public declarations.
+CommonJS inputs, custom conditions, JSX, bundler plugins and asset imports
+need a separate migration. Incremental mode reads direct settings only.
+It never loads an inherited tsconfig, executes a bundler or infers which
+browser or native runtime will run the code.
+
 To import from another built workspace package, name the root explicitly.
 
     s0ma migrate typescript packages/app --project --workspace-root . --incremental --format json

@@ -41,7 +41,9 @@ Historical entries describe artifacts as they were named at the time.
   bases, constructor identity, private fields, inheritance and initialization order.
   Use `--workspace-root` with an npm or pnpm member to copy selected
   locked dependencies into an independent draft. Named type-only package
-  imports are checked and erased.
+  imports are checked and erased. Workspace migration preserves peer identity
+  and nested versions. Use `--bundler` for ES module sources with compiler
+  path aliases, then check the generated NodeNext entry points.
   Static verification rebuilds without executing the application. Verified
   projects use the Python scoring policy in a versioned TypeScript report. Authoring MCP
   can check and build TypeScript, then run trusted examples and verify

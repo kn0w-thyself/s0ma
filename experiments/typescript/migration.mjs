@@ -261,6 +261,10 @@ function inspect(sf, result, project) {
       if (leading) preamble += leading + '\n';
     }
     if (project && stmt.kind === K.ImportEqualsDeclaration) {
+      if (sources.bundler) {
+        block(stmt, 'CommonJS import-equals is unsupported for bundler sources');
+        continue;
+      }
       const expr = stmt.moduleReference.expression;
       if (/\/[/*]/.test(text.slice(start, end)) || stmt.modifiers?.length ||
           stmt.isTypeOnly || expr?.kind !== K.StringLiteral || !BARE.test(expr.text)) {
@@ -300,13 +304,24 @@ function inspect(sf, result, project) {
 // Resolve only static relative specifiers in the selected input tree.
 // The parser supplies literal spans, so examples, comments and templates
 // containing import-like text stay intact. Never consult a workspace resolver.
-function normalizePaths(api, sources, results, aliases) {
+function normalizePaths(api, sources, results, aliases, bundler, paths, sourceModule) {
   const virtual = sources.map(({path, text}) => [ROOT + path, text]);
   const files = new Set(sources.map(s => s.path));
+  // Let the pinned compiler choose between files, directory indexes and
+  // path substitutions. Only inventory members can enter this filesystem.
+  const options = {noLib: true, types: [], target: ScriptTarget.ES2022};
+  if (bundler) {
+    options.module = ModuleKind[sourceModule];
+    options.moduleResolution = ModuleResolutionKind.Bundler;
+    options.paths = Object.fromEntries(Object.entries(paths).map(([key, values]) =>
+      [key, values.map(path => ROOT + path)]));
+    for (const path of results.keys())
+      if (!files.has(path)) virtual.push([ROOT + path, '']);
+  } else options.noResolve = true;
   const snap = api.createSnapshot({
     fileSystem: createFileSystemWithLib(virtual),
     createPrograms: [{rootFiles: virtual.map(([name]) => name),
-      compilerOptions: {noLib: true, noResolve: true, types: [], target: ScriptTarget.ES2022}}],
+      compilerOptions: options}],
   });
   const [program] = snap.operation.createdPrograms;
   for (const source of sources) {
@@ -317,18 +332,32 @@ function normalizePaths(api, sources, results, aliases) {
       const spec = stmt.moduleSpecifier;
       if (!spec || spec.kind !== K.StringLiteral) continue;
       const from = spec.text;
-      if (/[\\?#%]/.test(from)) continue;
-      const prefix = Object.keys(aliases).find(key => from.startsWith(key));
-      const tail = prefix ? from.slice(prefix.length) : from;
-      if (prefix ? tail.split('/').some(x => !x || x === '.' || x === '..')
-                 : !/^\.\.?\//.test(from) || /\.[cm]?js$/.test(from)) continue;
-      const base = prefix ? aliases[prefix] + tail : posix.join(dir, from);
-      const targets = /\.[cm]?[jt]s$/.test(from) ? [base.replace(/js$/, 'ts')] :
-        [base + '.ts', posix.join(base, 'index.ts')];
-      const match = targets.find(p => files.has(p));
-      if (!match) continue;
+      if (/[\\?%]/.test(from) || from.includes('#', bundler ? 1 : 0)) continue;
+      let match;
+      if (bundler) {
+        const mapped = Object.keys(paths).some(k =>
+          k.endsWith('/*') ? from.startsWith(k.slice(0, -1)) : from === k);
+        if (!mapped && !/^\.\.?\//.test(from)) continue;
+        const name = program.getResolvedModuleFromModuleSpecifier(spec, ROOT + source.path)?.resolvedFileName;
+        if (!name?.startsWith(ROOT) || !files.has(name.slice(ROOT.length))) {
+          results.get(source.path).blockers.push('unresolved bundler import: ' + from);
+          continue;
+        }
+        match = name.slice(ROOT.length);
+      } else {
+        const prefix = Object.keys(aliases).find(key => from.startsWith(key));
+        const tail = prefix ? from.slice(prefix.length) : from;
+        if (prefix ? tail.split('/').some(x => !x || x === '.' || x === '..')
+                   : !/^\.\.?\//.test(from) || /\.[cm]?js$/.test(from)) continue;
+        const base = prefix ? aliases[prefix] + tail : posix.join(dir, from);
+        const targets = /\.[cm]?[jt]s$/.test(from) ? [base.replace(/js$/, 'ts')] :
+          [base + '.ts', posix.join(base, 'index.ts')];
+        match = targets.find(p => files.has(p));
+        if (!match) continue;
+      }
       let to = posix.relative(dir, match).replace(/ts$/, 'js');
       if (!to.startsWith('../')) to = './' + to;
+      if (to === from) continue;
       const start = spec.getStart(sf);
       source.text = source.text.slice(0, start) + JSON.stringify(to) + source.text.slice(spec.end);
       (results.get(source.path).rewrites ??= []).unshift({from, to});
@@ -337,9 +366,9 @@ function normalizePaths(api, sources, results, aliases) {
 }
 
 // A type-only import can bypass a barrel with unsupported siblings. Require
-// one unambiguous, directly exported MODEL provider for the entire clause.
+// unambiguous, directly exported types. Bundler mode can split a clause.
 // Never redirect a value import, which could change module initialization.
-function directTypes(program, results) {
+function directTypes(program, results, bundler) {
   const checker = program.project.checker;
   for (const result of results.values()) {
     if (result.blockers.length || !result.imports.some(ref => ref.typeOnly)) continue;
@@ -356,7 +385,7 @@ function directTypes(program, results) {
       const barrel = results.get(via);
       if (!barrel?.barrel || barrel.blockers.length) continue;
       const refs = [];
-      const targets = new Set();
+      const targets = new Map();
       for (const element of bindings.elements) {
         const alias = checker.getSymbolAtLocation(element.name);
         if (!(alias?.flags & SymbolFlags.Alias)) break;
@@ -366,19 +395,34 @@ function directTypes(program, results) {
         if (!path.startsWith(ROOT)) break;
         const provider = results.get(path.slice(ROOT.length));
         const ref = result.imports.find(r => r.from === spec.text && r.typeOnly &&
-          r.alias === element.name.text && r.symbol === symbol.name);
-        if (!ref || !provider?.declarations.some(p => p.kind === 'MODEL' && p.exported &&
-            p.name === symbol.name)) break;
-        refs.push(ref);
-        targets.add(provider.path);
+          r.alias === element.name.text && r.symbol === (element.propertyName ?? element.name).text);
+        if (!ref || (!bundler && ref.symbol !== symbol.name) ||
+            !provider?.declarations.some(p => p.exported && p.name === symbol.name &&
+              (p.kind === 'MODEL' || (bundler && p.kind === 'SERVICE')))) break;
+        let to = posix.relative(dir, provider.path).replace(/ts$/, 'js');
+        if (!to.startsWith('../')) to = './' + to;
+        if (!targets.has(to)) targets.set(to, []);
+        const binding = symbol.name === ref.alias ? symbol.name : symbol.name + ' as ' + ref.alias;
+        targets.get(to).push(binding);
+        refs.push({ref, to, name: symbol.name});
       }
-      if (refs.length !== bindings.elements.length || targets.size !== 1) continue;
-      let to = posix.relative(dir, [...targets][0]).replace(/ts$/, 'js');
-      if (!to.startsWith('../')) to = './' + to;
-      for (const ref of refs) ref.from = to;
+      if (refs.length !== bindings.elements.length || (!bundler && targets.size !== 1)) continue;
       const text = result.projected ?? sf.text;
-      result.projected = text.slice(0, spec.getStart(sf)) + JSON.stringify(to) + text.slice(spec.end);
-      (result.rewrites ??= []).push({from: spec.text, to, typeOnly: true});
+      if (targets.size === 1 && refs.every(({ref, name}) => ref.symbol === name)) {
+        result.projected = text.slice(0, spec.getStart(sf)) + JSON.stringify(refs[0].to) + text.slice(spec.end);
+      } else {
+        // readImport already refused comments within the clause. Preserve the
+        // surrounding text and keep local names even across renamed exports.
+        const imports = [...targets].map(([to, names]) =>
+          'import type { ' + names.join(', ') + ' } from ' + JSON.stringify(to) + ';');
+        result.projected = text.slice(0, stmt.getStart(sf)) + imports.join('\n') + text.slice(stmt.end);
+      }
+      for (const {ref, to, name} of refs) {
+        ref.from = to;
+        ref.symbol = name;
+      }
+      for (const to of targets.keys())
+        (result.rewrites ??= []).push({from: spec.text, to, typeOnly: true});
     }
   }
 }
@@ -394,7 +438,7 @@ if (Array.isArray(sources.compare)) {
 
 function scan(sources, project = false, options = {}) {
   const {npmFiles = {}, packageType = "module", probeDependencies = false,
-         aliases = {}, checkedIndexes = false} = options;
+         aliases = {}, checkedIndexes = false, bundler = false, sourceModule = 'ESNext'} = options;
   if (!Array.isArray(sources)) throw Error('expected an array of sources');
   const results = new Map();
   for (const {path, text} of sources) {
@@ -406,6 +450,10 @@ function scan(sources, project = false, options = {}) {
     results.set(path, {path, commonjs, declarations: [], imports: [], blockers: [], api: ''});
   }
   const supported = sources.filter(({path}) => {
+    if (bundler && path.endsWith('.cts')) {
+      results.get(path).blockers.push('CommonJS sources are unsupported with --bundler');
+      return false;
+    }
     if ((/\.m?ts$/.test(path) || (project && path.endsWith('.cts'))) &&
         !/\.d\.[cm]?ts$/.test(path)) return true;
     results.get(path).blockers.push(/\.[jt]sx$/.test(path) ? 'JSX source is not supported'
@@ -433,7 +481,7 @@ function scan(sources, project = false, options = {}) {
   if (supported.length) {
     const api = new API();
     try {
-      if (project) normalizePaths(api, supported, results, aliases);
+      if (project) normalizePaths(api, supported, results, aliases, bundler, options.paths ?? {}, sourceModule);
       const files = supported.map(({path, text}) => [ROOT + path, text]);
       const installed = Object.entries(npmFiles).map(([path, text]) => [ROOT + path, text]);
       const snap = api.createSnapshot({
@@ -443,8 +491,8 @@ function scan(sources, project = false, options = {}) {
           types: npmFiles['node_modules/@types/node/package.json'] ? ['node'] : [],
           typeRoots: [ROOT + 'node_modules/@types'], rootDir: ROOT,
           declaration: true, emitDeclarationOnly: !project,
-          target: ScriptTarget.ES2022, module: ModuleKind.NodeNext,
-          moduleResolution: ModuleResolutionKind.NodeNext,
+          target: ScriptTarget.ES2022, module: bundler ? ModuleKind[sourceModule] : ModuleKind.NodeNext,
+          moduleResolution: bundler ? ModuleResolutionKind.Bundler : ModuleResolutionKind.NodeNext,
         }}],
       });
       const [program] = snap.operation.createdPrograms;
@@ -459,7 +507,7 @@ function scan(sources, project = false, options = {}) {
       const output = program.emitToString();
       for (const diagnostic of [...program.getProgramDiagnostics(), ...program.getGlobalDiagnostics(),
         ...syntax, ...program.getSemanticDiagnostics(), ...output.diagnostics]) report(diagnostic);
-      if (options.directTypes) directTypes(program, results);
+      if (options.directTypes) directTypes(program, results, bundler);
       const emitted = new Map([...output.outputFiles].map(([path, data]) => [path, data.text]));
       for (const {path} of supported) {
         const result = results.get(path);

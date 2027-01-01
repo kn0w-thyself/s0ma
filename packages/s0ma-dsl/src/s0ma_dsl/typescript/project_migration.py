@@ -51,8 +51,11 @@ class ProjectInputs:
 
     package_type: str = "module"
     out_dir: str | None = None
+    bundler: bool = False
     incremental: bool = False
     checked_indexes: bool = False
+    source_module: str = field(default="ESNext", init=False)
+    paths: dict[str, list[str]] = field(default_factory=dict, init=False)
     aliases: dict[str, str] = field(default_factory=dict, init=False)
 
     def validate(self) -> None:
@@ -60,6 +63,8 @@ class ProjectInputs:
         self.package_type = metadata.get("type", "commonjs")
         if self.package_type not in ("module", "commonjs") or "s0ma" in metadata:
             raise ValueError("Expected an ordinary Node project with type module or commonjs")
+        if self.bundler:
+            self.package_type = "module"
         if not self.incremental and ("bin" in metadata or "imports" in metadata):
             raise ValueError("package.json: bin and internal imports need manual migration")
         for entry in self.roster["files"]:
@@ -72,6 +77,46 @@ class ProjectInputs:
             self._layout()
         if not self.sources:
             raise ValueError("No TypeScript implementations under the source root")
+
+    def _bundler_options(self, opts: dict[str, Any]) -> None:
+        kinds = {s.lower(): s for s in ("ES2015", "ES2020", "ES2022", "ESNext", "Preserve")}
+        module = str(opts.get("module", "ESNext")).lower()
+        if (
+            module not in kinds
+            or str(opts.get("moduleResolution", "bundler")).lower() != "bundler"
+            or any(k in opts for k in ("customConditions", "moduleSuffixes", "rootDirs"))
+            or opts.get("resolvePackageJsonExports") is False
+        ):
+            raise ValueError("--bundler requires ESM or Preserve and default Bundler conditions")
+        self.source_module = kinds[module]
+
+        # Literal virtual paths only, anchored to the declared project. A
+        # prefix must not silently turn into a similarly named npm package.
+        base = opts.get("baseUrl", ".")
+        root = self.roster["source_root"]
+        if not isinstance(base, str) or PurePosixPath(base).as_posix() not in (".", root):
+            raise ValueError("--bundler requires a project or source root baseUrl")
+        paths = opts.get("paths", {})
+        if not isinstance(paths, dict):
+            raise ValueError("--bundler requires a paths object")
+        for key, values in paths.items():
+            if (
+                not re.fullmatch(r"[A-Za-z0-9_@~$#-][A-Za-z0-9_@~$#./-]*(?:/\*)?", key)
+                or not isinstance(values, list) or not values
+            ):
+                raise ValueError(f"Unsupported bundler paths pattern {key!r}")
+            self.paths[key] = []
+            for value in values:
+                if (
+                    not isinstance(value, str) or "\\" in value or ":" in value
+                    or ".." in value.split("/") or value.count("*") != key.count("*")
+                    or ("*" in value and not value.endswith("/*"))
+                ):
+                    raise ValueError(f"Unsupported bundler path {value!r}")
+                target = PurePosixPath(base, value)
+                if not target.is_relative_to(root) or "node_modules" in target.parts:
+                    raise ValueError(f"Bundler path {value!r} is outside {root}")
+                self.paths[key].append(target.as_posix())
 
     def _incremental_options(self) -> None:
         """Use direct source-root mappings and checked indexes without loading plugins."""
@@ -87,6 +132,9 @@ class ProjectInputs:
             return
         if opts.get("noUncheckedIndexedAccess") is True:
             self.checked_indexes = True
+        if self.bundler:
+            self._bundler_options(opts)
+            return
         paths = opts.get("paths")
         if "extends" in config or opts.get("baseUrl", ".") not in (".", "./"):
             return
@@ -120,6 +168,14 @@ class ProjectInputs:
         opts = config.get("compilerOptions", {})
         if not isinstance(opts, dict):
             raise ValueError(f"{path}: expected a compilerOptions object")
+        if self.bundler:
+            self._bundler_options(opts)
+            opts.pop("module", None)
+            opts.pop("moduleResolution", None)
+            opts.pop("baseUrl", None)
+            opts.pop("paths", None)
+            if opts.get("noEmit") is True:
+                opts.pop("noEmit")
         if "outDir" in opts and "rootDir" not in opts:
             raise ValueError(f"{path}: set rootDir to {root} explicitly when using outDir")
         declared = opts.pop("rootDir", root)

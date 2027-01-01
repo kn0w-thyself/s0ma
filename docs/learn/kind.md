@@ -69,4 +69,4 @@ cell <Name> :: <LAYER>
 
 - Topic id: `concept:kind`
 - Release: `0.26.1 (preview)`
-- Documentation snapshot: `sha256:c957da1ebaa4f44a`
+- Documentation snapshot: `sha256:7d2966b900ae6a0f`
