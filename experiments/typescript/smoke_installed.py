@@ -155,7 +155,20 @@ def smoke(work):
     addition.write_bytes(source.encode())
     command("build", "--mode", "strict", cwd=root)
     assert command(*shipping, cwd=root).strip() == "shipping ok"
-    print("Installed guide passed and its example caught a changed delivery threshold.")
+    # Apply the guide's optional helper + declared exception exactly as printed.
+    declarations = guide.read_text(encoding="utf-8").split("```s0ma\n")[2].split("```")[0]
+    extended = (
+        source.replace("exports: [delivery_cents]", "exports: [delivery_cents, OrderError]")
+        .replace("raises: none", "raises: [OrderError]")
+        .replace("RangeError", "OrderError")
+        .replace("{ delivery_cents }", "{ delivery_cents, OrderError }")
+        .replace("subtotal >= 5000", "is_free(subtotal)")
+        .replace("nerve delivery_cents ::", declarations + "\nnerve delivery_cents ::")
+    )
+    addition.write_bytes(extended.encode())
+    command("build", "--mode", "strict", cwd=root)
+    assert command(*shipping, cwd=root).strip() == "shipping ok"
+    print("Installed guide passed, including helpers, exceptions and the threshold mutation.")
     print(
         "Wheel and npm archives passed. Seven modules, three tests, example returned 750."
     )

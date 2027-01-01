@@ -268,12 +268,41 @@ input set. The compiler runs with strict TypeScript checking in every mode.
     example               Standalone, checked and executed separately
     uses                  Project imports, aliases and type-only MODEL names
 
+Two optional declarations
+-------------------------
+
+The following declarations can go after the module header in the shipping
+example. Notice the layer on both headers and the exception's schema.
+For a standalone example to import OrderError, also add OrderError to the
+module's exports list. Keep the helper private.
+
+```s0ma
+helper is_free :: DOMAIN
+    intent: "Check whether the subtotal has reached the free delivery threshold."
+    ---
+    function is_free(subtotal: number): boolean {
+      return subtotal >= 5000;
+    }
+
+cell OrderError :: DOMAIN
+    kind: EXCEPTION
+    visibility: PUBLIC
+    intent: "Signal an invalid order subtotal."
+    schema: "message: string"
+    invariants: none
+    covered_by: none
+    ---
+    class OrderError extends Error {}
+```
+
 Use a block helper when a private function needs no registration or edges.
 Call it by name from the same module. Helpers do not create transitive
 component edges. Keep architectural dependencies in registered bodies.
-For an explicit RAISES edge, declare a local EXCEPTION cell named OrderError
-with a body of class OrderError extends Error {} and list raises: [OrderError]
-on the nerve. A throw expression alone never creates that edge.
+To link the two declarations to delivery_cents, call is_free for the
+threshold check, replace RangeError with OrderError in the function and
+its example, and put raises: [OrderError] on the nerve. Import OrderError
+in the example alongside delivery_cents. A throw expression alone never
+creates a RAISES edge.
 
 A small npm subset is available for trusted local packages. For example,
 pin prices to "1.0.0" in dependencies, install it separately and put
