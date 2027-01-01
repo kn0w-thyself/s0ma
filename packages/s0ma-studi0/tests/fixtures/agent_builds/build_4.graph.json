@@ -762,12 +762,6 @@
         "relation": "TYPE_USES",
         "source": "triage::decide",
         "target": "rules::Reply"
-      },
-      {
-        "origin": "constructor_call",
-        "relation": "TYPE_USES",
-        "source": "triage::decide",
-        "target": "rules::keep_the_rules"
       }
     ],
     "verification": [
@@ -813,7 +807,7 @@
     "manifest_found": true,
     "stale_modules": [],
     "status": "fresh",
-    "transpiler_version": "0.24.0"
+    "transpiler_version": "0.26.1"
   },
   "ganglion_watchers": {
     "counts": {
