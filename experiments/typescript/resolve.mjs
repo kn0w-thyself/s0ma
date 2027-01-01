@@ -115,6 +115,7 @@ function inspect(name, parent, owner, requireMode = false) {
 await init;
 const roots = new Map();
 for (const [local, {from, kind}] of Object.entries(imports)) {
+  if (kind === 'type') continue; // Erased. NodeNext checks the declaration binding.
   roots.set(local, inspect(from, resolve(project, 'build', 'entry.mjs'), '', kind === 'require'));
 }
 

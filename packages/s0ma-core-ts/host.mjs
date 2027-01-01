@@ -207,7 +207,7 @@ function verifyInstalled(root, inventory, required) {
     const setting = Object.hasOwn(declared, local) ? declared[local] : local;
     const expected = typeof setting === 'string' ? {kind: 'namespace', from: setting} : setting;
     const specifier = actual.from;
-    requireThat(['namespace', 'default', 'named', 'require'].includes(actual.kind) &&
+    requireThat(['namespace', 'default', 'named', 'require', 'type'].includes(actual.kind) &&
       actual.kind === expected.kind && specifier === expected.from && actual.name === expected.name,
       'changed npm import ' + local);
     const [, name] = (typeof specifier === 'string' && SPECIFIER.exec(specifier)) || [];

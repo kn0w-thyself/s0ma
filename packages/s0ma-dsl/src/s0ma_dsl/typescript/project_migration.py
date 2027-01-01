@@ -13,6 +13,7 @@ from typing import Any
 from s0ma_dsl.typescript import jsonc, locked, perimeter
 from s0ma_dsl.typescript.compiler import encoded, validate_compiler_options
 from s0ma_dsl.typescript.dependencies import _entry
+from s0ma_dsl.typescript.workspace import Bundle, Workspace
 
 _FIELDS = ("dependencies", "devDependencies", "optionalDependencies",
            "peerDependencies", "peerDependenciesMeta")
@@ -42,6 +43,9 @@ class ProjectInputs:
     sources: dict[str, bytes]
     tests: dict[str, bytes]
     imports: dict[str, dict[str, str]] = field(default_factory=dict)
+    workspace: Workspace | None = None
+    bundle: Bundle | None = None
+    unavailable: list[str] = field(default_factory=list)
     npm: dict[str, Any] = field(default_factory=dict)
 
     package_type: str = "module"
@@ -140,12 +144,12 @@ class ProjectInputs:
         self, files: list[dict[str, Any]]
     ) -> tuple[frozenset[str], dict[str, str]]:
         """Probe the lock only for possible candidates. Re-pin the final selection together."""
-        if not (self.root / "package-lock.json").is_file():
+        if not self.workspace and not (self.root / "package-lock.json").is_file():
             return frozenset(), {}
         specifiers = {
             ref["from"] for item in files
             if all(re.match(r"line \d+: TS\d+:", issue) for issue in item["blockers"])
-            for ref in item["imports"] if not ref["from"].startswith(".") and not ref["typeOnly"]
+            for ref in item["imports"] if not ref["from"].startswith(".")
         }
         packages: dict[str, set[str]] = {}
         for spec in sorted(specifiers):
@@ -160,8 +164,13 @@ class ProjectInputs:
         for name, imports in packages.items():
             try:
                 binding = {"from": name, "kind": "namespace"}
-                _, types = locked.snapshot(self.root, {"probe": binding})
-            except (ValueError, OSError):
+                if self.workspace:
+                    types = self.workspace.resolve({name}).types()
+                else:
+                    _, types = locked.snapshot(self.root, {"probe": binding})
+            except (ValueError, OSError) as exc:
+                if self.workspace:
+                    self.unavailable.append(f"{name}: {exc}")
                 continue
             size = sum(len(v.encode()) for k, v in types.items() if k not in virtual)
             if size > remaining:
@@ -177,10 +186,9 @@ class ProjectInputs:
                 specifier = ref["from"]
                 if specifier.startswith("."):
                     continue
-                if ref["typeOnly"]:
-                    raise ValueError(f"{item['path']}: type-only npm imports are unsupported")
                 local, name = ref["alias"], ref["symbol"]
-                binding = {"from": specifier, "kind": "named", "name": name}
+                kind = "type" if ref["typeOnly"] else "named"
+                binding = {"from": specifier, "kind": kind, "name": name}
                 if name in ("*", "default"):
                     binding = {"from": specifier, "kind": (
                         "namespace" if name == "*" else "default"
@@ -191,6 +199,10 @@ class ProjectInputs:
                     raise ValueError(f"{item['path']}: conflicting npm bindings for {local}")
         if not self.imports:
             return {}
+        if self.workspace:
+            roots = {locked._package_name(k, v["from"]) for k, v in self.imports.items()}
+            self.bundle = self.workspace.resolve(roots)
+            return self.bundle.types()
         self.npm, virtual = locked.snapshot(self.root, self.imports)
         return virtual
 
@@ -198,6 +210,11 @@ class ProjectInputs:
         """Carry only the selected locked files. Never inherit hooks or scripts."""
         manifest = self.manifest()
         package = {k: manifest[k] for k in _FIELDS if k in manifest and self.npm}
+        if self.bundle:
+            settings["imports"] = self.imports
+            package["dependencies"] = self.bundle.dependencies
+            for relative, payload in self.bundle.files.items():
+                _write(stage / relative, payload)
         if self.npm:
             settings["imports"] = self.imports
             lock = _installed(self.root, "package-lock.json", self.npm["lock"])
@@ -219,6 +236,12 @@ class ProjectInputs:
         if current != self.roster:
             raise ValueError("Project changed during migration")
         perimeter.registered(self.root, current)
+        if self.workspace:
+            current_ws = Workspace(self.workspace.root, self.root)
+            if current_ws.receipt != self.workspace.receipt or (
+                self.bundle and current_ws.resolve(set(self.bundle.dependencies)) != self.bundle
+            ):
+                raise ValueError("Workspace changed during migration")
         if self.npm and locked.snapshot(self.root, self.imports)[0] != self.npm:
             raise ValueError("Installed dependencies changed during migration")
 

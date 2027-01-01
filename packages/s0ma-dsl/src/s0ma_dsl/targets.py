@@ -113,7 +113,7 @@ def _valid_binding(value: object) -> bool:
         return True
     if not isinstance(value, dict) or not _is_text(value.get("from")):
         return False
-    if value.get("kind") == "named":
+    if value.get("kind") in ("named", "type"):
         name = value.get("name")
         return (
             set(value) == {"from", "kind", "name"}

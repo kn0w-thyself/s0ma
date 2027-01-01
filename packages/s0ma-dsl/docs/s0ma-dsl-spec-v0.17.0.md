@@ -2454,7 +2454,7 @@ Application repositories should default to (1) and (2). Conceptual documentation
 
 ### 4.13 Project Configuration
 
-#### Implementation bindings v0.6 (experimental TypeScript)
+#### Implementation bindings v0.7 (experimental TypeScript)
 
 The remainder of this section describes Python. For target selection only,
 this subsection supersedes the discovery rule of DSL ADR-005. An explicit
@@ -2477,7 +2477,7 @@ relative directories, defaulting to `["src"]` and `["tests"]`), `build_dir`
 root. Reject any setting or mode an implementation cannot honor.
 
 Keep the common headers and guide prose. Where Python-specific body rules
-conflict, the following TypeScript rules apply in v0.6.
+conflict, the following TypeScript rules apply in v0.7.
 
 - Remove exactly four ASCII spaces of structural margin from each nonempty
   body line once. Normalize CRLF to LF. Preserve remaining whitespace,
@@ -2512,8 +2512,10 @@ conflict, the following TypeScript rules apply in v0.6.
   example, `"imports":{"prices":"@shop/unit-prices/round"}` selects the
   exported subpath of a scoped package. A string means a namespace import.
   An object has `from` (the specifier) and `kind` (`namespace`, `default`,
-  `named` or `require`). Only `named` takes a third field, `name`, identifying
-  the export. Use the Node import condition except for `require`, which
+  `named`, `type` or `require`). The `named` and `type` forms take a third field,
+  `name`, identifying the export. The `type` form emits a named type-only
+  import. Check the declaration and installation without requiring a runtime
+  export or evaluating the package. Use the import condition except for `require`, which
   binds the complete CommonJS value using the require condition. Keep
   ES module output. Require a v2 or v3 lock with a packages table, a direct
   entry in `dependencies`, a matching installation and compatible versions
@@ -2523,6 +2525,10 @@ conflict, the following TypeScript rules apply in v0.6.
   project configuration, lock, selected paths and installed file hashes in
   the inventory. Keep the installed tree separate from the build. Reject
   drift before managed execution. This is a check on a trusted installation.
+  Migration may project selected, locked dependencies from an explicitly
+  designated workspace into a separate unlinked installation. Preserve
+  provenance, check every selected edge and apply the same draft checks.
+  Never search for an enclosing workspace or load its build configuration.
 - Without either, retain the v0.2 single-file subset. Require an unscoped
   lowercase ASCII name, an exact three-part version in `dependencies` and
   the same version installed locally. Accept only standalone ES modules
@@ -2531,7 +2537,7 @@ conflict, the following TypeScript rules apply in v0.6.
   Include code, declarations, license and version in the build inventory.
 - Reject unsupported executable values in every mode, including other
   `requires` variants, Python dataclass invariants and `expected_exceptions`.
-  Reserve direct builtins such as `node:fs` and type-only external imports.
+  Reserve direct builtins such as `node:fs`.
   Preserve field states `value`, `none` and `pending`.
 
 #### Python project configuration

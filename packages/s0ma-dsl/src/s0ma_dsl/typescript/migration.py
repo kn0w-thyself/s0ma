@@ -18,6 +18,7 @@ from s0ma_dsl.typescript.compiler import build, encoded
 from s0ma_dsl.typescript.migration_graph import select
 from s0ma_dsl.typescript.project_migration import ProjectInputs
 from s0ma_dsl.typescript.toolchain import node_env, toolchain
+from s0ma_dsl.typescript.workspace import Workspace
 
 _PENDING = 'pending("Confirm behavior with the owner before promotion")'
 _EXTENSIONS = {".ts", ".mts", ".cts", ".tsx", ".js", ".jsx", ".mjs", ".cjs", ".s0ma"}
@@ -196,7 +197,7 @@ def migrate(
     source: Path, output: Path | None, *, apply: bool, project: bool = False,
     source_root: str | None = None, test_root: str | None = None, register: bool = False,
     inventory_only: bool = False, incremental: bool = False, allow_initializers: bool = False,
-    checked_indexes: bool = False, classes: bool = False,
+    checked_indexes: bool = False, classes: bool = False, workspace_root: Path | None = None,
 ) -> dict[str, Any]:
     """Preview and apply run the same checks. Only a complete project may be published."""
     plan: dict[str, Any] = {
@@ -205,6 +206,8 @@ def migrate(
         "layer": "DOMAIN", "mode": "migration", "behavior_verified": False,
     }
     try:
+        if workspace_root is not None and (not project or inventory_only):
+            raise ValueError("--workspace-root requires --project conversion")
         if classes and (not project or inventory_only):
             raise ValueError("--classes requires --project conversion")
         if checked_indexes and (not project or inventory_only):
@@ -245,6 +248,9 @@ def migrate(
                     perimeter.register(source, roster)
                     plan["registered"] = True
                 return plan
+            if workspace_root is not None:
+                inputs.workspace = Workspace(workspace_root, inputs.root)
+                plan["workspace"] = inputs.workspace.receipt
             inputs.validate()
             plan["noUncheckedIndexedAccess"] = inputs.checked_indexes
         else:
@@ -265,10 +271,12 @@ def migrate(
             files = _analyze(request)["files"]
             if incremental:
                 installed, types = inputs.available(files)
+                if inputs.unavailable:
+                    plan["dependency_blockers"] = inputs.unavailable
                 if installed:
                     probe = _analyze({**request, "npmFiles": types, "probeDependencies": True})
                     if probe["dependencyErrors"]:
-                        plan["dependency_blockers"] = probe["dependencyErrors"]
+                        plan.setdefault("dependency_blockers", []).extend(probe["dependencyErrors"])
                         installed = frozenset()
                     else:
                         files = probe["files"]
@@ -286,6 +294,8 @@ def migrate(
                     for source in sources if (path := source["path"]) in selected
                 ]
             virtual = inputs.dependencies(files)
+            if inputs.bundle:
+                plan["workspace"] = inputs.bundle.receipt
             if virtual or (incremental and files):
                 files = _analyze({**request, "npmFiles": virtual})["files"]
                 if incremental:

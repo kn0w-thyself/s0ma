@@ -220,6 +220,8 @@ def unit(
                 emit(f"import {package} = require({specifier});")
             case "default":
                 emit(f"import {package} from {specifier};")
+            case "type":
+                emit(f"import type {{ {npm_import['name']} as {package} }} from {specifier};")
             case "named":
                 emit(f"import {{ {npm_import['name']} as {package} }} from {specifier};")
             case "namespace":

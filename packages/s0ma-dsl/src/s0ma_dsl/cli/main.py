@@ -3755,6 +3755,10 @@ class S0maCLI:
             help="Enable noUncheckedIndexedAccess in the input check and draft (--project)",
         )
         migrate_ts.add_argument(
+            "--workspace-root", type=Path, metavar="PATH",
+            help="Resolve dependencies from a declared npm or hoisted pnpm workspace (--project)",
+        )
+        migrate_ts.add_argument(
             "--classes", action="store_true",
             help="Convert named concrete TypeScript classes to SERVICE nerves (--project)",
         )
@@ -8115,7 +8119,7 @@ class S0maCLI:
             source_root=args.source_root, test_root=args.test_root,
             register=args.register, inventory_only=args.inventory, incremental=args.incremental,
             allow_initializers=args.allow_initializers, checked_indexes=args.checked_indexes,
-            classes=args.classes,
+            classes=args.classes, workspace_root=args.workspace_root,
         )
         rows = [
             f"{item['path']} -> {item['destination']} ({', '.join(item['exports'])})"

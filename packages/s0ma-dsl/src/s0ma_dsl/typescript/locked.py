@@ -165,7 +165,9 @@ def _children(folder: Path) -> list[tuple[str, int]]:
         raise ValueError(f"{folder}: cannot inspect npm dependency: {exc}") from exc
 
 
-def _scan(package: Path, budget: _Budget) -> tuple[dict[str, str], dict[str, str]]:
+def _scan(
+    package: Path, budget: _Budget, *, dist: bool = False,
+) -> tuple[dict[str, str], dict[str, str]]:
     """Return digests of all files and the text of manifests and declarations."""
     files: dict[str, str] = {}
     types: dict[str, str] = {}
@@ -184,7 +186,7 @@ def _scan(package: Path, budget: _Budget) -> tuple[dict[str, str], dict[str, str
                 raise ValueError(f"{path}: linked npm dependency paths are unsupported")
             if name.lower() == "node_modules":
                 # Packages in the top one are walked separately when they are used.
-                if relative == "node_modules" and stat.S_ISDIR(mode):
+                if not dist and relative == "node_modules" and stat.S_ISDIR(mode):
                     continue
                 raise ValueError(f"{path}: embedded node_modules are unsupported")
             if stat.S_ISDIR(mode):
@@ -204,7 +206,7 @@ def _scan(package: Path, budget: _Budget) -> tuple[dict[str, str], dict[str, str
                 if budget.types > MAX_TYPES_BYTES:
                     raise ValueError(f"{path}: npm declarations exceed {MAX_TYPES_BYTES} bytes")
                 types[relative] = _text(data, path)
-    if "package.json" not in files:
+    if not dist and "package.json" not in files:
         raise ValueError(f"{package}: missing package.json, {INSTALL}")
     return files, types
 

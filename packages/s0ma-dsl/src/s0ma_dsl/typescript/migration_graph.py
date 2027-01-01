@@ -131,12 +131,12 @@ def select(
         for ref in item["imports"]:
             source = ref["from"]
             if source.split("/", 1)[0] not in (".", ".."):
-                if source in installed and not ref["typeOnly"]:
+                if source in installed:
                     continue
                 alias = source.startswith(("@/", "~", "#", "/"))
                 reasons[path].append(
                     f"path alias has no target: {source}" if alias
-                    else f"requires a supported installed and locked npm value import: {source}"
+                    else f"requires a supported installed and locked npm import: {source}"
                 )
                 continue
             target = _target(path, source, items)

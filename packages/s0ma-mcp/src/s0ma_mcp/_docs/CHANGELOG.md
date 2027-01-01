@@ -39,6 +39,9 @@ Historical entries describe artifacts as they were named at the time.
   generated registry no longer exposes private types in declarations.
   Add `--classes` to migrate concrete named classes as services, preserving
   constructor identity, private fields, inheritance and initialization order.
+  Use `--workspace-root` with an npm or hoisted pnpm member to copy selected
+  locked dependencies into an independent draft. Named type-only package
+  imports are checked and erased.
   Static verification rebuilds without executing the application. Verified
   projects use the Python scoring policy in a versioned TypeScript report. Authoring MCP
   can check and build TypeScript, then run trusted examples and verify

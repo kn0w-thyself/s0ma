@@ -451,6 +451,28 @@ the source check and generated tsconfig. For an incremental draft whose
 workspace inherits that setting, pass --checked-indexes explicitly. The
 preview never loads inherited compiler configuration.
 
+To import from another built workspace package, name the root explicitly.
+
+    s0ma migrate typescript packages/app --project --workspace-root . --incremental --format json
+
+Use a root npm v2/v3 lock and workspaces list or a pnpm v9 lock with
+nodeLinker set to hoisted in pnpm-workspace.yaml. Use literal member
+directories or a final /*. Only installed dependencies declared by the
+member are eligible. The installed link, lock target and declared member
+must agree. Build trusted members yourself first. Migration never runs
+workspace scripts. It copies JavaScript, declarations and JSON from dist,
+root license and notice files, and the package manifest without scripts.
+Review the contents of dist before sharing a draft. Registry dependencies
+are copied from the existing installation. The draft supports one physical
+installation per name, without optional or peer dependencies. Unsupported
+layouts need a separate review.
+
+The workspace receipt records the member, original input hashes and
+selected package paths. The separate draft includes a package-lock.json
+inventory for offline verification. Keep the staged node_modules with it.
+Use the original workspace to refresh dependencies. The generated lock
+does not reproduce an npm install or prove that dist matches source.
+
 If npm declarations conflict during selection, the report lists sample
 diagnostics under dependency_blockers. The scan retries without npm
 consumers. The final selection always gets a separate strict compilation.
@@ -536,7 +558,9 @@ s0ma.imports each bind one name in a module's requires list.
     "parse": {"from":"yaml","kind":"named","name":"parse"},
     "cache": {"from":"lru-cache","kind":"require"}
 
-The default and named forms use Node's import condition. The require form
+A named import type uses {"from":"prices","kind":"type","name":"Price"}.
+The compiler checks the declaration and erases the import. The dependency
+is still pinned. The default and named forms use Node's import condition. The require form
 uses its require condition and binds the entire exports value. It also
 works for callable module.exports. A string is shorthand for namespace.
 Use a registry alias in dependencies to install two versions side by side.
@@ -552,7 +576,7 @@ declared and every require of it guarded by try/catch. A .js file without
 an explicit package type can use module syntax on the pinned host.
 Properties assigned at runtime, cyclic
 initialization and the behavior of functions require trusted runtime tests.
-Computed or indirect loaders, native addons, linked workspaces, install
+Computed or indirect loaders, native addons, links in a draft, install
 hooks and direct Node builtin bindings are outside the preview.
 The default limits are 256
 packages, 20,000 entries, 16 MiB per file, 128 MiB total and 32 MiB of

@@ -74,4 +74,4 @@ doc-ref <name>
 
 - Topic id: `concept:doc-ref`
 - Release: `0.26.1 (preview)`
-- Documentation snapshot: `sha256:a7ae4e8f08f564cd`
+- Documentation snapshot: `sha256:d4e940d9246822a5`

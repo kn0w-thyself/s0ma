@@ -110,8 +110,10 @@ function readImport(sf, stmt, result, block, project) {
   const typeOnly = clause.isTypeOnly || /^type\b/.test(phase);
   const relative = /^\.\.?\//.test(from);
   const external = project && !relative && BARE.test(from);
-  if (external && result.commonjs)
+  if (external && result.commonjs && !typeOnly)
     return block(stmt, 'use import name = require("package") for CommonJS npm bindings');
+  if (external && typeOnly && (clause.name || bindings?.kind === K.NamespaceImport))
+    return block(stmt, 'expected a named type import');
   if (clause.name) {
     if (!external) return block(stmt, 'default import is not supported');
     result.imports.push({from, symbol: 'default', alias: clause.name.text, typeOnly});
