@@ -172,8 +172,8 @@ def test_refund_matrix(tmp_path):
     )
     bad = root / "mutant"
     build(root, bad)
-    original = read(dest / "refunds.s0ma.json")
-    mutated = read(bad / "refunds.s0ma.json")
+    original = read(dest / "refunds.s0ma.json")["model"]
+    mutated = read(bad / "refunds.s0ma.json")["model"]
     for key in ("components", "edges", "exports"):
         assert original[key] == mutated[key]
     for dispatch in ("0", "1"):
@@ -373,7 +373,7 @@ cell SCALE :: DOMAIN
     const SCALE = 1;
 """)
     entries, files = compile_project(root)
-    doc = json.loads(files["catalog_domain.s0ma.json"])
+    doc = json.loads(files["catalog_domain.s0ma.json"])["model"]
     assert [
         e["target"] for e in doc["edges"]["derived"] if e["relation"] == "READS"
     ] == ["catalog_domain::SCALE"]
@@ -425,7 +425,7 @@ example place_order
     root = fixture(tmp_path)
     dest = root / "build"
     build(root, dest)
-    [example] = read(dest / "app_map.s0ma.json")["examples"]
+    [example] = read(dest / "app_map.s0ma.json")["model"]["examples"]
     [original] = read(python / "build/app_map.s0ma.json")["examples"]
     for key in ("intent", "demonstrates", "runs_in", "name"):
         assert original[key] == example[key]
@@ -467,7 +467,7 @@ def test_alias_resolves_to_the_same_export(tmp_path):
     dest = root / "build"
     build(root, dest)
     assert (
-        read(dest / "ordering_application.s0ma.json")["edges"]["authored"][0]["target"]
+        read(dest / "ordering_application.s0ma.json")["model"]["edges"]["authored"][0]["target"]
         == "catalog_domain::price_of"
     )
     node(dest, "shop")
@@ -579,3 +579,20 @@ assert.equal(inspect('component missing').ok, false);
     run(node_bin, source, PATH="", NODE_PATH="", NODE_OPTIONS="")
     (dest / "catalog_domain.mjs").write_text("throw Error('should never load')", encoding="utf-8")
     run(node_bin, source, error="artifact drift", PATH="", NODE_PATH="", NODE_OPTIONS="")
+
+
+def test_standalone_typescript_ir_requires_opt_in(tmp_path):
+    from s0ma_dsl.ir.inspection import inspection_model
+    from s0ma_dsl.ir.schema import IRSchemaVersionError, validate_ir_schema_version
+
+    root = fixture(tmp_path)
+    dest = root / "build"
+    build(root, dest)
+    document = read(dest / "app_map.s0ma.json")
+    with pytest.raises(IRSchemaVersionError):
+        validate_ir_schema_version(document)
+    assert document["language"] == "typescript"
+    assert "submit_order" in inspection_model(document)["examples"][0]["body"]["value"]
+    for key, value in [("runtime", "python"), ("language", "python"), ("model", {})]:
+        with pytest.raises(IRSchemaVersionError):
+            inspection_model({**document, key: value})

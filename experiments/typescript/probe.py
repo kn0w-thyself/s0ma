@@ -19,6 +19,7 @@ from s0ma_dsl.codegen.build_manifest import (
 )
 from s0ma_dsl.codegen.self_context import emit_self_context_artifacts
 from s0ma_dsl.ir.builder import build_ir
+from s0ma_dsl.ir.inspection import TYPESCRIPT_ENVELOPE
 from s0ma_dsl.parser import body_extractor as bodies
 from s0ma_dsl.parser import s0ma_parser as parser
 from s0ma_dsl.resolver import dependency
@@ -262,7 +263,9 @@ def compile_project(root):
             if (s, t, r) not in declared
         ]
         ir = build_ir(m, derived_edges=derived, **kwargs).to_dict()
-        files[ir_name] = encoded(ir)
+        files[ir_name] = encoded(dict(
+            schema_version=TYPESCRIPT_ENVELOPE, language="typescript", runtime="node", model=ir
+        ))
         files[mapping] = encoded(dict(source=path, lines=u["lines"]))
         role = "test" if path.startswith("tests/") else "source"
         entries.append(

@@ -44,7 +44,11 @@ const safeSource = (path, role) => {
     parts.every(part => part && part !== '.' && part !== '..');
 };
 
-function checkIR(doc, name) {
+function checkIR(wrapped, name) {
+  requireThat(wrapped?.schema_version === '4.0.0-experiment' &&
+    wrapped.language === 'typescript' && wrapped.runtime === 'node' &&
+    Object.keys(wrapped).length === 4, 'wrong IR target ' + name);
+  const doc = wrapped.model;
   record(doc, 'IR ' + name);
   requireThat(doc.module?.name === name && doc.schema_version === '3.0.0', 'wrong IR');
   const ids = new Set();

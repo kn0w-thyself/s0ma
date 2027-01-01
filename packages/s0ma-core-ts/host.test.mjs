@@ -47,7 +47,9 @@ async function build(t, modules, { editContext = () => {}, tamper = () => {} } =
     'dispatch.mjs': '', 'inspect.mjs': INSPECTOR, 'host.mjs': HOST, 'prompt.md': 'card\n',
   };
   for (const { entry, doc, code } of modules) {
-    files[entry.ir] = JSON.stringify(doc);
+    files[entry.ir] = JSON.stringify({
+      schema_version: '4.0.0-experiment', language: 'typescript', runtime: 'node', model: doc,
+    });
     files[entry.output] = code;
     entry.output_hash = digest(code);
   }

@@ -57,6 +57,7 @@ from s0ma_dsl.adopt.model import BASELINE_FILENAME
 from s0ma_dsl.adoption import ADOPTED_FILENAME
 from s0ma_dsl.codegen.build_manifest import MANIFEST_FILENAME
 from s0ma_dsl.discovery import iter_visible_files
+from s0ma_dsl.ir.inspection import inspection_model
 from s0ma_dsl.ir.schema import validate_ir_schema_version
 
 if TYPE_CHECKING:
@@ -581,7 +582,7 @@ def _load_ir(path: Path) -> dict[str, Any]:
         raise IRReadError(path, exc) from exc
     if not isinstance(raw, dict):  # pragma: no cover - defensive
         raise IRReadError(path, TypeError("IR document is not a JSON object"))
-    data: dict[str, Any] = raw
+    data = inspection_model(raw)
     validate_ir_schema_version(data)
     return data
 

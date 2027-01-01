@@ -88,8 +88,10 @@ def last_json(output):
 
 
 def source_docs(dest):
+    from s0ma_dsl.ir.inspection import inspection_model
+
     return {
-        entry["name"]: read(dest / entry["ir"])
+        entry["name"]: inspection_model(read(dest / entry["ir"]))
         for entry in read(dest / "build.s0ma.json")["modules"]
         if entry["role"] == "source"
     }
