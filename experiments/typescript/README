@@ -436,6 +436,28 @@ file hashes, import rewrites and the reason each deferred source stayed
 behind. A blocked dependency also defers its importers. An empty selection
 cannot be applied. The regular --project mode still requires every source.
 
+If a test or tool reads the original source text, keep that file in the
+app. Repeat --keep-source with exact project-relative inventory paths.
+The receipt lists the requested paths under kept_sources. The selector
+defers imports that still depend on those files after normalization.
+
+    s0ma migrate typescript app --project --incremental --keep-source src/labels.ts
+
+For a separate runtime comparison, run the original Vitest suite in a
+disposable copy of a trusted ES module app. First run s0ma verify and
+verify-host on the applied incremental draft. Then add the helper to
+the copy's Vite plugins with absolute paths to the copy and draft:
+
+    import { migrationOverlay } from "/path/to/tools/migration-overlay.mjs";
+    const plugin = migrationOverlay(copy, draft, path => console.log("redirect", path));
+
+Use the copy as Vite's root. Start a fresh run after each change. The
+helper checks selected source and facade hashes and serves re-exports
+to Vite without writing to the app. Confirm which paths were redirected.
+A redirect records a module request. It cannot prove execution or coverage.
+Disk readers and processes outside Vite still see the originals. Separately
+test real replacements before removing any source.
+
 Incremental migration also reads a direct @/* or ~/* mapping to the
 source root from compilerOptions.paths. Use a project-relative baseUrl
 of "." or omit it. Inherited configs, fallback targets and overlapping

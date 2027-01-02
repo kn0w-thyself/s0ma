@@ -50,7 +50,10 @@ Historical entries describe artifacts as they were named at the time.
   components also exported as the default. Verify the emitted helpers
   against the installed automatic runtime. Use `--split-deps` to keep
   declaration-only imports separate from runtime packages and omit
-  unrelated tooling from npm and pnpm migration drafts.
+  unrelated tooling from npm and pnpm migration drafts. Incremental
+  bundler conversion can trace explicit type re-exports to direct
+  dependencies. Keep files that source checks inspect with repeatable
+  `--keep-source`, or try a draft with the experimental Vite overlay.
   Static verification rebuilds without executing the application. Verified
   projects use the Python scoring policy in a versioned TypeScript report. Authoring MCP
   can check and build TypeScript, then run trusted examples and verify

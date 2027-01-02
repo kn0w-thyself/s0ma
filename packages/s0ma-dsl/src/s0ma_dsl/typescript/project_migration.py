@@ -364,21 +364,20 @@ class ProjectInputs:
         keep: frozenset[str], types: dict[str, str], ambient: set[str],
     ) -> dict[str, dict[str, Any]]:
         """Only rescue a type through an independently accepted direct dependency."""
-        accepted = {}
+        accepted: dict[str, dict[str, Any]] = {}
         if not self.workspace or not self.probe_roots:
             return accepted
         for item in proposals:
-            if not all(
+            if not item["rewrites"] or not all(
                 r["from"] in installed - keep and r["to"] in keep
                 and ambient.isdisjoint(self.declarations[r["from"]] - self.declarations[r["to"]])
                 for r in item["rewrites"]
             ):
                 continue
+            # The proof depends on every loaded declaration including
+            # third-party global augmentations. Recheck the exact file set.
+            self.redirect_evidence = types
             for ref in item["rewrites"]:
-                # Recheck the full declaration inputs that justified the rewrite,
-                # including nested package scopes and the absence of augmentations.
-                for path in self.declarations[ref["from"]] | self.declarations[ref["to"]]:
-                    self.redirect_evidence[path] = types[path]
                 for key in ("viaDeclaration", "providerDeclaration"):
                     path = ref[key]
                     ref[key + "Hash"] = locked._digest(types[path].encode())
@@ -459,7 +458,7 @@ class ProjectInputs:
             )
             if self.redirect_evidence and self.probe_roots is not None:
                 types = self._resolve(current_ws, *self.probe_roots).types()
-                if any(types.get(k) != v for k, v in self.redirect_evidence.items()):
+                if types != self.redirect_evidence:
                     raise ValueError("Package re-export changed during migration")
             if current_ws.receipt != self.workspace.receipt or (
                 self.bundle and self._bundle(current_ws) != self.bundle

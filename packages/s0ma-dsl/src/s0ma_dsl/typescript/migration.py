@@ -200,7 +200,7 @@ def migrate(
     inventory_only: bool = False, incremental: bool = False, allow_initializers: bool = False,
     type_host: str | None = None, jsx: bool = False, split_deps: bool = False,
     bundler: bool = False, checked_indexes: bool = False, classes: bool = False,
-    workspace_root: Path | None = None,
+    workspace_root: Path | None = None, keep_source: list[str] | None = None,
 ) -> dict[str, Any]:
     """Preview and apply run the same checks. Only a complete project may be published."""
     plan: dict[str, Any] = {
@@ -209,6 +209,9 @@ def migrate(
         "layer": "DOMAIN", "mode": "migration", "behavior_verified": False,
     }
     try:
+        kept = set(keep_source or ())
+        if kept and not incremental:
+            raise ValueError("--keep-source requires --incremental")
         if split_deps and (not project or inventory_only or register):
             raise ValueError("--split-deps requires --project conversion")
         if jsx and not bundler:
@@ -250,6 +253,12 @@ def migrate(
                 source, "src" if source_root is None else source_root,
                 "tests" if test_root is None else test_root,
             )
+            if kept:
+                if unknown := sorted(kept.difference(raw)):
+                    raise ValueError(
+                        f"--keep-source expects exact paths in the source inventory: {unknown}"
+                    )
+                plan["kept_sources"] = sorted(kept)
             inputs = ProjectInputs(
                 source.resolve(), roster, raw, tests, incremental=incremental,
                 checked_indexes=checked_indexes, bundler=bundler, type_host=type_host, jsx=jsx,
@@ -302,7 +311,9 @@ def migrate(
                 request["npmFiles"] = inputs.ambient_types()
             files = _analyze(request)["files"]
             if incremental:
-                installed, types = inputs.available(files)
+                installed, types = inputs.available(
+                    [item for item in files if item["path"] not in kept]
+                )
                 if inputs.unavailable:
                     plan["dependency_blockers"] = inputs.unavailable
                 # Retry once without the closures containing invalid declarations.
@@ -313,7 +324,9 @@ def migrate(
                         break
                     query = {**request, "npmFiles": types, "probeDependencies": True}
                     if split_deps and bundler and not attempt:
-                        query["projectTypes"] = sorted(installed)
+                        query["projectTypes"] = {
+                            k: sorted(inputs.declarations[k]) for k in sorted(installed)
+                        }
                     probe = _analyze(query)
                     if not probe["dependencyErrors"]:
                         files = probe["files"]
@@ -341,6 +354,9 @@ def migrate(
                         ]
                     installed = keep
                     types = {k: types[k] for spec in keep for k in inputs.declarations[spec]}
+                for item in files:
+                    if item["path"] in kept:
+                        item["blockers"].append("kept in source by --keep-source")
                 files, deferred = select(
                     files, installed=installed, declarations_only=inputs.declarations_only,
                 )

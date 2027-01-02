@@ -3759,6 +3759,10 @@ class S0maCLI:
             help="Convert TSX and checked JSX with the automatic React runtime (--bundler)",
         )
         migrate_ts.add_argument(
+            "--keep-source", action="append", metavar="PATH", default=[],
+            help="Keep an exact project-relative source path in the app (repeatable, --incremental)",
+        )
+        migrate_ts.add_argument(
             "--split-deps", action="store_true",
             help="Separate declaration-only packages from runtime dependencies (--project)",
         )
@@ -8137,6 +8141,7 @@ class S0maCLI:
             allow_initializers=args.allow_initializers, checked_indexes=args.checked_indexes,
             classes=args.classes, workspace_root=args.workspace_root, bundler=args.bundler,
             type_host=args.type_host, jsx=args.jsx, split_deps=args.split_deps,
+            keep_source=args.keep_source,
         )
         rows = [
             f"{item['path']} -> {item['destination']} ({', '.join(item['exports'])})"

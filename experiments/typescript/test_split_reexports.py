@@ -130,3 +130,27 @@ def test_distinct_nested_provider_cannot_stand_in_for_the_root(tmp_path, project
     entry = install(project, folder, other, {"index.d.ts": MONEY, "index.js": "export {};"})
     set_json(project / LOCK, ("packages", folder), entry)
     assert split(project, tmp_path / "out", {"direct"}) == {"Price": UNITS}
+
+
+def test_unrelated_dropped_package_cannot_change_a_reexport(tmp_path, project):
+    from test_npm_lock import set_json
+
+    # This type keeps its symbol identity even if losing an augmentation
+    # changes the meaning of "keyof Registry".
+    change(project / "node_modules/units/index.d.ts", MONEY,
+           "declare global { interface Registry { a: true } }\n"
+           "export type Money = { cents: number, key: keyof Registry };\n")
+    folder = "node_modules/plugin"
+    entry = install(project, folder, package("plugin", "module", "import"), {
+        "index.js": "export {};",
+        "index.d.ts": "declare global { interface Registry { b: true } }\n"
+                      "export type Added = NeverDeclared;\n",
+    })
+    set_json(project / LOCK, ("packages", folder), entry)
+    set_json(project / LOCK, ("packages", "", "dependencies", "plugin"), "^1.0.0")
+    set_json(project / "package.json", ("dependencies", "plugin"), "^1.0.0")
+    (project / "src/use.ts").write_text(
+        'import type { Added } from "plugin";\n'
+        'export function get(a: Added): Added { return a; }\n', encoding="utf-8",
+    )
+    assert split(project, tmp_path / "out", {"direct"}) == {"Price": UNITS}

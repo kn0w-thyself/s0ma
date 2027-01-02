@@ -471,7 +471,7 @@ function directTypes(program, results, bundler) {
 // When a declaration dependency fails, propose a route through an explicit
 // package re-export. Both public entries must already be imported by the app.
 // Python uses a proposal only when the original package is being deferred.
-function packageTypes(program, results, installed, npmFiles, invalid) {
+function packageTypes(program, results, closures, npmFiles, invalid) {
   const checker = program.project.checker;
   const direct = new Map(), proposals = [];
   const symbols = new Map();
@@ -485,7 +485,7 @@ function packageTypes(program, results, installed, npmFiles, invalid) {
   for (const {path} of results.values()) {
     for (const stmt of source(path)?.statements ?? []) {
       const spec = stmt.moduleSpecifier;
-      if (stmt.kind !== K.ImportDeclaration || !spec || !installed.has(spec.text)) continue;
+      if (stmt.kind !== K.ImportDeclaration || !spec || !Object.hasOwn(closures, spec.text)) continue;
       const name = spec.text, folder = 'node_modules/' + name + '/';
       const raw = npmFiles[folder + 'package.json'];
       if (!raw || !/^(?:@[^/]+\/)?[^/]+$/.test(name)) continue;
@@ -556,7 +556,42 @@ function packageTypes(program, results, installed, npmFiles, invalid) {
     if (!external || sf.statements.some(s => s.kind === K.ModuleDeclaration &&
         (s.name?.kind === K.StringLiteral || s.name?.text === 'global'))) ambient.push(path);
   }
-  return {proposals, ambient};
+  // Also inspect other ambient packages present during the failed probe.
+  // Their declarations can merge with globals used by the provider even
+  // when those packages are outside the re-exporter's dependency graph.
+  const scopes = new Set(ambient.map(path => ROOT + path)), names = new Set();
+  function collect(node) {
+    if (node.kind === K.Identifier || node.kind === K.StringLiteral) names.add(node.text);
+    node.forEachChild(collect);
+  }
+  for (const path of ambient) collect(source(path));
+  const uses = new Map();
+  function contributors(path) {
+    if (uses.has(path)) return uses.get(path);
+    const found = new Set();
+    function visit(node) {
+      // A wildcard ambient module need not spell the import literally.
+      if (node.kind === K.StringLiteral || (node.kind === K.Identifier && names.has(node.text))) {
+        const sym = checker.getSymbolAtLocation(node);
+        for (const decl of sym?.declarations ?? []) {
+          if (scopes.has(decl.path)) found.add(decl.path.slice(ROOT.length));
+        }
+      }
+      node.forEachChild(visit);
+    }
+    if (names.size && /\.[cm]?[jt]sx?$/.test(path)) {
+      const sf = source(path);
+      if (sf) visit(sf);
+    }
+    uses.set(path, found);
+    return found;
+  }
+  const safe = proposals.filter(({path, rewrites}) => rewrites.every(({to}) => {
+    const files = new Set(closures[to]);
+    return [path, ...files].every(file =>
+      [...contributors(file)].every(augment => files.has(augment)));
+  }));
+  return {proposals: safe, ambient};
 }
 
 
@@ -659,7 +694,7 @@ function scan(sources, project = false, options = {}) {
       for (const diagnostic of [...program.getProgramDiagnostics(), ...program.getGlobalDiagnostics(),
         ...syntax, ...program.getSemanticDiagnostics(), ...output.diagnostics]) report(diagnostic);
       if (probeDependencies && bundler && options.projectTypes && invalidDeclarations.size)
-        routes = packageTypes(program, results, new Set(options.projectTypes), npmFiles, invalidDeclarations);
+        routes = packageTypes(program, results, options.projectTypes, npmFiles, invalidDeclarations);
       if (options.directTypes) directTypes(program, results, bundler);
       const emitted = new Map([...output.outputFiles].map(([path, data]) => [path, data.text]));
       for (const {path} of supported) {
