@@ -5,7 +5,6 @@ from __future__ import annotations
 import hashlib
 import json
 import os
-import posixpath
 import re
 import subprocess
 import tempfile
@@ -15,8 +14,8 @@ from typing import Any
 from s0ma_dsl.errors import S0maError
 from s0ma_dsl.typescript import perimeter
 from s0ma_dsl.typescript.compiler import build, encoded
-from s0ma_dsl.typescript.migration_graph import select
-from s0ma_dsl.typescript.project_migration import ProjectInputs
+from s0ma_dsl.typescript.migration_graph import select, target_path
+from s0ma_dsl.typescript.project_migration import ProjectInputs, javascript_path
 from s0ma_dsl.typescript.toolchain import node_env, toolchain
 from s0ma_dsl.typescript.workspace import Workspace
 
@@ -125,9 +124,8 @@ def _render(
             requires.append(ref["alias"])
             targets[ref["from"]] = ref["from"]
             continue
-        relative = posixpath.normpath(posixpath.join(posixpath.dirname(path), ref["from"]))
-        key = re.sub(r"\.([cm]?)js$", r".\1ts", relative)
-        if key not in modules or not _IDENTIFIER.fullmatch(ref["alias"]):
+        key = target_path(path, ref["from"], modules)
+        if key is None or not _IDENTIFIER.fullmatch(ref["alias"]):
             raise ValueError(f"{path}: unsupported relative import {ref['from']}")
         if ref["typeOnly"] and (key, ref["symbol"]) not in models:
             raise ValueError(f"{path}: only MODEL and class imports can be type-only")
@@ -182,7 +180,7 @@ def _stage(
         pairs.append({
             "path": item["path"], "original": item["api"],
             "generated": declaration.read_text(encoding="utf-8"),
-            "targets": targets[item["path"]],
+            "targets": targets[item["path"]], "defaultExport": item.get("defaultExport"),
         })
     plan["blockers"].extend(_analyze({"compare": pairs})["blockers"])
     if not plan["blockers"]:
@@ -197,7 +195,7 @@ def migrate(
     source: Path, output: Path | None, *, apply: bool, project: bool = False,
     source_root: str | None = None, test_root: str | None = None, register: bool = False,
     inventory_only: bool = False, incremental: bool = False, allow_initializers: bool = False,
-    type_host: str | None = None,
+    type_host: str | None = None, jsx: bool = False,
     bundler: bool = False, checked_indexes: bool = False, classes: bool = False,
     workspace_root: Path | None = None,
 ) -> dict[str, Any]:
@@ -208,6 +206,8 @@ def migrate(
         "layer": "DOMAIN", "mode": "migration", "behavior_verified": False,
     }
     try:
+        if jsx and not bundler:
+            raise ValueError("--jsx requires --project --bundler")
         if type_host is not None and (
             not project or inventory_only or type_host not in ("node", "browser", "neutral")
         ):
@@ -247,7 +247,7 @@ def migrate(
             )
             inputs = ProjectInputs(
                 source.resolve(), roster, raw, tests, incremental=incremental,
-                checked_indexes=checked_indexes, bundler=bundler, type_host=type_host,
+                checked_indexes=checked_indexes, bundler=bundler, type_host=type_host, jsx=jsx,
             )
             plan["roster"] = roster
             plan["registered"] = perimeter.registered(source, roster)
@@ -260,6 +260,8 @@ def migrate(
                 inputs.workspace = Workspace(workspace_root, inputs.root, type_host=type_host)
                 plan["workspace"] = inputs.workspace.receipt
             inputs.validate()
+            if jsx:
+                plan["jsx"] = "react-jsx"
             if type_host:
                 plan["typeHost"] = type_host
                 plan["lib"] = list(inputs.libs)
@@ -280,7 +282,7 @@ def migrate(
                 "sources": sources, "project": True, "packageType": inputs.package_type,
                 "allowInitializers": allow_initializers, "aliases": inputs.aliases,
                 "checkedIndexes": inputs.checked_indexes, "directTypes": incremental,
-                "classes": classes, "bundler": bundler, "paths": inputs.paths,
+                "classes": classes, "bundler": bundler, "paths": inputs.paths, "jsx": jsx,
                 "sourceModule": inputs.source_module, "libs": inputs.libs,
                 "nodeTypes": type_host in (None, "node"),
             }
@@ -349,7 +351,7 @@ def migrate(
                 plan["files"].append({
                     "path": path, "sha256": "sha256:" + hashlib.sha256(raw[path]).hexdigest(),
                     "module": None, "exports": item.get("exports", []),
-                    "destination": "compat/" + path[:-2] + "js", "declarations": [],
+                    "destination": "compat/" + javascript_path(path), "declarations": [],
                 })
                 plan["blockers"].extend(f"{path}: {reason}" for reason in item["blockers"])
                 continue
@@ -365,6 +367,7 @@ def migrate(
             plan["files"].append({
                 "path": path, "sha256": "sha256:" + hashlib.sha256(raw[path]).hexdigest(),
                 "module": name, "exports": exports, "destination": f"src/{name}.s0ma",
+                **({"defaultExport": item["defaultExport"]} if item.get("defaultExport") else {}),
                 "declarations": [
                     {key: p[key] for key in ("name", "kind", "line")} for p in parts
                 ],

@@ -176,7 +176,7 @@ def unit(
     m: S0maModule,
     modules: dict[str, S0maModule],
     bound: dict[str, ResolvedWatches],
-    installed: dict[str, dict[str, str]],
+    installed: dict[str, dict[str, str]], *, jsx: bool = False,
 ) -> dict[str, Any]:
     name = m.module.name
     if (
@@ -213,6 +213,10 @@ def unit(
 
     requires = [r.module_path for r in m.module.requires]
     for package in requires:
+        # The compiler emits the exact JSX helpers used. A second namespace
+        # import would change the public spelling of inferred return types.
+        if jsx and package == "s0maJsxRuntime":
+            continue
         npm_import = installed.get(package, {})
         specifier = json.dumps(npm_import.get("from", f"./__npm_{package}.mjs"))
         match npm_import.get("kind", "namespace"):
@@ -344,6 +348,7 @@ class CompilerProfile:
     checked_indexes: bool = False
     libs: tuple[str, ...] = ()
     neutral: bool = False
+    jsx: bool = False
 
     @property
     def node_types(self) -> bool:
@@ -353,6 +358,8 @@ class CompilerProfile:
         result = {}
         if self.checked_indexes:
             result["noUncheckedIndexedAccess"] = "true"
+        if self.jsx:
+            result["jsx"] = "react-jsx"
         if self.neutral:
             result["types"] = "none"
         if self.libs:
@@ -393,6 +400,7 @@ def validate_compiler_options(supplied: object) -> CompilerProfile:
         "module": "NodeNext",
         "moduleResolution": "NodeNext",
         "sourceMap": True,
+        "jsx": "react-jsx",
         "declaration": True,
         "noEmitOnError": True,
         "types": [],
@@ -416,7 +424,9 @@ def validate_compiler_options(supplied: object) -> CompilerProfile:
             )
         ):
             raise ValueError(f"tsconfig.json: unsupported compiler option {key}={value!r}")
-    return CompilerProfile(checked, libs, bool(libs) and "types" in supplied)
+    return CompilerProfile(
+        checked, libs, bool(libs) and "types" in supplied, "jsx" in supplied,
+    )
 
 
 def source_files(root: Path) -> Iterator[Path]:
@@ -539,10 +549,19 @@ def compile_project(
     names = {r.module_path for mod in modules.values() for r in mod.module.requires}
     runtime_exports: dict[str, list[str]] = {}
     installed, vendor, virtual = _dependencies(root, names, profile, exports=runtime_exports)
-    units = [unit(*sources[n], m, modules, bound, installed) for n, m in modules.items()]
+    units = [
+        unit(*sources[n], m, modules, bound, installed, jsx=profile.jsx)
+        for n, m in modules.items()
+    ]
     if profile.libs:
         units[0]["libs"] = profile.libs
         units[0]["nodeTypes"] = profile.node_types
+    if profile.jsx:
+        if installed.get("s0maJsxRuntime") != {
+            "kind": "namespace", "from": "react/jsx-runtime",
+        }:
+            raise ValueError("React JSX requires a locked s0maJsxRuntime namespace")
+        units[0]["jsx"] = True
     if profile.checked_indexes:
         units[0]["checkedIndexes"] = True
     if NPM_LOCK in vendor:
@@ -946,7 +965,7 @@ def freshness(root: Path, dest: Path) -> dict[str, Any]:
     expected = config.versions()
     if not isinstance(profile, dict) or any(
         profile.get(key) != expected.get(key)
-        for key in ("noUncheckedIndexedAccess", "lib", "types")
+        for key in ("noUncheckedIndexedAccess", "lib", "types", "jsx")
     ):
         freshness["status"] = "stale"
         freshness["stale_modules"] = sorted(m.name for m in modules)

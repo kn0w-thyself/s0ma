@@ -389,7 +389,7 @@ class Workspace:
 
     def _companions(self, roots: set[str]) -> dict[str, str]:
         """Select only member-declared types. Never inherit global or parent ambient types."""
-        if not self.type_host:
+        if not self.type_host and "react" not in roots:
             return {}
         names = {locked._types_name(n) for n in roots if not n.startswith("@types/")}
         if self.type_host == "node":

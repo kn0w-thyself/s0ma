@@ -31,7 +31,7 @@ def _own(item: dict[str, Any]) -> list[str]:
     return reasons
 
 
-def _target(path: str, specifier: str, known: Container[str]) -> str | None:
+def target_path(path: str, specifier: str, known: Container[str]) -> str | None:
     base = posixpath.normpath(posixpath.join(posixpath.dirname(path), specifier))
     index = posixpath.normpath(posixpath.join(base, "index.ts"))
     renamed, changed = re.subn(r"\.([cm]?)js$", r".\1ts", base)
@@ -39,6 +39,8 @@ def _target(path: str, specifier: str, known: Container[str]) -> str | None:
         candidates = [index]
     elif changed:
         candidates = [renamed]
+        if base.endswith(".js"):
+            candidates.extend([renamed + "x", base + "x"])
     else:
         candidates = [base + ".ts", index]
     return next((name for name in candidates if name in known), None)
@@ -123,7 +125,7 @@ def select(
         # A pure re-export stays in compat. It requires every target, even
         # a type-only one, for the original declaration surface to resolve.
         for source in item.get("targets", []):
-            target = _target(path, source, items)
+            target = target_path(path, source, items)
             if target is None:
                 reasons[path].append(f"re-export target not found: {source}")
             else:
@@ -139,7 +141,7 @@ def select(
                     else f"requires a supported installed and locked npm import: {source}"
                 )
                 continue
-            target = _target(path, source, items)
+            target = target_path(path, source, items)
             if target is None:
                 reasons[path].append(f"import target not found: {source}")
                 continue

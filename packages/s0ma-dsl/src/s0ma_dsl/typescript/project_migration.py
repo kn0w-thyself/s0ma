@@ -19,6 +19,10 @@ _FIELDS = ("dependencies", "devDependencies", "optionalDependencies",
            "peerDependencies", "peerDependenciesMeta")
 
 
+def javascript_path(source: str) -> str:
+    return re.sub(r"(?:ts|[jt]sx)$", "js", source)
+
+
 def _write(path: Path, payload: bytes) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     with path.open("xb") as stream:
@@ -55,6 +59,7 @@ class ProjectInputs:
     incremental: bool = False
     checked_indexes: bool = False
     type_host: str | None = None
+    jsx: bool = False
     libs: tuple[str, ...] = field(default=(), init=False)
     source_module: str = field(default="ESNext", init=False)
     paths: dict[str, list[str]] = field(default_factory=dict, init=False)
@@ -73,6 +78,15 @@ class ProjectInputs:
             self.package_type = "module"
         if not self.incremental and ("bin" in metadata or "imports" in metadata):
             raise ValueError("package.json: bin and internal imports need manual migration")
+        if self.jsx:
+            outputs: set[str] = set()
+            for path in self.sources:
+                if not path.endswith((".tsx", ".jsx", ".ts")):
+                    continue
+                js = javascript_path(path).casefold()
+                if js in outputs:
+                    raise ValueError(f"{path}: ambiguous JSX output {js}")
+                outputs.add(js)
         for entry in self.roster["files"]:
             path = entry["path"]
             if entry["role"] == "asset" and Path(path).name.lower() == "package.json":
@@ -85,6 +99,16 @@ class ProjectInputs:
             raise ValueError("No TypeScript implementations under the source root")
 
     def _bundler_options(self, opts: dict[str, Any]) -> None:
+        if self.jsx:
+            if (
+                str(opts.get("jsx", "react-jsx")).lower() != "react-jsx"
+                or opts.get("jsxImportSource", "react") != "react"
+                or "jsxFactory" in opts or "jsxFragmentFactory" in opts
+                or opts.get("checkJs") is False and any(p.endswith(".jsx") for p in self.sources)
+            ):
+                raise ValueError("--jsx requires React automatic JSX and checked JavaScript")
+            for key in ("jsx", "jsxImportSource", "allowJs", "checkJs"):
+                opts.pop(key, None)
         kinds = {s.lower(): s for s in ("ES2015", "ES2020", "ES2022", "ESNext", "Preserve")}
         module = str(opts.get("module", "ESNext")).lower()
         if (
@@ -106,6 +130,8 @@ class ProjectInputs:
         if not isinstance(paths, dict):
             raise ValueError("--bundler requires a paths object")
         for key, values in paths.items():
+            if self.jsx and key in ("react/*", "react/jsx-runtime"):
+                raise ValueError("Cannot remap the automatic JSX runtime")
             if (
                 not re.fullmatch(r"[A-Za-z0-9_@~$#-][A-Za-z0-9_@~$#./-]*(?:/\*)?", key)
                 or not isinstance(values, list) or not values
@@ -347,6 +373,8 @@ class ProjectInputs:
             options["types"] = []
         if self.checked_indexes:
             options["noUncheckedIndexedAccess"] = True
+        if self.jsx and "s0maJsxRuntime" in self.imports:
+            options["jsx"] = "react-jsx"
         if options:
             config = {"compilerOptions": options}
             _write(stage / "tsconfig.json", encoded(config).encode())
@@ -389,15 +417,15 @@ class ProjectInputs:
                 tail = PurePosixPath(path).relative_to(self.roster["source_root"])
                 paths.append((PurePosixPath(self.out_dir) / tail).as_posix())
             for target in paths:
-                js = target[:-2] + "js"
-                types = re.sub(r"\.([cm]?)ts$", r".d.\1ts", target)
+                js = javascript_path(target)
+                types = re.sub(r"\.([cm]?)(?:ts|[jt]sx)$", r".d.\1ts", target)
                 code, api = _facade(item, entry, js)
                 if js in contents or types in contents:
                     raise ValueError(f"{path}: compatibility file collision")
                 contents[js] = code.encode()
                 contents[types] = api.encode()
                 facades.update((js, types))
-            entry["compatibility"] = "compat/" + path[:-2] + "js"
+            entry["compatibility"] = "compat/" + javascript_path(path)
         package: dict[str, Any] = {"private": True, "type": self.package_type}
         manifest = {} if self.incremental else self.manifest()
         if "name" in manifest:
@@ -479,5 +507,10 @@ def _facade(item: dict[str, Any], entry: dict[str, Any], js: str) -> tuple[str, 
             code += f"exports.{name} = impl.{name};\n"
         return code, item["api"]
     names = [("type " if p["kind"] == "MODEL" else "") + p["name"] for p in exported]
+    if alias := entry.get("defaultExport"):
+        if alias not in values:
+            raise ValueError(f"{js}: missing named value for default export")
+        values.append(f"{alias} as default")
+        names.append(f"{alias} as default")
     suffix = f" }} from {json.dumps(target)};\n"
     return "export { " + ", ".join(values) + suffix, "export { " + ", ".join(names) + suffix

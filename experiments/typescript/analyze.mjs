@@ -2,13 +2,23 @@
 // modules, the runtime declaration and TypeScript's standard libraries.
 import { readFileSync } from 'node:fs';
 import { basename } from 'node:path';
-import { API, ModuleKind, ModuleResolutionKind, ScriptTarget, SymbolFlags } from 'typescript/sync';
+import { parse } from 'acorn';
+import { API, JsxEmit, ModuleKind, ModuleResolutionKind, ScriptTarget, SymbolFlags } from 'typescript/sync';
 import { SyntaxKind as K } from 'typescript/ast';
 import { createFileSystemWithLib } from 'typescript/fs';
 
 const units = JSON.parse(readFileSync(0, 'utf8'));
-const file = name => '/s0ma/' + name + '.mts';
+// Preserve the Node ESM filenames used by all generated imports. A virtual
+// declaration forwards through the TSX source, so the checker sees the
+// original component symbols even in a mixed .mts and .tsx program.
+const jsx = new Set(units.filter(u => units[0]?.jsx &&
+  u.lockedImports?.s0maJsxRuntime?.from === 'react/jsx-runtime').map(u => u.name));
+const file = name => '/s0ma/' + name + (jsx.has(name) ? '.tsx' : '.mts');
 const files = units.map(u => [file(u.name), u.text]);
+if (jsx.size) {
+  for (const name of jsx)
+    files.push(['/s0ma/' + name + '.d.mts', 'export * from "./' + name + '.js";']);
+}
 files.push(['/s0ma/dispatch.d.mts', `
   export function observed<T extends (...args: never[]) => unknown>(
     part: string, fn: T, watchers: {name: string, watches: boolean,
@@ -30,7 +40,7 @@ const FORBIDDEN = new Map([
   [K.ImportType, 'import type'],
   [K.ModuleDeclaration, 'namespace or module declaration'],
 ]);
-const LITERALS = new Set([K.StringLiteral, K.NoSubstitutionTemplateLiteral,
+const LITERALS = new Set([K.JsxText, K.StringLiteral, K.NoSubstitutionTemplateLiteral,
   K.TemplateHead, K.TemplateMiddle, K.TemplateTail, K.RegularExpressionLiteral]);
 
 // The line table counts only \n. TypeScript also breaks lines at U+2028 and
@@ -50,6 +60,13 @@ function enforce(unit, sf, checker, dispatcher, resolve) {
   for (const name of unit.requires ?? []) modules.add(unit.lockedImports?.[name]?.from ?? './__npm_' + name + '.mjs');
   const literals = [];
   function walk(node) {
+    if (jsx.has(unit.name) && node.kind === K.JsxAttributes) {
+      let spread = false;
+      for (const prop of node.properties) {
+        if (prop.kind === K.JsxSpreadAttribute) spread = true;
+        else if (spread && prop.name.text === 'key') reject('key after spread needs the classic React factory');
+      }
+    }
     if (node.kind === K.ImportEqualsDeclaration) {
       const binding = unit.lockedImports?.[node.name.text];
       if (authored(unit, sf, node) || binding?.kind !== 'require' ||
@@ -104,6 +121,7 @@ function enforce(unit, sf, checker, dispatcher, resolve) {
   }
   rest += sf.text.slice(at);
   if (/\/\/\/\s*<\s*(?:reference|amd-)/i.test(rest)) reject('reference directive is not supported');
+  if (jsx.size && /@jsx/i.test(rest)) reject('JSX directives are not supported');
   if (/@ts-(?:ignore|expect-error|nocheck)/i.test(rest))
     reject('diagnostic suppression directive is not supported');
 }
@@ -148,7 +166,7 @@ function analyze(program) {
     // program, but have no bindings and are never startup dependencies.
     if (unit.example) continue;
     checkRegistry(unit, sf);
-    const used = new Set();
+    const used = new Set(jsx.has(unit.name) ? ["s0maJsxRuntime"] : []);
     function collect(node) {
       if (node.kind === K.Identifier) {
         const symbol = checker.getSymbolAtLocation(node);
@@ -318,6 +336,7 @@ function exportsOf(program, sf) {
 
 function checkInstalledExports(program) {
   const pending = new Map(Object.entries(units[0]?.npmExports ?? {}));
+  if (jsx.size) pending.delete('s0maJsxRuntime'); // Verify the emitted helpers below.
   for (const unit of units) {
     if (!pending.size) return;
     for (const stmt of program.getSourceFile(file(unit.name)).statements) {
@@ -345,8 +364,10 @@ function checkInstalledExports(program) {
 const api = new API();
 try {
   const snap = api.createSnapshot({
-    fileSystem: createFileSystemWithLib([...files, ...implementations, ...installed]),
+    fileSystem: createFileSystemWithLib([...files, ...implementations, ...installed,
+      ...(jsx.size ? [['/s0ma/package.json', '{"type":"module"}']] : [])]),
     createPrograms: [{rootFiles: files.map(([path]) => path), compilerOptions: {
+      ...(jsx.size ? {jsx: JsxEmit.ReactJSX} : {}),
       strict: true, noUncheckedIndexedAccess: !!units[0]?.checkedIndexes,
       ...(units[0]?.libs?.length ? {lib: units[0]?.libs.map(name => 'lib.' + name + '.d.ts')} : {}),
       types: units[0]?.nodeTypes !== false && units[0]?.npmFiles?.['node_modules/@types/node/package.json'] ? ['node'] : [],
@@ -383,6 +404,26 @@ try {
     if (output.emitSkipped || output.diagnostics.length) throw Error('emit failed');
     const artifacts = Object.fromEntries([...output.outputFiles].map(([path, data]) =>
       [basename(path), data.text]));
+    for (const name of jsx) {
+      // Only the output names change. Internal imports already target .mjs.
+      const js = name + '.js', target = name + '.mjs';
+      const runtime = new Set(units[0].npmExports.s0maJsxRuntime);
+      const body = parse(artifacts[js], {ecmaVersion: 'latest', sourceType: 'module'}).body;
+      for (const stmt of body) {
+        if (stmt.type !== 'ImportDeclaration' || stmt.source.value !== 'react/jsx-runtime') continue;
+        for (const spec of stmt.specifiers) {
+          if (spec.type === 'ImportSpecifier' && !runtime.has(spec.imported.name))
+            throw Error('react/jsx-runtime: missing JS export ' + spec.imported.name);
+        }
+      }
+      const map = JSON.parse(artifacts[js + '.map']);
+      map.file = target;
+      artifacts[target + '.map'] = JSON.stringify(map);
+      artifacts[target] = artifacts[js].replace(/\/\/# sourceMappingURL=[^\r\n]+(\s*)$/,
+        '//# sourceMappingURL=' + target + '.map$1');
+      artifacts[name + '.d.mts'] = artifacts[name + '.d.ts'];
+      for (const path of [js, js + '.map', name + '.d.ts']) delete artifacts[path];
+    }
     console.log(JSON.stringify({edges, references, artifacts}));
   }
 } finally {

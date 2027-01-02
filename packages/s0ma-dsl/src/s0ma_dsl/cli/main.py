@@ -3755,6 +3755,10 @@ class S0maCLI:
             help="Enable noUncheckedIndexedAccess in the input check and draft (--project)",
         )
         migrate_ts.add_argument(
+            "--jsx", action="store_true",
+            help="Convert TSX and checked JSX with the automatic React runtime (--bundler)",
+        )
+        migrate_ts.add_argument(
             "--type-host", choices=("node", "browser", "neutral"),
             help="Check project types with Node, browser or host-independent libraries",
         )
@@ -8128,7 +8132,7 @@ class S0maCLI:
             register=args.register, inventory_only=args.inventory, incremental=args.incremental,
             allow_initializers=args.allow_initializers, checked_indexes=args.checked_indexes,
             classes=args.classes, workspace_root=args.workspace_root, bundler=args.bundler,
-            type_host=args.type_host,
+            type_host=args.type_host, jsx=args.jsx,
         )
         rows = [
             f"{item['path']} -> {item['destination']} ({', '.join(item['exports'])})"

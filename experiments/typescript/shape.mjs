@@ -20,11 +20,11 @@ function isRegistryType(type) {
   return members.every(member => member.kind === SyntaxKind.TypeLiteral);
 }
 
-function inspect(sf, side, paths) {
+function inspect(sf, side, paths, defaultExport) {
   const bindings = [];
   const fail = why => { throw new Unsupported(`${side}: ${why}`); };
   const declarations = new Map(), exported = new Set(), typeOnly = new Set();
-  let listed = false, registry = false;
+  let listed = false, registry = false, sawDefault = false;
   if (/^\s*\/\/\/\s*<reference\b/m.test(sf.text)) fail('unsupported reference directive');
   for (const node of sf.statements) {
     if (node.kind === SyntaxKind.ImportDeclaration) {
@@ -40,6 +40,13 @@ function inspect(sf, side, paths) {
       for (const binding of clause.namedBindings?.elements ?? []) {
         bindings.push([target, binding.propertyName?.text ?? binding.name.text, binding.name.text]);
       }
+      continue;
+    }
+    if (defaultExport && side === 'original' && node.kind === SyntaxKind.ExportAssignment &&
+        !node.isExportEquals && node.expression.kind === SyntaxKind.Identifier &&
+        !sawDefault && node.expression.text === defaultExport) {
+      listed = true; // An export assignment also keeps non-exported props private.
+      sawDefault = true;
       continue;
     }
     if (node.kind === SyntaxKind.ExportDeclaration) {
@@ -85,6 +92,8 @@ function inspect(sf, side, paths) {
     if (typeOnly.has(name) && !['interface', 'type'].includes(declarations.get(name).kind))
       fail(`${name} is a value but is exported as type only`);
   }
+  if (defaultExport && (!exported.has(defaultExport) || (side === 'original' && !sawDefault)))
+    fail('missing named alias for default export');
   return {declarations, exported, bindings: JSON.stringify(bindings.sort())};
 }
 
@@ -122,7 +131,7 @@ export function compareDeclarations(pairs) {
         const shapes = sides.map((side, offset) => {
           const sf = program.getSourceFile(files[index * 2 + offset][0]);
           if (sf?.text !== pair[side]) throw new Unsupported(side + ': declaration text changed');
-          return inspect(sf, side, pair.targets);
+          return inspect(sf, side, pair.targets, pair.defaultExport);
         });
         const mismatch = compare(...shapes);
         if (mismatch) blockers.push(pair.path + ': ' + mismatch);

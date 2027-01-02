@@ -102,6 +102,50 @@ export function scanCommonJS(source, path) {
     }
     mandatory.add(name);
   }
+  // Some development builds hide an optional Node builtin from bundlers.
+  // Recognize only an adjacent, fixed "require" prefix sliced back to its
+  // original length. Inspect the literal edge without evaluating the suffix.
+  const receiver = new Set();
+  function guardedBuiltin(member) {
+    const guard = parents.get(member), method = parents.get(guard), call = parents.get(method);
+    if (member.optional || member.property.type !== 'Identifier' ||
+        guard.type !== 'LogicalExpression' || guard.operator !== '&&' || guard.right !== member ||
+        guard.left.type !== 'Identifier' || guard.left.name !== 'module' ||
+        method?.type !== 'MemberExpression' || method.object !== guard || method.optional ||
+        method.computed || method.property.name !== 'call' ||
+        call?.type !== 'CallExpression' || call.callee !== method || call.optional ||
+        call.arguments.length !== 2 || call.arguments[0].type !== 'Identifier' ||
+        call.arguments[0].name !== 'module') return false;
+    const name = text(call.arguments[1]);
+    if (name !== 'timers' && name !== 'node:timers') return false;
+    // No intervening callback, write, or expression can change the key.
+    const access = parents.get(call), assign = parents.get(access);
+    const stmt = parents.get(assign), block = parents.get(stmt);
+    if (access.type !== 'MemberExpression' || access.object !== call || access.computed ||
+        access.optional || access.property.name !== 'setImmediate' ||
+        assign?.type !== 'AssignmentExpression' || assign.operator !== '=' ||
+        assign.left.type !== 'Identifier' || assign.right !== access ||
+        stmt?.type !== 'ExpressionStatement' || block?.type !== 'BlockStatement' ||
+        parents.get(block)?.type !== 'TryStatement' || !parents.get(block).handler ||
+        parents.get(block).block !== block) return false;
+    const decl = block.body[block.body.indexOf(stmt) - 1];
+    if (decl?.type !== 'VariableDeclaration' || decl.declarations.length !== 1) return false;
+    const {id, init: slice} = decl.declarations[0];
+    if (id.type !== 'Identifier' || id.name !== member.property.name ||
+        slice?.type !== 'CallExpression' || slice.optional || slice.callee.type !== 'MemberExpression' ||
+        slice.callee.computed || slice.callee.optional || slice.callee.property.name !== 'slice' ||
+        slice.arguments.length !== 2 || slice.arguments[0].value !== 0 || slice.arguments[1].value !== 7)
+      return false;
+    const sum = slice.callee.object;
+    if (sum.type !== 'BinaryExpression' || sum.operator !== '+' || text(sum.left) !== 'require' ||
+        sum.right.type !== 'CallExpression' || sum.right.arguments.length ||
+        sum.right.callee.type !== 'MemberExpression' || sum.right.callee.computed ||
+        sum.right.callee.object.name !== 'Math' || sum.right.callee.property.name !== 'random')
+      return false;
+    receiver.add(call.arguments[0]);
+    requires.add(name);
+    return true;
+  }
   function checkIdentifier(node) {
     const parent = parents.get(node);
     const member = parent.type === 'MemberExpression' && parent.object === node;
@@ -112,9 +156,9 @@ export function scanCommonJS(source, path) {
       else if (name !== 'main' && name !== 'resolve') fail('unsupported require property', node);
       else if (!inert(parent)) name === 'resolve' ? load(parent) : fail('escaped require.main', node);
     }
-    if (node.name === 'module' && !inert(node) && !shadowed(node)) {
+    if (node.name === 'module' && !receiver.has(node) && !inert(node) && !shadowed(node)) {
       if (member) {
-        if (name === undefined) fail('computed module property', node);
+        if (name === undefined && !guardedBuiltin(parent)) fail('computed module property', node);
         if (name === 'require' && !inert(parent)) load(parent);
         if (ESCAPES.has(name) && !inert(parent)) fail('escaped module.' + name, node);
       } else if (parent.id !== node && !(parent.type === 'AssignmentExpression' && parent.left === node)) {

@@ -479,10 +479,41 @@ Runtime imports never bypass an index file.
 
 The compatibility package and generated code use ES modules. The draft
 must still compile under NodeNext and match its checked public declarations.
-CommonJS inputs, custom conditions, JSX, bundler plugins and asset imports
+CommonJS inputs, custom conditions, bundler plugins and asset imports
 need a separate migration. Incremental mode reads direct settings only.
 It never loads an inherited tsconfig, executes a bundler or infers which
 browser or native runtime will run the code.
+
+To migrate React components with JSX syntax, use --jsx with --bundler.
+
+    s0ma migrate typescript app --project --incremental --bundler --jsx \
+      --type-host browser --format json
+
+The source inventory can include .tsx and checked .jsx files. Use the
+automatic react-jsx transform, an installed and locked react package,
+and matching declarations. A component can keep its props type, JSX
+body and named export. A final export default Name for an already
+exported function or constant is preserved on the compatibility entry.
+The draft records this alias in defaultExport. For example, both imports
+of Panel below point to the same function.
+
+    export function Panel(props: { title: string }) {
+      return <section>{props.title}</section>;
+    }
+    export default Panel;
+
+    // In the consumer
+    import Panel, { Panel as NamedPanel } from "./Panel.js";
+
+The generated module declares s0maJsxRuntime as a locked namespace for
+react/jsx-runtime. TypeScript emits the specific helpers it uses. Static
+checks validate these runtime exports and the declaration surface.
+The Node output keeps its .mjs, .mjs.map and .d.mts filenames.
+
+Classic JSX, custom factories, directives, keys after spreads, anonymous
+default exports and unchecked JavaScript require manual work. JSX checks
+do not render the component. Test the converted app with its own renderer
+and a shared React instance before cutover.
 
 To import from another built workspace package, name the root explicitly.
 

@@ -2,7 +2,7 @@
 // project is never read and the application is never executed.
 import { readFileSync } from 'node:fs';
 import { posix } from 'node:path';
-import { API, ModuleKind, ModuleResolutionKind, ScriptTarget, SymbolFlags } from 'typescript/sync';
+import { API, JsxEmit, ModuleKind, ModuleResolutionKind, ScriptTarget, SymbolFlags } from 'typescript/sync';
 import { SyntaxKind as K } from 'typescript/ast';
 import { createFileSystemWithLib } from 'typescript/fs';
 
@@ -15,7 +15,7 @@ const FORBIDDEN = new Map([
   [K.ImportType, 'import type expression'],
   [K.ModuleDeclaration, 'namespace or module declaration'],
 ]);
-const TEXTUAL = new Set([K.StringLiteral, K.NoSubstitutionTemplateLiteral,
+const TEXTUAL = new Set([K.JsxText, K.StringLiteral, K.NoSubstitutionTemplateLiteral,
   K.TemplateHead, K.TemplateMiddle, K.TemplateTail, K.RegularExpressionLiteral]);
 const PRIMITIVE = new Set([K.StringLiteral, K.NoSubstitutionTemplateLiteral, K.NumericLiteral,
   K.BigIntLiteral, K.TrueKeyword, K.FalseKeyword, K.NullKeyword]);
@@ -201,7 +201,17 @@ function classify(sf, stmt, exported, block, constants, shadowed) {
 
 function checkNested(sf, block) {
   const literals = [];
+  let jsx = false;
   function walk(node) {
+    if ([K.JsxElement, K.JsxSelfClosingElement, K.JsxFragment].includes(node.kind)) jsx = true;
+    if (node.kind === K.JsxAttributes) {
+      let spread = false;
+      for (const prop of node.properties) {
+        if (prop.kind === K.JsxSpreadAttribute) spread = true;
+        else if (spread && prop.name.text === 'key')
+          block(prop, 'key after spread requires the classic React factory');
+      }
+    }
     if (FORBIDDEN.has(node.kind)) block(node, FORBIDDEN.get(node.kind) + ' is not supported');
     if (node.kind === K.CallExpression && node.expression.kind === K.ImportKeyword)
       block(node, 'dynamic import is not supported');
@@ -220,6 +230,7 @@ function checkNested(sf, block) {
   rest += sf.text.slice(at);
   if (/\/\/\/\s*<\s*(?:reference|amd-)|@ts-(?:ignore|expect-error|nocheck|check)|@jsx/i.test(rest))
     block(null, 'comment directive is not supported');
+  return jsx;
 }
 
 function inspect(sf, result, project) {
@@ -280,6 +291,16 @@ function inspect(sf, result, project) {
       readImport(sf, stmt, result, block, project);
       continue;
     }
+    // A final default alias is a compatibility export, not another part.
+    if (sources.jsx && /\.[jt]sx$/.test(result.path) && stmt.kind === K.ExportAssignment &&
+        !stmt.isExportEquals && stmt.expression.kind === K.Identifier &&
+        stmt === sf.statements.at(-1) &&
+        result.declarations.some(d => d.exported && d.name === stmt.expression.text &&
+          (d.kind === 'FUNCTION' || d.kind === 'CONSTANT'))) {
+      if (leading || /\/[/*]/.test(text.slice(start, end))) block(stmt, 'comment on default alias');
+      result.defaultExport = stmt.expression.text;
+      continue;
+    }
     const modifier = stmt.modifiers?.find(m => m.kind === K.ExportKeyword);
     const found = classify(sf, stmt, !!modifier, block, constants, shadowed);
     if (!found) continue;
@@ -298,7 +319,12 @@ function inspect(sf, result, project) {
     if (last) last.body += '\n' + tail.trimEnd();
     else block(null, 'comment after the last declaration would be lost');
   }
-  checkNested(sf, block);
+  if (checkNested(sf, block)) {
+    const alias = 's0maJsxRuntime';
+    if (names.has(alias) || result.imports.some(i => i.alias === alias))
+      block(null, 'reserved JSX runtime name ' + alias);
+    result.imports.push({from: 'react/jsx-runtime', symbol: '*', alias, typeOnly: false});
+  }
 }
 
 // Resolve only static relative specifiers in the selected input tree.
@@ -311,6 +337,10 @@ function normalizePaths(api, sources, results, aliases, bundler, paths, sourceMo
   // path substitutions. Only inventory members can enter this filesystem.
   const options = {noLib: true, types: [], target: ScriptTarget.ES2022};
   if (bundler) {
+    if (virtual.some(([name]) => /\.[jt]sx$/.test(name))) {
+      options.jsx = JsxEmit.ReactJSX;
+      options.allowJs = true;
+    }
     options.module = ModuleKind[sourceModule];
     options.moduleResolution = ModuleResolutionKind.Bundler;
     options.paths = Object.fromEntries(Object.entries(paths).map(([key, values]) =>
@@ -355,7 +385,7 @@ function normalizePaths(api, sources, results, aliases, bundler, paths, sourceMo
         match = targets.find(p => files.has(p));
         if (!match) continue;
       }
-      let to = posix.relative(dir, match).replace(/ts$/, 'js');
+      let to = posix.relative(dir, match).replace(/(?:ts|[jt]sx)$/, 'js');
       if (!to.startsWith('../')) to = './' + to;
       if (to === from) continue;
       const start = spec.getStart(sf);
@@ -399,7 +429,7 @@ function directTypes(program, results, bundler) {
         if (!ref || (!bundler && ref.symbol !== symbol.name) ||
             !provider?.declarations.some(p => p.exported && p.name === symbol.name &&
               (p.kind === 'MODEL' || (bundler && p.kind === 'SERVICE')))) break;
-        let to = posix.relative(dir, provider.path).replace(/ts$/, 'js');
+        let to = posix.relative(dir, provider.path).replace(/(?:ts|[jt]sx)$/, 'js');
         if (!to.startsWith('../')) to = './' + to;
         if (!targets.has(to)) targets.set(to, []);
         const binding = symbol.name === ref.alias ? symbol.name : symbol.name + ' as ' + ref.alias;
@@ -450,6 +480,7 @@ function scan(sources, project = false, options = {}) {
     results.set(path, {path, commonjs, declarations: [], imports: [], blockers: [], api: ''});
   }
   const supported = sources.filter(({path}) => {
+    if (project && bundler && options.jsx && /\.[jt]sx$/.test(path)) return true;
     if (bundler && path.endsWith('.cts')) {
       results.get(path).blockers.push('CommonJS sources are unsupported with --bundler');
       return false;
@@ -487,6 +518,7 @@ function scan(sources, project = false, options = {}) {
       const snap = api.createSnapshot({
         fileSystem: createFileSystemWithLib([...files, ...installed, [ROOT + 'package.json', JSON.stringify({type: packageType})]]),
         createPrograms: [{rootFiles: files.map(([path]) => path), compilerOptions: {
+          ...(options.jsx ? {jsx: JsxEmit.ReactJSX, allowJs: true, checkJs: true} : {}),
           strict: true, noUncheckedIndexedAccess: checkedIndexes,
           ...(options.libs?.length ? {lib: options.libs.map(name => 'lib.' + name + '.d.ts')} : {}),
           types: options.nodeTypes !== false && npmFiles['node_modules/@types/node/package.json'] ? ['node'] : [],
@@ -512,14 +544,14 @@ function scan(sources, project = false, options = {}) {
       const emitted = new Map([...output.outputFiles].map(([path, data]) => [path, data.text]));
       for (const {path} of supported) {
         const result = results.get(path);
-        const declaration = emitted.get(ROOT + path.replace(/\.([cm]?)ts$/, '.d.$1ts'));
+        const declaration = emitted.get(ROOT + path.replace(/\.([cm]?)(?:ts|[jt]sx)$/, '.d.$1ts'));
         if (declaration === undefined) result.blockers.push('no declaration output');
         else result.api = declaration;
         if (result.barrel) {
           const sf = program.getSourceFile(ROOT + path);
           const checker = program.project.checker;
           result.exports = checker.getExportsOfModule(checker.getSymbolAtLocation(sf)).map(s => s.name);
-          result.js = emitted.get(ROOT + path.replace(/\.([cm]?)ts$/, '.$1js'));
+          result.js = emitted.get(ROOT + path.replace(/\.([cm]?)(?:ts|[jt]sx)$/, '.$1js'));
           if (result.js === undefined) result.blockers.push('no barrel output');
         }
       }
