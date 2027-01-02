@@ -51,6 +51,7 @@ class ProjectInputs:
     bundle: Bundle | None = None
     declarations: dict[str, frozenset[str]] = field(default_factory=dict)
     unavailable: list[str] = field(default_factory=list)
+    declarations_only: set[str] = field(default_factory=set)
     npm: dict[str, Any] = field(default_factory=dict)
 
     package_type: str = "module"
@@ -60,6 +61,7 @@ class ProjectInputs:
     checked_indexes: bool = False
     type_host: str | None = None
     jsx: bool = False
+    split_deps: bool = False
     libs: tuple[str, ...] = field(default=(), init=False)
     source_module: str = field(default="ESNext", init=False)
     paths: dict[str, list[str]] = field(default_factory=dict, init=False)
@@ -248,9 +250,19 @@ class ProjectInputs:
     ) -> tuple[dict[str, Any], dict[str, str]]:
         return locked.snapshot(self.root, imports, node_types=self.type_host in (None, "node"))
 
+    def _resolve(
+        self, workspace: Workspace, roots: set[str], runtime: set[str],
+    ) -> Bundle:
+        return workspace.resolve(roots, runtime=runtime & roots if self.split_deps else None)
+
+    def _bundle(self, workspace: Workspace) -> Bundle:
+        names = {key: locked._package_name(key, v["from"]) for key, v in self.imports.items()}
+        live = {names[key] for key, value in self.imports.items() if value["kind"] != "type"}
+        return self._resolve(workspace, set(names.values()), live)
+
     def ambient_types(self) -> dict[str, str]:
         if self.workspace:
-            return self.workspace.resolve(set()).types()
+            return self._resolve(self.workspace, set(), set()).types()
         if (self.root / "package-lock.json").is_file():
             return self._snapshot({})[1]
         return {}
@@ -261,45 +273,28 @@ class ProjectInputs:
         """Probe the lock only for possible candidates. Re-pin the final selection together."""
         if not self.workspace and not (self.root / "package-lock.json").is_file():
             return frozenset(), {}
-        specifiers = {
-            ref["from"] for item in files
-            if all(re.match(r"line \d+: TS\d+:", issue) for issue in item["blockers"])
-            for ref in item["imports"] if not ref["from"].startswith(".")
-        }
         packages: dict[str, set[str]] = {}
-        for spec in sorted(specifiers):
-            try:
-                name = locked._package_name("probe", spec)
-            except ValueError:
+        runtime: set[str] = set()
+        types_only: set[str] = set()
+        for item in files:
+            if any(not re.match(r"line \d+: TS\d+:", issue) for issue in item["blockers"]):
                 continue
-            packages.setdefault(name, set()).add(spec)
+            for ref in item["imports"]:
+                spec = ref["from"]
+                if spec.startswith("."):
+                    continue
+                try:
+                    name = locked._package_name("probe", spec)
+                except ValueError:
+                    continue
+                packages.setdefault(name, set()).add(spec)
+                (types_only if ref["typeOnly"] else runtime).add(name)
         if self.workspace:
-            # Joint resolution assigns one stable virtual path per installation.
-            # If a root is unsupported, keep the other candidates in play.
-            candidates = set(packages)
-            if not candidates:
-                return frozenset(), {}
-            try:
-                bundle = self.workspace.resolve(candidates)
-            except (ValueError, OSError):
-                candidates.clear()
-                for name in sorted(packages):
-                    try:
-                        bundle = self.workspace.resolve(candidates | {name})
-                    except (ValueError, OSError) as exc:
-                        self.unavailable.append(f"{name}: {exc}")
-                    else:
-                        candidates.add(name)
-                if not candidates:
-                    return frozenset(), {}
-            self.declarations = {
-                spec: bundle.closures[name] for name in candidates for spec in packages[name]
-            }
-            return frozenset(self.declarations), bundle.types()
+            return self._probe_workspace(self.workspace, packages, runtime, types_only)
         available = set()
         virtual: dict[str, str] = {}
         remaining = locked.MAX_TYPES_BYTES
-        for name, imports in packages.items():
+        for name, imports in sorted(packages.items()):
             try:
                 binding = {"from": name, "kind": "namespace"}
                 _, types = self._snapshot({"probe": binding})
@@ -317,6 +312,49 @@ class ProjectInputs:
             available.update(imports)
             virtual.update(types)
         return frozenset(available), virtual
+
+    def _probe_workspace(
+        self, workspace: Workspace, packages: dict[str, set[str]],
+        runtime: set[str], types_only: set[str],
+    ) -> tuple[frozenset[str], dict[str, str]]:
+        # Joint resolution assigns one stable virtual path per installation.
+        candidates = set(packages)
+        if not candidates:
+            return frozenset(), {}
+        try:
+            bundle = self._resolve(workspace, candidates, runtime)
+        except (ValueError, OSError):
+            candidates.clear()
+            for name in sorted(packages):
+                try:
+                    bundle = self._resolve(workspace, candidates | {name}, runtime)
+                except (ValueError, OSError) as exc:
+                    if not self.split_deps:
+                        self.unavailable.append(f"{name}: {exc}")
+                        continue
+                    role = "runtime" if name in runtime else "declarations"
+                    self.unavailable.append(f"{name} ({role}): {exc}")
+                    if name not in runtime or name not in types_only:
+                        continue
+                    # Different files can use the same package in different roles.
+                    # A successful declaration retry must never authorize a value import.
+                    runtime.remove(name)
+                    try:
+                        bundle = self._resolve(workspace, candidates | {name}, runtime)
+                    except (ValueError, OSError) as failed:
+                        self.unavailable.append(f"{name} (declarations): {failed}")
+                        continue
+                candidates.add(name)
+            if not candidates:
+                return frozenset(), {}
+        self.declarations = {
+            spec: bundle.closures[name] for name in candidates for spec in packages[name]
+        }
+        if self.split_deps:
+            self.declarations_only = {
+                spec for name in candidates - runtime for spec in packages[name]
+            }
+        return frozenset(self.declarations), bundle.types()
 
     def dependencies(self, files: list[dict[str, Any]]) -> dict[str, str]:
         for item in files:
@@ -341,8 +379,7 @@ class ProjectInputs:
         ):
             return {}
         if self.workspace:
-            roots = {locked._package_name(k, v["from"]) for k, v in self.imports.items()}
-            self.bundle = self.workspace.resolve(roots)
+            self.bundle = self._bundle(self.workspace)
             return self.bundle.types()
         self.npm, virtual = self._snapshot(self.imports)
         return virtual
@@ -387,9 +424,12 @@ class ProjectInputs:
             raise ValueError("Project changed during migration")
         perimeter.registered(self.root, current)
         if self.workspace:
-            current_ws = Workspace(self.workspace.root, self.root, type_host=self.type_host)
+            current_ws = Workspace(
+                self.workspace.root, self.root, type_host=self.type_host,
+                standalone=self.workspace.standalone,
+            )
             if current_ws.receipt != self.workspace.receipt or (
-                self.bundle and current_ws.resolve(set(self.bundle.dependencies)) != self.bundle
+                self.bundle and self._bundle(current_ws) != self.bundle
             ):
                 raise ValueError("Workspace changed during migration")
         if self.npm and self._snapshot(self.imports)[0] != self.npm:

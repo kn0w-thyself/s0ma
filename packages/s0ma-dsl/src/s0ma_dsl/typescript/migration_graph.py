@@ -105,7 +105,8 @@ def _closure(paths: Iterable[str], importers: dict[str, list[str]]) -> set[str]:
 
 
 def select(
-    files: list[dict[str, Any]], *, installed: frozenset[str] = frozenset()
+    files: list[dict[str, Any]], *, installed: frozenset[str] = frozenset(),
+    declarations_only: Container[str] = frozenset(),
 ) -> tuple[list[dict[str, Any]], dict[str, list[str]]]:
     """Return the convertible modules in input order, and reasons for all other paths.
 
@@ -134,6 +135,8 @@ def select(
             source = ref["from"]
             if source.split("/", 1)[0] not in (".", ".."):
                 if source in installed:
+                    if not ref["typeOnly"] and source in declarations_only:
+                        reasons[path].append(f"Only type imports could be verified for {source}")
                     continue
                 alias = source.startswith(("@/", "~", "#", "/"))
                 reasons[path].append(

@@ -198,7 +198,7 @@ def migrate(
     source: Path, output: Path | None, *, apply: bool, project: bool = False,
     source_root: str | None = None, test_root: str | None = None, register: bool = False,
     inventory_only: bool = False, incremental: bool = False, allow_initializers: bool = False,
-    type_host: str | None = None, jsx: bool = False,
+    type_host: str | None = None, jsx: bool = False, split_deps: bool = False,
     bundler: bool = False, checked_indexes: bool = False, classes: bool = False,
     workspace_root: Path | None = None,
 ) -> dict[str, Any]:
@@ -209,6 +209,8 @@ def migrate(
         "layer": "DOMAIN", "mode": "migration", "behavior_verified": False,
     }
     try:
+        if split_deps and (not project or inventory_only or register):
+            raise ValueError("--split-deps requires --project conversion")
         if jsx and not bundler:
             raise ValueError("--jsx requires --project --bundler")
         if type_host is not None and (
@@ -251,6 +253,7 @@ def migrate(
             inputs = ProjectInputs(
                 source.resolve(), roster, raw, tests, incremental=incremental,
                 checked_indexes=checked_indexes, bundler=bundler, type_host=type_host, jsx=jsx,
+                split_deps=split_deps,
             )
             plan["roster"] = roster
             plan["registered"] = perimeter.registered(source, roster)
@@ -262,6 +265,12 @@ def migrate(
             if workspace_root is not None:
                 inputs.workspace = Workspace(workspace_root, inputs.root, type_host=type_host)
                 plan["workspace"] = inputs.workspace.receipt
+            elif split_deps and (inputs.root / "package-lock.json").is_file():
+                inputs.workspace = Workspace(
+                    inputs.root, inputs.root, type_host=type_host, standalone=True,
+                )
+            if split_deps:
+                plan["splitDependencies"] = True
             inputs.validate()
             if jsx:
                 plan["jsx"] = "react-jsx"
@@ -313,7 +322,9 @@ def migrate(
                         break
                     installed = keep
                     types = {k: types[k] for spec in keep for k in inputs.declarations[spec]}
-                files, deferred = select(files, installed=installed)
+                files, deferred = select(
+                    files, installed=installed, declarations_only=inputs.declarations_only,
+                )
                 plan["schema"] = "s0ma-typescript-incremental-migration@1-experiment"
                 plan["deferred"] = [
                     {"path": path, "reasons": reasons} for path, reasons in deferred.items()
@@ -328,7 +339,8 @@ def migrate(
                 ]
             virtual = inputs.dependencies(files)
             if inputs.bundle:
-                plan["workspace"] = inputs.bundle.receipt
+                key = "workspace" if workspace_root is not None else "npm"
+                plan[key] = inputs.bundle.receipt
             if virtual or (incremental and files):
                 files = _analyze({**request, "npmFiles": virtual})["files"]
                 if incremental:

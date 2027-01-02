@@ -48,7 +48,9 @@ Historical entries describe artifacts as they were named at the time.
   Select Node, browser or neutral type libraries with `--type-host`.
   Use `--bundler --jsx` for React TSX and checked JSX, including named
   components also exported as the default. Verify the emitted helpers
-  against the installed automatic runtime.
+  against the installed automatic runtime. Use `--split-deps` to keep
+  declaration-only imports separate from runtime packages and omit
+  unrelated tooling from npm and pnpm migration drafts.
   Static verification rebuilds without executing the application. Verified
   projects use the Python scoring policy in a versioned TypeScript report. Authoring MCP
   can check and build TypeScript, then run trusted examples and verify

@@ -552,6 +552,32 @@ inventory for offline verification. Keep the staged node_modules with it.
 Use the original workspace to refresh dependencies. The generated lock
 does not reproduce an npm install or prove that dist matches source.
 
+To separate type dependencies from packages that run, add --split-deps.
+It works with an installed npm project or an explicit npm or pnpm workspace.
+
+    s0ma migrate typescript app --project --incremental --split-deps --format json
+
+A value import keeps its runtime package and the full dependency graph.
+This includes literal lazy loads, optional providers and assets. A package
+reached both ways keeps its runtime role. A package used only in named
+type imports or as a declaration companion can leave its JavaScript,
+binaries and unrelated tools behind. Migration retains its declarations,
+package manifests, standard license and notice files, peers, ambient types
+and dependencies that its declarations may reference. It checks every
+retained installation and the final draft. Ambiguous names can retain
+extra dependencies. Resource limits still apply.
+
+The npm or workspace section of the migration receipt gives each selected
+installation a role, runtime or declarations, and a payload size in bytes.
+omittedDependencies lists removed edges on declaration-only packages.
+unselectedDevDependencies names development dependencies the app did not
+select directly. The generated package-lock.json records the projection
+for offline checks. Reinstall dependencies only in the original project.
+
+If the runtime graph is unsupported, incremental migration can still
+convert a separate file that only imports types from the same package.
+A type check cannot establish that a native module runs in Node.
+
 If npm declarations conflict during selection, the report lists sample
 diagnostics under dependency_blockers. The scan retries without packages
 that supplied invalid declarations. Unresolved conflicts defer all npm

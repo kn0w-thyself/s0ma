@@ -174,9 +174,11 @@ def _require_link(path: Path, target: Path) -> None:
         raise ValueError(f"{path}: installed link target differs from workspace lock")
 
 
-def _payloads(folder: Path, local: bool, budget: locked._Budget) -> dict[str, bytes]:
+def _payloads(
+    folder: Path, local: bool, budget: locked._Budget, *, declarations_only: bool = False,
+) -> dict[str, bytes]:
     directory = _entry(folder, "dist", directory=True) if local else folder
-    files, _ = locked._scan(directory, budget, dist=local)
+    files, _ = locked._scan(directory, budget, dist=local, declarations_only=declarations_only)
     result = {}
     for relative, digest in files.items():
         if local and relative.endswith((".js.map", ".cjs.map", ".mjs.map", ".d.ts.map",
@@ -200,6 +202,54 @@ def _payloads(folder: Path, local: bool, budget: locked._Budget) -> dict[str, by
             if re.fullmatch(r"(?:LICEN[SC]E|NOTICE)(?:[.](?:md|txt))?", name, re.I):
                 result[name] = locked._read(_entry(folder, name))
     return result
+
+
+def _type_edges(
+    files: dict[str, bytes], declared: dict[str, str], ranges: locked._Ranges,
+    manifest: dict[str, Any],
+) -> set[str]:
+    """Conservative union over every declaration, including its unused entry points.
+
+    Only discard an edge when its name cannot occur in any literal reference.
+    Keep peer constraints, ambient type providers and ambiguous escaped names.
+    NodeNext still checks the projected installation in isolation.
+    """
+    selected = set(ranges.peer)
+    chunks: list[bytes] = []
+    for name, data in files.items():
+        if name.endswith(locked.DECLARATIONS):
+            # A numeric escape or continued line could hide any name. For
+            # identity escapes keep the unescaped spelling too, without
+            # treating a Windows path in a comment as a dependency on all JS.
+            if b"\\" in data:
+                if re.search(rb"\\(?:[0-9xu\r\n]|\xe2\x80[\xa8\xa9])", data):
+                    return set(declared)
+                chunks.append(data.replace(b"\\", b""))
+            chunks.append(data)
+        # Nested scopes can redirect #imports to arbitrary packages.
+        elif name.endswith("/package.json") and "imports" in locked._object(
+            locked._text(data, Path(name)), Path(name)
+        ):
+            return set(declared)
+    if "imports" in manifest:
+        return set(declared)
+    text = b"\n".join(chunks)
+    selected.update(
+        key for key in declared if key.startswith("@types/") or key.encode() in text
+    )
+    return selected
+
+
+def _reduce_manifest(meta: dict[str, Any], retained: set[str]) -> list[str]:
+    omitted: set[str] = set()
+    for field_name in ("dependencies", "optionalDependencies"):
+        if field_name in meta:
+            table = meta[field_name]
+            omitted.update(table.keys() - retained)
+            meta[field_name] = {k: v for k, v in table.items() if k in retained}
+    for field_name in ("scripts", "devDependencies", "bin", "packageManager"):
+        meta.pop(field_name, None)
+    return sorted(omitted)
 
 
 @dataclass
@@ -229,7 +279,11 @@ class _Package:
 
 
 class Workspace:
-    def __init__(self, root: Path, source: Path, *, type_host: str | None = None) -> None:
+    def __init__(
+        self, root: Path, source: Path, *, type_host: str | None = None,
+        standalone: bool = False,
+    ) -> None:
+        self.standalone = standalone
         self.type_host = type_host
         self.root = root.resolve(strict=True)
         member = source.relative_to(self.root).as_posix()
@@ -256,6 +310,18 @@ class Workspace:
             if doc.get("lockfileVersion") not in (2, 3):
                 raise ValueError("Expected npm lockfile version 2 or 3")
             self.members = _mapping(doc.get("packages"), "npm packages")
+            if standalone:
+                if source != self.root:
+                    raise ValueError("Expected the root npm project")
+                record = _mapping(self.members.get(""), "npm root")
+                if locked._ranges(record, "package-lock.json") != locked._ranges(top, "package"):
+                    raise ValueError("Dependencies differ from package-lock.json")
+                self.app = _Package(
+                    self.root, top, record, True, {"package.json": hashes["package.json"]},
+                )
+                self.patterns: list[str] = []
+                self.receipt: dict[str, Any] = {"manager": "npm", "member": ".", "inputs": hashes}
+                return
             patterns = top.get("workspaces")
             if _mapping(self.members.get(""), "npm root").get("workspaces") != patterns:
                 raise ValueError("Workspace patterns differ from package-lock.json")
@@ -268,7 +334,7 @@ class Workspace:
             raise ValueError("Expected workspace member paths or a final /* wildcard")
         self.patterns = patterns
         self.app = self._member(member)
-        self.receipt: dict[str, Any] = {
+        self.receipt = {
             "manager": "pnpm" if self.pnpm else "npm", "member": member, "inputs": hashes,
             "manifest": self.app.hashes["package.json"],
             "layout": "isolated" if self.isolated else "hoisted",
@@ -304,6 +370,15 @@ class Workspace:
         optional: bool, peer: bool, dev_type: bool = False,
     ) -> _Package | None:
         path = _installed(parent.folder, self.root, name)
+        actual = name
+        if self.standalone:
+            actual, _ = locked._registry_target(name, wanted, "npm")
+            expected_path = locked._resolve(
+                self.root, self.members,
+                "" if parent.local else parent.folder.relative_to(self.root).as_posix(), name,
+            )
+            if (self.root / expected_path if expected_path else None) != path:
+                raise ValueError(f"Unexpected npm resolution for {name}")
         if path is None:
             if optional:
                 return None
@@ -347,12 +422,12 @@ class Workspace:
                 record = _mapping(self.snapshots.get(f"{name}@{version}"), f"{key} snapshot")
         else:
             record = _mapping(self.members.get(key), f"npm lock entry for {key}")
-            if record.get("link") is True:
+            if record.get("link") is True and not self.standalone:
                 target = record.get("resolved")
                 if not isinstance(target, str):
                     raise ValueError(f"{key}: expected a workspace link")
             else:
-                exact = locked._check_locked(record, name, key)["version"]
+                exact = locked._check_locked(record, actual, key)["version"]
         if target is not None:
             package = self._member(target)
             _require_link(path, package.folder)
@@ -371,8 +446,8 @@ class Workspace:
         hashes: dict[str, str] = {}
         manifest = _manifest(folder, hashes)
         expected = {**manifest, "version": exact} if self.pnpm else record
-        locked._check_locked(expected, name, key)
-        locked._check_manifest(manifest, expected, name, key)
+        locked._check_locked(expected, actual, key)
+        locked._check_manifest(manifest, expected, actual, key)
         package = _Package(folder, manifest, record, False, hashes)
         if pnpm_pin is not None:
             package.implicit = _check_pnpm_peers(pnpm_pin, registry, record, manifest, key)
@@ -389,10 +464,10 @@ class Workspace:
 
     def _companions(self, roots: set[str]) -> dict[str, str]:
         """Select only member-declared types. Never inherit global or parent ambient types."""
-        if not self.type_host and "react" not in roots:
+        if not self.standalone and not self.type_host and "react" not in roots:
             return {}
         names = {locked._types_name(n) for n in roots if not n.startswith("@types/")}
-        if self.type_host == "node":
+        if self.type_host == "node" or (self.standalone and self.type_host is None):
             names.add("@types/node")
         dev = locked._table(self.app.manifest, "devDependencies", "member")
         required = locked._table(self.app.manifest, "dependencies", "member")
@@ -404,15 +479,28 @@ class Workspace:
                     raise ValueError(f"{name}: devDependency differs from package-lock.json")
         return selected
 
-    def resolve(self, roots: set[str]) -> Bundle:
+    def resolve(self, roots: set[str], *, runtime: set[str] | None = None) -> Bundle:
         """Resolve physical dependencies before choosing any draft paths."""
         companions = self._companions(roots)
+        if self.standalone:
+            direct = locked._ranges(self.app.manifest, "package.json").required
+            for name in sorted(roots):
+                if name not in direct or name == self.app.manifest.get("name"):
+                    raise ValueError(f"{name}: expected a direct npm dependency")
         nodes = {"": self.app}
         edges: Edges = {}
         peers: dict[str, set[str]] = {}
+        # Finish all runtime paths before expanding any declaration-only path.
+        # A shared installation always takes the stronger role, regardless of root order.
         pending = [""]
-        while pending:
-            owner = pending.pop()
+        deferred: list[str] = []
+        live = {""}
+        surfaces: dict[str, dict[str, bytes]] = {}
+        budget = locked._Budget()
+        while pending or deferred:
+            owner = pending.pop() if pending else deferred.pop()
+            if owner in edges:
+                continue
             parent = nodes[owner]
             ranges = locked._ranges(parent.manifest, str(parent.folder))
             declared = {**ranges.peer, **ranges.required, **ranges.optional}
@@ -421,6 +509,10 @@ class Workspace:
             selected = set(declared) if owner else roots | companions.keys()
             edges[owner] = {}
             if owner:
+                if owner not in live:
+                    surface = _payloads(parent.folder, parent.local, budget, declarations_only=True)
+                    surfaces[owner] = surface
+                    selected = _type_edges(surface, declared, ranges, parent.manifest)
                 peers[owner] = ranges.peer.keys() - ranges.required.keys() - ranges.optional.keys()
             for name in sorted(selected):
                 if name not in declared:
@@ -440,13 +532,26 @@ class Workspace:
                 edges[owner][name] = key
                 if key not in nodes:
                     if len(nodes) > locked.MAX_PACKAGES:
-                        raise ValueError("Too many workspace packages")
+                        raise ValueError(
+                            f"Too many workspace packages (limit {locked.MAX_PACKAGES}, "
+                            f"reached at {name} from {owner or 'app'})"
+                        )
                     nodes[key] = child
-                    pending.append(key)
+                    deferred.append(key)
                 elif nodes[key] != child:
                     raise ValueError(f"{key}: conflicting workspace records")
+                active = runtime is None or (owner in live if owner else name in runtime)
+                if active and key not in live:
+                    live.add(key)
+                    pending.append(key)
         self._host_peers(nodes, edges, peers)
-        return self._bundle(nodes, edges, layout(edges, peers))
+        # Standalone npm already has a physical, link-free layout. Preserve it,
+        # including the absence of undeclared or differently nested packages.
+        paths = {k: k for k in nodes if k} if self.standalone else layout(edges, peers)
+        return self._bundle(
+            nodes, edges, paths, companions, budget,
+            surfaces if runtime is not None else None,
+        )
 
     def _host_peers(
         self, nodes: dict[str, _Package], edges: Edges, peers: dict[str, set[str]],
@@ -476,10 +581,11 @@ class Workspace:
 
     def _bundle(
         self, nodes: dict[str, _Package], edges: Edges, paths: dict[str, str],
+        companions: dict[str, str], budget: locked._Budget,
+        surfaces: dict[str, dict[str, bytes]] | None,
     ) -> Bundle:
         origins: dict[str, Any] = {}
         bundle = Bundle({**self.receipt, "packages": origins})
-        budget = locked._Budget()
         packages: dict[str, Any] = {"": {"dependencies": bundle.dependencies}}
 
         def normalize(owner: str, name: str, wanted: str) -> str:
@@ -488,12 +594,14 @@ class Workspace:
                 wanted = wanted[10:]
                 if wanted in ("*", "^", "~"):
                     wanted = str(nodes[key].manifest["version"])
+            if self.standalone:
+                locked._registry_target(name, wanted, owner)
+                return wanted
             if not locked.RANGE.fullmatch(wanted):
                 raise ValueError(f"{name}: unsupported workspace range {wanted!r}")
             return wanted
 
         app = locked._ranges(self.app.manifest, self.receipt["member"])
-        companions = self._companions(set(edges[""]))
         declared = {**app.peer, **app.required, **app.optional, **companions}
         for name in edges[""]:
             bundle.dependencies[name] = normalize("", name, declared[name])
@@ -501,12 +609,24 @@ class Workspace:
         type_paths: dict[str, set[str]] = {}
         for key, prefix in sorted(paths.items(), key=lambda pair: pair[1]):
             pkg = nodes[key]
-            files = _payloads(pkg.folder, pkg.local, budget)
+            types_only = surfaces is not None and key in surfaces
+            files = (
+                surfaces[key] if surfaces is not None and types_only
+                else _payloads(pkg.folder, pkg.local, budget)
+            )
             meta = dict(pkg.manifest)
             origin = prefix.removeprefix("node_modules/")
             origins[origin] = {
                 "path": key, "version": meta["version"], "draft": prefix, **pkg.hashes,
             }
+            if surfaces is not None:
+                origins[origin]["role"] = "declarations" if types_only else "runtime"
+            if types_only:
+                omitted = _reduce_manifest(meta, set(edges[key]))
+                if omitted:
+                    origins[origin]["omittedDependencies"] = omitted
+                if meta != pkg.manifest:
+                    files["package.json"] = _encoded(meta)
             if pkg.implicit:
                 # Only the draft spells out the inferred ranges. Keep the
                 # original package.json digest and record this normalization.
@@ -522,6 +642,8 @@ class Workspace:
                             for name, value in meta[section].items()
                         }
                 files["package.json"] = _encoded(meta)
+            if surfaces is not None:
+                origins[origin]["bytes"] = sum(map(len, files.values()))
             packages[prefix] = {k: v for k, v in meta.items() if k in {
                 "name", "version", "dependencies", "license", "peerDependencies",
                 "optionalDependencies", "peerDependenciesMeta",
@@ -533,7 +655,12 @@ class Workspace:
                 if path.endswith(("/package.json", *locked.DECLARATIONS)):
                     type_paths[key].add(path)
         for name, root in edges[""].items():
-            pending = [root, *(edges[""][n] for n in companions)]
+            # Scope declaration conflicts to this package and its own companion.
+            # Node globals still affect every consumer in the Node profile.
+            related = {locked._types_name(name)}
+            if self.type_host in (None, "node"):
+                related.add("@types/node")
+            pending = [root, *(edges[""][n] for n in related & companions.keys())]
             seen: set[str] = set()
             while pending:
                 node = pending.pop()
@@ -541,6 +668,11 @@ class Workspace:
                     seen.add(node)
                     pending.extend(edges[node].values())
             bundle.closures[name] = frozenset(path for n in seen for path in type_paths[n])
+        if surfaces is not None:
+            # These are unselected member declarations, not proof that a
+            # similarly named transitive dependency is safe to drop.
+            dev = locked._table(self.app.manifest, "devDependencies", "member")
+            bundle.receipt["unselectedDevDependencies"] = sorted(dev.keys() - edges[""].keys())
         bundle.files["package-lock.json"] = _encoded({
             "lockfileVersion": 3, "packages": packages, "s0maWorkspace": bundle.receipt,
         })

@@ -166,9 +166,9 @@ def _children(folder: Path) -> list[tuple[str, int]]:
 
 
 def _scan(
-    package: Path, budget: _Budget, *, dist: bool = False,
+    package: Path, budget: _Budget, *, dist: bool = False, declarations_only: bool = False,
 ) -> tuple[dict[str, str], dict[str, str]]:
-    """Return digests of all files and the text of manifests and declarations."""
+    """Inventory files and types. Projected type packages never open runtime payloads."""
     files: dict[str, str] = {}
     types: dict[str, str] = {}
     folders = [""]
@@ -194,6 +194,14 @@ def _scan(
                 continue
             if not stat.S_ISREG(mode):
                 raise ValueError(f"{path}: expected a regular file")
+            if declarations_only and not (
+                name == "package.json" or name.endswith(DECLARATIONS)
+                or (not folder and re.fullmatch(
+                    r"(?:licen[sc]es?|copying|copyright|notice|third[-_ ]?party[-_ ]?notices?)"
+                    r"(?:[.-](?:md|txt|rst|mit|apache(?:-2\.0)?))?", name, re.I
+                ))
+            ):
+                continue
             if name.lower().endswith(".node") or name.lower() == "binding.gyp":
                 raise ValueError(f"{path}: native addons are unsupported")
             data = _read(path)

@@ -3759,6 +3759,10 @@ class S0maCLI:
             help="Convert TSX and checked JSX with the automatic React runtime (--bundler)",
         )
         migrate_ts.add_argument(
+            "--split-deps", action="store_true",
+            help="Separate declaration-only packages from runtime dependencies (--project)",
+        )
+        migrate_ts.add_argument(
             "--type-host", choices=("node", "browser", "neutral"),
             help="Check project types with Node, browser or host-independent libraries",
         )
@@ -8132,7 +8136,7 @@ class S0maCLI:
             register=args.register, inventory_only=args.inventory, incremental=args.incremental,
             allow_initializers=args.allow_initializers, checked_indexes=args.checked_indexes,
             classes=args.classes, workspace_root=args.workspace_root, bundler=args.bundler,
-            type_host=args.type_host, jsx=args.jsx,
+            type_host=args.type_host, jsx=args.jsx, split_deps=args.split_deps,
         )
         rows = [
             f"{item['path']} -> {item['destination']} ({', '.join(item['exports'])})"
@@ -8143,6 +8147,17 @@ class S0maCLI:
                 f"Review before running: {initializer['path']}:{initializer['line']} "
                 f"initializes {initializer['name']}"
             )
+        if plan.get("splitDependencies"):
+            details = plan.get("workspace") or plan.get("npm") or {}
+            packages = list(details.get("packages", {}).values())
+            for role in ("runtime", "declarations"):
+                group = [p for p in packages if p["role"] == role]
+                rows.append(
+                    f"Selected {role} packages: {len(group)} "
+                    f"({sum(p['bytes'] for p in group):,} bytes)"
+                )
+            if omitted := sum(len(p.get("omittedDependencies", [])) for p in packages):
+                rows.append(f"Omitted {omitted} dependency edges from declaration-only packages")
         for reason in plan.get("dependency_blockers", []):
             rows.append(f"Deferred npm imports: {reason}")
         if "deferred" in plan:
