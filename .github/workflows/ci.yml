@@ -71,7 +71,8 @@ jobs:
   typescript:
     name: experimental TypeScript (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 25
+    # Windows needs more than 25 minutes for npm test plus the offline install.
+    timeout-minutes: ${{ matrix.os == 'windows-latest' && 40 || 25 }}
     strategy:
       fail-fast: false
       matrix:
