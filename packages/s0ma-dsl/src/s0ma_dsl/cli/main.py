@@ -3760,7 +3760,8 @@ class S0maCLI:
         )
         migrate_ts.add_argument(
             "--keep-source", action="append", metavar="PATH", default=[],
-            help="Keep an exact project-relative source path in the app (repeatable, --incremental)",
+            help="Keep an exact project-relative source path in the app "
+                 "(repeatable, --incremental)",
         )
         migrate_ts.add_argument(
             "--split-deps", action="store_true",
