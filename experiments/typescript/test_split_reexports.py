@@ -154,3 +154,44 @@ def test_unrelated_dropped_package_cannot_change_a_reexport(tmp_path, project):
         'export function get(a: Added): Added { return a; }\n', encoding="utf-8",
     )
     assert split(project, tmp_path / "out", {"direct"}) == {"Price": UNITS}
+
+
+@pytest.mark.parametrize("affects_type", [False, True])
+def test_app_companion_global_is_not_owned_by_the_facade(tmp_path, project, affects_type):
+    from test_npm_lock import set_json
+
+    # The app's separate import selects a companion for a shared dependency.
+    # An unrelated ambient must not block the rewrite. An augmentation
+    # that changes the provider's type must still block it.
+    if affects_type:
+        change(project / "node_modules/units/index.d.ts", MONEY,
+               "declare global { interface Registry { entry: number } }\n"
+               "export type Money = { cents: number, key: keyof Registry };\n")
+    for name, files in (
+        ("engine", {"index.js": "export {};"}),
+        ("@types/engine", {"index.d.ts": (
+            "declare global { interface Registry { key: string } }\n"
+            "export interface Tag { text: string }\n"
+        )}),
+    ):
+        folder = f"node_modules/{name}"
+        manifest = {"name": name, "version": "1.0.0", "license": "MIT"}
+        entry = install(project, folder, manifest, files)
+        field = "devDependencies" if name.startswith("@") else "dependencies"
+        if field == "devDependencies":
+            entry["dev"] = True
+            set_json(project / LOCK, ("packages", "", field), {})
+            set_json(project / "package.json", (field,), {})
+        set_json(project / LOCK, ("packages", folder), entry)
+        set_json(project / LOCK, ("packages", "", field, name), "^1.0.0")
+        set_json(project / "package.json", (field, name), "^1.0.0")
+    set_json(project / LOCK, ("packages", "node_modules/facade", "dependencies", "engine"), "^1.0.0")
+    set_json(project / "node_modules/facade/package.json", ("dependencies", "engine"), "^1.0.0")
+    (project / "src/engine.ts").write_text(
+        'import type { Tag } from "engine";\n'
+        'export function title(tag: Tag): string { return tag.text; }\n', encoding="utf-8",
+    )
+    selected = {"direct"} if affects_type else {"app", "direct"}
+    imports = split(project, tmp_path / "out", selected)
+    assert ("M" in imports) is not affects_type
+    assert imports["Tag"]["from"] == "engine"

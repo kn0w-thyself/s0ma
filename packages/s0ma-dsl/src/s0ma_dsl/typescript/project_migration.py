@@ -54,6 +54,7 @@ class ProjectInputs:
     declarations_only: set[str] = field(default_factory=set)
     probe_roots: tuple[set[str], set[str]] | None = None
     redirect_evidence: dict[str, str] = field(default_factory=dict)
+    owned: dict[str, frozenset[str]] = field(default_factory=dict)
     npm: dict[str, Any] = field(default_factory=dict)
 
     package_type: str = "module"
@@ -354,6 +355,9 @@ class ProjectInputs:
         }
         if self.split_deps:
             self.probe_roots = (candidates, runtime)
+            self.owned = {
+                spec: bundle.owned[name] for name in candidates for spec in packages[name]
+            }
             self.declarations_only = {
                 spec for name in candidates - runtime for spec in packages[name]
             }
@@ -370,7 +374,7 @@ class ProjectInputs:
         for item in proposals:
             if not item["rewrites"] or not all(
                 r["from"] in installed - keep and r["to"] in keep
-                and ambient.isdisjoint(self.declarations[r["from"]] - self.declarations[r["to"]])
+                and ambient.isdisjoint(self.owned[r["from"]] - self.owned[r["to"]])
                 for r in item["rewrites"]
             ):
                 continue

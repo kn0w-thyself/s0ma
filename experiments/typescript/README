@@ -446,7 +446,8 @@ defers imports that still depend on those files after normalization.
 If two otherwise eligible files declare the same component name,
 both stay in the app by default. Keep one explicitly and preview again
 to see whether the other file and its importers can move together.
-Compare the selected paths and rerun the app's tests before switching.
+Compare the selected paths. Test the original app first, then run the
+same suite with the selected files replaced in a disposable copy.
 
 For a separate runtime comparison, run the original Vitest suite in a
 disposable copy of a trusted ES module app. First run s0ma verify and
@@ -457,8 +458,9 @@ the copy's Vite plugins with absolute paths to the copy and draft:
     const plugin = migrationOverlay(copy, draft, path => console.log("redirect", path));
 
 Use the copy as Vite's root. Start a fresh run after each change. The
-helper checks selected source and facade hashes and serves re-exports
-to Vite without writing to the app. Confirm which paths were redirected.
+helper checks hashes for the selected source files, facades, draft sources
+and generated modules at startup. It serves re-exports to Vite without
+writing to the app. Confirm which paths were redirected.
 A redirect records a module request. It cannot prove execution or coverage.
 Disk readers and processes outside Vite still see the originals. Separately
 test real replacements before removing any source.
@@ -576,8 +578,9 @@ snapshot reproduces its digest. Patches remain unsupported.
 The workspace receipt records the member, original input hashes and
 selected package paths. The separate draft includes a package-lock.json
 inventory for offline verification. Keep the staged node_modules with it.
-Use the original workspace to refresh dependencies. The generated lock
-does not reproduce an npm install or prove that dist matches source.
+Do not run npm ci or npm install in the draft. Refresh dependencies in
+the original workspace and regenerate the draft. Verify separately that
+the workspace's built dist files correspond to the intended source.
 
 To separate type dependencies from packages that run, add --split-deps.
 It works with an installed npm project or an explicit npm or pnpm workspace.

@@ -325,7 +325,9 @@ def migrate(
                     query = {**request, "npmFiles": types, "probeDependencies": True}
                     if split_deps and bundler and not attempt:
                         query["projectTypes"] = {
-                            k: sorted(inputs.declarations[k]) for k in sorted(installed)
+                            # Other app roots can disappear after selection. Only
+                            # the owner's own graph can supply a referenced global.
+                            k: sorted(inputs.owned[k]) for k in sorted(installed)
                         }
                     probe = _analyze(query)
                     if not probe["dependencyErrors"]:

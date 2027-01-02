@@ -260,6 +260,9 @@ class Bundle:
 
     # Identify the root imports affected by an invalid transitive declaration.
     closures: dict[str, frozenset[str]] = field(default_factory=dict)
+    # A package's own dependencies, excluding type companions supplied
+    # only because the application selected another root as well.
+    owned: dict[str, frozenset[str]] = field(default_factory=dict)
 
     def types(self) -> dict[str, str]:
         return {
@@ -663,7 +666,7 @@ class Workspace:
         }
         for name, root in edges[""].items():
             # Node globals still affect every consumer in the Node profile.
-            pending = [root]
+            pending = [root, companion_for.get(root)] if root else []
             if self.type_host in (None, "node") and "@types/node" in companions:
                 pending.append(edges[""]["@types/node"])
             seen: set[str] = set()
@@ -672,9 +675,20 @@ class Workspace:
                 if node and node not in seen:
                     seen.add(node)
                     pending.extend(edges[node].values())
-                    if node in companion_for:
-                        pending.append(companion_for[node])
-            bundle.closures[name] = frozenset(path for n in seen for path in type_paths[n])
+            owned = frozenset(path for n in seen for path in type_paths[n])
+            bundle.owned[name] = owned
+            # Probe failures in app-supplied peer types also affect the
+            # plugin. They are not ambient declarations authored by it.
+            pending = [companion_for[n] for n in seen if n in companion_for]
+            extra: set[str] = set()
+            while pending:
+                node = pending.pop()
+                if node and node not in seen:
+                    seen.add(node)
+                    extra.update(type_paths[node])
+                    pending.extend(edges[node].values())
+                    pending.append(companion_for.get(node))
+            bundle.closures[name] = owned | extra if extra else owned
         if surfaces is not None:
             # These are unselected member declarations, not proof that a
             # similarly named transitive dependency is safe to drop.

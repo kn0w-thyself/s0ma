@@ -75,6 +75,26 @@ export function migrationOverlay(root, draft, onRedirect) {
   requireThat(hashes.has(manifest) && JSON.parse(read(output, manifest)).type === "module",
     "expected an ES module draft");
 
+  // A facade can be unchanged even when the implementation behind it
+  // has changed. Pin the verified build at startup, including dependencies
+  // reached through a barrel with no generated implementation of its own.
+  const build = JSON.parse(read(output, "build/build.s0ma.json"));
+  requireThat(build?.schema === "s0ma-build-manifest@2-experiment" &&
+    build.language === "typescript" && build.mode === "migration" &&
+    Array.isArray(build.modules) && build.modules.length, "expected a TypeScript migration build");
+  const implementations = new Map();
+  for (const entry of build.modules) {
+    requireThat(typeof entry?.name === "string" && !implementations.has(entry.name) &&
+      entry.output === entry.name + ".mjs" && entry.source === "src/" + entry.name + ".s0ma" &&
+      entry.output_hash === build.hashes?.[entry.output], "invalid module in the build manifest");
+    const check = () => {
+      verify(output, entry.source, entry.source_hash);
+      verify(output, "build/" + entry.output, entry.output_hash);
+    };
+    check();
+    implementations.set(entry.name, check);
+  }
+
   const modules = new Map();
   for (const item of receipt.files) {
     locate(app, item?.path);
@@ -85,7 +105,10 @@ export function migrationOverlay(root, draft, onRedirect) {
       `unknown compatibility entry for ${path}`);
     requireThat(defaultExport == null || (typeof defaultExport === "string" && defaultExport),
       `invalid default export for ${path}`);
+    requireThat(item.module === null || implementations.has(item.module),
+      "missing implementation for " + path);
     const check = () => {
+      implementations.get(item.module)?.();
       verify(app, path, sha256);
       verify(output, manifest, hashes.get(manifest));
       verify(output, compatibility, hashes.get(compatibility));
@@ -106,6 +129,13 @@ export function migrationOverlay(root, draft, onRedirect) {
     enforce: "pre",
     configResolved(config) {
       requireThat(directory(config.root) === app, "Vite root differs from the source project");
+      const configured = resolve(config.root);
+      if (!roots.has(configured)) {
+        roots.add(configured);
+        for (const module of [...modules.values()]) {
+          modules.set(portable(locate(configured, module.path)), module);
+        }
+      }
     },
     load(id) {
       const [path, ...parts] = id.split("?");

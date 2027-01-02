@@ -30,12 +30,23 @@ function fixture(t, change = () => {}) {
     files: [{
       path: 'src/module.ts',
       sha256: digest(source),
+      module: 'module',
       compatibility: 'compat/src/module.js',
       defaultExport: 'fn',
     }],
     compatibility: [{ path: 'compat/package.json', sha256: digest(manifest) }, { path: 'compat/src/module.js', sha256: digest(facade) }],
   };
   write(path.join(root, 'src/module.ts'), source);
+  write(path.join(draft, 'src/module.s0ma'), 'draft');
+  write(path.join(draft, 'build/module.mjs'), source);
+  write(path.join(draft, 'build/build.s0ma.json'), JSON.stringify({
+    schema: 's0ma-build-manifest@2-experiment', language: 'typescript', mode: 'migration',
+    hashes: { 'module.mjs': digest(source) },
+    modules: [{
+      name: 'module', source: 'src/module.s0ma', source_hash: digest('draft'),
+      output: 'module.mjs', output_hash: digest(source),
+    }],
+  }));
   write(path.join(draft, 'compat/package.json'), manifest);
   write(path.join(draft, 'compat/src/module.js'), facade);
   change(receipt, { base, root, draft });
@@ -92,6 +103,8 @@ for (const [name, file] of [
   ['source', 'src/module.ts'],
   ['facade', 'compat/src/module.js'],
   ['manifest', 'compat/package.json'],
+  ['draft', 'src/module.s0ma'],
+  ['implementation', 'build/module.mjs'],
 ]) {
   test(`reject ${name} drift`, async (t) => {
     const paths = fixture(t);
@@ -158,4 +171,18 @@ test('reject a linked source directory even with identical contents', (t) => {
   renameSync(dir, dir + '-other');
   symlinkSync(dir + '-other', dir, 'junction');
   assert.throws(() => migrationOverlay(root, draft), /expected a real directory/);
+});
+
+test('match paths when Vite resolves a linked ancestor differently', (t) => {
+  const { base, root, draft } = fixture(t);
+  const alternate = path.join(base, 'via');
+  const parent = path.join(base, 'parent');
+  mkdirSync(parent);
+  const moved = path.join(parent, 'root');
+  renameSync(root, moved);
+  symlinkSync(parent, alternate, 'junction');
+  const plugin = migrationOverlay(moved, draft);
+  const configured = path.join(alternate, 'root');
+  plugin.configResolved({ root: configured });
+  assert.equal(typeof plugin.load(path.join(configured, 'src/module.ts')), 'string');
 });
