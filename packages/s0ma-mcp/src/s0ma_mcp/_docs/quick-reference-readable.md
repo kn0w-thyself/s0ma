@@ -9,7 +9,7 @@ One page to find your way around s0ma: what the parts of a `.s0ma` file are, wha
 | **Describes** | s0ma 0.26.1 (preview) |
 | **Packages** | `s0ma-lang`, `s0ma-lang-core`, `s0ma-lang-dsl`, `s0ma-lang-mcp`, `s0ma-lang-studi0`, which all share that version |
 | **Language specification** | [s0ma DSL — Language Specification & Coding Agent Rulebook](../../packages/s0ma-dsl/docs/s0ma-dsl-spec-v0.17.0.md) |
-| **Documentation snapshot** | `sha256:d8e9084657949279` |
+| **Documentation snapshot** | `sha256:e75286e561a6197d` |
 | **This page** | edition 3, last revised 2026-12-08 — [what has changed](#what-has-changed) |
 
 A version marked `(preview)` is the latest release together with the changes made since, which are not released yet.
@@ -763,6 +763,7 @@ s0ma studi0                # look at what you made
 | --- | --- |
 | [`s0ma adopt scan`](cli.md#s0ma-adopt-scan) | Reads an existing Python project and says what to convert first. Writes nothing. `s0ma adopt status` then names the next command to run. |
 | [`s0ma migrate grammar`](cli.md#s0ma-migrate-grammar) | For `.s0ma` files written when lines could be left out: shows the `none` lines it would add. Add `--apply` to write them. |
+| [`s0ma migrate typescript SOURCE`](cli.md#s0ma-migrate-typescript) | Previews a separate draft for a TypeScript leaf with the experimental Node tools. Review pending contracts and run the original tests before replacing any code. |
 
 **Ask, and tell**
 

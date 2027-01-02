@@ -68,6 +68,45 @@ jobs:
       - name: Run the unified check pipeline
         run: uv run python scripts/check.py
 
+  typescript:
+    name: experimental TypeScript (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    # Windows needs more than 25 minutes for npm test plus the offline install.
+    timeout-minutes: ${{ matrix.os == 'windows-latest' && 40 || 25 }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2
+        with:
+          version: "0.9.21"
+          python-version: "3.11"
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22.20.0"
+      - run: uv sync --locked --all-packages --all-extras
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+        working-directory: experiments/typescript
+      - run: uv run python -m unittest discover -s editors
+      - run: npm test
+        working-directory: experiments/typescript
+        env:
+          PYTHONUTF8: "1"
+
+      # uv sync can install locked wheels without populating an offline index.
+      - name: Stage hashed Python consumer dependencies
+        run: |
+          uv export --locked --no-emit-workspace --no-dev --package s0ma-lang-dsl --no-header --output-file .consumer.txt
+          uvx --from pip==25.3 pip download --no-deps --only-binary=:all: --require-hashes --dest .consumer-wheels -r .consumer.txt
+
+      - name: Test offline wheel and tarball consumers
+        run: uv run python experiments/typescript/smoke_installed.py
+        env:
+          S0MA_WHEELHOUSE: ${{ github.workspace }}/.consumer-wheels
+          PYTHONUTF8: "1"
+
   build:
     name: build wheels
     runs-on: ubuntu-latest

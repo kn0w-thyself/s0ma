@@ -5,7 +5,7 @@
     ],
     "examples": [],
     "release": "0.18.1 (preview)",
-    "snapshot": "sha256:150c64d380818a14",
+    "snapshot": "sha256:5fb5cc17c0dd16ab",
     "topic": "concept:drift"
   },
   "schema": "s0ma-docs-model@1",

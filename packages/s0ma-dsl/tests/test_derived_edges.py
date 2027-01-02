@@ -635,7 +635,10 @@ class TestTypeUsesFromConstructorCalls:
             nerves=(nerve,),
         )
 
-        edges, errors = analyze_derived_edges(module)
+        assert analyze_derived_edges(module) == ([], [])
+        edges, errors = analyze_derived_edges(
+            module, constructor_targets=frozenset({"models::RemoteModel"}),
+        )
 
         type_uses = [e for e in edges if e.relation == Relation.TYPE_USES]
         assert len(type_uses) == 1
@@ -747,7 +750,10 @@ class TestExtractConstructorTypeUses:
         names = _extract_constructor_type_uses(
             "x = mod.Foo()", {"Foo"},
         )
-        assert names == {"Foo"}
+        assert names == set()
+
+    def test_shadowed_constructor(self):
+        assert not _extract_constructor_type_uses("def f(Foo): return Foo()", {"Foo"})
 
     def test_empty_body(self):
         names = _extract_constructor_type_uses("", {"Foo"})
@@ -1232,15 +1238,8 @@ class TestCallsEdgeDerivation:
         assert edge.origin == "body_call"
         assert edge.source_line == 15
 
-    def test_call_through_a_module_level_alias_keeps_its_existing_edge(self):
-        """A call through a ``uses: [a.b as alias]`` alias is not a sibling call.
-
-        The alias is declared at module level and resolves to the other
-        module's component; the pair already derives TYPE_USES with origin
-        ``constructor_call`` through the ``uses`` list, and that edge is
-        unchanged. No CALLS edge is added for it, so the pair is recorded
-        once and the authored ``uses:`` semantics do not move.
-        """
+    def test_unknown_import_alias_does_not_imply_a_constructor(self):
+        """A call through a uses alias alone proves neither a sibling nor a type."""
         caller = _make_nerve(
             "login",
             body="def login(token):\n    return verify_token(token)",
@@ -1265,10 +1264,7 @@ class TestCallsEdgeDerivation:
             edge for edge in edges
             if edge.source == "login" and edge.target_canonical == "auth::validate_token"
         ]
-        assert len(for_pair) == 1
-        assert for_pair[0].target == "verify_token"
-        assert for_pair[0].relation == Relation.TYPE_USES
-        assert for_pair[0].origin == "constructor_call"
+        assert for_pair == []
 
     def test_call_to_something_that_is_not_a_component_derives_nothing(self):
         """A builtin, a ``requires`` import and a helper are not components."""

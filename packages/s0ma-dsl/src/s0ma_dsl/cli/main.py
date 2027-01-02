@@ -52,6 +52,7 @@ from s0ma_dsl.graph_export import (
 )
 from s0ma_dsl.ir.schema import IRSchemaVersionError, validate_ir_schema_version
 from s0ma_dsl.project import S0maProject, is_empty_package_marker
+from s0ma_dsl.targets import TargetError
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Collection, Sequence
@@ -1520,37 +1521,19 @@ def _validate_single_module(
     ))
 
 
-def _project_constant_targets(
-    project_modules: dict[str, S0maModule] | None,
-) -> frozenset[str] | None:
-    """The canonical ids of every CONSTANT cell across the parsed project.
-
-    ``None`` when the caller has no project view (a single-file
-    transpile), in which case only a module's own constants derive READS
-    edges.
-    """
-    if not project_modules:
-        return None
-    from s0ma_dsl.ast_nodes.enums import Kind
-
-    return frozenset(
-        f"{parsed.module.name}::{cell.name}"
-        for parsed in project_modules.values()
-        for cell in parsed.cells
-        if cell.kind == Kind.CONSTANT
-    )
-
-
 def _analyze_derived_edges(
     module: S0maModule,
     source_path: Path,
     mode: StrictnessMode,
+    project_modules: dict[str, S0maModule],
 ) -> tuple[list[DerivedEdge], list[S0maError]]:
     """Analyze derived edges (RAISES, TYPE_USES, READS, CALLS) for a module."""
-    from s0ma_dsl.semantic.derived_edges import analyze_derived_edges
+    from s0ma_dsl.semantic.derived_edges import analyze_derived_edges, imported_cell_targets
 
+    constants, constructors = imported_cell_targets(module, project_modules)
     derived, errors = analyze_derived_edges(
-        module, mode=mode, filename=str(source_path)
+        module, mode=mode, filename=str(source_path),
+        constant_targets=constants, constructor_targets=constructors,
     )
     return list(derived), list(errors)
 
@@ -1828,7 +1811,7 @@ def _transpile_single_file(
     from s0ma_dsl.codegen.python_emitter import PythonEmitter
     from s0ma_dsl.codegen.source_map import SourceMapGenerator
     from s0ma_dsl.ir.builder import IRBuilder
-    from s0ma_dsl.semantic.derived_edges import analyze_derived_edges
+    from s0ma_dsl.semantic.derived_edges import analyze_derived_edges, imported_cell_targets
 
     all_errors: list[S0maError] = []
     output_files: list[str] = []
@@ -1856,7 +1839,11 @@ def _transpile_single_file(
     # changes that answer has to miss.
     from s0ma_dsl.codegen.unbound_names import load_order_cache_key
 
-    cache_dependencies = (*embed_hashes, load_order_cache_key(requires_python))
+    constants, constructors = imported_cell_targets(
+        project_modules.get(source_path.stem) if project_modules else None, project_modules,
+    )
+    cell_key = "cell-kinds-v2:" + json.dumps([sorted(constants), sorted(constructors)])
+    cache_dependencies = (*embed_hashes, load_order_cache_key(requires_python), cell_key)
     # ADR-018 §6: a module's emitted code depends on which ganglia, in any
     # module, are wired to its parts, so that wiring is part of its key and
     # a change to a ganglion elsewhere rebuilds it. A module none of whose
@@ -1924,7 +1911,8 @@ def _transpile_single_file(
         module,
         mode=mode,
         filename=str(source_path),
-        constant_targets=_project_constant_targets(project_modules),
+        constant_targets=constants,
+        constructor_targets=constructors,
     )
     all_errors.extend(derived_errors)
 
@@ -3098,6 +3086,17 @@ def _unreadable_check_directory(
     )
 
 
+def _check_command_target(args: argparse.Namespace) -> None:
+    """Reject a foreign target before Python discovery, cache writes or --clean."""
+    root = Path(args.project_root) if args.project_root else Path.cwd()
+    S0maProject.require_python(root, explicit=bool(args.project_root))
+    if args.command in {"check", "transpile", "build", "test"}:
+        paths = getattr(args, "source", None) or getattr(args, "project_dir", None)
+        if paths:
+            for path in paths if isinstance(paths, list) else [paths]:
+                S0maProject.require_python(Path(path))
+
+
 def _resolve_project(args: argparse.Namespace) -> S0maProject:
     """Resolve a :class:`S0maProject` for this CLI invocation.
 
@@ -3730,10 +3729,72 @@ class S0maCLI:
         # --- migrate grammar (0.14.0 M3A) ---
         migrate = subparsers.add_parser(
             "migrate",
-            help="Plan or apply a versioned source-grammar migration.",
+            help="Preview or apply a grammar migration or TypeScript conversion.",
         )
         migrate_subs = migrate.add_subparsers(
             dest="migrate_command", help="Migration family"
+        )
+        migrate_ts = migrate_subs.add_parser(
+            "typescript",
+            help="Preview a TypeScript module or project as a separate s0ma draft (experimental).",
+        )
+        migrate_ts.add_argument("source", help="A .ts or .mts file, or a directory of modules")
+        migrate_ts.add_argument(
+            "--project", action="store_true", help="Inventory and convert a Node project"
+        )
+        migrate_ts.add_argument(
+            "--incremental", action="store_true",
+            help="Draft a closed subset and list deferred source files (requires --project)",
+        )
+        migrate_ts.add_argument(
+            "--allow-initializers", action="store_true",
+            help="Preserve and report non-data const initializers for review (requires --project)",
+        )
+        migrate_ts.add_argument(
+            "--checked-indexes", action="store_true",
+            help="Enable noUncheckedIndexedAccess in the input check and draft (--project)",
+        )
+        migrate_ts.add_argument(
+            "--jsx", action="store_true",
+            help="Convert TSX and checked JSX with the automatic React runtime (--bundler)",
+        )
+        migrate_ts.add_argument(
+            "--keep-source", action="append", metavar="PATH", default=[],
+            help="Keep an exact project-relative source path in the app "
+                 "(repeatable, --incremental)",
+        )
+        migrate_ts.add_argument(
+            "--split-deps", action="store_true",
+            help="Separate declaration-only packages from runtime dependencies (--project)",
+        )
+        migrate_ts.add_argument(
+            "--type-host", choices=("node", "browser", "neutral"),
+            help="Check project types with Node, browser or host-independent libraries",
+        )
+        migrate_ts.add_argument(
+            "--bundler", action="store_true",
+            help="Resolve ESM sources with Bundler and check NodeNext output (--project)",
+        )
+        migrate_ts.add_argument(
+            "--workspace-root", type=Path, metavar="PATH",
+            help="Resolve dependencies from a declared npm or pnpm workspace (--project)",
+        )
+        migrate_ts.add_argument(
+            "--classes", action="store_true",
+            help="Convert named TypeScript classes to SERVICE nerves (--project)",
+        )
+        migrate_ts.add_argument("--source-root", help="Project sources relative to SOURCE (src)")
+        migrate_ts.add_argument("--test-root", help="Project tests relative to SOURCE (tests)")
+        migrate_ts.add_argument(
+            "--inventory", action="store_true", help="Stop after inventory, without compiling"
+        )
+        migrate_ts.add_argument(
+            "--register", action="store_true", help="Record the roster under SOURCE/.s0ma"
+        )
+        migrate_ts.add_argument("--output-dir", help="New directory outside the source tree")
+        migrate_ts.add_argument("--apply", action="store_true", help="Create the verified draft")
+        migrate_ts.add_argument(
+            "--format", dest="output_format", choices=["text", "json"], default="text"
         )
         grammar = migrate_subs.add_parser(
             "grammar",
@@ -4123,6 +4184,12 @@ class S0maCLI:
                 "resolution is --python > [tool.s0ma].venv_path > .venv > "
                 "refusal, with no fallback to s0ma's interpreter."
             ),
+        )
+        vhp.add_argument(
+            "--node", help="TypeScript only. Run trusted project code with this Node executable."
+        )
+        vhp.add_argument(
+            "--expected-build", help="TypeScript only. Require this sha256:… manifest digest."
         )
         vhp.add_argument(
             "--python",
@@ -4608,6 +4675,10 @@ class S0maCLI:
             ),
         )
         np.add_argument(
+            "--language", choices=("python", "typescript"), default="python",
+            help="Project language. TypeScript is experimental and uses the service template.",
+        )
+        np.add_argument(
             "--template",
             default=None,
             choices=list(TEMPLATE_CHOICES),
@@ -4725,6 +4796,12 @@ class S0maCLI:
         # command says it takes that suffix and what receives it; the
         # documentation build reads it to accept `--` for this command.
         test_p.set_defaults(passthrough_to="pytest")
+        test_p.add_argument(
+            "--node", help="TypeScript only. Run trusted project code with this Node executable."
+        )
+        test_p.add_argument(
+            "--expected-build", help="TypeScript only. Require this sha256:… manifest digest."
+        )
         test_p.add_argument(
             "test_dir",
             nargs="?",
@@ -5014,6 +5091,12 @@ class S0maCLI:
             "run",
             help="Run every example, or one named example",
         )
+        er.add_argument(
+            "--node", help="TypeScript only. Run trusted project code with this Node executable."
+        )
+        er.add_argument(
+            "--expected-build", help="TypeScript only. Require this sha256:… manifest digest."
+        )
         er.add_argument("source", help=".s0ma file or directory containing example declarations")
         er.add_argument(
             "name",
@@ -5224,6 +5307,8 @@ class S0maCLI:
         ) or (
             args.command == "studi0" and getattr(args, "sample", False)
         ) or (
+            args.command == "migrate" and args.migrate_command == "typescript"
+        ) or (
             args.command == "adopt"
             and getattr(args, "adopt_command", None)
             in {"scan", "init", "status"}
@@ -5237,9 +5322,20 @@ class S0maCLI:
         # in its place. This runs before the ``try`` below, so without the
         # catch the error left as a Python traceback.
         try:
+            if not self_managed_resolution or args.command in {"doctor", "new"}:
+                from s0ma_dsl.typescript.commands import dispatch
+
+                outcome = dispatch(args, parsed_argv, self._cmd_graph, self._cmd_studi0)
+                if outcome is not None:
+                    return outcome
+            if not self_managed_resolution:
+                _check_command_target(args)
             args.s0ma_project = (
                 None if self_managed_resolution else _resolve_project(args)
             )
+        except TargetError as exc:
+            print(f"s0ma {args.command}: {exc}", file=sys.stderr)
+            return EXIT_USAGE_ERROR
         except OSError as exc:
             print(_unreadable_during_resolution(exc), file=sys.stderr)
             return EXIT_USAGE_ERROR
@@ -6048,11 +6144,6 @@ class S0maCLI:
             )
             all_diagnostics.extend(sem_errors)
 
-            derived_edges, derived_errors = _analyze_derived_edges(
-                module, source_path, mode
-            )
-            all_diagnostics.extend(derived_errors)
-
             modules[declared_name] = module
             module_filenames[declared_name] = str(source_path)
             effective_to_file[effective_name] = str(source_path)
@@ -6104,11 +6195,6 @@ class S0maCLI:
             )
             all_diagnostics.extend(sem_errors)
 
-            derived_edges, derived_errors = _analyze_derived_edges(
-                module, source_path, mode
-            )
-            all_diagnostics.extend(derived_errors)
-
             modules[declared_name] = module
             module_filenames[module.module.name] = str(source_path)
 
@@ -6139,6 +6225,14 @@ class S0maCLI:
             effective_to_file[effective_name] = str(source_path)
             project_context_paths.add(source_path.resolve())
             project_context_names.add(declared_name)
+
+        # Parse-only context provides imported kinds without contributing findings.
+        for name, parsed in modules.items():
+            if name not in project_context_names:
+                _, derived_errors = _analyze_derived_edges(
+                    parsed, Path(module_filenames[name]), mode, modules,
+                )
+                all_diagnostics.extend(derived_errors)
 
         # What the build checks before it emits a module: its own parse,
         # semantic, and derived-edge findings. The compile pass below
@@ -6864,6 +6958,25 @@ class S0maCLI:
         if not project_dir.is_dir():
             print(f"Not a directory: {project_dir}", file=sys.stderr)
             return EXIT_USAGE_ERROR
+
+        # A foreign output stays untouched even when a caller requests --clean.
+        existing_manifest = (output_dir or project_dir) / "build.s0ma.json"
+        if existing_manifest.is_file():
+            try:
+                inventory = json.loads(existing_manifest.read_text(encoding="utf-8"))
+            except (OSError, ValueError):
+                inventory = None
+            if isinstance(inventory, dict) and (
+                inventory.get("language", "python") != "python"
+                or inventory.get("runtime", "python") != "python"
+                or str(inventory.get("schema", "")).startswith("s0ma-build-manifest@2")
+            ):
+                print(
+                    f"s0ma build: foreign target in {existing_manifest}. "
+                    "Choose a separate Python build directory.",
+                    file=sys.stderr,
+                )
+                return EXIT_USAGE_ERROR
 
         # M6a: incremental-rebuild cache lives under a hidden
         # ``.s0ma.cache/`` directory rooted at the build's input dir
@@ -8014,6 +8127,73 @@ class S0maCLI:
 
         return run_migrate_ext(args)
 
+    def _cmd_migrate_typescript(self, args: argparse.Namespace) -> int:
+        """Preview or write a standalone draft, starting without a s0ma project."""
+        from s0ma_dsl.typescript.migration import migrate
+
+        if args.passthrough_args or getattr(args, "project_root", None):
+            print("Select a TypeScript source without project overrides.", file=sys.stderr)
+            return EXIT_USAGE_ERROR
+        output = Path(args.output_dir) if args.output_dir else None
+        plan = migrate(
+            Path(args.source), output, apply=args.apply, project=args.project,
+            source_root=args.source_root, test_root=args.test_root,
+            register=args.register, inventory_only=args.inventory, incremental=args.incremental,
+            allow_initializers=args.allow_initializers, checked_indexes=args.checked_indexes,
+            classes=args.classes, workspace_root=args.workspace_root, bundler=args.bundler,
+            type_host=args.type_host, jsx=args.jsx, split_deps=args.split_deps,
+            keep_source=args.keep_source,
+        )
+        rows = [
+            f"{item['path']} -> {item['destination']} ({', '.join(item['exports'])})"
+            for item in plan["files"]
+        ]
+        for initializer in plan.get("initializers", []):
+            rows.append(
+                f"Review before running: {initializer['path']}:{initializer['line']} "
+                f"initializes {initializer['name']}"
+            )
+        if plan.get("splitDependencies"):
+            details = plan.get("workspace") or plan.get("npm") or {}
+            packages = list(details.get("packages", {}).values())
+            for role in ("runtime", "declarations"):
+                group = [p for p in packages if p["role"] == role]
+                rows.append(
+                    f"Selected {role} packages: {len(group)} "
+                    f"({sum(p['bytes'] for p in group):,} bytes)"
+                )
+            if omitted := sum(len(p.get("omittedDependencies", [])) for p in packages):
+                rows.append(f"Omitted {omitted} dependency edges from declaration-only packages")
+        for reason in plan.get("dependency_blockers", []):
+            rows.append(f"Deferred npm imports: {reason}")
+        if "deferred" in plan:
+            for item in plan["deferred"]:
+                rows.append(f"Deferred {item['path']}: " + " | ".join(item["reasons"]))
+            rows.append(
+                f"Incremental draft: {len(plan['files'])} selected, "
+                f"{len(plan['deferred'])} deferred. The original project remains authoritative."
+            )
+        if "roster" in plan:
+            for entry in plan["roster"]["files"]:
+                if args.inventory or entry["role"] != "source":
+                    rows.append(f"{entry['role']}: {entry['path']}")
+            if plan.get("registered"):
+                rows.append("Registered in .s0ma/typescript-roster.json")
+        rows.extend(plan["blockers"])
+        if not plan["blockers"] and not args.inventory:
+            rows.append(
+                f"Created {output}." if plan["applied"] else
+                "Use --output-dir NEW_DIRECTORY --apply to create a separate draft."
+                if args.register else
+                "Preview only. Use --output-dir NEW_DIRECTORY --apply to write the project."
+            )
+            rows.append("Review the DOMAIN layer and pending contracts. Run your behavior tests.")
+        if args.output_format == "json":
+            print(json.dumps(plan, indent=2))
+        else:
+            print("\n".join(rows))
+        return int(bool(plan["blockers"]))
+
     def _cmd_migrate(self, args: argparse.Namespace) -> int:
         """Dispatch versioned source-grammar migrations."""
 
@@ -8021,7 +8201,10 @@ class S0maCLI:
             from s0ma_dsl.cli.migrate_grammar import run_migrate_grammar
 
             return run_migrate_grammar(args)
+        if getattr(args, "migrate_command", None) == "typescript":
+            return self._cmd_migrate_typescript(args)
         print("Usage: s0ma migrate grammar [PROJECT_DIR] [--apply]", file=sys.stderr)
+        print("       s0ma migrate typescript SOURCE [--output-dir NEW --apply]", file=sys.stderr)
         return EXIT_USAGE_ERROR
 
     # -------------------------------------------------------------------

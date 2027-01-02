@@ -1,6 +1,7 @@
 # Workspace root — not itself a package.
 [tool.uv.workspace]
 members = ["packages/*"]
+exclude = ["packages/s0ma-core-ts"]  # Private npm runtime, outside the Python workspace.
 
 [dependency-groups]
 dev = [

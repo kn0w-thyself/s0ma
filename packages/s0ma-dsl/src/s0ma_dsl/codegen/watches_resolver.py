@@ -149,6 +149,7 @@ def resolve_watches(
     *,
     mode: StrictnessMode = StrictnessMode.DEV,
     filename: str = "",
+    function_targets: frozenset[str] | None = None,
 ) -> ResolvedWatches:
     """Resolve and check one ganglion's ``watches:`` entries.
 
@@ -298,7 +299,12 @@ def resolve_watches(
                 target=canonical,
             )
             continue
-        if _body_is_class(nerve):
+        # Non-Python bindings supply the exact targets that they type-check
+        # as functions. The default remains the Python emitter's classifier.
+        if (
+            _body_is_class(nerve) if function_targets is None
+            else canonical not in function_targets
+        ):
             report(
                 "class_body",
                 (

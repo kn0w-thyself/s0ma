@@ -1358,6 +1358,17 @@
     },
     {
       "dependencies": [],
+      "id": "tools::_CLI_CAPTURE_LOCK",
+      "intent": {
+        "state": "value",
+        "value": "Serialize CLI output capture across concurrent authoring tools because Python redirects stdout and stderr process-wide."
+      },
+      "kind": "CONSTANT",
+      "layer": "PRESENTATION",
+      "module": "tools"
+    },
+    {
+      "dependencies": [],
       "id": "tools::_DERIVED_BANNER",
       "intent": {
         "state": "value",
@@ -1440,6 +1451,14 @@
     },
     {
       "dependencies": [],
+      "edges": [
+        {
+          "authored": false,
+          "origin": "constant_reference",
+          "relation": "READS",
+          "target": "tools::_CLI_CAPTURE_LOCK"
+        }
+      ],
       "expects": {
         "state": "value",
         "value": "argv is a complete s0ma CLI argument vector"
@@ -2081,12 +2100,12 @@
       },
       "guarantees": {
         "state": "value",
-        "value": "Returns s0ma-host-verification@1 evidence and never raises across the MCP boundary; imported trusted project code may perform arbitrary side effects"
+        "value": "Returns target-specific host evidence and never raises across the MCP boundary; imported trusted project code may perform arbitrary side effects"
       },
       "id": "tools::verify_host_tool",
       "intent": {
         "state": "value",
-        "value": "Explicitly executes each built production module under the host application's selected Python and reports interpreter, dependency, and isolated import evidence without pretending project code is sandboxed"
+        "value": "Explicitly executes built production modules under the selected Python or Node host and reports interpreter, dependency, and isolated import evidence without pretending project code is sandboxed"
       },
       "kind": "FUNCTION",
       "layer": "PRESENTATION",
@@ -2152,7 +2171,7 @@
     },
     {
       "path": "tools.s0ma.json",
-      "sha256": "sha256:869afa71650721b2451dca0fb75cf19078268e76aa15ef88ec83782280499003"
+      "sha256": "sha256:d672d10f56dc809330a32a0eee40f451296f9382562e940dfa25001a8fce8911"
     }
   ]
 }

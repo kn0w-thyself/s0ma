@@ -218,14 +218,14 @@ def _collect_modules(
                 module, source_path, mode, requires_python=requires_python,
             )
         )
-        _derived, derived_errors = _analyze_derived_edges(
-            module, source_path, mode,
-        )
-        diagnostics.extend(derived_errors)
         modules[name] = module
         filenames[name] = str(source_path)
         if source_path.resolve() in production_paths:
             production_names.add(name)
+
+    for name, parsed in modules.items():
+        _, derived_errors = _analyze_derived_edges(parsed, Path(filenames[name]), mode, modules)
+        diagnostics.extend(derived_errors)
 
     return modules, filenames, production_names, diagnostics
 
@@ -737,9 +737,10 @@ def _build_proprioception(
     discovered_count: int,
     *,
     adoption_policy: ResolvedAdoptionPolicy | None,
-    project_exemptions: ResolvedAdoptionPolicy,
+    project_exemptions: ResolvedAdoptionPolicy | None,
 ) -> dict[str, Any]:
     """Assemble the proprioception (structure) faculty."""
+    matches = project_exemptions.matched_paths if project_exemptions else ()
     res_errors = _errors(resolution)
     pv_errors = _errors(parse_validate)
     layer_violations = [
@@ -814,9 +815,9 @@ def _build_proprioception(
                 ),
                 "project_adoption_exempt": {
                     "waives_gate": False,
-                    "matched_count": len(project_exemptions.matched_paths),
+                    "matched_count": len(matches),
                     "matched_paths": [
-                        dict(item) for item in project_exemptions.matched_paths
+                        dict(item) for item in matches
                     ],
                 },
             },
@@ -938,19 +939,66 @@ def build_score_report(
         project,
     )
     resolution = _resolution_diagnostics(modules, filenames, project)
-    doc_diags = _doc_diagnostics(modules, filenames)
     from s0ma_dsl.adoption_policy import resolve_project_exemptions
 
     project_exemptions = resolve_project_exemptions(project)
     surface = _verify_surface(project, adoption_policy=adoption_policy)
-    public_nerves, doc_covered, test_covered = _public_nerve_coverage(
-        modules, production_names,
-    )
     discovered_surface = _build_discovered_surface(
         project, modules, filenames, production_names, surface,
     )
     discovered_component_count = len(discovered_surface.componentized)
 
+    assessment = assess_evidence(
+        modules=modules,
+        production_names=production_names,
+        filenames=filenames,
+        surface=surface,
+        discovered_component_count=discovered_component_count,
+        resolution=resolution,
+        parse_validate=parse_validate,
+        gate_mode=gate_mode,
+        adoption_policy=adoption_policy,
+        project_exemptions=project_exemptions,
+    )
+    return {
+        "schema": "s0ma-score@2",
+        "project": project.project_name,
+        "root": str(project.root),
+        "mode": mode,
+        "gate_mode": gate_mode,
+        "overall": assessment["overall"],
+        "faculties": assessment["faculties"],
+        "exempt_set": _enumerate_exempt_set(
+            project, modules, production_names, surface,
+        ),
+        "module_count": len(modules),
+        "public_nerve_count": assessment["public_nerve_count"],
+        "gate": assessment["gate"],
+    }
+
+
+def assess_evidence(
+    *,
+    modules: dict[str, S0maModule],
+    production_names: set[str],
+    filenames: dict[str, str],
+    surface: dict[str, Any] | None,
+    discovered_component_count: int,
+    resolution: list[Any],
+    parse_validate: list[Any],
+    gate_mode: str | None,
+    adoption_policy: ResolvedAdoptionPolicy | None = None,
+    project_exemptions: ResolvedAdoptionPolicy | None = None,
+) -> dict[str, Any]:
+    """Apply one scoring policy to evidence collected by either binding.
+
+    The caller must establish the perimeter, inventory and diagnostics.
+    Host execution and language-specific exemptions are never inferred.
+    """
+    doc_diags = _doc_diagnostics(modules, filenames)
+    public_nerves, doc_covered, test_covered = _public_nerve_coverage(
+        modules, production_names,
+    )
     proprioception = _build_proprioception(
         resolution,
         parse_validate,
@@ -1043,21 +1091,12 @@ def build_score_report(
         reasons = []
 
     return {
-        "schema": "s0ma-score@2",
-        "project": project.project_name,
-        "root": str(project.root),
-        "mode": mode,
-        "gate_mode": gate_mode,
         "overall": overall,
         "faculties": {
             "proprioception": proprioception,
             "interoception": interoception,
             "metacognition": metacognition,
         },
-        "exempt_set": _enumerate_exempt_set(
-            project, modules, production_names, surface,
-        ),
-        "module_count": len(modules),
         "public_nerve_count": public_nerves,
         "gate": {
             "mode": gate_mode,
@@ -1189,6 +1228,8 @@ def _render_text(report: dict[str, Any]) -> str:
         ("package_markers", "package_markers"),
         ("@internal", "internal"),
     ):
+        if key not in exempt:
+            continue
         members = exempt[key]
         if members:
             for member in members:

@@ -20,7 +20,7 @@ the new exception should exist, and then recording the decision.
 
 **Four rulings D5b took, and where each one is proved below.**
 
-1. *``class-granular`` binding counts as bound.* Twenty-nine commands
+1. *``class-granular`` binding counts as bound.* Thirty commands
    dispatch to a method of ``S0maCLI``, which is a registered component;
    the record names the class, because a method is not separately
    registered, and its exception names the method. That is one honest
@@ -120,7 +120,7 @@ def _unbound(surfaces: tuple[SurfaceRecord, ...]) -> list[SurfaceRecord]:
 
 
 class TestTheCliLedger:
-    """Forty-four commands in three classes, and only one class is unbound."""
+    """Forty-five commands in three classes, and only one class is unbound."""
 
     @pytest.fixture(scope="class")
     @classmethod
@@ -134,7 +134,7 @@ class TestTheCliLedger:
     def test_the_three_classes_are_counted_exactly(self, ledger: dict[str, int]) -> None:
         """The ledger as of D5b. Any movement is a decision, so it fails here.
 
-        Twenty-nine, nine and six. A command added or removed changes
+        Thirty, nine and six. A command added or removed changes
         one of these numbers and this test names which — which is the whole
         point of writing them down rather than asserting a total.
 
@@ -152,11 +152,11 @@ class TestTheCliLedger:
         the twenty-ninth, and its handler is a method of ``S0maCLI`` too.
         """
         assert ledger == {
-            BOUND_TO_OWNING_CLASS: 29,
+            BOUND_TO_OWNING_CLASS: 30,
             BOUND_DIRECTLY: 9,
             UNBOUND_MACHINERY: 6,
         }
-        assert sum(ledger.values()) == 44
+        assert sum(ledger.values()) == 45
 
     def test_class_granular_counts_as_bound(self) -> None:
         """Ruling 1, stated where the constant that carries it lives."""
@@ -169,7 +169,7 @@ class TestTheCliLedger:
         """The ruling is only honest if the data agrees with it.
 
         A ruling that ``class-granular`` counts as bound would be a
-        convenient fiction if any of those twenty-nine records reached
+        convenient fiction if any of those thirty records reached
         nothing. Each is looked up in the composed bundle and asked for
         its ``component_refs``, so the claim is about the surfaces this
         build really emitted.
@@ -199,7 +199,7 @@ class TestTheCliLedger:
             for identifier, binding_class in CliProvider().exceptions()
             if binding_class == BOUND_TO_OWNING_CLASS
         ]
-        assert len(granular) == 29
+        assert len(granular) == 30
         for identifier in granular:
             surface = by_id[identifier]
             assert surface.component_refs == ("component:s0ma_dsl.cli.main.S0maCLI",)
@@ -594,11 +594,12 @@ class TestTheSideEffectConvention:
         """The convention, stated over the whole composition.
 
         ``()`` is the unanswered question and ``('none',)`` is the answer
-        "nothing". Two hundred and seventy-six surfaces, twenty-nine of
+        "nothing". Two hundred and seventy-seven surfaces, twenty-nine of
         them allowed to be silent, and no third case.
         """
         silent = [surface for surface in surfaces if not surface.side_effects]
-        assert len(surfaces) == 276
+        assert "cli:s0ma/migrate/typescript" in {surface.id for surface in surfaces}
+        assert len(surfaces) == 277
         assert len(silent) == 29
         for surface in silent:
             key = (surface.provenance.adapter_id, surface.channel)
@@ -722,12 +723,12 @@ class TestTheLedgerDescribesTheRealComposition:
         A number that moves without a change behind it is a reading that
         changed shape.
         """
-        assert len(surfaces) == 276
+        assert len(surfaces) == 277
         by_adapter = collections.Counter(
             surface.provenance.adapter_id for surface in surfaces
         )
         assert dict(by_adapter) == {
-            "cli": 44,
+            "cli": 45,
             "config": 19,
             "core": 43,
             "diagnostics": 126,

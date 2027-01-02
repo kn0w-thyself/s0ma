@@ -596,6 +596,14 @@ def _has_relation_evidence(
 # ---------------------------------------------------------------------------
 
 
+@dataclass(frozen=True)
+class ModuleEvidence:
+    """Resolved local names and (source, target, relation) facts from a host analyzer."""
+
+    references: frozenset[str]
+    relations: frozenset[tuple[str, str, Relation]]
+
+
 @component(
     name="S0maDSL_DependencyResolver",
     kind=ComponentKind.SERVICE,
@@ -644,6 +652,8 @@ class DependencyResolver:
 
     Defaulted to ``"strict"`` so explicit-mode CLI invocations that
     don't have a project handle stay at the strict behaviour."""
+
+    evidence: dict[str, ModuleEvidence] | None = None
 
     def resolve(
         self,
@@ -1444,13 +1454,15 @@ class DependencyResolver:
             # vs metadata names) — folding them together makes the
             # invariant explicit and prevents future drift between
             # the two sources.
+            evidence = self.evidence[mod_name] if self.evidence is not None else None
             all_body_identifiers: set[str] = set()
-            all_call_targets: set[str] = set()
-            for decl in mod.all_declarations:
-                body = getattr(decl, "body", None)
-                if body:
-                    all_body_identifiers.update(_extract_identifiers(body))
-                    all_call_targets.update(_extract_call_targets(body))
+            if evidence is not None:
+                all_body_identifiers.update(evidence.references)
+            else:
+                for decl in mod.all_declarations:
+                    body = getattr(decl, "body", None)
+                    if body:
+                        all_body_identifiers.update(_extract_identifiers(body))
 
             metadata_referenced_names: set[str] = set()
             for decl in mod.all_declarations:
@@ -1620,8 +1632,10 @@ class DependencyResolver:
                         if "." in axon.target
                         else axon.target
                     )
-                    if body and not _has_relation_evidence(
-                        body, evidence_name, axon.relation
+                    if body and not (
+                        (parent_name, evidence_name, axon.relation) in evidence.relations
+                        if evidence is not None
+                        else _has_relation_evidence(body, evidence_name, axon.relation)
                     ):
                         axon_line = (
                             axon.location.start_line
@@ -1945,6 +1959,8 @@ class DependencyResolver:
             filename = filenames.get(mod_name, f"{mod_name}.s0ma")
             ns, _ = build_namespaces(mod, filename)
 
+            evidence = self.evidence[mod_name] if self.evidence is not None else None
+
             # Collect inline depends_on triples for duplicate checking
             inline_deps: set[tuple[str, str, str]] = set()
             for decl in mod.all_declarations:
@@ -2056,8 +2072,10 @@ class DependencyResolver:
 
                     if source_decl is not None:
                         body = getattr(source_decl, "body", None)
-                        if body and not _has_relation_evidence(
-                            body, axon.target, axon.relation
+                        if body and not (
+                            (axon.source, axon.target, axon.relation) in evidence.relations
+                            if evidence is not None
+                            else _has_relation_evidence(body, axon.target, axon.relation)
                         ):
                             evidence_type = (
                                 "calls"
@@ -2821,6 +2839,7 @@ def resolve_dependencies(
     check_imports: bool = True,
     attribute_budgets: dict[str, str] | None = None,
     test_layering: str = "strict",
+    evidence: dict[str, ModuleEvidence] | None = None,
 ) -> list[S0maResolutionError]:
     """Run all four phases of cross-module dependency resolution.
 
@@ -2856,6 +2875,7 @@ def resolve_dependencies(
         mode=mode,
         attribute_budgets=dict(attribute_budgets or {}),
         test_layering=test_layering,
+        evidence=evidence,
     )
     return resolver.resolve(
         modules, filenames, check_imports=check_imports

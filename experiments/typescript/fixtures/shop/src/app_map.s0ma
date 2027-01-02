@@ -1,0 +1,59 @@
+module app_map
+    layer: PRESENTATION
+    version: 0.1.0
+    intent: "The service's load-bearing app map: a generated public-API reference plus a three-faculty architecture guide, both drift-gated."
+    exports: []
+
+    requires: none
+    uses: none
+    soft_requires: none
+    runtime_only_requires: none
+    deferred_requires: none
+    exports_helpers: none
+doc-ref public_api_reference
+    intent: "Generated reference of every PUBLIC nerve in the service, rendered from the registry so it cannot drift from the served surface."
+    format: markdown
+    output: docs/public_api_reference.md
+    covers: [nerve where visibility == PUBLIC]
+    sections: [intent, expects, guarantees, forbids]
+
+doc-guide architecture_map
+    intent: "How this service is built, narrated around the three faculties of self-knowledge: structure, runtime state, and reasoning over the model."
+    format: markdown
+    output: docs/architecture_map.md
+    covers: [nerve::submit_order]
+    asserts: [nerve::submit_order.visibility == PUBLIC, nerve::submit_order.layer == APPLICATION]
+    examples: [example::place_order]
+    ---
+    # Architecture map
+
+    This service keeps an accurate, queryable, machine-readable model of itself. Read it through the three faculties of self-knowledge.
+
+    ## Structure (proprioception)
+
+    What the system is made of and how it is wired. This is a three-feature, three-layer service:
+
+    - The catalog feature (DOMAIN) owns the product model and the pure pricing rule.
+    - The ordering feature (APPLICATION) is the {{nerve::submit_order}} service; it prices an order through the catalog domain.
+    - The api feature (PRESENTATION) is the request boundary; it hands a validated request to the ordering service and shapes the response.
+
+    The dependency edges only ever point downward — PRESENTATION to APPLICATION to DOMAIN — and the layer reachability matrix enforces it: a higher layer may reach a lower one, never the reverse. The cross-feature edges are declared as qualified depends_on (CALLS) targets, so the wiring is in the IR, not just in the code.
+
+    ## Runtime state (interoception)
+
+    How the system behaves versus how it declared it would: declared resource profiles checked against runtime metrics. Declare resource profiles on the boundary and service nerves and this section grows teeth; until then it states the contract the service intends to hold.
+
+    ## Reasoning over the model (metacognition)
+
+    Reasoning about the service's own model: impact analysis, extension-point guidance, and the drift check that keeps every reference in this map true. Because this guide is registry-bound and drift-gated, a change to a covered component that is not reflected here fails the build.
+
+example place_order
+    intent: "Order three widgets and verify the price."
+    demonstrates: [nerve::submit_order]
+    runs_in: standalone
+    ---
+    import { submit_order } from "./ordering_application.mjs";
+    const widget = { sku: "W1", name: "Widget", unit_price_cents: 250 };
+    const order = submit_order(widget, 3);
+    if (order.total_cents !== 750) throw Error("incorrect order total");
+    console.log(order.total_cents);

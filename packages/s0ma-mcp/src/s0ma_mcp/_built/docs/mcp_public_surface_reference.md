@@ -5,7 +5,7 @@ module: "tools"
 format: "markdown"
 intent: "Generated reference of every PUBLIC nerve the s0ma authoring MCP server registers — served tools, resource providers, and prompt renderers with their contracts — rendered from the registry so it cannot drift from the served surface."
 schema_version: "3.0.0"
-content_hash: "1:f21af569bcd28d60e7c21a92aeb769a1fdc6e861d392cb5ca712637922a4ce47"
+content_hash: "1:752179387b43c418321a31a27006fb28549770d733619b9fbe9a8d137798ff75"
 ---
 
 # mcp_public_surface_reference
@@ -188,7 +188,7 @@ Compiles .s0ma source (one file or directory) into .py plus .s0ma.json IR plus .
 
 ### nerve::verify_host_tool
 
-Explicitly executes each built production module under the host application's selected Python and reports interpreter, dependency, and isolated import evidence without pretending project code is sandboxed
+Explicitly executes built production modules under the selected Python or Node host and reports interpreter, dependency, and isolated import evidence without pretending project code is sandboxed
 
 ### nerve::version_document
 
@@ -560,7 +560,7 @@ Returns a JSON-compatible dict with an ok bool key; never raises across the MCP 
 
 ### nerve::verify_host_tool
 
-Returns s0ma-host-verification@1 evidence and never raises across the MCP boundary; imported trusted project code may perform arbitrary side effects
+Returns target-specific host evidence and never raises across the MCP boundary; imported trusted project code may perform arbitrary side effects
 
 ### nerve::version_document
 

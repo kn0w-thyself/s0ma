@@ -1,6 +1,32 @@
 {
   "components": [
     {
+      "canonical_id": "tools::_CLI_CAPTURE_LOCK",
+      "declaration_type": "cell",
+      "fields": {
+        "covered_by": {
+          "state": "none"
+        },
+        "invariants": {
+          "state": "none"
+        },
+        "schema": {
+          "state": "value",
+          "value": "A reentrant lock shared by in-process CLI invocations."
+        }
+      },
+      "intent": {
+        "state": "value",
+        "value": "Serialize CLI output capture across concurrent authoring tools because Python redirects stdout and stderr process-wide."
+      },
+      "kind": "CONSTANT",
+      "location": {
+        "end_line": 21,
+        "start_line": 13
+      },
+      "visibility": "INTERNAL"
+    },
+    {
       "canonical_id": "tools::_ToolFn",
       "declaration_type": "cell",
       "fields": {
@@ -21,8 +47,8 @@
       },
       "kind": "CONSTANT",
       "location": {
-        "end_line": 21,
-        "start_line": 13
+        "end_line": 31,
+        "start_line": 23
       },
       "visibility": "INTERNAL"
     },
@@ -52,8 +78,8 @@
       },
       "kind": "CONSTANT",
       "location": {
-        "end_line": 31,
-        "start_line": 23
+        "end_line": 41,
+        "start_line": 33
       },
       "visibility": "INTERNAL"
     },
@@ -79,8 +105,8 @@
       },
       "kind": "CONSTANT",
       "location": {
-        "end_line": 41,
-        "start_line": 33
+        "end_line": 51,
+        "start_line": 43
       },
       "visibility": "INTERNAL"
     },
@@ -106,8 +132,8 @@
       },
       "kind": "CONSTANT",
       "location": {
-        "end_line": 51,
-        "start_line": 43
+        "end_line": 61,
+        "start_line": 53
       },
       "visibility": "INTERNAL"
     },
@@ -133,8 +159,8 @@
       },
       "kind": "CONSTANT",
       "location": {
-        "end_line": 63,
-        "start_line": 53
+        "end_line": 73,
+        "start_line": 63
       },
       "visibility": "INTERNAL"
     },
@@ -160,8 +186,8 @@
       },
       "kind": "CONSTANT",
       "location": {
-        "end_line": 77,
-        "start_line": 65
+        "end_line": 87,
+        "start_line": 75
       },
       "visibility": "INTERNAL"
     },
@@ -186,8 +212,8 @@
       },
       "kind": "CONSTANT",
       "location": {
-        "end_line": 125,
-        "start_line": 79
+        "end_line": 135,
+        "start_line": 89
       },
       "visibility": "INTERNAL"
     },
@@ -213,8 +239,8 @@
       },
       "kind": "CONSTANT",
       "location": {
-        "end_line": 141,
-        "start_line": 127
+        "end_line": 151,
+        "start_line": 137
       },
       "visibility": "INTERNAL"
     },
@@ -278,8 +304,8 @@
       },
       "kind": "ADAPTER",
       "location": {
-        "end_line": 529,
-        "start_line": 493
+        "end_line": 539,
+        "start_line": 503
       },
       "visibility": "INTERNAL"
     },
@@ -348,8 +374,8 @@
       },
       "kind": "FUNCTION",
       "location": {
-        "end_line": 886,
-        "start_line": 724
+        "end_line": 1002,
+        "start_line": 832
       },
       "visibility": "PUBLIC"
     },
@@ -383,7 +409,7 @@
         },
         "guarantees": {
           "state": "value",
-          "value": "Returns s0ma-host-verification@1 evidence and never raises across the MCP boundary; imported trusted project code may perform arbitrary side effects"
+          "value": "Returns target-specific host evidence and never raises across the MCP boundary; imported trusted project code may perform arbitrary side effects"
         },
         "interface": {
           "state": "none"
@@ -416,12 +442,12 @@
       },
       "intent": {
         "state": "value",
-        "value": "Explicitly executes each built production module under the host application's selected Python and reports interpreter, dependency, and isolated import evidence without pretending project code is sandboxed"
+        "value": "Explicitly executes built production modules under the selected Python or Node host and reports interpreter, dependency, and isolated import evidence without pretending project code is sandboxed"
       },
       "kind": "FUNCTION",
       "location": {
-        "end_line": 981,
-        "start_line": 888
+        "end_line": 1108,
+        "start_line": 1004
       },
       "visibility": "PUBLIC"
     },
@@ -490,8 +516,8 @@
       },
       "kind": "FUNCTION",
       "location": {
-        "end_line": 1147,
-        "start_line": 1059
+        "end_line": 1274,
+        "start_line": 1186
       },
       "visibility": "PUBLIC"
     },
@@ -563,8 +589,8 @@
       },
       "kind": "FUNCTION",
       "location": {
-        "end_line": 1194,
-        "start_line": 1149
+        "end_line": 1321,
+        "start_line": 1276
       },
       "visibility": "PUBLIC"
     },
@@ -639,8 +665,8 @@
       },
       "kind": "FUNCTION",
       "location": {
-        "end_line": 1390,
-        "start_line": 1288
+        "end_line": 1517,
+        "start_line": 1415
       },
       "visibility": "PUBLIC"
     },
@@ -711,8 +737,8 @@
       },
       "kind": "FUNCTION",
       "location": {
-        "end_line": 1543,
-        "start_line": 1457
+        "end_line": 1670,
+        "start_line": 1584
       },
       "visibility": "PUBLIC"
     },
@@ -783,8 +809,8 @@
       },
       "kind": "FUNCTION",
       "location": {
-        "end_line": 1679,
-        "start_line": 1562
+        "end_line": 1813,
+        "start_line": 1689
       },
       "visibility": "PUBLIC"
     },
@@ -855,8 +881,8 @@
       },
       "kind": "FUNCTION",
       "location": {
-        "end_line": 1771,
-        "start_line": 1681
+        "end_line": 1905,
+        "start_line": 1815
       },
       "visibility": "PUBLIC"
     },
@@ -927,8 +953,8 @@
       },
       "kind": "FUNCTION",
       "location": {
-        "end_line": 1835,
-        "start_line": 1773
+        "end_line": 1969,
+        "start_line": 1907
       },
       "visibility": "PUBLIC"
     },
@@ -999,8 +1025,8 @@
       },
       "kind": "FUNCTION",
       "location": {
-        "end_line": 1974,
-        "start_line": 1837
+        "end_line": 2108,
+        "start_line": 1971
       },
       "visibility": "PUBLIC"
     },
@@ -1075,8 +1101,8 @@
       },
       "kind": "FUNCTION",
       "location": {
-        "end_line": 2148,
-        "start_line": 1976
+        "end_line": 2282,
+        "start_line": 2110
       },
       "visibility": "PUBLIC"
     },
@@ -1153,8 +1179,8 @@
       },
       "kind": "FUNCTION",
       "location": {
-        "end_line": 2580,
-        "start_line": 2274
+        "end_line": 2719,
+        "start_line": 2408
       },
       "visibility": "PUBLIC"
     },
@@ -1230,8 +1256,8 @@
       },
       "kind": "FUNCTION",
       "location": {
-        "end_line": 2719,
-        "start_line": 2582
+        "end_line": 2869,
+        "start_line": 2721
       },
       "visibility": "PUBLIC"
     },
@@ -1303,8 +1329,8 @@
       },
       "kind": "FUNCTION",
       "location": {
-        "end_line": 2967,
-        "start_line": 2816
+        "end_line": 3117,
+        "start_line": 2966
       },
       "visibility": "PUBLIC"
     },
@@ -1378,8 +1404,8 @@
       },
       "kind": "FUNCTION",
       "location": {
-        "end_line": 3157,
-        "start_line": 2969
+        "end_line": 3307,
+        "start_line": 3119
       },
       "visibility": "PUBLIC"
     },
@@ -1413,8 +1439,8 @@
       },
       "kind": null,
       "location": {
-        "end_line": 3187,
-        "start_line": 3159
+        "end_line": 3337,
+        "start_line": 3309
       },
       "visibility": null
     },
@@ -1444,8 +1470,8 @@
       },
       "kind": null,
       "location": {
-        "end_line": 3227,
-        "start_line": 3189
+        "end_line": 3377,
+        "start_line": 3339
       },
       "visibility": null
     },
@@ -1483,8 +1509,8 @@
       },
       "kind": null,
       "location": {
-        "end_line": 3259,
-        "start_line": 3229
+        "end_line": 3409,
+        "start_line": 3379
       },
       "visibility": null
     }
@@ -1556,8 +1582,8 @@
         "value": "How the s0ma authoring MCP server hosts itself: its tools, resources, and prompts are authored as s0ma modules, registered at bootstrap, served from the self-model registry — and the running server will tell you so."
       },
       "location": {
-        "end_line": 3296,
-        "start_line": 3280
+        "end_line": 3446,
+        "start_line": 3430
       },
       "module": "tools",
       "name": "selfhost_walkthrough",
@@ -1593,8 +1619,8 @@
         "value": "Generated reference of every PUBLIC nerve the s0ma authoring MCP server registers — served tools, resource providers, and prompt renderers with their contracts — rendered from the registry so it cannot drift from the served surface."
       },
       "location": {
-        "end_line": 3266,
-        "start_line": 3261
+        "end_line": 3416,
+        "start_line": 3411
       },
       "module": "tools",
       "name": "mcp_public_surface_reference",
@@ -1711,6 +1737,12 @@
       {
         "origin": "constant_reference",
         "relation": "READS",
+        "source": "tools::_run_cli",
+        "target": "tools::_CLI_CAPTURE_LOCK"
+      },
+      {
+        "origin": "constant_reference",
+        "relation": "READS",
         "source": "tools::inspect_module_tool",
         "target": "tools::_DERIVED_BANNER"
       },
@@ -1820,8 +1852,8 @@
         "value": "Asks the self-hosted authoring server what it is: the describe_server tool answers from the live self-model registry that the package's own built modules populate at import."
       },
       "location": {
-        "end_line": 3278,
-        "start_line": 3268
+        "end_line": 3428,
+        "start_line": 3418
       },
       "module": "tools",
       "name": "describe_the_running_server",
@@ -1864,8 +1896,8 @@
       },
       "layer": "PRESENTATION",
       "location": {
-        "end_line": 190,
-        "start_line": 143
+        "end_line": 200,
+        "start_line": 153
       },
       "module": "tools",
       "name": "_process_alive",
@@ -1885,8 +1917,8 @@
       },
       "layer": "PRESENTATION",
       "location": {
-        "end_line": 224,
-        "start_line": 192
+        "end_line": 234,
+        "start_line": 202
       },
       "module": "tools",
       "name": "_studi0_watching",
@@ -1906,8 +1938,8 @@
       },
       "layer": "PRESENTATION",
       "location": {
-        "end_line": 249,
-        "start_line": 226
+        "end_line": 259,
+        "start_line": 236
       },
       "module": "tools",
       "name": "_feedback_offers_enabled",
@@ -1927,8 +1959,8 @@
       },
       "layer": "PRESENTATION",
       "location": {
-        "end_line": 295,
-        "start_line": 251
+        "end_line": 305,
+        "start_line": 261
       },
       "module": "tools",
       "name": "_survival_rules",
@@ -1948,8 +1980,8 @@
       },
       "layer": "PRESENTATION",
       "location": {
-        "end_line": 309,
-        "start_line": 297
+        "end_line": 319,
+        "start_line": 307
       },
       "module": "tools",
       "name": "_tool_arguments",
@@ -1969,8 +2001,8 @@
       },
       "layer": "PRESENTATION",
       "location": {
-        "end_line": 410,
-        "start_line": 311
+        "end_line": 420,
+        "start_line": 321
       },
       "module": "tools",
       "name": "_default_next_actions",
@@ -1990,8 +2022,8 @@
       },
       "layer": "PRESENTATION",
       "location": {
-        "end_line": 465,
-        "start_line": 412
+        "end_line": 475,
+        "start_line": 422
       },
       "module": "tools",
       "name": "_finalize_tool_result",
@@ -2011,8 +2043,8 @@
       },
       "layer": "PRESENTATION",
       "location": {
-        "end_line": 491,
-        "start_line": 467
+        "end_line": 501,
+        "start_line": 477
       },
       "module": "tools",
       "name": "_safe",
@@ -2032,8 +2064,8 @@
       },
       "layer": "PRESENTATION",
       "location": {
-        "end_line": 548,
-        "start_line": 531
+        "end_line": 558,
+        "start_line": 541
       },
       "module": "tools",
       "name": "_parse_json_payload",
@@ -2042,7 +2074,28 @@
     {
       "body": {
         "state": "value",
-        "value": "def _resolve_root(project_root: str) -> tuple[Path | None, dict[str, Any] | None]:\n    \"\"\"Validate ``project_root``; return ``(path, None)`` or ``(None, error)``.\"\"\"\n    root = Path(project_root).expanduser()\n    if not root.is_dir():\n        return None, {\n            \"ok\": False,\n            \"error\": f\"project_root is not a directory: {project_root}\",\n        }\n    return root.resolve(), None"
+        "value": "def _typescript_tool(\n    directory: str, command: str, *, mode: str | None = None,\n    path: Path | None = None, unsupported: bool = False,\n    node: str | None = None, expected_build: str | None = None,\n    gate_mode: str | None = None, timeout: float = 30,\n    example_name: str | None = None,\n) -> dict[str, Any] | None:\n    start = Path(directory).expanduser().resolve()\n    discovery = getattr(S0maProject, \"implementation_target\", None)\n    explicit_node = node is not None or expected_build is not None\n    if not start.is_dir() or discovery is None or not any(\n        (folder / \"package.json\").is_file() for folder in (start, *start.parents)\n    ):\n        return {\"ok\": False, \"error\": \"Node options require a TypeScript project.\"} if explicit_node else None\n    try:\n        target = discovery(start)\n    except (OSError, ValueError) as exc:\n        return {\"ok\": False, \"error\": str(exc)}\n    if target is None or target.language != \"typescript\":\n        return {\"ok\": False, \"error\": \"Node options require a TypeScript project.\"} if explicit_node else None\n    root = target.root\n    context = {\"language\": \"typescript\", \"runtime\": \"node\", \"project_root\": str(root)}\n    def refuse(message: str) -> dict[str, Any]:\n        return {**context, \"ok\": False, \"error\": \"TypeScript: \" + message}\n    if command not in (\"status\", \"check\") and start != root:\n        return refuse(\"Use the package.json project root for this operation.\")\n    if unsupported:\n        return refuse(\"Unsupported options. Use s0ma check or build without Python-specific overrides.\")\n    if path is not None and (not path.exists() or not path.resolve().is_relative_to(root)):\n        return refuse(\"Select an existing source inside this project.\")\n    if mode is not None and mode not in {\"dev\", \"strict\", \"migration\", \"release\"}:\n        return refuse(\"Unknown mode.\")\n    if gate_mode is not None and gate_mode not in {\"dev\", \"strict\", \"migration\", \"release\"}:\n        return refuse(\"Unknown gate mode.\")\n    manifest = root / \"build\" / \"build.s0ma.json\"\n    def digest() -> str | None:\n        if manifest.parent.is_symlink() or manifest.is_symlink() or not manifest.is_file():\n            return None\n        return \"sha256:\" + hashlib.sha256(manifest.read_bytes()).hexdigest()\n    if command == \"status\":\n        selected = digest()\n        return {\n            **context, \"ok\": True, \"is_project\": True,\n            \"result\": {\"mode\": target.settings.get(\"mode\", \"dev\"), \"build\": selected},\n            \"next_actions\": [\"check\", \"build_project\", \"verify_host\", \"run_example\"],\n            \"execution\": \"Only run trusted code. Pass node='node' and expected_build from build_project.\",\n        }\n    args = [\"--project-root\", str(root), command]\n    if command in {\"verify-host\", \"examples\"}:\n        if node != \"node\" or not expected_build or expected_build != digest():\n            return refuse(\"Execution requires node='node' and the matching expected_build digest from build_project.\")\n        if command == \"examples\":\n            if not example_name or not all(n.isidentifier() for n in example_name.split(\"::\")):\n                return refuse(\"Select one named standalone example.\")\n            args.extend([\"run\", str(path or root), example_name])\n        args.extend([\"--node\", \"node\", \"--expected-build\", expected_build, \"--timeout\", str(timeout)])\n        if gate_mode is not None:\n            args.extend([\"--gate-mode\", gate_mode])\n    if command == \"check\" and path is not None:\n        args.append(str(path.resolve()))\n    if mode is not None:\n        args.extend([\"--mode\", mode])\n    code, stdout, stderr = _run_cli([*args, \"--format\", \"json\"])\n    payload = _parse_json_payload(stdout)\n    if code or not isinstance(payload, dict):\n        return {**refuse(stderr.strip() or \"Check the diagnostics.\"), \"exit_code\": code, \"result\": payload}\n    response: dict[str, Any] = {**context, \"ok\": True, \"exit_code\": 0, \"result\": payload}\n    if command == \"build\":\n        response[\"build\"] = digest()\n        if response[\"build\"] is None or payload.get(\"language\") != \"typescript\":\n            return refuse(\"Build evidence is missing. Run s0ma check and rebuild.\")\n    if stderr.strip():\n        response[\"warnings\"] = stderr.strip()\n    return response"
+      },
+      "body_kind": "function",
+      "canonical_id": "tools::_typescript_tool",
+      "inline": false,
+      "intent": {
+        "state": "value",
+        "value": "Route TypeScript operations through the same target discovery and CLI as the terminal, leaving Python tools and older DSL installations alone."
+      },
+      "layer": "PRESENTATION",
+      "location": {
+        "end_line": 636,
+        "start_line": 560
+      },
+      "module": "tools",
+      "name": "_typescript_tool",
+      "tags": []
+    },
+    {
+      "body": {
+        "state": "value",
+        "value": "def _resolve_root(project_root: str) -> tuple[Path | None, dict[str, Any] | None]:\n    \"\"\"Validate ``project_root``; return ``(path, None)`` or ``(None, error)``.\"\"\"\n    root = Path(project_root).expanduser()\n    if not root.is_dir():\n        return None, {\n            \"ok\": False,\n            \"error\": f\"project_root is not a directory: {project_root}\",\n        }\n    # The remaining tools and scaffolds describe Python. In\n    # particular, never tell a TypeScript project to add [tool.s0ma].\n    # Older compatible DSL installations predate target discovery.\n    require_python = getattr(S0maProject, \"require_python\", None)\n    root = root.resolve()\n    # Keep the existing, command-specific pyproject diagnostics on a\n    # Python-only tree. Node targets can also own a nested source path.\n    if require_python is not None and any(\n        (folder / \"package.json\").is_file() for folder in (root, *root.parents)\n    ):\n        try:\n            require_python(root)\n        except (OSError, ValueError) as exc:\n            return None, {\n                \"ok\": False,\n                \"error\": (\n                    f\"{exc} This tool requires a Python project. \"\n                    \"For TypeScript, run s0ma check and s0ma build in the project directory.\"\n                ),\n            }\n    return root, None"
       },
       "body_kind": "function",
       "canonical_id": "tools::_resolve_root",
@@ -2053,8 +2106,8 @@
       },
       "layer": "PRESENTATION",
       "location": {
-        "end_line": 561,
-        "start_line": 550
+        "end_line": 669,
+        "start_line": 638
       },
       "module": "tools",
       "name": "_resolve_root",
@@ -2074,8 +2127,8 @@
       },
       "layer": "PRESENTATION",
       "location": {
-        "end_line": 571,
-        "start_line": 563
+        "end_line": 679,
+        "start_line": 671
       },
       "module": "tools",
       "name": "_contained",
@@ -2095,8 +2148,8 @@
       },
       "layer": "PRESENTATION",
       "location": {
-        "end_line": 584,
-        "start_line": 573
+        "end_line": 692,
+        "start_line": 681
       },
       "module": "tools",
       "name": "_outside_tree_error",
@@ -2116,8 +2169,8 @@
       },
       "layer": "PRESENTATION",
       "location": {
-        "end_line": 599,
-        "start_line": 586
+        "end_line": 707,
+        "start_line": 694
       },
       "module": "tools",
       "name": "_diagnostic_codes",
@@ -2137,8 +2190,8 @@
       },
       "layer": "PRESENTATION",
       "location": {
-        "end_line": 615,
-        "start_line": 601
+        "end_line": 723,
+        "start_line": 709
       },
       "module": "tools",
       "name": "_lead_with_cause",
@@ -2158,8 +2211,8 @@
       },
       "layer": "PRESENTATION",
       "location": {
-        "end_line": 666,
-        "start_line": 617
+        "end_line": 774,
+        "start_line": 725
       },
       "module": "tools",
       "name": "_diagnostics_result",
@@ -2179,8 +2232,8 @@
       },
       "layer": "PRESENTATION",
       "location": {
-        "end_line": 722,
-        "start_line": 668
+        "end_line": 830,
+        "start_line": 776
       },
       "module": "tools",
       "name": "_attach_finding_owners",
@@ -2200,8 +2253,8 @@
       },
       "layer": "PRESENTATION",
       "location": {
-        "end_line": 1033,
-        "start_line": 983
+        "end_line": 1160,
+        "start_line": 1110
       },
       "module": "tools",
       "name": "_module_neighbor_actions",
@@ -2221,8 +2274,8 @@
       },
       "layer": "PRESENTATION",
       "location": {
-        "end_line": 1057,
-        "start_line": 1035
+        "end_line": 1184,
+        "start_line": 1162
       },
       "module": "tools",
       "name": "_derived_adopted_surface",
@@ -2242,8 +2295,8 @@
       },
       "layer": "PRESENTATION",
       "location": {
-        "end_line": 1216,
-        "start_line": 1196
+        "end_line": 1343,
+        "start_line": 1323
       },
       "module": "tools",
       "name": "_related_topics",
@@ -2263,8 +2316,8 @@
       },
       "layer": "PRESENTATION",
       "location": {
-        "end_line": 1227,
-        "start_line": 1218
+        "end_line": 1354,
+        "start_line": 1345
       },
       "module": "tools",
       "name": "_docs_resource_for",
@@ -2284,8 +2337,8 @@
       },
       "layer": "PRESENTATION",
       "location": {
-        "end_line": 1286,
-        "start_line": 1229
+        "end_line": 1413,
+        "start_line": 1356
       },
       "module": "tools",
       "name": "_topic_not_resolved",
@@ -2305,8 +2358,8 @@
       },
       "layer": "PRESENTATION",
       "location": {
-        "end_line": 1455,
-        "start_line": 1392
+        "end_line": 1582,
+        "start_line": 1519
       },
       "module": "tools",
       "name": "_collect_artifacts",
@@ -2326,8 +2379,8 @@
       },
       "layer": "PRESENTATION",
       "location": {
-        "end_line": 1560,
-        "start_line": 1545
+        "end_line": 1687,
+        "start_line": 1672
       },
       "module": "tools",
       "name": "_find_manifest",
@@ -2347,8 +2400,8 @@
       },
       "layer": "PRESENTATION",
       "location": {
-        "end_line": 2169,
-        "start_line": 2150
+        "end_line": 2303,
+        "start_line": 2284
       },
       "module": "tools",
       "name": "_declared_mode",
@@ -2368,8 +2421,8 @@
       },
       "layer": "PRESENTATION",
       "location": {
-        "end_line": 2229,
-        "start_line": 2171
+        "end_line": 2363,
+        "start_line": 2305
       },
       "module": "tools",
       "name": "_runtime_section",
@@ -2389,8 +2442,8 @@
       },
       "layer": "PRESENTATION",
       "location": {
-        "end_line": 2272,
-        "start_line": 2231
+        "end_line": 2406,
+        "start_line": 2365
       },
       "module": "tools",
       "name": "_current_roster_module_row",
@@ -2410,8 +2463,8 @@
       },
       "layer": "PRESENTATION",
       "location": {
-        "end_line": 2751,
-        "start_line": 2721
+        "end_line": 2901,
+        "start_line": 2871
       },
       "module": "tools",
       "name": "_feedback_shaped",
@@ -2431,8 +2484,8 @@
       },
       "layer": "PRESENTATION",
       "location": {
-        "end_line": 2814,
-        "start_line": 2753
+        "end_line": 2964,
+        "start_line": 2903
       },
       "module": "tools",
       "name": "_feedback_approval_request",
@@ -2497,11 +2550,13 @@
         "contextlib",
         "ctypes",
         "functools",
+        "hashlib",
         "inspect",
         "io",
         "json",
         "os",
         "sys",
+        "threading",
         "tomllib",
         "collections.abc.Callable",
         "pathlib.Path",
@@ -2527,7 +2582,7 @@
   },
   "integrations": [],
   "module": {
-    "content_hash": "sha256:e3edca577150459668f8fbe0aaada24afd008a3a4ad719de02000e4eac875d10",
+    "content_hash": "sha256:5be72ca4275376d2e15e7196c74b863c64b89790c5c42e610bb1ee2e66953715",
     "exports_helpers": {
       "state": "none"
     },
@@ -2543,6 +2598,6 @@
     "version": "0.7.0"
   },
   "schema_version": "3.0.0",
-  "source_hash": "sha256:e3edca5771504596",
+  "source_hash": "sha256:5be72ca4275376d2",
   "transpiler_version": "1.0.0"
 }

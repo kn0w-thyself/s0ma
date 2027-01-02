@@ -1,0 +1,750 @@
+TypeScript experimental binding
+===============================
+
+The installed s0ma CLI can opt in to this private preview. Use it with
+trusted projects. Python stays the default and requires no Node install.
+The parser uses a per-call binding. The resolver consumes symbol evidence
+from the TypeScript analyzer. The parser rejects a column-zero declaration
+inside a template when it cannot safely determine the body boundary.
+
+Requirements
+------------
+
+Use the repository's development environment, Node and npm. The experiment
+was exercised on macOS arm64 with Python 3.11.14, Node 22.20.0 and TypeScript
+7.1.2. Hosted checks cover Linux, macOS and Windows. Support floors
+and interactive Windows desktop behavior still need validation.
+
+From the repository root run
+
+    uv sync --all-packages --all-extras
+    cd experiments/typescript
+    npm ci --ignore-scripts --no-audit --no-fund
+    npm test
+    npm run measure
+
+The Python gate stays Node-free. A separate CI job exercises this binding.
+The private runtime lives in packages/s0ma-core-ts. Its declarations and
+consumer are checked with tsc --strict. The offline test packs it locally,
+installs from the archive into an empty npm cache and starts the built shop
+with Python and compiler commands absent from PATH. No package is published.
+
+The price and refund cases use in-memory providers. Tests exercise guard
+bypass mutations, watcher failures, disabled dispatch and provider rejection.
+The parity test compares the stock Python service graph and inspection
+answers directly with their TypeScript counterparts. Each build keeps its
+own source hashes and host dependencies.
+
+Try the CLI
+-----------
+
+After the setup above, run the following from the repository root with
+its virtual environment active. Use a new directory for shop.
+
+    s0ma new project shop --language typescript --template service
+    cd shop
+    s0ma doctor
+    s0ma check --report-unwatched
+    s0ma build
+    s0ma graph . --detail full --format json
+    s0ma studi0
+
+The viewer is optional. It and the graph command read files without Node.
+A fresh graph shows the same watcher wiring as check --report-unwatched.
+Stale builds withhold that report. Wiring tells you which rule a watcher
+is set up to check. It cannot tell you whether a request passed the check.
+Edit src/catalog_domain.s0ma and refresh to see the stale module, then
+run s0ma build again. A type error points back to the source and leaves
+the previous output intact. Move hand edits out of build before rebuilding.
+
+An intact, warning-free build can be reused when all source files, the
+mode and the tool versions match. Any source edit invalidates the whole
+program. Use s0ma build --no-cache to compile again unconditionally.
+The check command always analyzes current source.
+
+Verify the build without running it
+
+    s0ma verify . --format json
+    s0ma score . --format json
+
+Verify recompiles in a temporary directory and compares the whole output,
+including the manifest. It rejects extra executable files in src or tests.
+It says nothing about files elsewhere in the repository.
+
+On verified projects the TypeScript score uses the same three faculties,
+coverage calculations, gate floors and release debt checks as Python.
+Release diagnostics determine credit even on a development build. Read
+the s0ma-typescript-score@2-experiment report for the breakdown. Unmanaged
+code in src or tests blocks scoring. Python adoption exemptions do not
+apply. Neither command runs tests.
+
+These three commands execute the trusted application. They require an
+explicit Node executable. Pin any of them to the same manifest with
+--expected-build and the sha256:… value from the first report.
+
+    s0ma verify-host --node node --format json
+    s0ma test --node node
+    s0ma examples run src place_order --node node --format json
+
+Look for three tests and an example that prints 750. Check and build
+cover the whole project, including tests. Use one named example at a
+time. The old probe.py and run.py exercise the same implementation.
+
+To check the original shop at release strictness, run these commands before
+adding the next example. Replace DIGEST with the entire sha256:… value in
+the score report. The caller chooses the gate. The mode must match the build.
+
+    s0ma build --mode release
+    s0ma score . --gate-mode release --gate --format json
+    s0ma verify-host --node node --gate-mode release --expected-build DIGEST
+    s0ma test --node node --expected-build DIGEST
+
+The score gate uses the usual mode floors. A host gate checks the matching
+static build and loads its production registrations. A successful import
+alone cannot prove the application's behavior. Keep all results together.
+
+Authoring through MCP
+---------------------
+
+Project status identifies the language, project root and last build digest.
+A digest alone cannot establish freshness. Check the project before building.
+With an explicit project_root, call check and then build_project. For trusted
+execution, pass node="node" and expected_build from build_project's top-level
+build field to verify_host or run_example. For the shop, set example_name
+to "place_order". These calls use the server's Node on PATH. Keep Python
+bootstrap, migration and module scaffolding tools away from Node projects.
+
+Add a documented rule
+---------------------
+
+You can try this in the shop you just built. Create src/shipping_domain.s0ma
+and copy the block below. The module name must match the filename. A module
+lists its imports and exports. A public function names the promise it makes
+and the outcomes it forbids. Write none explicitly for inapplicable fields.
+An unresolved field can use pending("reason") where the spec allows it.
+Strict mode will flag the unfinished work.
+
+Why does a function returning a number say returns: none? TypeScript owns
+the return type. The s0ma field lists named keys in a returned dictionary
+of capabilities. This function returns a scalar, so it has no keys to list.
+Likewise, raises: none says there is no declared link to an EXCEPTION cell.
+The function can still throw a native RangeError. The example checks this.
+Use covered_by for links to declared tests. An example demonstrates behavior
+but does not count as a declared test. Leave expected_exceptions as none
+in this binding.
+
+The four-space margin belongs to s0ma. Inside the function, indent further
+as you would in TypeScript. The guide checks a declaration. The example tests
+what the function actually returns. Either can fail independently.
+
+```s0ma
+module shipping_domain
+    layer: DOMAIN
+    version: 0.1.0
+    intent: "Calculate delivery charges from the order subtotal."
+    exports: [delivery_cents]
+    requires: none
+    uses: none
+    soft_requires: none
+    runtime_only_requires: none
+    deferred_requires: none
+    exports_helpers: none
+
+nerve delivery_cents :: DOMAIN
+    kind: FUNCTION
+    visibility: PUBLIC
+    intent: "Price delivery in cents."
+    expects: "A subtotal in whole cents."
+    guarantees: "Delivery costs 400 cents below 5000 cents and is free from 5000 cents."
+    forbids: "Never quote delivery for a negative subtotal."
+    evaluates_at: FUNCTION_BOUNDARY
+    provides: none
+    returns: none
+    raises: none
+    interface: none
+    latency_ms: none
+    depends_on: none
+    internal: none
+    expected_exceptions: none
+    consumes_via_dict: none
+    declares_attributes: none
+    covered_by: none
+    ---
+    function delivery_cents(subtotal: number): number {
+      if (subtotal < 0) throw new RangeError("negative subtotal");
+      return subtotal >= 5000 ? 0 : 400;
+    }
+
+doc-guide shipping_guide
+    intent: "Explain when delivery becomes free."
+    format: markdown
+    output: docs/shipping_guide.md
+    covers: [nerve::delivery_cents]
+    asserts: [nerve::delivery_cents.visibility == PUBLIC]
+    examples: [example::shipping_boundary]
+    ---
+    At exactly 5000 cents, {{nerve::delivery_cents}} returns zero.
+
+example shipping_boundary
+    intent: "Try both sides of the free delivery threshold and a negative amount."
+    demonstrates: [nerve::delivery_cents]
+    runs_in: standalone
+    ---
+    import { delivery_cents } from "./shipping_domain.mjs";
+    if (delivery_cents(5000) !== 0) throw Error("expected free delivery");
+    if (delivery_cents(4999) !== 400) throw Error("expected 400 cents");
+    try {
+      delivery_cents(-1);
+      throw Error("expected rejection");
+    } catch (error) {
+      if (!(error instanceof RangeError)) throw error;
+    }
+    console.log("shipping ok");
+```
+
+    s0ma check --mode strict
+    s0ma build --mode strict
+    s0ma examples run src shipping_boundary --node node
+
+Expect shipping ok. Change >= to > in delivery_cents and rebuild. The guide
+still describes a public function. Running the example now catches the
+off-by-one error. Restore >= and rebuild before continuing. The preview
+checks documentation references and assertions. It does not render the
+guide to disk.
+
+Installed preview
+-----------------
+
+From the repository root run
+
+    uv run python experiments/typescript/smoke_installed.py
+
+It builds local wheels for core and DSL, packs the runtime and authoring
+tools, and installs the consumers offline outside the checkout. The npm
+cache needs the lockfile dependencies from npm ci. Set S0MA_WHEELHOUSE to
+a directory of locked dependency wheels as CI does, or use a Python cache with
+the dependencies from uv sync. Building wheels may fetch a build backend.
+For manual use, install both wheels in a fresh environment. Install both
+tarballs together with npm install --prefix PREFIX --ignore-scripts.
+Set S0MA_TYPESCRIPT_HOME to the absolute path of that trusted prefix.
+Keep it outside the application. Use matching packages built from one
+revision. No public npm packages or release compatibility are implied.
+
+Each run.py invocation launches an isolated child with a 20-second timeout
+and 64 KiB per output stream. Give --node an executable path to select a
+specific host. Pin a later run with --expected followed by the build digest
+from verify-host. That operation loads production registrations with checks
+enabled. Tests and examples have separate evidence. The experimental JSON
+result is for local use only. A process boundary does not sandbox untrusted
+applications.
+
+The build writes JavaScript, declarations, line maps and a target-aware IR
+envelope. Each example belongs to its declaring module. The Node host checks
+the inventory, build tool versions and dependency order before startup. Keep
+all files together. Rebuilds stage and verify replacements under a sibling
+lock. If interrupted, check that no publisher is running and follow the
+diagnostic to restore the previous output before removing the lock.
+
+Limits
+------
+
+Each project sets type to module and puts language "typescript" and runtime
+"node" under s0ma in package.json. The only supported project settings
+are the defaults for src, tests and build. Modes are migration, dev
+(the default), strict and release.
+Set s0ma.mode in package.json or use --mode strict with new project,
+check or build. Shared checks cover declaration metadata, references
+and documentation assertions. Pending semantic fields warn in dev
+and block strict builds. Changing the configured mode makes an old
+build stale. Release checks public doc and test coverage. The optional
+tsconfig.json is plain JSON. Only compilerOptions matching the virtual
+program are accepted. This avoids loading project plugins or extending the
+input set. The compiler runs with strict TypeScript checking in every mode.
+Set compilerOptions.noUncheckedIndexedAccess to true to include undefined
+in unchecked lookups. This setting is part of the verified build profile.
+Changing it requires a rebuild.
+
+    Declaration           Supported behavior
+    MODEL                 Named interface or type alias, metadata only
+    CONSTANT              Named const with an initializer
+    EXCEPTION             Empty class extending Error
+    helper                Named, module-private function
+    SERVICE               Named function or class (including abstract bases)
+    FUNCTION, ADAPTER     Named function, synchronous or async
+    GANGLION              Local FUNCTION_BOUNDARY part and synchronous verdict
+    TEST                  Named function in the tests tree, run explicitly
+    example               Standalone, checked and executed separately
+    uses                  Project imports, aliases and type-only MODEL and class names
+
+Two optional declarations
+-------------------------
+
+The following declarations can go after the module header in the shipping
+example. Notice the layer on both headers and the exception's schema.
+For a standalone example to import OrderError, also add OrderError to the
+module's exports list. Keep the helper private.
+
+```s0ma
+helper is_free :: DOMAIN
+    intent: "Check whether the subtotal has reached the free delivery threshold."
+    ---
+    function is_free(subtotal: number): boolean {
+      return subtotal >= 5000;
+    }
+
+cell OrderError :: DOMAIN
+    kind: EXCEPTION
+    visibility: PUBLIC
+    intent: "Signal an invalid order subtotal."
+    schema: "message: string"
+    invariants: none
+    covered_by: none
+    ---
+    class OrderError extends Error {}
+```
+
+Use a block helper when a private function needs no registration or edges.
+Call it by name from the same module. Helpers do not create transitive
+component edges. Keep architectural dependencies in registered bodies.
+To link the two declarations to delivery_cents, call is_free for the
+threshold check, replace RangeError with OrderError in the function and
+its example, and put raises: [OrderError] on the nerve. Import OrderError
+in the example alongside delivery_cents. A throw expression alone never
+creates a RAISES edge.
+
+Move a TypeScript rule into a separate project
+---------------------------------------------
+
+Pick a small module whose behavior you can check with existing tests.
+For example, preview a shipping fee calculation, then write a separate
+draft only if the plan identifies the exports you expect.
+
+    s0ma migrate typescript shipping.ts --format json
+    s0ma migrate typescript shipping.ts --output-dir shipping-draft --apply
+    cd shipping-draft
+    s0ma verify .
+    s0ma score . --format json
+
+Preview builds in temporary storage. Both modes compare emitted TypeScript
+declarations and named exports, ignoring the generated registry. Neither
+executes the application. On success the new directory contains src, tests,
+build, package.json and s0ma-migration.json. The receipt records input hashes,
+line numbers and mappings. No existing directory can be the destination.
+The original files stay in place. Discard the draft to undo the trial.
+
+Accept a .ts or .mts file or a directory of modules. Named exported
+functions become FUNCTION nerves, private functions become helpers, and
+interfaces, type aliases and data constants become cells. Constants may use literals
+(including regular expressions), arrays, plain records, earlier data
+constants, primitive arithmetic and string interpolation, and Object.freeze
+on a fresh record or array. Unshadowed Map and Set constructors with data
+arrays and RegExp with primitive arguments are supported. The default scan
+refuses getters, spreads, arbitrary calls and shadowed Object.freeze. Use named relative imports
+with .js or .mjs specifiers. Files must have unique stems after changing
+hyphens to underscores. Registered component names must remain unique
+across modules. The scan excludes .git and node_modules. Unsupported
+code in scope, JSX, external dependencies, directives, top-level effects
+and type errors block conversion. It uses the preview's strict NodeNext
+settings and never loads a project plugin or inherits a tsconfig.
+
+The initial layer is DOMAIN and the mode is migration. Review both, replace
+pending intent and contracts, and check exception and dependency metadata.
+Run the original tests against both versions, including failure cases. Add
+doc references and declared tests before attempting a release build. An API
+match on a draft does not establish behavior or make the rest of a repository
+part of its score.
+
+Migrate an existing Node project
+--------------------------------
+
+Keep the original runnable. Start with a list of files and their roles.
+Select different directories with --source-root lib --test-root checks.
+
+    s0ma migrate typescript app --project --inventory --format json
+    s0ma migrate typescript app --project --inventory --register
+    s0ma migrate typescript app --project --format json
+    s0ma migrate typescript app --project --apply --output-dir app-draft
+    cd app-draft
+    s0ma verify .
+    node --test compat/tests/price.test.mjs
+
+The last command runs trusted code. Substitute an existing test path.
+Neither inventory nor conversion runs your application, install scripts
+or tests. Inventory works without the compiler, including for unsupported
+source. Registration is optional. It creates only .s0ma/typescript-roster.json
+inside the original project. Repeating it is safe. A changed registration
+blocks conversion until you review the differences and move the old
+roster aside. Registration alone creates no declarations or score.
+
+Use src for production .ts, .mts or .cts files and tests for the original
+suite. Source packages may declare type module or commonjs. With no type,
+.ts files use CommonJS. The draft emits ES modules for the s0ma host.
+Colocated .test and .spec files also count as tests. The inventory hashes code outside the roots, root
+configuration and assets under the roots. It excludes .git, .s0ma and
+node_modules. The scan accepts up to 20,000 entries and 64 MiB of inputs,
+with no symlinks. An unsupported production file blocks the entire draft.
+The leaf restrictions above still apply with these additions.
+
+* Nested paths distinguish repeated filenames. Pure relative re-export
+  entry points (barrels) remain in compat. Import the implementation
+  directly inside converted modules.
+* Use locked npm default, named, named type-only and namespace imports. Give a local
+  binding the same meaning across files. For CommonJS sources, use
+  import price = require("price-lib") to preserve the require condition.
+  Raw module.exports assignments and untyped .cjs sources are unsupported.
+  The draft copies the lock and selected dependency files into its own
+  node_modules. It leaves out scripts, test-only package files, assets
+  and unrelated configuration.
+  Review the dependency list before any reinstall or distribution.
+* compat preserves relative test paths and exports only the original API
+  at each .js, .cjs or .mjs path. A CommonJS caller can require the matching
+  entry on Node 22.20.0. The source tsconfig.json can use comments and trailing commas.
+  It can select the same source
+  directory via include and rootDir. Set rootDir explicitly when you
+  specify a relative outDir. Both layouts get compatible entry points.
+  The compatibility package keeps the package name, explicit main, types,
+  typings and exports paths and the order of export conditions. In a
+  type=module package with paired import and require conditions such as
+  ./dist/index.js and ./dist/index.cjs, the latter can forward to the
+  synchronous ESM entry. The two callers then share one instance. Unmatched
+  entries, bin scripts and package-internal imports block conversion.
+  Use your existing test runner for TypeScript tests. Check test
+  fixtures, tooling and import paths before comparing
+  both runs. The receipt lists compatibility hashes at conversion time.
+
+Only the converted src and tests roots count toward s0ma verification and
+scoring. The compat directory is outside them. Run your behavioral checks
+separately before deciding whether to switch over.
+
+Try one part of a larger application
+------------------------------------
+
+When a framework or workspace prevents full conversion, start with the
+modules that can run independently. Review the selected and deferred files.
+
+    s0ma migrate typescript app --project --incremental --format json
+    s0ma migrate typescript app --project --incremental --apply --output-dir slice
+    cd slice
+    s0ma verify .
+
+Incremental mode uses the strict NodeNext preview profile. It leaves the
+application tsconfig, published entry points, original tests and unconverted
+sources in place. It never loads workspace plugins. The separate draft has
+its own package, src and build. Its compat directory maps selected source
+paths to their converted public exports. The receipt lists the original
+file hashes, import rewrites and the reason each deferred source stayed
+behind. A blocked dependency also defers its importers. An empty selection
+cannot be applied. The regular --project mode still requires every source.
+
+If a test or tool reads the original source text, keep that file in the
+app. Repeat --keep-source with exact project-relative inventory paths.
+The receipt lists the requested paths under kept_sources. The selector
+defers imports that still depend on those files after normalization.
+
+    s0ma migrate typescript app --project --incremental --keep-source src/labels.ts
+
+If two otherwise eligible files declare the same component name,
+both stay in the app by default. Keep one explicitly and preview again
+to see whether the other file and its importers can move together.
+Compare the selected paths. Test the original app first, then run the
+same suite with the selected files replaced in a disposable copy.
+
+For a separate runtime comparison, run the original Vitest suite in a
+disposable copy of a trusted ES module app. First run s0ma verify and
+verify-host on the applied incremental draft. Then add the helper to
+the copy's Vite plugins with absolute paths to the copy and draft:
+
+    import { migrationOverlay } from "/path/to/tools/migration-overlay.mjs";
+    const plugin = migrationOverlay(copy, draft, path => console.log("redirect", path));
+
+Use the copy as Vite's root. Start a fresh run after each change. The
+helper checks hashes for the selected source files, facades, draft sources
+and generated modules at startup. It serves re-exports to Vite without
+writing to the app. Confirm which paths were redirected.
+A redirect records a module request. It cannot prove execution or coverage.
+Disk readers and processes outside Vite still see the originals. Separately
+test real replacements before removing any source.
+
+Incremental migration also reads a direct @/* or ~/* mapping to the
+source root from compilerOptions.paths. Use a project-relative baseUrl
+of "." or omit it. Inherited configs, fallback targets and overlapping
+prefix rules require manual review. A re-export file can join the draft
+when all its targets are selected. It stays in compat with no s0ma module.
+A named import type clause may instead point straight to a single provider
+when the checker resolves every name to a directly exported MODEL there.
+The receipt marks that rewrite with typeOnly. Value imports still need
+their original module.
+
+Project migration carries a local noUncheckedIndexedAccess setting through
+the source check and generated tsconfig. For an incremental draft whose
+workspace inherits that setting, pass --checked-indexes explicitly. The
+preview never loads inherited compiler configuration.
+
+Use --type-host with --project to pin the standard libraries. The node
+profile uses ECMAScript and member-declared, locked @types/node when
+available. The browser profile adds DOM types and the neutral profile
+uses ECMAScript alone. Neither automatically includes Node globals.
+The default is ES2022 for these profiles. A matching explicit lib list
+can select ES2020 through ES2022 and optionally DOM and DOM.Iterable.
+The draft records the selection in tsconfig.json. A change invalidates
+the build. Transitive declarations still undergo strict checking.
+The runtime stays Node ESM. Browser globals require an actual browser or
+a caller-provided implementation when executing the code.
+
+For TypeScript authored as ES modules for a bundler, opt into --bundler.
+
+    s0ma migrate typescript app --project --incremental --bundler --format json
+
+The pinned compiler uses Bundler resolution with ESNext by default.
+It also accepts ES2015, ES2020, ES2022 and Preserve in compilerOptions.
+This works even when package.json has no type field. The preview
+records moduleResolution and the static import rewrites. A file import,
+directory index or explicit paths mapping becomes a relative JavaScript
+specifier. Use a literal key or a trailing /* and one or more ordered
+targets under the selected source root. The base is the project directory
+unless baseUrl names the source root. The compiler can split a named
+import type across multiple defining modules, retaining local names.
+Runtime imports never bypass an index file.
+
+The compatibility package and generated code use ES modules. The draft
+must still compile under NodeNext and match its checked public declarations.
+CommonJS inputs, custom conditions, bundler plugins and asset imports
+need a separate migration. Incremental mode reads direct settings only.
+It never loads an inherited tsconfig, executes a bundler or infers which
+browser or native runtime will run the code.
+
+To migrate React components with JSX syntax, use --jsx with --bundler.
+
+    s0ma migrate typescript app --project --incremental --bundler --jsx \
+      --type-host browser --format json
+
+The source inventory can include .tsx and checked .jsx files. Use the
+automatic react-jsx transform, an installed and locked react package,
+and matching declarations. A component can keep its props type, JSX
+body and named export. A final export default Name for an already
+exported function or constant is preserved on the compatibility entry.
+The draft records this alias in defaultExport. A named default function
+keeps just its default export on the compatibility entry. Local consumers
+may import it under a different name. For example, both imports of Panel
+below point to the same function.
+
+    export function Panel(props: { title: string }) {
+      return <section>{props.title}</section>;
+    }
+    export default Panel;
+
+    // In the consumer
+    import Panel, { Panel as NamedPanel } from "./Panel.js";
+
+The generated module declares s0maJsxRuntime as a locked namespace for
+react/jsx-runtime. TypeScript emits the specific helpers it uses. Static
+checks validate these runtime exports and the declaration surface.
+The Node output keeps its .mjs, .mjs.map and .d.mts filenames.
+
+Classic JSX, custom factories, directives, keys after spreads, anonymous
+default exports and unchecked JavaScript require manual work. JSX checks
+do not render the component. Test the converted app with its own renderer
+and a shared React instance before cutover.
+
+To import from another built workspace package, name the root explicitly.
+
+    s0ma migrate typescript packages/app --project --workspace-root . --incremental --format json
+
+Use a root npm v2/v3 lock and workspaces list or a pnpm v9 lock with
+either hoisted or isolated nodeLinker in pnpm-workspace.yaml. The default
+is isolated. Isolated packages need the standard node_modules/.pnpm store
+and registry versions. Use literal member
+directories or a final /*. Only installed dependencies declared by the
+member are eligible. The installed link, lock target and declared member
+must agree. Build trusted members yourself first. Migration never runs
+workspace scripts. It copies JavaScript, declarations and JSON from dist,
+root license and notice files, and the package manifest without scripts.
+Source maps are omitted. Other unsupported dist assets block conversion.
+Review the contents of dist before sharing a draft. Registry dependencies
+are copied from the existing installation. The draft preserves separate physical
+installations, including different versions under the same name. A plugin
+and its host must resolve a required peer to the same instance, even when
+the app only uses that peer through the plugin. An optional dependency or
+peer can be absent. Installed copies must satisfy the range.
+Conversion refuses layouts where a shared package would have to split,
+a missing optional package would become visible, or peer versions conflict.
+For pnpm, the draft records inferred optional wildcard ranges under
+implicitOptionalPeers. The lock must mark the peer optional and the
+manifest must agree or omit the peer with an optional snapshot edge.
+Nested peers and pnpm 11 shortened virtual store names are checked against
+the installed links. A shortened peer list is accepted only when the
+snapshot reproduces its digest. Patches remain unsupported.
+
+The workspace receipt records the member, original input hashes and
+selected package paths. The separate draft includes a package-lock.json
+inventory for offline verification. Keep the staged node_modules with it.
+Do not run npm ci or npm install in the draft. Refresh dependencies in
+the original workspace and regenerate the draft. Verify separately that
+the workspace's built dist files correspond to the intended source.
+
+To separate type dependencies from packages that run, add --split-deps.
+It works with an installed npm project or an explicit npm or pnpm workspace.
+
+    s0ma migrate typescript app --project --incremental --split-deps --format json
+
+A value import keeps its runtime package and the full dependency graph.
+This includes literal lazy loads, optional providers and assets. A package
+reached both ways keeps its runtime role. A package used only in named
+type imports or as a declaration companion can leave its JavaScript,
+binaries and unrelated tools behind. Migration retains its declarations,
+package manifests, standard license and notice files, peers, ambient types
+and dependencies that its declarations may reference. It checks every
+retained installation and the final draft. Ambiguous names can retain
+extra dependencies. Resource limits still apply.
+
+The npm or workspace section of the migration receipt gives each selected
+installation a role, runtime or declarations, and a payload size in bytes.
+omittedDependencies lists removed edges on declaration-only packages.
+unselectedDevDependencies names development dependencies the app did not
+select directly. The generated package-lock.json records the projection
+for offline checks. Reinstall dependencies only in the original project.
+
+If the runtime graph is unsupported, incremental migration can still
+convert a separate file that only imports types from the same package.
+A type check cannot establish that a native module runs in Node.
+
+If npm declarations conflict during selection, the report lists sample
+diagnostics under dependency_blockers. The scan retries without packages
+that supplied invalid declarations. Unresolved conflicts defer all npm
+consumers. With --incremental --bundler --split-deps, an explicit named
+import type can bypass a failing declaration package when the checker
+traces its re-export to the same type in another direct dependency.
+Both roots must have a matching types-first export. The migration
+records the change and hashes both entries under import_rewrites.
+It never changes value imports this way. The final selection always
+gets a separate strict compilation.
+
+Use --classes with --project for named concrete or abstract classes. Each becomes a
+SERVICE with its original constructor, fields and methods. The class has
+one identity. The graph attributes method calls and reads to that service.
+Class declarations retain their order relative to constants. A simple
+named base is supported. Static blocks, computed member names, decorators,
+and watching a constructor as a function are unsupported.
+Review each service contract, especially constructor and method effects.
+
+Use --allow-initializers with --project to keep computed constants such
+as schema factory calls. The receipt lists each additional initializer
+to review by path, line and name. Migration does not execute these calls.
+Importing the draft can run them, including any side effects. Review
+each one before running any code. Entry-point scripts remain unsupported.
+
+For a comparison, run the application's tests on an isolated copy first.
+In a second copy, point just the selected modules at the compatibility
+exports. Check that the same tests ran and that they reached converted
+behavior. Review coverage separately because the original runner may
+measure a forwarding file. The static score applies only to the draft.
+
+A practical way to check the comparison
+----------------------------------------
+
+1. Save a baseline from the existing suite, including suite names, test
+   names, skips, failures and the exit status. Retain neighboring fixtures,
+   workspace dependencies and any checks the runner normally performs.
+2. Run verify and verify-host on the draft. Use the compatibility paths
+   in s0ma-migration.json for the selected files. Re-export named exports
+   from those paths only in a disposable test copy. Keep the original
+   assertions unchanged and compare the full test list after the run.
+3. Check that the runner loaded converted implementations. In another
+   disposable copy, change a result that matters, such as an accepted
+   boundary value, and confirm the intended tests fail. A green suite
+   with no exercised implementation gives no evidence of parity.
+4. For Vitest with V8 coverage, inspect the file list and the raw counts.
+   A glob such as src/**/*.ts may now cover only declarations or forwarding
+   files. In a measurement copy, put the test runner root above both compat
+   and build. For each converted module, restore the embedded TypeScript
+   from build/NAME.mjs.map (sourcesContent[0]) to build/NAME.mts beside
+   the output. Use the module names from the receipt, never source-map
+   paths as write targets. Include those .mjs and .mts files and retarget
+   any per-file thresholds to the mapped sources. Confirm the totals are
+   nonzero. Keep that measurement copy separate from the verified build.
+
+Project conversion accepts named relative imports with .js, .mjs, .cjs
+and explicit TypeScript suffixes. An extensionless relative path can also
+resolve to a local .ts file or index.ts. The compiler rewrites static paths
+in memory, without touching the source. Use explicit paths where workspace
+resolution differs.
+
+Use installed npm packages
+--------------------------
+
+Install dependencies yourself with npm. For example, start with the shop,
+run npm install --ignore-scripts date-fns, and add this property alongside
+language and runtime inside the s0ma object in package.json.
+
+    "imports": {"calendar": "date-fns/addDays"}
+
+Set requires: [calendar] on a module and call calendar.addDays(date, 1)
+in a function. Use s0ma check and s0ma build. A local name without an
+override maps to the same npm name. The alias map supports scoped names
+and exported subpaths. Use a package-lock.json v2 or v3 and keep node_modules
+beside build. Reinstall with npm ci --ignore-scripts before rebuilding.
+
+The compiler checks the installed versions against the lock and declared
+ranges. An npm override outside a declared range is refused.
+It links ES modules without evaluating them and checks declared
+value exports against runtime names. It uses only the selected
+packages' manifests and type declarations in the virtual compiler. It
+hashes the installed files of those packages, including nested or hoisted
+dependencies. The managed host checks these records before importing
+application code. No package files are copied into the build in this mode.
+
+Choose a binding to match the library. For example, these entries inside
+s0ma.imports each bind one name in a module's requires list.
+
+    "paint": {"from":"picocolors","kind":"default"},
+    "parse": {"from":"yaml","kind":"named","name":"parse"},
+    "cache": {"from":"lru-cache","kind":"require"}
+
+A named import type uses {"from":"prices","kind":"type","name":"Price"}.
+The compiler checks the declaration and erases the import. The dependency
+is still pinned. Use the explicit import type clause when every name is a
+type. An inline-only clause can still initialize a package under some
+compiler settings. The default and named forms use Node's import condition. The require form
+uses its require condition and binds the entire exports value. It also
+works for callable module.exports. A string is shorthand for namespace.
+Use a registry alias in dependencies to install two versions side by side.
+Install companion @types packages and @types/node explicitly when needed.
+The compiler includes their locked declarations. Rebuild after upgrading
+the tools because the installed-dependency inventory format has changed.
+
+The output is still ESM. On the pinned Node 22.20.0 a CommonJS caller can
+use require('./build/host.mjs').start({tests:true}) and await its promise.
+CommonJS package scanning follows literal require calls, local JSON and
+statically detectable re-exports. A missing optional dependency must be
+declared and every require of it guarded by try/catch. A .js file without
+an explicit package type can use module syntax on the pinned host.
+Properties assigned at runtime, cyclic
+initialization and the behavior of functions require trusted runtime tests.
+Computed or indirect loaders, native addons, links in a draft, install
+hooks and direct Node builtin bindings are outside the preview.
+The default limits are 256
+packages, 20,000 entries, 16 MiB per file, 128 MiB total and 32 MiB of
+type information. The lock and file hashes detect changes since the build.
+They do not authenticate the initial installation, validate package behavior
+or isolate code at runtime. Run only dependencies you trust.
+
+Without a lockfile or aliases, the original single-file subset still works.
+For example,
+pin prices to "1.0.0" in dependencies, install it separately and put
+requires: [prices] on the module. Use prices.identity(value) in a function.
+The name must be a lowercase unscoped identifier. The installed package
+must be standalone ESM with a matching name and version, index.js,
+index.d.ts, entry points for both files and an MIT or ISC LICENSE file.
+The compiler copies these files into the build with the version. A change
+requires rebuilding. Check redistribution terms yourself. Static analysis
+checks exported names and cannot establish that the JS implements its types.
+No downloads, transitive imports, install scripts or Node builtins.
+
+The model preserves value, none and pending(reason). The compiler refuses
+values for Python dataclass invariants, nonlocal exception references, expected
+exceptions, inline helpers, serves_as, consumes_via_dict, declares_attributes
+and test mocks. It rejects standalone axons. Automated adoption, live
+overlays and arbitrary package managers remain outside this experiment.
+A managed startup verifies a trusted build for drift. It cannot authenticate a hostile replacement. The experimental
+manifest is intentionally incompatible with the Python executable loader.
+Never publish it as a supported schema or feed it to release tooling.

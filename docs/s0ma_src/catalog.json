@@ -1501,6 +1501,20 @@
     },
     {
       "audiences": [
+        "contributor"
+      ],
+      "authority": "",
+      "canonical_source": "experiments/bindings/README.md",
+      "covers": [],
+      "governed_by": [],
+      "id": "doc:guide/experimental-bindings",
+      "kind": "guide",
+      "prose_locator": "experiments/bindings/README.md",
+      "status": "living",
+      "title": "Exploring a Go implementation binding"
+    },
+    {
+      "audiences": [
         "user"
       ],
       "authority": "",
@@ -2907,6 +2921,20 @@
       "prose_locator": "docs/adr/ADR-018-the-runtime-calls-a-ganglion.md",
       "status": "normative",
       "title": "ADR-018: The runtime calls a `FUNCTION_BOUNDARY` ganglion at each call of a part it observes"
+    },
+    {
+      "audiences": [
+        "contributor"
+      ],
+      "authority": "authority:adr/repo.ADR-019",
+      "canonical_source": "docs/adr/ADR-019-implementation-languages.md",
+      "covers": [],
+      "governed_by": [],
+      "id": "doc:normative/adr-019-implementation-languages",
+      "kind": "normative",
+      "prose_locator": "docs/adr/ADR-019-implementation-languages.md",
+      "status": "normative",
+      "title": "ADR-019: Implementation languages"
     },
     {
       "audiences": [

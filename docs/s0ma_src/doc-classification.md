@@ -44,7 +44,7 @@ migration map; the catalog is what the build reads.
 
 | Disposition | Meaning | Count |
 |---|---|---|
-| `normative-current` | Binding today. The PRD, the current DSL spec, the current core spec, accepted ADRs, frozen contracts, and the repo agent contract. | 28 |
+| `normative-current` | Binding today. The PRD, the current DSL spec, the current core spec, accepted ADRs, frozen contracts, and the repo agent contract. | 29 |
 | `living-authored` | Hand-written and actively maintained. Guides, READMEs, runbooks, the changelog. | 63 |
 | `generated` | A rendered output of a generator or the s0ma build. Never hand-edited. | 60 |
 | `mirror` | A byte-for-byte copy of another file in this repo, kept honest by a gate. | 9 |
@@ -52,7 +52,7 @@ migration map; the catalog is what the build reads.
 | `superseded-pointer` | A short stub whose only content is "this moved — go here". | 11 |
 | `working-plan` | Plans, notes, and review records: those under `plans/`, this summary beside the ledger it explains, and the result records of the B-phase spikes under `scripts/spikes/`. | 1 |
 | `non-documentation` | A `.md` file that is test data or test scaffolding, not part of the documentation corpus. | 4 |
-| **Total** | | **200** |
+| **Total** | | **201** |
 
 158 files were tracked at Phase A finalization (the walkthrough pointer stub added at the A5-findings pass is the 156th, and A7's two tester documents — `docs/troubleshooting.md` and `docs/uninstall.md` — are the 157th and 158th); the 159th row was this summary, which the ledger
 classifies in advance of its own commit.
@@ -447,6 +447,9 @@ The decision on how the runtime calls a ganglion
 (`docs/adr/ADR-018-the-runtime-calls-a-ganglion.md`, proposed with its own
 pull request) adds one `normative-current` row. Net: `normative-current`
 27 → 28, total 194 → 195.
+
+[ADR-019](../adr/ADR-019-implementation-languages.md) adds one
+`normative-current` row, bringing that count to 29 and the total to 201.
 
 `audience` is advisory and single-valued (the primary reader): `agent` (coding
 agents), `user` (people using or evaluating s0ma), `contributor` (whoever works

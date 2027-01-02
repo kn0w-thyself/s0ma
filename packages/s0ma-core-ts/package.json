@@ -1,0 +1,32 @@
+{
+  "name": "s0ma-core-ts-local",
+  "version": "0.0.0-experimental",
+  "private": true,
+  "type": "module",
+  "license": "Apache-2.0",
+  "description": "Private Node runtime for the s0ma TypeScript experiment",
+  "exports": {
+    ".": {
+      "types": "./host.d.mts",
+      "default": "./host.mjs"
+    },
+    "./dispatch": {
+      "types": "./dispatch.d.mts",
+      "default": "./dispatch.mjs"
+    },
+    "./inspect": {
+      "types": "./inspect.d.mts",
+      "default": "./inspect.mjs"
+    }
+  },
+  "files": [
+    "host.mjs",
+    "dispatch.mjs",
+    "inspect.mjs",
+    "*.d.mts",
+    "NOTICE"
+  ],
+  "scripts": {
+    "test": "node --test dispatch.test.mjs host.test.mjs inspect.test.mjs"
+  }
+}

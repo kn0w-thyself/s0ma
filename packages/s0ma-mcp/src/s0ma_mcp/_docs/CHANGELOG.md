@@ -11,6 +11,62 @@ Historical entries describe artifacts as they were named at the time.
 
 ## [Unreleased]
 
+### Added
+
+- Experimental TypeScript support for Node ES modules. With the private
+  companion tools installed, try `s0ma new project shop --language typescript`.
+  Check and build the service, inspect freshness with graph or studi0, and
+  choose an explicit Node host for tests, examples or host verification.
+  Rebuilds protect hand edits and the previous output on compilation failure.
+  The preview includes module-local helpers, declared exceptions and
+  source maps with embedded TypeScript. Import typed ES modules and
+  CommonJS packages from an installed npm v2 or v3 lockfile, including
+  scoped packages, subpaths, registry aliases and companion declarations.
+  Preview a leaf with `s0ma migrate typescript SOURCE`. Add `--project` to
+  inventory a Node package, optionally register it in place and convert
+  supported modules together. Applying compares emitted declarations and
+  creates a separate draft with pending contracts, compatibility entry
+  points for ES modules and CommonJS, and copies of existing test sources.
+  Projects can preserve published paths through rootDir and outDir.
+  Use `--project --incremental` to draft a subset with all of its local
+  dependencies and list the reasons for deferring other files. The preview
+  now supports type aliases as type-only MODEL cells, local directory
+  imports and explicit TypeScript paths. Incremental drafts can also use
+  direct source-root aliases, locked npm packages and re-export files.
+  Review computed constants with the opt-in `--allow-initializers` flag.
+  Preserve paired ESM and CommonJS entry points and checked indexed access.
+  Pass `--checked-indexes` when a workspace inherits this setting. The
+  generated registry no longer exposes private types in declarations.
+  Add `--classes` to migrate named classes as services, preserving abstract
+  bases, constructor identity, private fields, inheritance and initialization order.
+  Use `--workspace-root` with an npm or pnpm member to copy selected
+  locked dependencies into an independent draft. Named type-only package
+  imports are checked and erased. Workspace migration preserves peer identity
+  and nested versions. Use `--bundler` for ES module sources with compiler
+  path aliases, then check the generated NodeNext entry points. The
+  resolver verifies nested pnpm peers and shortened pnpm 11 store names.
+  Select Node, browser or neutral type libraries with `--type-host`.
+  Use `--bundler --jsx` for React TSX and checked JSX, including named
+  components also exported as the default. Verify the emitted helpers
+  against the installed automatic runtime. Use `--split-deps` to keep
+  declaration-only imports separate from runtime packages and omit
+  unrelated tooling from npm and pnpm migration drafts. Incremental
+  bundler conversion can trace explicit type re-exports to direct
+  dependencies. Keep files that source checks inspect with repeatable
+  `--keep-source`, or try a draft with the experimental Vite overlay.
+  Static verification rebuilds without executing the application. Verified
+  projects use the Python scoring policy in a versioned TypeScript report. Authoring MCP
+  can check and build TypeScript, then run trusted examples and verify
+  a Node host with an explicit build digest.
+  Python stays the default. See [setup and limits](experiments/typescript/README).
+
+### Fixed
+
+- Python now derives constructor dependencies only for known MODEL, ENUM,
+  CONFIG and EXCEPTION cells. Imported functions, attribute calls and shadowed
+  names no longer create phantom type dependencies. Cached builds refresh
+  consumers when an imported component changes kind.
+
 ## [0.26.1] — 2026-12-15
 
 ### Added

@@ -5,7 +5,7 @@
 | **Product** | s0ma — software self-knowledge platform |
 | **Document** | `references/s0ma-prd.md` |
 | **Status** | Living document — canonical alignment reference for developers and coding agents |
-| **Version** | 1.26 (2026-12-13) |
+| **Version** | 1.27 (2026-12-31) |
 | **Owner** | Rob (kn0wthyself) |
 | **Applies to** | The consolidated `s0ma` monorepo: `s0ma-lang-core`, `s0ma-lang-dsl`, `s0ma-lang-mcp`, `s0ma-lang-studi0` |
 | **Related** | `plans/complete/s0ma-new-consolidation-1.md` (how we get here) · package docs under `packages/*/docs/` |
@@ -93,7 +93,11 @@ interoception and metacognition realised by the interoception verifier and the q
 surfaces respectively; all three are first-class and grow together. The faculties are a *capability*
 axis; the products below are a *packaging* axis — distinct dimensions, not the same three.
 
-s0ma realises this with four layered products in one repo, one version, one philosophy:
+Behavioral architecture is independent of implementation language. A project chooses
+one binding. Python remains the supported path. TypeScript for Node ES modules is an
+experimental second binding under [ADR-019](../docs/adr/ADR-019-implementation-languages.md).
+
+The Python distribution realises this with four layered products in one repo:
 
 | Layer | Package | What it does | Enforcement moment |
 |---|---|---|---|
@@ -160,7 +164,8 @@ language queries) for overviews, impact analysis, dead-code reports, and doc-cov
   drift, contract gaps, dead code) are detected mechanically and gate CI. We do not ship
   warnings that everyone learns to ignore — strictness modes exist so that `release` mode can
   be absolute.
-- **P-4 — Determinism everywhere.** Same input → byte-identical output: emitted Python, IR,
+- **P-4 — Determinism everywhere.** For a fixed target, source, settings, dependency
+  inputs and tools, require byte-identical code, IR,
   rendered docs, source maps. No timestamps, no random IDs in artifacts. Determinism is what
   makes drift *detectable* (byte-compare) and agents *reliable* (reproducible loops).
 - **P-5 — Designed for two readerships.** Every surface serves humans *and* LLMs: human-readable
@@ -172,6 +177,9 @@ language queries) for overviews, impact analysis, dead-code reports, and doc-cov
 - **P-7 — Earliest enforcement wins.** Push every rule as early as it can live: grammar > parse
   > semantic validation > import hook > runtime verifier. Later layers are backstops, not the
   primary defense.
+  Guard irreversible effects before attempting them. Distinguish a declared prohibition,
+  static wiring, a loaded evaluator and an observed verdict. An observer reports. A watched
+  violation fails the call with verification and dispatch enabled. Neither undoes effects.
 - **P-8 — Incremental adoption is a feature.** Strictness modes and migration tooling
   (`migrate-layout`, `migrate-ext`, the Python-to-`.s0ma` migration guide) are product surface,
   not afterthoughts. Brownfield users must have a stepwise path. *(v1.12)* That path covers code
@@ -197,7 +205,7 @@ language queries) for overviews, impact analysis, dead-code reports, and doc-cov
   Renaming any of these is a major-version event with a migration tool, never a casual refactor.
 - **INV-3 — File extensions.** DSL sources are `.s0ma`; compiled IR is `.s0ma.json`; source
   maps are `.s0ma.map`; the build manifest is `build.s0ma.json`.
-- **INV-4 — Lockstep versioning.** All packages in the monorepo share one version, one root
+- **INV-4 — Lockstep versioning.** All Python distributions share one version, one root
   CHANGELOG (Keep-a-Changelog + SemVer), one git tag (`v<version>`). Pre-1.0, minor versions may
   break with a changelog notice; post-1.0, SemVer is binding and breaking changes require a
   major bump plus migration tooling.
@@ -225,6 +233,16 @@ language queries) for overviews, impact analysis, dead-code reports, and doc-cov
   import inside emitted modules is tracked as the runtime-free-emission design round.)*
 
 ---
+
+### Implementation language guarantees (v1.27)
+
+- **P-4, INV-5.** Common cases must agree on normalized behavioral outcomes. Keep
+  host exceptions, paths, locations and artifact digests specific to each build.
+- **INV-2, INV-4, INV-8, INV-9.** Preserve existing Python imports, independent
+  installation and lockstep releases. A separate Apache-2.0 Node runtime must declare
+  the supported build versions and release pairing. Test strict TypeScript compilation,
+  cross-host behavior and installed consumers. Neither deployment requires authoring
+  tools or a model service.
 
 ## 7. Functional requirements
 
@@ -663,6 +681,26 @@ commercial settings rather than requirements, and this document does not state t
 
 ---
 
+### 7.8 Experimental binding requirements (v1.27)
+
+These requirements scope the Python-specific mechanisms above to Python and
+define the corresponding obligations for TypeScript.
+
+- **FR-CORE-3, 7, 9.** Keep Python hooks and bootstrap. Managed Node startup validates
+  artifacts before dynamic imports, excludes tests from production, and checks registrations
+  and export identity against IR before serving. Direct file imports have no such guarantee.
+  Examples run explicitly in isolated children.
+- **FR-DSL-3 through 7.** Share resolution, diagnostics and deterministic IR. Emit checked
+  JavaScript, declarations where needed and maps back to authored source. Static commands
+  may run trusted offline analyzers and must never load the application. Release evidence
+  must describe the same build.
+- **P-8, FR-DSL-8.** Retain Python adoption tooling. TypeScript stays experimental until
+  static discovery, an explicit perimeter, in-place registration, conversion, API comparison
+  and an independently tested migration work.
+- **FR-MCP, FR-STUDI0.** CLI, editor and authoring tools must agree on the project and
+  target and refuse unsupported actions. studi0 consumes the shared graph. A graph alone
+  supplies no evidence of host readiness.
+
 ## 8. Non-functional requirements (NFR)
 
 - **NFR-1 — Quality gates (binding, amended v1.2).** mypy `--strict` on `s0ma-lang-core`; ruff on
@@ -795,15 +833,16 @@ commercial settings rather than requirements, and this document does not state t
 
 ---
 
+**NFR-7 and NFR-8, tooling amendment (v1.27).** Allow pinned Node tools for TypeScript
+and its CI. Python use stays Node-free and the studi0 frontend stays build-free. Require
+native Linux, macOS and Windows coverage, installed and offline tests, and Apache-2.0
+licensing before release. No npm name, minimum Node version or publication is approved.
+
 ## 9. Non-goals (current horizon)
 
-1. **Languages other than Python** as transpilation targets or host runtimes — for the current
-   horizon only. *(Amended v1.15, owner ruling 2026-10-14: expanding to other languages is on the
-   development roadmap and will be examined; this line records what the product does not do
-   today, not a decision never to. Today a part written in another language is declared from the
-   Python side as a reference — an `integration` naming an outside system, an `ADAPTER` nerve
-   wrapping a call to it, a `CONSTANT` cell carrying a file verbatim — so it is in the model and
-   in the dependency graph even though s0ma does not compile it.)*
+1. **Other implementation targets and mixed-host builds.** Allow Python and experimental
+   TypeScript on Node ESM, one target per project. A repository may contain both.
+   Represent external systems with integrations and adapters.
 2. **An LLM inside s0ma.** No bundled model calls; s0ma is the substrate agents stand on (P-6).
    *(v1.24)* The add-on of FR-COM-6 forwards and can record the requests a user's own application
    makes to its model provider, and makes no model call of its own; s0ma still bundles none and
@@ -914,3 +953,4 @@ commercial settings rather than requirements, and this document does not state t
 | 1.24 | 2026-12-06 | Owner rulings of 2026-12-06. **Installed views:** new FR-STUDI0-11 lets another installed package add a view to studi0, shown under its own tab beside the graph, as data and never as code studi0 runs: an entry point and a `view.json` read once at launch, the package never imported, three read-only routes with their limits, and a Content-Security-Policy on every response that confines every page studi0 serves to studi0 itself. FR-STUDI0-2, -3, -7 and -8 each gain one sentence so that they stay true beside it: an installed view is not the graph and not a graph contract, the policy is part of being local-first, and a view's files are served rather than embedded. With no view installed, studi0 behaves exactly as before. **A separately sold add-on:** the owner's decision that a subscription's first purchase beyond the channel is s0ma c0ntext tools, a closed-source add-on built and sold from its own repository, is recorded where it bears on this one. §7.5's v1.23 note is scoped to the surfaces this repository ships, its opening paragraph names the add-on beside the open source and the channel and scopes its sentence on distributions that run unconditionally to the ones this repository ships, and it names the add-on as the first answer to what a subscription buys beyond the channel, leaving the rest of that question open. The lapse note adds that a lapse stops the add-on's own tools and nothing else. FR-COM-1 adds that the entitlement service also answers whether the add-on may run, through the existing key check, and that the add-on, not this document, specifies how it uses it. FR-COM-2 binds every distribution this repository ships without exception, and names the add-on's online check of its own subscription as the one exception outside the repository, with no offline grace. New FR-COM-6 states the boundary as requirements on this repository: the open packages never import, require or look for the add-on, carry no entitlement code for it, and behave identically whether it is installed, absent or refused, apart from studi0 showing its view; it reaches studi0 only through FR-STUDI0-11, a lapse stops only its own tools, it never becomes a run-time dependency of a built application, and its refusals follow FR-COM-3. NFR-6 records that the add-on's own network use belongs to the add-on and that no package here gains network, credential or proxy code for it. NFR-8 says that every distribution this repository ships is complete and Apache-2.0, that nothing in them is withheld or switched off for the add-on, and that one closed add-on is sold beside them; the words "not open core" are withdrawn from it. Non-goal 2 says that the add-on forwards and can record a user's own requests to a model provider and makes no model call of its own. No principle and no invariant changes. |
 | 1.25 | 2026-12-10 | Owner ruling of 2026-12-10, in his words: "let the service issues a feedback token with no key and no account", and "I want this included in the next version we push". Since v1.23 no surface offers a license key, and under FR-FB-5 as written only a license key could obtain a feedback token, so every feedback surface drafted the report and pointed to the public issue tracker. **FR-FB-5:** a machine obtains its token with no command, no key and no account the first time its person approves a report; the token belongs to a device identifier with nothing about the person or the machine behind it, and its life extends while it is in use; no feedback surface mentions a license key or behaves differently by how its token was obtained; tokens issued to released clients keep working. **NFR-6's feedback exception** now names the three kinds of request the feedback function may make (obtaining the token, sending an approved report, listing or deleting one's own reports), each only inside something the person asked for and none in the background or at installation. **NFR-8's distribution paragraph** no longer says that sending a report needs an account; the channel, the keyed installer and the keyed enrolment are still offered by no surface, and §7.5's note on license keys is unchanged. §7.7's preamble names the contract's revision r7 and ADR-004 Amendment 1. FR-FB-10 and FR-FB-11 do not change. No principle and no invariant changes. |
 | 1.26 | 2026-12-13 | Owner ruling of 2026-12-13, in his words: "I agree with your recommendations, and go ahead with the s0ma edits (but make sure we keep it stable; we're going to do a public stable release and before this component goes out)". **A view's worker:** FR-STUDI0-11 gains schema `s0ma-studi0-view@2`, which adds one optional `worker`, `http://127.0.0.1:<port>`, where the contributing package's own process listens; the answers under `/views/{name}/assets/` of a view that names a worker carry the same Content-Security-Policy with `connect-src 'self' <worker>` added, so that view's page can also reach its worker and nothing else. FR-STUDI0-7 says so in one sentence. The last rule of FR-STUDI0-11 now reads that a view adds no file studi0 writes, and that studi0 never starts, checks or calls a worker, since what a worker does belongs to its package; the words "no model call and no network access" are withdrawn from that rule, and that sentence replaces them. studi0 still answers `GET` only and writes nothing. Every other answer keeps the policy of v1.24, and with no view, or only views under `s0ma-studi0-view@1`, studi0 answers exactly as before. **Non-goal 2** adds that, at the user's own ask, the add-on of FR-COM-6 can also send a recorded request again, on the user's own key; s0ma still bundles no model call and makes none. FR-COM-6 does not change: the `worker` key serves any view, the open packages never look for the add-on, and the add-on reaches studi0 only through FR-STUDI0-11. No principle and no invariant changes. |
+| 1.27 | 2026-12-31 | Owner approval of ADR-019 and the experimental TypeScript binding. Scope Python mechanisms, require common behavioral evidence and keep projects single-target. |

@@ -1284,12 +1284,6 @@
         "target": "studi0_state::Studi0Session"
       },
       {
-        "origin": "constructor_call",
-        "relation": "TYPE_USES",
-        "source": "studi0_server::create_server",
-        "target": "studi0_state::create_session"
-      },
-      {
         "origin": "constant_reference",
         "relation": "READS",
         "source": "studi0_server::create_server",
@@ -1308,24 +1302,6 @@
         "target": "studi0_state::Studi0Session"
       },
       {
-        "origin": "constructor_call",
-        "relation": "TYPE_USES",
-        "source": "studi0_server::route_request",
-        "target": "studi0_state::graph_document"
-      },
-      {
-        "origin": "constructor_call",
-        "relation": "TYPE_USES",
-        "source": "studi0_server::route_request",
-        "target": "studi0_state::read_snapshot"
-      },
-      {
-        "origin": "constructor_call",
-        "relation": "TYPE_USES",
-        "source": "studi0_server::route_request",
-        "target": "studi0_state::state_document"
-      },
-      {
         "origin": "constant_reference",
         "relation": "READS",
         "source": "studi0_server::route_request",
@@ -1338,34 +1314,10 @@
         "target": "studi0_views::ViewRegistry"
       },
       {
-        "origin": "constructor_call",
-        "relation": "TYPE_USES",
-        "source": "studi0_server::route_request",
-        "target": "studi0_views::view_asset_answer"
-      },
-      {
-        "origin": "constructor_call",
-        "relation": "TYPE_USES",
-        "source": "studi0_server::route_request",
-        "target": "studi0_views::view_document_answer"
-      },
-      {
-        "origin": "constructor_call",
-        "relation": "TYPE_USES",
-        "source": "studi0_server::route_request",
-        "target": "studi0_views::views_document"
-      },
-      {
         "origin": "function_signature",
         "relation": "TYPE_USES",
         "source": "studi0_server::view_policy",
         "target": "studi0_views::ViewRegistry"
-      },
-      {
-        "origin": "constructor_call",
-        "relation": "TYPE_USES",
-        "source": "studi0_server::view_policy",
-        "target": "studi0_views::is_worker_address"
       }
     ],
     "verification": []

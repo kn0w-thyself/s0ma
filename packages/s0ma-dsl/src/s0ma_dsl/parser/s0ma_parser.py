@@ -67,11 +67,7 @@ from s0ma_dsl.ast_nodes.nodes import (
 )
 from s0ma_dsl.config import StrictnessMode, get_severity
 from s0ma_dsl.errors import S0maParseError, S0maSemanticError
-from s0ma_dsl.parser.body_extractor import (
-    extract_body,
-    validate_body,
-    validate_example_body,
-)
+from s0ma_dsl.parser.binding import PYTHON, BodyBinding
 from s0ma_dsl.parser.prose_parser import parse_prose
 from s0ma_dsl.semantic_state import (
     CODE_FIELDS,
@@ -6894,12 +6890,13 @@ def parse_s0ma(
     mode: StrictnessMode = StrictnessMode.DEV,
     *,
     _allow_legacy_semantic_omissions: bool = False,
+    _binding: BodyBinding = PYTHON,
 ) -> S0maModule:
     """Parse a ``.s0ma`` source string into a ``S0maModule`` AST.
 
     This is the main entry point for the parser. It splits the source
     into declaration blocks, parses field values, and builds AST nodes.
-    Then extracts and validates Python bodies.
+    Then extracts and validates bodies using the selected binding.
 
     Args:
         source: The full text content of a .s0ma file.
@@ -6912,246 +6909,12 @@ def parse_s0ma(
     Raises:
         S0maParseError: On any syntax or structural error.
     """
-    # Phase 1: split into raw declarations
-    raw_decls = _split_declarations(source, filename)
-    _prepare_semantic_markers(
-        raw_decls,
-        filename,
-        allow_legacy_omissions=_allow_legacy_semantic_omissions,
+    module, _ = parse_s0ma_with_warnings(
+        source, filename, mode,
+        _allow_legacy_semantic_omissions=_allow_legacy_semantic_omissions,
+        _binding=_binding,
     )
-
-    if not raw_decls:
-        raise S0maParseError(
-            code="PARSE_ERROR",
-            message="Empty .s0ma file — no declarations found.",
-            file=filename,
-            line=1,
-            column=1,
-            severity="error",
-            remediation="Every .s0ma file must begin with a module declaration.",
-        )
-
-    # First declaration must be a module (FR-02)
-    if raw_decls[0].decl_type != "module":
-        raise S0maParseError(
-            code="PARSE_ERROR",
-            message=(
-                f"File must begin with a module declaration, "
-                f"found '{raw_decls[0].decl_type}' instead."
-            ),
-            file=filename,
-            line=raw_decls[0].start_line,
-            column=1,
-            severity="error",
-            remediation="Add a 'module <name>' declaration at the top of the file.",
-        )
-
-    # Build module
-    module_decl = _build_module(raw_decls[0], filename)
-
-    # Build component declarations
-    nerves: list[NerveDecl] = []
-    cells: list[CellDecl] = []
-    ganglia: list[GanglionDecl] = []
-    tests: list[TestDecl] = []
-    axons: list[StandaloneAxonDecl] = []
-    # POST-4b (0.15.0): inline helpers declared in the module header's
-    # ``helpers:`` field are materialised here so they live in the same
-    # list as the block-form helpers. Source order is preserved by
-    # processing inline helpers (declared in the module header, which
-    # is always raw_decls[0]) before the subsequent declarations.
-    helpers: list[HelperDecl] = list(_build_inline_helpers(
-        raw_decls[0], module_decl.layer, filename,
-    ))
-    integrations: list[IntegrationDecl] = []
-    doc_refs: list[DocRefDecl] = []
-    doc_guides: list[DocGuideDecl] = []
-    examples: list[ExampleDecl] = []
-    _pending_prose_diagnostics: list[S0maParseError | S0maSemanticError] = []
-
-    for raw in raw_decls[1:]:
-        if raw.decl_type == "nerve":
-            nerves.append(_build_nerve(raw, filename))
-        elif raw.decl_type == "cell":
-            cells.append(_build_cell(raw, filename))
-        elif raw.decl_type == "ganglion":
-            ganglia.append(_build_ganglion(raw, filename))
-        elif raw.decl_type == "test":
-            tests.append(_build_test(raw, filename))
-        elif raw.decl_type == "axon":
-            axons.append(_build_axon(raw, filename))
-        elif raw.decl_type == "helper":
-            helpers.append(_build_helper(raw, filename))
-        elif raw.decl_type == "integration":
-            integrations.append(_build_integration(raw, filename))
-        elif raw.decl_type == "doc_ref":
-            doc_refs.append(_build_doc_ref(raw, filename, module_decl.name))
-        elif raw.decl_type == "doc_guide":
-            guide, guide_diagnostics = _build_doc_guide(
-                raw, filename, module_decl.name, mode,
-            )
-            doc_guides.append(guide)
-            _pending_prose_diagnostics.extend(guide_diagnostics)
-        elif raw.decl_type == "example":
-            examples.append(_build_example(raw, filename, module_decl.name))
-        elif raw.decl_type == "module":
-            raise S0maParseError(
-                code="PARSE_ERROR",
-                message="Multiple module declarations found — only one per file is allowed.",
-                file=filename,
-                line=raw.start_line,
-                column=1,
-                severity="error",
-                remediation=(
-                    "Remove the extra module declaration. "
-                    "Each .s0ma file has exactly one module."
-                ),
-            )
-
-    # Phase 3: Body extraction, canonicalisation, and validation.
-    #
-    # F1 (feedback 5–6 follow-up): bodies are dedented exactly once here.
-    # Each declaration's ``body`` (or ``python_body`` for examples) is
-    # replaced with the canonical, Python-ready dedented form returned by
-    # :func:`extract_body`; the original raw text is preserved on
-    # ``raw_body`` (or ``raw_python_body``) for diagnostics. Every
-    # downstream consumer (validator, codegen, IR, derived edges, source
-    # map, doc subsystem) reads the canonical value directly — no
-    # secondary dedent.
-    #
-    # Body validation errors are collected; the first hard error is raised.
-    # Prose diagnostics collected during _build_doc_guide flow in first so
-    # release-mode promotion of POSSIBLE_UNRESOLVED_REFERENCE fires at the
-    # same collection point as body-level findings. The description-line
-    # reports (``UNKNOWN_FIELD``, ``UNRECOGNIZED_LINE``) join them here for
-    # the same reason: their severity ladders with the mode.
-    body_starts = _body_start_lines(raw_decls)
-    body_errors: list[S0maParseError | S0maSemanticError] = [
-        *_check_declaration_lines(raw_decls, filename, mode),
-        *_pending_prose_diagnostics,
-    ]
-
-    for i, nerve in enumerate(nerves):
-        if nerve.body is not None:
-            start = _body_start_line(nerve, "nerve", body_starts)
-            body_info = extract_body(nerve.body, filename, start)
-            nerves[i] = _dc_replace(
-                nerve, body=body_info.dedented_text, raw_body=body_info.source_text,
-            )
-            body_errors.extend(validate_body(
-                body_info, "nerve", nerve.name, nerve.kind,
-                filename, start, mode,
-            ))
-
-    for i, cell in enumerate(cells):
-        if cell.body is not None:
-            start = _body_start_line(cell, "cell", body_starts)
-            body_info = extract_body(cell.body, filename, start)
-            cells[i] = _dc_replace(
-                cell, body=body_info.dedented_text, raw_body=body_info.source_text,
-            )
-            body_errors.extend(validate_body(
-                body_info, "cell", cell.name, cell.kind,
-                filename, start, mode,
-            ))
-
-    for i, ganglion in enumerate(ganglia):
-        if ganglion.body is not None:
-            start = _body_start_line(ganglion, "ganglion", body_starts)
-            body_info = extract_body(ganglion.body, filename, start)
-            ganglia[i] = _dc_replace(
-                ganglion, body=body_info.dedented_text, raw_body=body_info.source_text,
-            )
-            body_errors.extend(validate_body(
-                body_info, "ganglion", ganglion.name, None,
-                filename, start, mode,
-            ))
-
-    for i, test in enumerate(tests):
-        if test.body is not None:
-            start = _body_start_line(test, "test", body_starts)
-            body_info = extract_body(test.body, filename, start)
-            tests[i] = _dc_replace(
-                test, body=body_info.dedented_text, raw_body=body_info.source_text,
-            )
-            body_errors.extend(validate_body(
-                body_info, "test", test.name, None,
-                filename, start, mode,
-            ))
-
-    for i, helper in enumerate(helpers):
-        if helper.body is not None:
-            start = _body_start_line(helper, "helper", body_starts)
-            body_info = extract_body(helper.body, filename, start)
-            # POST-4a (0.15.0): reconcile body_kind from the AST-derived
-            # BodyType (``CLASS`` vs ``FUNCTION``) so the canonical value
-            # always matches the validator's classification. Inline
-            # helpers (POST-4b) are always functions and the provisional
-            # value already reflects that.
-            from s0ma_dsl.parser.body_extractor import BodyType as _BodyType
-            reconciled_kind = (
-                "class" if body_info.body_type == _BodyType.CLASS
-                else "function"
-            )
-            if helper.inline:
-                # POST-4b: inline helpers carry a single-line body
-                # already in canonical form. Preserve the original raw
-                # text on ``raw_body`` (already set at materialisation
-                # time) so diagnostics still see the source-form body.
-                helpers[i] = _dc_replace(
-                    helper,
-                    body=body_info.dedented_text,
-                    body_kind=reconciled_kind,
-                )
-            else:
-                helpers[i] = _dc_replace(
-                    helper,
-                    body=body_info.dedented_text,
-                    raw_body=body_info.source_text,
-                    body_kind=reconciled_kind,
-                )
-            body_errors.extend(validate_body(
-                body_info, "helper", helper.name, None,
-                filename, start, mode,
-            ))
-
-    for i, example in enumerate(examples):
-        start = _body_start_line(example, "example", body_starts)
-        body_info = extract_body(example.python_body, filename, start)
-        examples[i] = _dc_replace(
-            example,
-            python_body=body_info.dedented_text,
-            raw_python_body=body_info.source_text,
-        )
-        body_errors.extend(validate_example_body(
-            body_info, example.name, filename, start, mode,
-        ))
-
-    # M-14 (POST-10f): refine ``BARE_IMPORT`` remediation text now
-    # that the module-header ``uses:`` / ``requires:`` sets are
-    # built. Idempotent: only ``BARE_IMPORT`` diagnostics are
-    # touched, and the refinement only fires when the original
-    # message would have been confusing for the author.
-    _refine_bare_imports(body_errors, module_decl)
-
-    # Raise the first hard error (severity == "error") if any
-    for err in body_errors:
-        if err.severity == "error":
-            raise err
-
-    return _finalize_semantic_states(S0maModule(
-        module=module_decl,
-        nerves=tuple(nerves),
-        cells=tuple(cells),
-        ganglia=tuple(ganglia),
-        tests=tuple(tests),
-        axons=tuple(axons),
-        helpers=tuple(helpers),
-        integrations=tuple(integrations),
-        doc_refs=tuple(doc_refs),
-        doc_guides=tuple(doc_guides),
-        examples=tuple(examples),
-    ), raw_decls)
+    return module
 
 
 @component(
@@ -7171,6 +6934,7 @@ def parse_s0ma_with_warnings(
     mode: StrictnessMode = StrictnessMode.DEV,
     *,
     _allow_legacy_semantic_omissions: bool = False,
+    _binding: BodyBinding = PYTHON,
 ) -> tuple[S0maModule, list[S0maParseError | S0maSemanticError]]:
     """Parse a ``.s0ma`` source string, returning warnings alongside the AST.
 
@@ -7298,11 +7062,11 @@ def parse_s0ma_with_warnings(
     for i, nerve in enumerate(nerves):
         if nerve.body is not None:
             start = _body_start_line(nerve, "nerve", body_starts)
-            body_info = extract_body(nerve.body, filename, start)
+            body_info = _binding.extract(nerve.body, filename, start)
             nerves[i] = _dc_replace(
                 nerve, body=body_info.dedented_text, raw_body=body_info.source_text,
             )
-            body_errors.extend(validate_body(
+            body_errors.extend(_binding.validate(
                 body_info, "nerve", nerve.name, nerve.kind,
                 filename, start, mode,
             ))
@@ -7310,11 +7074,11 @@ def parse_s0ma_with_warnings(
     for i, cell in enumerate(cells):
         if cell.body is not None:
             start = _body_start_line(cell, "cell", body_starts)
-            body_info = extract_body(cell.body, filename, start)
+            body_info = _binding.extract(cell.body, filename, start)
             cells[i] = _dc_replace(
                 cell, body=body_info.dedented_text, raw_body=body_info.source_text,
             )
-            body_errors.extend(validate_body(
+            body_errors.extend(_binding.validate(
                 body_info, "cell", cell.name, cell.kind,
                 filename, start, mode,
             ))
@@ -7322,11 +7086,11 @@ def parse_s0ma_with_warnings(
     for i, ganglion in enumerate(ganglia):
         if ganglion.body is not None:
             start = _body_start_line(ganglion, "ganglion", body_starts)
-            body_info = extract_body(ganglion.body, filename, start)
+            body_info = _binding.extract(ganglion.body, filename, start)
             ganglia[i] = _dc_replace(
                 ganglion, body=body_info.dedented_text, raw_body=body_info.source_text,
             )
-            body_errors.extend(validate_body(
+            body_errors.extend(_binding.validate(
                 body_info, "ganglion", ganglion.name, None,
                 filename, start, mode,
             ))
@@ -7334,11 +7098,11 @@ def parse_s0ma_with_warnings(
     for i, test in enumerate(tests):
         if test.body is not None:
             start = _body_start_line(test, "test", body_starts)
-            body_info = extract_body(test.body, filename, start)
+            body_info = _binding.extract(test.body, filename, start)
             tests[i] = _dc_replace(
                 test, body=body_info.dedented_text, raw_body=body_info.source_text,
             )
-            body_errors.extend(validate_body(
+            body_errors.extend(_binding.validate(
                 body_info, "test", test.name, None,
                 filename, start, mode,
             ))
@@ -7346,7 +7110,7 @@ def parse_s0ma_with_warnings(
     for i, helper in enumerate(helpers):
         if helper.body is not None:
             start = _body_start_line(helper, "helper", body_starts)
-            body_info = extract_body(helper.body, filename, start)
+            body_info = _binding.extract(helper.body, filename, start)
             # POST-4a (0.15.0): reconcile body_kind from the AST-derived
             # BodyType (``CLASS`` vs ``FUNCTION``) so the canonical value
             # always matches the validator's classification. Inline
@@ -7374,20 +7138,20 @@ def parse_s0ma_with_warnings(
                     raw_body=body_info.source_text,
                     body_kind=reconciled_kind,
                 )
-            body_errors.extend(validate_body(
+            body_errors.extend(_binding.validate(
                 body_info, "helper", helper.name, None,
                 filename, start, mode,
             ))
 
     for i, example in enumerate(examples):
         start = _body_start_line(example, "example", body_starts)
-        body_info = extract_body(example.python_body, filename, start)
+        body_info = _binding.extract(example.python_body, filename, start)
         examples[i] = _dc_replace(
             example,
             python_body=body_info.dedented_text,
             raw_python_body=body_info.source_text,
         )
-        body_errors.extend(validate_example_body(
+        body_errors.extend(_binding.validate_example(
             body_info, example.name, filename, start, mode,
         ))
 

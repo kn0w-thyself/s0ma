@@ -1,0 +1,37 @@
+module ordering_application
+    layer: APPLICATION
+    version: 0.1.0
+    intent: "Ordering application service: turns a product and a quantity into a priced order, orchestrating the catalog domain."
+    uses: [catalog_domain.Product, catalog_domain.price_of]
+    exports: [submit_order]
+
+    requires: none
+    soft_requires: none
+    runtime_only_requires: none
+    deferred_requires: none
+    exports_helpers: none
+nerve submit_order :: APPLICATION
+    kind: SERVICE
+    visibility: PUBLIC
+    intent: "Place an order for a quantity of a product and return the priced result."
+    expects: "A Product and a positive integer quantity."
+    guarantees: "Returns a dict with the sku, quantity, and total_cents; propagates RangeError for a non-positive quantity."
+    forbids: none
+    evaluates_at: FUNCTION_BOUNDARY
+    depends_on:
+        catalog_domain.price_of: {relation: CALLS, carries: "product + quantity to price", coupling: LOOSE}
+    provides: none
+    returns: none
+    raises: none
+    interface: none
+    latency_ms: none
+    internal: none
+    expected_exceptions: none
+    consumes_via_dict: none
+    declares_attributes: none
+    covered_by: none
+    ---
+    function submit_order(product: Product, quantity: number) {
+      const total_cents = price_of(product, quantity);
+      return { sku: product.sku, quantity, total_cents };
+    }

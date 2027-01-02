@@ -136,6 +136,7 @@ class DerivedEdgeAnalyzer:
         ns: NamespaceService | None = None,
         *,
         constant_targets: frozenset[str] | None = None,
+        constructor_targets: frozenset[str] = frozenset(),
     ) -> tuple[list[DerivedEdge], list[S0maSemanticError]]:
         """Derive all RAISES, TYPE_USES, READS and CALLS edges and detect conflicts.
 
@@ -152,6 +153,8 @@ class DerivedEdgeAnalyzer:
             constant of another module derives a READS edge too. The
             build passes the set it has from parsing every module;
             without it only the module's own constants are read.
+        constructor_targets:
+            Canonical ids of constructable imports confirmed by the project.
 
         Returns
         -------
@@ -171,7 +174,7 @@ class DerivedEdgeAnalyzer:
 
         # Derive TYPE_USES edges from function signature annotations
         type_uses_edges, type_uses_errors = self._derive_type_uses_edges(
-            module, ns
+            module, ns, constructor_targets
         )
         edges.extend(type_uses_edges)
         errors.extend(type_uses_errors)
@@ -398,6 +401,7 @@ class DerivedEdgeAnalyzer:
         self,
         module: S0maModule,
         ns: NamespaceService,
+        constructor_targets: frozenset[str],
     ) -> tuple[list[DerivedEdge], list[S0maSemanticError]]:
         """Derive TYPE_USES edges from function signatures and constructor calls.
 
@@ -411,7 +415,12 @@ class DerivedEdgeAnalyzer:
         edges: list[DerivedEdge] = []
         errors: list[S0maSemanticError] = []
 
-        cell_names = _collect_cell_names(module)
+        cell_names = {c.name for c in module.cells if c.kind in CONSTRUCTABLE_KINDS}
+        for use in module.module.uses:
+            local = use.alias or use.qualified_name.rsplit(".", 1)[-1]
+            entry = ns.lookup_component_ref(local)
+            if entry is not None and entry.canonical_name in constructor_targets:
+                cell_names.add(local)
 
         decls_with_bodies: list[NerveDecl | GanglionDecl] = []
         decls_with_bodies.extend(module.nerves)
@@ -683,58 +692,42 @@ def _bound_names(tree: ast.AST) -> set[str]:
 # ---------------------------------------------------------------------------
 
 
-def _collect_cell_names(module: S0maModule) -> set[str]:
-    """Collect names of cells that represent constructable types.
+CONSTRUCTABLE_KINDS = frozenset({Kind.MODEL, Kind.EXCEPTION, Kind.ENUM, Kind.CONFIG})
 
-    Returns local cell names (kinds: MODEL, EXCEPTION, ENUM, CONFIG)
-    and uses-imported names that likely refer to cells. Only cell-like
-    kinds are included — CONSTANT and TYPE cells are not constructable.
+
+def imported_cell_targets(
+    module: S0maModule | None,
+    project_modules: dict[str, S0maModule] | None,
+) -> tuple[frozenset[str], frozenset[str]]:
+    """Return known constant and constructor ids for just this module's imports.
+
+    Unknown imports supply no kind evidence. Use the same facts for analysis
+    and cache invalidation, even when only the provider's source changed.
     """
-    constructable_kinds = frozenset({
-        Kind.MODEL, Kind.EXCEPTION, Kind.ENUM, Kind.CONFIG,
-    })
-    names: set[str] = set()
-    for cell in module.cells:
-        if cell.kind in constructable_kinds:
-            names.add(cell.name)
-    # Uses entries that reference cells — we include all uses names
-    # since we can't determine kind from the entry alone. The caller
-    # verifies via namespace lookup that the name is a real component.
-    for use in module.module.uses:
-        local = use.alias or use.qualified_name.rsplit(".", 1)[-1]
-        names.add(local)
-    return names
+    constants: set[str] = set()
+    constructors: set[str] = set()
+    if module and project_modules:
+        imports = {use.qualified_name for use in module.module.uses}
+        for owner in {name.rpartition(".")[0] for name in imports}:
+            provider = project_modules.get(owner)
+            if provider is None:
+                continue
+            for cell in provider.cells:
+                if f"{owner}.{cell.name}" not in imports:
+                    continue
+                if cell.kind == Kind.CONSTANT:
+                    constants.add(f"{owner}::{cell.name}")
+                elif cell.kind in CONSTRUCTABLE_KINDS:
+                    constructors.add(f"{owner}::{cell.name}")
+    return frozenset(constants), frozenset(constructors)
 
 
 def _extract_constructor_type_uses(
     body: str,
     cell_names: set[str],
 ) -> set[str]:
-    """Extract TYPE_USES candidates from constructor calls in body code.
-
-    Scans all ``ast.Call`` nodes for targets matching known cell names.
-    Only direct ``Name(...)`` calls are matched — attribute-chain calls
-    like ``module.Cell(...)`` are matched by their root attribute.
-    """
-    if not body or not body.strip():
-        return set()
-
-    # F1 (feedback 5–6 follow-up): ``body`` is the canonical column-0
-    # form from the AST. No secondary dedent.
-    try:
-        tree = ast.parse(body)
-    except SyntaxError:
-        return set()
-
-    names: set[str] = set()
-    for node in ast.walk(tree):
-        if isinstance(node, ast.Call):
-            if isinstance(node.func, ast.Name):
-                if node.func.id in cell_names:
-                    names.add(node.func.id)
-            elif isinstance(node.func, ast.Attribute) and node.func.attr in cell_names:
-                names.add(node.func.attr)
-    return names
+    """Only direct calls to unshadowed, known constructable names count."""
+    return _extract_free_name_calls(body) & cell_names
 
 
 def _extract_annotation_names(body: str) -> set[str]:
@@ -822,6 +815,7 @@ def analyze_derived_edges(
     filename: str = "<unknown>",
     ns: NamespaceService | None = None,
     constant_targets: frozenset[str] | None = None,
+    constructor_targets: frozenset[str] = frozenset(),
 ) -> tuple[list[DerivedEdge], list[S0maSemanticError]]:
     """Derive RAISES, TYPE_USES, READS and CALLS edges and detect conflicts.
 
@@ -840,6 +834,8 @@ def analyze_derived_edges(
         constants derive READS edges too; see
         :meth:`DerivedEdgeAnalyzer.analyze`. CALLS edges need no project
         view: they join a body to the nerves and ganglia of its own module.
+    constructor_targets:
+        Canonical ids of constructable imports confirmed by the project.
 
     Returns
     -------
@@ -847,4 +843,7 @@ def analyze_derived_edges(
         The derived edges and any conflict errors/warnings.
     """
     analyzer = DerivedEdgeAnalyzer(mode=mode, filename=filename)
-    return analyzer.analyze(module, ns=ns, constant_targets=constant_targets)
+    return analyzer.analyze(
+        module, ns=ns, constant_targets=constant_targets,
+        constructor_targets=constructor_targets,
+    )

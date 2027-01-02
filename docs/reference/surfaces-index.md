@@ -2,13 +2,13 @@
 
 This page is generated. Every line below is read from s0ma itself when the documentation is built, so editing it here would be undone by the next build — the place to make a change is the thing being described.
 
-s0ma serves 276 capabilities across 9 channels. Each row names one of them: what it is called, the id the model addresses it by, what it does, what calling it touches, and whether the model can point at the code behind it. 96 of the 276 reach a registered component; the rest carry a written reason instead, and both are listed with their reasons in `docs/_generated/inventory-surfaces.json`.
+s0ma serves 277 capabilities across 9 channels. Each row names one of them: what it is called, the id the model addresses it by, what it does, what calling it touches, and whether the model can point at the code behind it. 97 of the 277 reach a registered component; the rest carry a written reason instead, and both are listed with their reasons in `docs/_generated/inventory-surfaces.json`.
 
 Effects are read from the thing itself wherever the thing declares them: `none`, `read`, `write`, `network`, `subprocess`, `credential`, `approval`. Where a capability declares nothing, the row says so rather than guessing.
 
 ## Command line
 
-44 of the 276. Channel: `cli`.
+45 of the 277. Channel: `cli`.
 
 | Name | Id | What it does | Effects | Binding |
 | --- | --- | --- | --- | --- |
@@ -42,10 +42,11 @@ Effects are read from the thing itself wherever the thing declares them: `none`,
 | s0ma feedback submit | `cli:s0ma/feedback/submit` | Show a saved draft again and send it if you approve | approval, network, read, write | exception |
 | s0ma graph | `cli:s0ma/graph` | Emit dependency graph data for a module or project | read | bound |
 | s0ma inspect | `cli:s0ma/inspect` | Query the self-model of a compiled module or project | read | bound |
-| s0ma migrate | `cli:s0ma/migrate` | Plan or apply a versioned source-grammar migration. | read | bound |
+| s0ma migrate | `cli:s0ma/migrate` | Preview or apply a grammar migration or TypeScript conversion. | read | bound |
 | s0ma migrate-ext | `cli:s0ma/migrate-ext` | One-shot migration from the pre-2.0.0 letter-o extension family to .s0ma / .s0ma.json / .s0ma.map (build manifest build.s0ma.json): renames files, rewrites the legacy [tool.*] config table to [tool.s0ma], and removes legacy cache directories. Idempotent; refuses to overwrite existing targets. | read, write | bound |
 | s0ma migrate-layout | `cli:s0ma/migrate-layout` | One-shot migration: clean legacy __s0ma_cache__/ and per-layer subdirs from the project's build directory, then run a fresh `s0ma build`. Idempotent. | read, write | bound |
 | s0ma migrate grammar | `cli:s0ma/migrate/grammar` | Materialise explicit semantic state. Dry-run by default; use --apply for an atomic whole-project rewrite. | read, write | exception |
+| s0ma migrate typescript | `cli:s0ma/migrate/typescript` | Preview a TypeScript module or project as a separate s0ma draft (experimental). | read, write | bound |
 | s0ma new | `cli:s0ma/new` | Scaffold a new .s0ma file from a template, or initialize a whole project (`s0ma new project <dir>`) | read, write | bound |
 | s0ma score | `cli:s0ma/score` | Self-knowledge score: a single number + a three-faculty breakdown for a s0ma project (text or --format json). | read | bound |
 | s0ma studi0 | `cli:s0ma/studi0` | Serve the studi0 viewer for a built s0ma project on loopback | network, read, subprocess, write | bound |
@@ -59,13 +60,13 @@ Effects are read from the thing itself wherever the thing declares them: `none`,
 
 ## Tools an agent can call
 
-27 of the 276. Channel: `mcp_tool`.
+27 of the 277. Channel: `mcp_tool`.
 
 | Name | Id | What it does | Effects | Binding |
 | --- | --- | --- | --- | --- |
 | adopt_file | `mcp:tool/adopt_file` | When migrating old Python, record it as interim roster debt. | write | bound |
-| build_project | `mcp:tool/build_project` | After check is clean, build the complete configured project. | write | bound |
-| check | `mcp:tool/check` | After editing intent or code, validate before building. | read | bound |
+| build_project | `mcp:tool/build_project` | Build the configured project. TypeScript returns a build digest for explicit execution. | write | bound |
+| check | `mcp:tool/check` | Check Python or TypeScript before building. TypeScript checks the full project without executing application code. | read | bound |
 | check_health | `mcp:tool/check_health` | Get the system's current health status and anomalies. | not declared | exception |
 | describe_server | `mcp:tool/describe_server` | When you do not know which s0ma surface fits, ask the server. | read | bound |
 | describe_system | `mcp:tool/describe_system` | Get a natural language overview of the system architecture. | not declared | exception |
@@ -82,18 +83,18 @@ Effects are read from the thing itself wherever the thing declares them: `none`,
 | learn_s0ma | `mcp:tool/learn_s0ma` | Ask s0ma one question about s0ma, and get a short answer back. | read | bound |
 | migrate_ext | `mcp:tool/migrate_ext` | When legacy extension names remain, preview and apply their migration. | write | bound |
 | prepare_feedback | `mcp:tool/prepare_feedback` | Write up feedback about s0ma for the user to review — read-only. | read | bound |
-| project_status | `mcp:tool/project_status` | When landing in a tree or diagnosing it, orient in one call. | read | bound |
+| project_status | `mcp:tool/project_status` | Identify a Python or TypeScript project. TypeScript reports mode, build digest and next steps. | read | bound |
 | query_system | `mcp:tool/query_system` | Ask a natural language question about the system. | not declared | exception |
-| run_example | `mcp:tool/run_example` | When documentation claims behavior, run its executable example. | subprocess, write | bound |
+| run_example | `mcp:tool/run_example` | Run a trusted example. TypeScript requires one example_name, node and expected_build. | subprocess, write | bound |
 | scaffold_module | `mcp:tool/scaffold_module` | When starting new behavior, create a valid intent-first component. | write | bound |
 | submit_feedback | `mcp:tool/submit_feedback` | Ask the user to approve this exact feedback data, then send it. | approval, network, write | bound |
 | suggest_fix | `mcp:tool/suggest_fix` | Given an anomaly description, suggest how to fix it. | not declared | exception |
 | transpile | `mcp:tool/transpile` | When iterating on one source, emit its Python, IR, and source map. | write | bound |
-| verify_host | `mcp:tool/verify_host` | After static checks pass, prove imports in the app's real Python. | approval, subprocess, write | bound |
+| verify_host | `mcp:tool/verify_host` | Verify imports in a trusted Python or Node host. TypeScript requires node and expected_build. | approval, subprocess, write | bound |
 
 ## Resources an agent can read
 
-24 of the 276. Channel: `mcp_resource`.
+24 of the 277. Channel: `mcp_resource`.
 
 | Name | Id | What it does | Effects | Binding |
 | --- | --- | --- | --- | --- |
@@ -124,7 +125,7 @@ Effects are read from the thing itself wherever the thing declares them: `none`,
 
 ## Prompts an agent can start from
 
-5 of the 276. Channel: `mcp_prompt`.
+5 of the 277. Channel: `mcp_prompt`.
 
 | Name | Id | What it does | Effects | Binding |
 | --- | --- | --- | --- | --- |
@@ -136,7 +137,7 @@ Effects are read from the thing itself wherever the thing declares them: `none`,
 
 ## The studi0 viewer
 
-8 of the 276. Channel: `studi0`.
+8 of the 277. Channel: `studi0`.
 
 | Name | Id | What it does | Effects | Binding |
 | --- | --- | --- | --- | --- |
@@ -151,7 +152,7 @@ Effects are read from the thing itself wherever the thing declares them: `none`,
 
 ## The self-description interface
 
-14 of the 276. Channel: `rest`.
+14 of the 277. Channel: `rest`.
 
 | Name | Id | What it does | Effects | Binding |
 | --- | --- | --- | --- | --- |
@@ -172,7 +173,7 @@ Effects are read from the thing itself wherever the thing declares them: `none`,
 
 ## Project settings
 
-19 of the 276. Channel: `config`.
+19 of the 277. Channel: `config`.
 
 | Name | Id | What it does | Effects | Binding |
 | --- | --- | --- | --- | --- |
@@ -198,7 +199,7 @@ Effects are read from the thing itself wherever the thing declares them: `none`,
 
 ## Reports s0ma can make
 
-126 of the 276. Channel: `diagnostic`.
+126 of the 277. Channel: `diagnostic`.
 
 | Name | Id | What it does | Effects | Binding |
 | --- | --- | --- | --- | --- |
@@ -331,7 +332,7 @@ Effects are read from the thing itself wherever the thing declares them: `none`,
 
 ## The Python interface
 
-9 of the 276. Channel: `python`.
+9 of the 277. Channel: `python`.
 
 | Name | Id | What it does | Effects | Binding |
 | --- | --- | --- | --- | --- |

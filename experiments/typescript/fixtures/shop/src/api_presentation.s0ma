@@ -1,0 +1,41 @@
+module api_presentation
+    layer: PRESENTATION
+    version: 0.1.0
+    intent: "The service's request boundary: validate an inbound order request and hand it to the ordering application service."
+    uses: [catalog_domain.Product, ordering_application.submit_order]
+    exports: [handle_order_request]
+
+    requires: none
+    soft_requires: none
+    runtime_only_requires: none
+    deferred_requires: none
+    exports_helpers: none
+nerve handle_order_request :: PRESENTATION
+    kind: ADAPTER
+    visibility: PUBLIC
+    intent: "Translate an inbound (product, quantity) request into a priced order response at the service boundary."
+    expects: "A Product and a quantity that may have come from an untrusted caller."
+    guarantees: "Returns the priced order dict on success, or an {error: ...} dict when the request is invalid."
+    forbids: "Never let a RangeError reach its caller; an invalid request comes back as an error dict instead."
+    evaluates_at: SUBSYSTEM
+    depends_on:
+        ordering_application.submit_order: {relation: CALLS, carries: "validated product + quantity", coupling: LOOSE}
+    provides: none
+    returns: none
+    raises: none
+    interface: none
+    latency_ms: none
+    internal: none
+    expected_exceptions: none
+    consumes_via_dict: none
+    declares_attributes: none
+    covered_by: none
+    ---
+    function handle_order_request(product: Product, quantity: number) {
+      try {
+        return submit_order(product, quantity);
+      } catch (error) {
+        if (error instanceof RangeError) return { error: error.message };
+        throw error;
+      }
+    }

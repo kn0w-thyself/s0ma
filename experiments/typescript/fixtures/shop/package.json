@@ -1,0 +1,9 @@
+{
+  "name": "s0ma-shop-fixture",
+  "private": true,
+  "type": "module",
+  "s0ma": {
+    "language": "typescript",
+    "runtime": "node"
+  }
+}

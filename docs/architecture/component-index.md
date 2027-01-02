@@ -6,7 +6,7 @@ Every component s0ma registers about itself: 205 of them, across 4 distributions
 
 By layer: 74 framework, 69 application, 62 presentation. 119 of the 205 declare themselves public and 75 declare no visibility at all, which is the honest answer for a component registered from hand-written Python: visibility is a field of the s0ma language, and a Python registration has nowhere to put one.
 
-This page describes the build stamped `sha256:d8e9084657949279` at version `0.26.1`. The same rows in a form a program can read, with the reading each fact came from, are in [`docs/_generated/inventory-components.json`](../_generated/inventory-components.json).
+This page describes the build stamped `sha256:e75286e561a6197d` at version `0.26.1`. The same rows in a form a program can read, with the reading each fact came from, are in [`docs/_generated/inventory-components.json`](../_generated/inventory-components.json).
 
 ## Contents
 
@@ -153,7 +153,7 @@ This page describes the build stamped `sha256:d8e9084657949279` at version `0.26
 | `component:s0ma_mcp.tools.scaffold_module_tool` | function | presentation | public | Emits a minimal known-valid .s0ma module skeleton from the DSL's own template and validates it with check before returning |
 | `component:s0ma_mcp.tools.submit_feedback_tool` | function | presentation | public | Proves the report it was handed is the one prepare_feedback produced, obtains the user's own approval through the client's approval interaction, and only then sends it (when this machine has no feedback token, the engine obtains one at that moment, so nothing is requested before approval), saving a local draft on every other outcome so nothing a user wrote is ever lost and nothing they did not approve is ever sent |
 | `component:s0ma_mcp.tools.transpile_tool` | function | presentation | public | Compiles .s0ma source (one file or directory) into .py plus .s0ma.json IR plus .s0ma.map artifacts via the DSL pipeline |
-| `component:s0ma_mcp.tools.verify_host_tool` | function | presentation | public | Explicitly executes each built production module under the host application's selected Python and reports interpreter, dependency, and isolated import evidence without pretending project code is sandboxed |
+| `component:s0ma_mcp.tools.verify_host_tool` | function | presentation | public | Explicitly executes built production modules under the selected Python or Node host and reports interpreter, dependency, and isolated import evidence without pretending project code is sandboxed |
 
 ## s0ma-lang-studi0
 

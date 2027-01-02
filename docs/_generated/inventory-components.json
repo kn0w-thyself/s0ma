@@ -1040,7 +1040,7 @@
     {
       "distribution": "s0ma-lang-mcp",
       "id": "component:s0ma_mcp.tools.verify_host_tool",
-      "intent": "Explicitly executes each built production module under the host application's selected Python and reports interpreter, dependency, and isolated import evidence without pretending project code is sandboxed",
+      "intent": "Explicitly executes built production modules under the selected Python or Node host and reports interpreter, dependency, and isolated import evidence without pretending project code is sandboxed",
       "kind": "FUNCTION",
       "layer": "PRESENTATION",
       "read_from": "packages/s0ma-mcp/src/s0ma_mcp/_built/*.s0ma.json",
@@ -1879,7 +1879,7 @@
   "readings": [
     {
       "components": 38,
-      "content_sha256": "cf924f32e22781e3db751ad3a88223dc0ce0860fe82b15b9d239630ba89f9fc3",
+      "content_sha256": "4a25c524ce9772b78b4c2441b2e2ec3efc62592426af49a9180b9fa97ce309d5",
       "source": "packages/s0ma-mcp/src/s0ma_mcp/_built/*.s0ma.json"
     },
     {
@@ -1902,6 +1902,6 @@
   "source": {
     "model_schema": "s0ma-docs-model@1",
     "release_version": "0.26.1",
-    "snapshot_hash": "sha256:d8e9084657949279"
+    "snapshot_hash": "sha256:e75286e561a6197d"
   }
 }

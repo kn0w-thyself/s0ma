@@ -120,8 +120,12 @@ def _selected_roles(roles: tuple[str, ...]) -> tuple[str, ...]:
 
 
 def _read_ir(build_dir: Path, entry: ModuleManifestEntry) -> dict[str, Any]:
+    from s0ma_dsl.ir.inspection import inspection_model
+
     ir_path = build_dir / entry.ir
     raw = json.loads(ir_path.read_text(encoding="utf-8"))
+    if isinstance(raw, dict):
+        raw = inspection_model(raw)
     if not isinstance(raw, dict) or raw.get("schema_version") != "3.0.0":
         raise ValueError(
             f"Canonical IR at {ir_path} is not s0ma-ir@3. "

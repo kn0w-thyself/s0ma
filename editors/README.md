@@ -157,3 +157,14 @@ and the declaration-header regexes in
 `packages/s0ma-dsl/src/s0ma_dsl/parser/s0ma_parser.py`. If a declaration type
 is added to the spec, `test_editor_grammar.py` fails until the grammar's three
 declaration rules and the body-fence `end` pattern learn the new keyword.
+
+## TypeScript projects
+
+Choose the alternate [s0ma (TypeScript) grammar](s0ma-typescript.tmLanguage.json)
+for the workspace and register its scope as `source.s0ma.typescript` in
+an editor with TypeScript highlighting. It has no automatic file association.
+Select it explicitly for the project's `.s0ma` files. Python remains the
+default. As with Python, the grammar also treats fenced guide prose as code.
+
+To refresh the derived grammar run `python editors/generate_typescript.py --write`.
+Run without the flag to check for drift.

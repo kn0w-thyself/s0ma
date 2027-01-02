@@ -57,10 +57,13 @@ from s0ma_dsl.adopt.model import BASELINE_FILENAME
 from s0ma_dsl.adoption import ADOPTED_FILENAME
 from s0ma_dsl.codegen.build_manifest import MANIFEST_FILENAME
 from s0ma_dsl.discovery import iter_visible_files
+from s0ma_dsl.ir.inspection import inspection_model
 from s0ma_dsl.ir.schema import validate_ir_schema_version
 
 if TYPE_CHECKING:
+    from s0ma_dsl.ast_nodes.nodes import S0maModule
     from s0ma_dsl.codegen.build_manifest import BuildManifest
+    from s0ma_dsl.codegen.watches_resolver import ResolvedWatches
     from s0ma_dsl.project import S0maProject
 
 __all__ = [
@@ -183,6 +186,7 @@ class _ScanContext:
     manifest_dir: Path
     project_root: Path | None
     project: S0maProject | None = None
+    typescript: bool = False
 
 
 def _has_tool_s0ma_table(pyproject: Path) -> bool:
@@ -212,6 +216,28 @@ def _resolve_scan_context(target: Path) -> _ScanContext:
        mechanism) and scanned; the project root anchors relative paths.
     3. Any other directory — scanned as-is, exactly as before.
     """
+    # A configured TS project and its build directory use the same read-only
+    # inventory. Never invoke the Python bootstrap or Node during graph reads.
+    folder = target if target.is_dir() else target.parent
+    candidates = (folder, folder.parent) if folder.name == "build" else (folder,)
+    for candidate in candidates:
+        if not (candidate / "package.json").is_file():
+            continue
+        from s0ma_dsl.targets import discover_target
+        from s0ma_dsl.typescript.compiler import project as ts_project
+
+        try:
+            selected = discover_target(candidate, explicit=True)
+            if selected and selected.language == "typescript":
+                root = ts_project(candidate)
+                output = root / "build"
+                if target.is_file() and target.parent.resolve() != output:
+                    raise ValueError("Select IR inside the configured TypeScript build.")
+                return _ScanContext(
+                    target if target.is_file() else output, output, root, typescript=True
+                )
+        except (ValueError, OSError) as exc:
+            raise IRReadError(candidate, exc) from exc
     if target.is_dir() and _has_tool_s0ma_table(target / "pyproject.toml"):
         from s0ma_dsl.errors import S0maProjectNotFound
         from s0ma_dsl.project import S0maProject
@@ -365,9 +391,7 @@ def _collect_freshness(
     never drift from the recording.
     """
     from s0ma_dsl.codegen.build_manifest import (
-        BuildManifest,
         ManifestSchemaError,
-        compute_file_hash,
         load_manifest,
     )
 
@@ -381,6 +405,13 @@ def _collect_freshness(
         if project_root is not None
         else _derive_project_root(manifest_dir, manifest)
     )
+
+    return inventory_freshness(manifest, root)
+
+
+def inventory_freshness(manifest: BuildManifest, root: Path) -> dict[str, Any]:
+    """Compare an already validated read-only inventory to its authored sources."""
+    from s0ma_dsl.codegen.build_manifest import BuildManifest, compute_file_hash
 
     stale: list[str] = []
     for entry in manifest.modules:
@@ -528,29 +559,79 @@ def _collect_ganglion_watchers(
 
 def _make_ganglion_watchers(project: S0maProject, mode: Any) -> dict[str, Any]:
     """Parse the project's sources and make the block from them."""
-    from s0ma_dsl.codegen.observes_resolver import ProjectContext
-    from s0ma_dsl.codegen.watch_report import (
-        WATCH_REPORT_NOT_MADE,
-        ganglion_watches,
-        prohibition_watches,
-        watch_report_payload,
-    )
+    from s0ma_dsl.codegen.watch_report import WATCH_REPORT_NOT_MADE
     from s0ma_dsl.project_sources import read_project_modules
 
     found = read_project_modules(project, mode)
     if not found.complete:
         return _watchers_not_made(WATCH_REPORT_NOT_MADE)
-    context = ProjectContext(modules=list(found.modules.values()))
     filenames = {
         name: _project_relative(str(path), project.root)
         for name, path in found.files.items()
     }
-    block = watch_report_payload(
-        prohibition_watches(found.modules, context, filenames)
+    return source_watchers(found.modules, filenames)
+
+
+def source_watchers(
+    modules: dict[str, S0maModule], filenames: dict[str, str],
+    *, bound: dict[str, ResolvedWatches] | None = None,
+) -> dict[str, Any]:
+    """Report declaration-level wiring. Runtime observations are separate evidence."""
+    from s0ma_dsl.codegen.observes_resolver import ProjectContext
+    from s0ma_dsl.codegen.watch_report import (
+        ganglion_watches,
+        prohibition_watches,
+        watch_report_payload,
     )
+
+    context = ProjectContext(modules=list(modules.values()))
+    block = watch_report_payload(prohibition_watches(modules, context, filenames, bound=bound))
     block["ganglia"] = [
-        each.to_dict() for each in ganglion_watches(found.modules, context)
+        each.to_dict() for each in ganglion_watches(modules, context, bound=bound)
     ]
+    return block
+
+
+def _typescript_watchers(root: Path, status: dict[str, Any]) -> dict[str, Any]:
+    """Reparse only the exact source set of a verified, fresh build, without Node."""
+    from s0ma_dsl.codegen.build_manifest import compute_file_hash
+    from s0ma_dsl.codegen.watch_report import WATCH_REPORT_NOT_MADE
+    from s0ma_dsl.config import StrictnessMode
+    from s0ma_dsl.errors import S0maError
+    from s0ma_dsl.typescript.compiler import parse, source_files, watcher_bindings
+
+    if status.get("status") != "fresh":
+        return _watchers_not_made(WATCHERS_NOT_FRESH)
+    try:
+        manifest = (root / "build" / MANIFEST_FILENAME).read_bytes()
+        data = json.loads(manifest)
+        key = ("typescript", compute_file_hash(manifest))
+        made = _WATCHERS_MADE.get(str(root))
+        if made and made[0] == key:
+            return copy.deepcopy(made[1])
+        mode = StrictnessMode(data["mode"])
+        expected = {e["source"]: e["source_hash"] for e in data["modules"]}
+        modules = {}
+        filenames = {}
+        for path in source_files(root):
+            relative = path.relative_to(root).as_posix()
+            text = path.read_text(encoding="utf-8")
+            if compute_file_hash(text) != expected.pop(relative, None):
+                return _watchers_not_made(WATCHERS_NOT_FRESH)
+            module = parse(text, relative, mode=mode)
+            name = module.module.name
+            if name != path.stem or name in modules:
+                return _watchers_not_made(WATCH_REPORT_NOT_MADE)
+            modules[name] = module
+            filenames[name] = relative
+        if expected:
+            return _watchers_not_made(WATCHERS_NOT_FRESH)
+        block = source_watchers(modules, filenames, bound=watcher_bindings(modules))
+    except (OSError, ValueError, KeyError, TypeError, S0maError):
+        return _watchers_not_made(WATCH_REPORT_NOT_MADE)
+    if len(_WATCHERS_MADE) >= _WATCHERS_KEPT:
+        _WATCHERS_MADE.clear()
+    _WATCHERS_MADE[str(root)] = (key, copy.deepcopy(block))
     return block
 
 
@@ -576,7 +657,7 @@ def _load_ir(path: Path) -> dict[str, Any]:
         raise IRReadError(path, exc) from exc
     if not isinstance(raw, dict):  # pragma: no cover - defensive
         raise IRReadError(path, TypeError("IR document is not a JSON object"))
-    data: dict[str, Any] = raw
+    data = inspection_model(raw)
     validate_ir_schema_version(data)
     return data
 
@@ -616,6 +697,16 @@ def collect_graph(
         )
 
     context = _resolve_scan_context(target)
+    ts_status = None
+    if context.typescript and context.project_root is not None:
+        from s0ma_dsl.typescript.compiler import freshness as ts_freshness
+
+        if not context.manifest_dir.exists():
+            raise NoIRArtifactsError(f"No TypeScript build at: {target}")
+        try:
+            ts_status = ts_freshness(context.project_root, context.manifest_dir)
+        except (OSError, ValueError) as exc:
+            raise IRReadError(context.manifest_dir, exc) from exc
     ir_files = discover_ir_files(context.ir_root)
     if not ir_files:
         raise NoIRArtifactsError(f"No .s0ma.json files found at: {target}")
@@ -725,12 +816,14 @@ def collect_graph(
     if want_full:
         graph["components"] = dict(sorted(components.items()))
         graph["modules"] = [modules[name] for name in sorted(modules)]
-        freshness = _collect_freshness(
+        freshness = ts_status or _collect_freshness(
             context.manifest_dir, context.project_root
         )
         if freshness is not None:
             graph["freshness"] = freshness
-        if context.project is not None:
+        if ts_status is not None and context.project_root is not None and target.is_dir():
+            graph["ganglion_watchers"] = _typescript_watchers(context.project_root, ts_status)
+        elif context.project is not None:
             graph["ganglion_watchers"] = _collect_ganglion_watchers(
                 context.project, freshness, context.manifest_dir
             )

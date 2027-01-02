@@ -1751,3 +1751,72 @@ class TestInBandTeaching:
         lines = led.splitlines()
         assert lines[0] == "File already exists: foo.s0ma"
         assert lines[-1].lower().startswith("warning")
+
+
+@pytest.mark.parametrize("nested", [True, False])
+def test_typescript_never_gets_python_bootstrap_advice_or_writes(
+    tmp_path: Path, nested: bool
+) -> None:
+    root = tmp_path / "shop"
+    (root / "src").mkdir(parents=True)
+    config = root / "package.json"
+    content = b'{"type":"module","s0ma":{"language":"typescript","runtime":"node"}}'
+    config.write_bytes(content)
+    if nested:
+        (tmp_path / "pyproject.toml").write_text("[tool.s0ma]\n", encoding="utf-8")
+    for directory in (root, root / "src"):
+        path = str(directory)
+        status = tools.project_status_tool(path)
+        assert status["ok"] and status["language"] == "typescript"
+        assert status["result"]["build"] is None
+        for result in (
+            tools.init_project_tool(path),
+            tools.scaffold_module_tool(path, "shipment"),
+            tools.check_tool(project_root=path),
+            tools.build_project_tool(path),
+            tools.verify_host_tool(path),
+        ):
+            assert not result["ok"]
+            assert "TypeScript" in result["error"]
+            assert "init_project" not in result["error"]
+    assert set(root.rglob("*")) == {config, root / "src"}
+    assert config.read_bytes() == content
+
+
+def test_concurrent_cli_calls_keep_their_own_output(monkeypatch: pytest.MonkeyPatch) -> None:
+    import sys
+    import threading
+    from concurrent.futures import ThreadPoolExecutor
+
+    from s0ma_dsl.cli.main import S0maCLI
+
+    first_started = threading.Event()
+    second_started = threading.Event()
+    attempted = threading.Event()
+    first_printed = threading.Event()
+
+    def run(self: object, argv: list[str]) -> int:
+        if argv == ["first"]:
+            first_started.set()
+            assert attempted.wait(5)
+            # Without serialization, both output buffers are now redirected.
+            second_started.wait(0.3)
+        else:
+            second_started.set()
+            assert first_printed.wait(5)
+        print(argv[0])
+        print(argv[0], file=sys.stderr)
+        first_printed.set()
+        return 0
+
+    def second() -> tuple[int, str, str]:
+        attempted.set()
+        return tools._run_cli(["second"])
+
+    monkeypatch.setattr(S0maCLI, "run", run)
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        a = pool.submit(tools._run_cli, ["first"])
+        assert first_started.wait(5)
+        b = pool.submit(second)
+        assert a.result(timeout=5) == (0, "first\n", "first\n")
+        assert b.result(timeout=5) == (0, "second\n", "second\n")

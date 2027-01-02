@@ -93,7 +93,7 @@
   "self_context": {
     "json": {
       "path": "self_context.json",
-      "sha256": "sha256:84071d55ece13d1b012cf86e806686346003706ef3fe9fb10b69ac21d2c1d4d4"
+      "sha256": "sha256:233618b293a68aaa97f992ee00833a42ac254424c0422310511bf3273e8940af"
     },
     "prompt_card": {
       "path": "self_prompt_card.md",

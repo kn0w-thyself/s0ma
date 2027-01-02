@@ -894,18 +894,6 @@
         "target": "studi0_state::Studi0Snapshot"
       },
       {
-        "origin": "constructor_call",
-        "relation": "TYPE_USES",
-        "source": "studi0_state::refresh_session",
-        "target": "studi0_narration::narration_snapshot"
-      },
-      {
-        "origin": "constructor_call",
-        "relation": "TYPE_USES",
-        "source": "studi0_state::refresh_session",
-        "target": "studi0_narration::read_narrations"
-      },
-      {
         "origin": "function_signature",
         "relation": "TYPE_USES",
         "source": "studi0_state::refresh_session",
