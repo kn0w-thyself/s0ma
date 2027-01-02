@@ -307,12 +307,23 @@ def migrate(
                     plan["dependency_blockers"] = inputs.unavailable
                 # Retry once without the closures containing invalid declarations.
                 # A global conflict or an unsuccessful retry still fails closed.
+                redirected: dict[str, dict[str, Any]] = {}
                 for attempt in range(2):
                     if not installed:
                         break
-                    probe = _analyze({**request, "npmFiles": types, "probeDependencies": True})
+                    query = {**request, "npmFiles": types, "probeDependencies": True}
+                    if split_deps and bundler and not attempt:
+                        query["projectTypes"] = sorted(installed)
+                    probe = _analyze(query)
                     if not probe["dependencyErrors"]:
                         files = probe["files"]
+                        for item in files:
+                            if route := redirected.get(item["path"]):
+                                item.setdefault("projected", route["text"])
+                                item["rewrites"] = (
+                                    route["normalized"] + route["rewrites"]
+                                    + item.get("rewrites", [])
+                                )
                         break
                     plan.setdefault("dependency_blockers", []).extend(probe["dependencyErrors"])
                     bad = set(probe["invalidDeclarations"])
@@ -320,6 +331,14 @@ def migrate(
                     if attempt or keep == installed:
                         installed = frozenset()
                         break
+                    if probe.get("proposals"):
+                        redirected = inputs.redirect_types(
+                            probe["proposals"], installed, keep, types, set(probe["ambient"]),
+                        )
+                        request["sources"] = [
+                            {"path": s["path"], "text": redirected.get(s["path"], s)["text"]}
+                            for s in sources
+                        ]
                     installed = keep
                     types = {k: types[k] for spec in keep for k in inputs.declarations[spec]}
                 files, deferred = select(
@@ -338,6 +357,11 @@ def migrate(
                     for source in sources if (path := source["path"]) in selected
                 ]
             virtual = inputs.dependencies(files)
+            for item in files:
+                for rewrite in item.get("rewrites", []):
+                    provider = rewrite.get("providerDeclaration")
+                    if provider and virtual.get(provider) != inputs.redirect_evidence[provider]:
+                        raise ValueError("Type provider changed after project selection")
             if inputs.bundle:
                 key = "workspace" if workspace_root is not None else "npm"
                 plan[key] = inputs.bundle.receipt

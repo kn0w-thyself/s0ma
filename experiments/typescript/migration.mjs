@@ -2,6 +2,7 @@
 // project is never read and the application is never executed.
 import { readFileSync } from 'node:fs';
 import { posix } from 'node:path';
+import semver from 'semver';
 import { API, JsxEmit, ModuleKind, ModuleResolutionKind, ScriptTarget, SymbolFlags } from 'typescript/sync';
 import { SyntaxKind as K } from 'typescript/ast';
 import { createFileSystemWithLib } from 'typescript/fs';
@@ -467,6 +468,98 @@ function directTypes(program, results, bundler) {
   }
 }
 
+// When a declaration dependency fails, propose a route through an explicit
+// package re-export. Both public entries must already be imported by the app.
+// Python uses a proposal only when the original package is being deferred.
+function packageTypes(program, results, installed, npmFiles, invalid) {
+  const checker = program.project.checker;
+  const direct = new Map(), proposals = [];
+  const symbols = new Map();
+  function exportsOf(module) {
+    if (!symbols.has(module))
+      symbols.set(module, new Map(checker.getExportsOfModule(module).map(s => [s.name, s])));
+    return symbols.get(module);
+  }
+  const target = s => s?.flags & SymbolFlags.Alias ? checker.getAliasedSymbol(s) : s;
+  const source = path => program.getSourceFile(ROOT + path);
+  for (const {path} of results.values()) {
+    for (const stmt of source(path)?.statements ?? []) {
+      const spec = stmt.moduleSpecifier;
+      if (stmt.kind !== K.ImportDeclaration || !spec || !installed.has(spec.text)) continue;
+      const name = spec.text, folder = 'node_modules/' + name + '/';
+      const raw = npmFiles[folder + 'package.json'];
+      if (!raw || !/^(?:@[^/]+\/)?[^/]+$/.test(name)) continue;
+      const pkg = JSON.parse(raw), entry = pkg.exports?.['.'];
+      // Pin a single types-first entry common to Bundler and NodeNext.
+      if (pkg.name !== name || pkg.typesVersions || !entry || Object.keys(entry)[0] !== 'types' ||
+          typeof entry.types !== 'string' || !/^\.\/[^\\]+\.d\.[cm]?ts$/.test(entry.types)) continue;
+      const file = folder + entry.types.slice(2);
+      const symbol = checker.getSymbolAtLocation(spec);
+      if (!npmFiles[file] || invalid.has(file) || symbol?.declarations?.length !== 1 ||
+          symbol.declarations[0].path !== ROOT + file) continue;
+      direct.set(name, {symbol, file, pkg});
+    }
+  }
+
+  function owner(element, via) {
+    const name = (element.propertyName ?? element.name).text;
+    const type = target(checker.getSymbolAtLocation(element.name));
+    if (!type || type.declarations?.length !== 1 || (type.flags & SymbolFlags.Value) ||
+        !(type.flags & (SymbolFlags.TypeAlias | SymbolFlags.Interface))) return;
+    const original = exportsOf(via.symbol).get(name);
+    if (original?.declarations?.length !== 1 || target(original) !== type) return;
+    for (const exp of source(via.file).statements) {
+      if (exp.kind !== K.ExportDeclaration || !exp.moduleSpecifier || exp.attributes ||
+          !exp.exportClause?.elements?.some(e => !e.propertyName && e.name.text === name)) continue;
+      const to = exp.moduleSpecifier.text, provider = direct.get(to);
+      if (!provider || provider === via ||
+          checker.getSymbolAtLocation(exp.moduleSpecifier) !== provider.symbol ||
+          type.declarations[0].path !== ROOT + provider.file ||
+          target(exportsOf(provider.symbol).get(name)) !== type) return;
+      const range = via.pkg.dependencies?.[to];
+      if (typeof range !== 'string' || !semver.satisfies(provider.pkg.version, range)) return;
+      return to;
+    }
+  }
+
+  for (const result of results.values()) {
+    if (result.blockers.length || !result.imports.some(ref => ref.typeOnly)) continue;
+    const sf = source(result.path), rewrites = [];
+    let text = sf.text;
+    for (const stmt of [...sf.statements].reverse()) {
+      const spec = stmt.moduleSpecifier, clause = stmt.importClause;
+      if (stmt.kind !== K.ImportDeclaration || !spec || !clause || clause.name || stmt.attributes ||
+          !clause.namedBindings?.elements?.length ||
+          !/^type\b/.test(sf.text.slice(clause.getStart(sf), clause.namedBindings.getStart(sf)))) continue;
+      const from = spec.text, via = direct.get(from);
+      if (!via || checker.getSymbolAtLocation(spec) !== via.symbol) continue;
+      const targets = clause.namedBindings.elements.map(e => owner(e, via));
+      const to = targets[0];
+      if (!to || targets.some(t => t !== to)) continue;
+      text = text.slice(0, spec.getStart(sf)) + JSON.stringify(to) + text.slice(spec.end);
+      rewrites.unshift({from, to, typeOnly: true, viaDeclaration: via.file,
+        providerDeclaration: direct.get(to).file});
+    }
+    if (rewrites.length)
+      proposals.push({path: result.path, text, rewrites, normalized: result.rewrites ?? []});
+  }
+  // A shared symbol can change meaning if a dropped file augments a
+  // registry, a global or the provider module. Record loaded scopes only.
+  const ambient = [];
+  if (proposals.length) for (const path of Object.keys(npmFiles)) {
+    if (!/\.d\.[cm]?ts$/.test(path)) continue;
+    const sf = source(path);
+    if (!sf) continue;
+    const external = sf.statements.some(s => s.kind === K.ImportDeclaration ||
+      s.kind === K.ExportDeclaration || s.kind === K.ExportAssignment ||
+      s.modifiers?.some(m => m.kind === K.ExportKeyword));
+    if (!external || sf.statements.some(s => s.kind === K.ModuleDeclaration &&
+        (s.name?.kind === K.StringLiteral || s.name?.text === 'global'))) ambient.push(path);
+  }
+  return {proposals, ambient};
+}
+
+
 const sources = JSON.parse(readFileSync(0, 'utf8'));
 if (Array.isArray(sources.compare)) {
   const {compareDeclarations} = await import('./shape.mjs');
@@ -502,6 +595,7 @@ function scan(sources, project = false, options = {}) {
     return false;
   });
 
+  let routes = {};
   const dependencyErrors = new Set();
   const invalidDeclarations = new Set();
   function report(diagnostic) {
@@ -564,6 +658,8 @@ function scan(sources, project = false, options = {}) {
       const output = program.emitToString();
       for (const diagnostic of [...program.getProgramDiagnostics(), ...program.getGlobalDiagnostics(),
         ...syntax, ...program.getSemanticDiagnostics(), ...output.diagnostics]) report(diagnostic);
+      if (probeDependencies && bundler && options.projectTypes && invalidDeclarations.size)
+        routes = packageTypes(program, results, new Set(options.projectTypes), npmFiles, invalidDeclarations);
       if (options.directTypes) directTypes(program, results, bundler);
       const emitted = new Map([...output.outputFiles].map(([path, data]) => [path, data.text]));
       for (const {path} of supported) {
@@ -585,5 +681,5 @@ function scan(sources, project = false, options = {}) {
   }
   for (const result of results.values()) result.blockers = [...new Set(result.blockers)];
   console.log(JSON.stringify({files: [...results.values()], dependencyErrors: [...dependencyErrors],
-    invalidDeclarations: [...invalidDeclarations]}));
+    invalidDeclarations: [...invalidDeclarations], ...routes}));
 }

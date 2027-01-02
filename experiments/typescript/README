@@ -581,7 +581,13 @@ A type check cannot establish that a native module runs in Node.
 If npm declarations conflict during selection, the report lists sample
 diagnostics under dependency_blockers. The scan retries without packages
 that supplied invalid declarations. Unresolved conflicts defer all npm
-consumers. The final selection always gets a separate strict compilation.
+consumers. With --incremental --bundler --split-deps, an explicit named
+import type can bypass a failing declaration package when the checker
+traces its re-export to the same type in another direct dependency.
+Both roots must have a matching types-first export. The migration
+records the change and hashes both entries under import_rewrites.
+It never changes value imports this way. The final selection always
+gets a separate strict compilation.
 
 Use --classes with --project for named concrete or abstract classes. Each becomes a
 SERVICE with its original constructor, fields and methods. The class has
