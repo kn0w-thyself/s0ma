@@ -443,6 +443,11 @@ defers imports that still depend on those files after normalization.
 
     s0ma migrate typescript app --project --incremental --keep-source src/labels.ts
 
+If two otherwise eligible files declare the same component name,
+both stay in the app by default. Keep one explicitly and preview again
+to see whether the other file and its importers can move together.
+Compare the selected paths and rerun the app's tests before switching.
+
 For a separate runtime comparison, run the original Vitest suite in a
 disposable copy of a trusted ES module app. First run s0ma verify and
 verify-host on the applied incremental draft. Then add the helper to

@@ -654,19 +654,26 @@ class Workspace:
                 bundle.files[path] = data
                 if path.endswith(("/package.json", *locked.DECLARATIONS)):
                     type_paths[key].add(path)
+        # A plugin can depend on a provider whose types the app also selected.
+        # Associate the companion with the physical installation, never every
+        # nested version of the same name. This adds no packages to the draft.
+        companion_for = {
+            key: edges[""][types] for name, key in edges[""].items()
+            if key and (types := locked._types_name(name)) in companions
+        }
         for name, root in edges[""].items():
-            # Scope declaration conflicts to this package and its own companion.
             # Node globals still affect every consumer in the Node profile.
-            related = {locked._types_name(name)}
-            if self.type_host in (None, "node"):
-                related.add("@types/node")
-            pending = [root, *(edges[""][n] for n in related & companions.keys())]
+            pending = [root]
+            if self.type_host in (None, "node") and "@types/node" in companions:
+                pending.append(edges[""]["@types/node"])
             seen: set[str] = set()
             while pending:
                 node = pending.pop()
                 if node and node not in seen:
                     seen.add(node)
                     pending.extend(edges[node].values())
+                    if node in companion_for:
+                        pending.append(companion_for[node])
             bundle.closures[name] = frozenset(path for n in seen for path in type_paths[n])
         if surfaces is not None:
             # These are unselected member declarations, not proof that a

@@ -51,6 +51,9 @@ function portable(path) {
 
 export function migrationOverlay(root, draft, onRedirect) {
   const app = directory(root);
+  // Windows runners may supply short paths (such as RUNNER~1) while
+  // realpath.native returns the long path. Vite can use either spelling.
+  const roots = new Set([app, resolve(root)]);
   const output = directory(draft);
   const receipt = JSON.parse(read(output, RECEIPT).toString("utf8"));
   requireThat(receipt?.schema === SCHEMA, "unsupported receipt schema");
@@ -74,10 +77,9 @@ export function migrationOverlay(root, draft, onRedirect) {
 
   const modules = new Map();
   for (const item of receipt.files) {
-    const id = portable(locate(app, item?.path));
+    locate(app, item?.path);
     const { path, sha256, compatibility, defaultExport } = item;
     requireThat(SOURCE.test(path), `unsupported source: ${path}`);
-    requireThat(!modules.has(id), `duplicate source: ${path}`);
     const expected = "compat/" + path.replace(/(?:ts|[jt]sx)$/, "js");
     requireThat(compatibility === expected && hashes.has(compatibility),
       `unknown compatibility entry for ${path}`);
@@ -92,7 +94,11 @@ export function migrationOverlay(root, draft, onRedirect) {
     const target = JSON.stringify(portable(locate(output, compatibility)));
     const lines = [`export * from ${target};`];
     if (defaultExport) lines.push(`export { default } from ${target};`);
-    modules.set(id, { path, check, code: `${lines.join("\n")}\n` });
+    for (const base of roots) {
+      const id = portable(locate(base, path));
+      requireThat(!modules.has(id), "duplicate source: " + path);
+      modules.set(id, { path, check, code: lines.join("\n") + "\n" });
+    }
   }
 
   return {
