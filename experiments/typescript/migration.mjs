@@ -488,7 +488,8 @@ function scan(sources, project = false, options = {}) {
         fileSystem: createFileSystemWithLib([...files, ...installed, [ROOT + 'package.json', JSON.stringify({type: packageType})]]),
         createPrograms: [{rootFiles: files.map(([path]) => path), compilerOptions: {
           strict: true, noUncheckedIndexedAccess: checkedIndexes,
-          types: npmFiles['node_modules/@types/node/package.json'] ? ['node'] : [],
+          ...(options.libs?.length ? {lib: options.libs.map(name => 'lib.' + name + '.d.ts')} : {}),
+          types: options.nodeTypes !== false && npmFiles['node_modules/@types/node/package.json'] ? ['node'] : [],
           typeRoots: [ROOT + 'node_modules/@types'], rootDir: ROOT,
           declaration: true, emitDeclarationOnly: !project,
           target: ScriptTarget.ES2022, module: bundler ? ModuleKind[sourceModule] : ModuleKind.NodeNext,

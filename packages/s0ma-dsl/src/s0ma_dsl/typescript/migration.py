@@ -197,6 +197,7 @@ def migrate(
     source: Path, output: Path | None, *, apply: bool, project: bool = False,
     source_root: str | None = None, test_root: str | None = None, register: bool = False,
     inventory_only: bool = False, incremental: bool = False, allow_initializers: bool = False,
+    type_host: str | None = None,
     bundler: bool = False, checked_indexes: bool = False, classes: bool = False,
     workspace_root: Path | None = None,
 ) -> dict[str, Any]:
@@ -207,6 +208,10 @@ def migrate(
         "layer": "DOMAIN", "mode": "migration", "behavior_verified": False,
     }
     try:
+        if type_host is not None and (
+            not project or inventory_only or type_host not in ("node", "browser", "neutral")
+        ):
+            raise ValueError("--type-host requires --project and node, browser or neutral")
         if bundler and (not project or inventory_only):
             raise ValueError("--bundler requires --project conversion")
         if workspace_root is not None and (not project or inventory_only):
@@ -242,7 +247,7 @@ def migrate(
             )
             inputs = ProjectInputs(
                 source.resolve(), roster, raw, tests, incremental=incremental,
-                checked_indexes=checked_indexes, bundler=bundler,
+                checked_indexes=checked_indexes, bundler=bundler, type_host=type_host,
             )
             plan["roster"] = roster
             plan["registered"] = perimeter.registered(source, roster)
@@ -252,9 +257,12 @@ def migrate(
                     plan["registered"] = True
                 return plan
             if workspace_root is not None:
-                inputs.workspace = Workspace(workspace_root, inputs.root)
+                inputs.workspace = Workspace(workspace_root, inputs.root, type_host=type_host)
                 plan["workspace"] = inputs.workspace.receipt
             inputs.validate()
+            if type_host:
+                plan["typeHost"] = type_host
+                plan["lib"] = list(inputs.libs)
             if bundler:
                 plan["moduleResolution"] = "bundler"
                 plan["sourceModule"] = inputs.source_module
@@ -273,8 +281,11 @@ def migrate(
                 "allowInitializers": allow_initializers, "aliases": inputs.aliases,
                 "checkedIndexes": inputs.checked_indexes, "directTypes": incremental,
                 "classes": classes, "bundler": bundler, "paths": inputs.paths,
-                "sourceModule": inputs.source_module,
+                "sourceModule": inputs.source_module, "libs": inputs.libs,
+                "nodeTypes": type_host in (None, "node"),
             }
+            if type_host == "node" and incremental:
+                request["npmFiles"] = inputs.ambient_types()
             files = _analyze(request)["files"]
             if incremental:
                 installed, types = inputs.available(files)

@@ -229,7 +229,8 @@ class _Package:
 
 
 class Workspace:
-    def __init__(self, root: Path, source: Path) -> None:
+    def __init__(self, root: Path, source: Path, *, type_host: str | None = None) -> None:
+        self.type_host = type_host
         self.root = root.resolve(strict=True)
         member = source.relative_to(self.root).as_posix()
         hashes: dict[str, str] = {}
@@ -299,7 +300,8 @@ class Workspace:
         return _Package(folder, manifest, record, True, hashes)
 
     def _locate(
-        self, parent: _Package, name: str, wanted: str, *, optional: bool, peer: bool,
+        self, parent: _Package, name: str, wanted: str, *,
+        optional: bool, peer: bool, dev_type: bool = False,
     ) -> _Package | None:
         path = _installed(parent.folder, self.root, name)
         if path is None:
@@ -316,7 +318,7 @@ class Workspace:
             version = extra.get(name, deps.get(name))
             if parent.local:
                 specifier = wanted
-                if peer and version is None:
+                if dev_type or (peer and version is None):
                     # A workspace member often develops against a pinned copy of
                     # its peer. Keep the peer range as a separate runtime check.
                     dev = _mapping(parent.record.get("devDependencies", {}), key)
@@ -385,8 +387,26 @@ class Workspace:
                 }
         return package
 
+    def _companions(self, roots: set[str]) -> dict[str, str]:
+        """Select only member-declared types. Never inherit global or parent ambient types."""
+        if not self.type_host:
+            return {}
+        names = {locked._types_name(n) for n in roots if not n.startswith("@types/")}
+        if self.type_host == "node":
+            names.add("@types/node")
+        dev = locked._table(self.app.manifest, "devDependencies", "member")
+        required = locked._table(self.app.manifest, "dependencies", "member")
+        selected = {n: required.get(n, dev.get(n, "")) for n in names if n in dev or n in required}
+        if not self.pnpm:
+            pinned = locked._table(self.app.record, "devDependencies", "member")
+            for name in selected.keys() - required.keys():
+                if pinned.get(name) != dev[name]:
+                    raise ValueError(f"{name}: devDependency differs from package-lock.json")
+        return selected
+
     def resolve(self, roots: set[str]) -> Bundle:
         """Resolve physical dependencies before choosing any draft paths."""
+        companions = self._companions(roots)
         nodes = {"": self.app}
         edges: Edges = {}
         peers: dict[str, set[str]] = {}
@@ -396,7 +416,9 @@ class Workspace:
             parent = nodes[owner]
             ranges = locked._ranges(parent.manifest, str(parent.folder))
             declared = {**ranges.peer, **ranges.required, **ranges.optional}
-            selected = set(declared) if owner else roots
+            if not owner:
+                declared.update(companions)
+            selected = set(declared) if owner else roots | companions.keys()
             edges[owner] = {}
             if owner:
                 peers[owner] = ranges.peer.keys() - ranges.required.keys() - ranges.optional.keys()
@@ -409,6 +431,7 @@ class Workspace:
                 child = self._locate(
                     parent, name, declared[name], optional=bool(owner) and not required,
                     peer=name in ranges.peer,
+                    dev_type=not owner and name in companions and name not in ranges.required,
                 )
                 if child is None:
                     edges[owner][name] = None
@@ -470,7 +493,8 @@ class Workspace:
             return wanted
 
         app = locked._ranges(self.app.manifest, self.receipt["member"])
-        declared = {**app.peer, **app.required, **app.optional}
+        companions = self._companions(set(edges[""]))
+        declared = {**app.peer, **app.required, **app.optional, **companions}
         for name in edges[""]:
             bundle.dependencies[name] = normalize("", name, declared[name])
 
@@ -509,7 +533,7 @@ class Workspace:
                 if path.endswith(("/package.json", *locked.DECLARATIONS)):
                     type_paths[key].add(path)
         for name, root in edges[""].items():
-            pending = [root]
+            pending = [root, *(edges[""][n] for n in companions)]
             seen: set[str] = set()
             while pending:
                 node = pending.pop()

@@ -43,7 +43,9 @@ Historical entries describe artifacts as they were named at the time.
   locked dependencies into an independent draft. Named type-only package
   imports are checked and erased. Workspace migration preserves peer identity
   and nested versions. Use `--bundler` for ES module sources with compiler
-  path aliases, then check the generated NodeNext entry points.
+  path aliases, then check the generated NodeNext entry points. The
+  resolver verifies nested pnpm peers and shortened pnpm 11 store names.
+  Select Node, browser or neutral type libraries with `--type-host`.
   Static verification rebuilds without executing the application. Verified
   projects use the Python scoring policy in a versioned TypeScript report. Authoring MCP
   can check and build TypeScript, then run trusted examples and verify

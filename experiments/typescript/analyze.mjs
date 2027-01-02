@@ -348,7 +348,8 @@ try {
     fileSystem: createFileSystemWithLib([...files, ...implementations, ...installed]),
     createPrograms: [{rootFiles: files.map(([path]) => path), compilerOptions: {
       strict: true, noUncheckedIndexedAccess: !!units[0]?.checkedIndexes,
-      types: units[0]?.npmFiles?.['node_modules/@types/node/package.json'] ? ['node'] : [],
+      ...(units[0]?.libs?.length ? {lib: units[0]?.libs.map(name => 'lib.' + name + '.d.ts')} : {}),
+      types: units[0]?.nodeTypes !== false && units[0]?.npmFiles?.['node_modules/@types/node/package.json'] ? ['node'] : [],
       typeRoots: ['/s0ma/node_modules/@types'], sourceMap: true, inlineSources: true, declaration: true, noEmitOnError: true,
       target: ScriptTarget.ES2022, module: ModuleKind.NodeNext,
       moduleResolution: ModuleResolutionKind.NodeNext,

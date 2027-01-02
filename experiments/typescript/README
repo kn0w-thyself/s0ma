@@ -451,6 +451,17 @@ the source check and generated tsconfig. For an incremental draft whose
 workspace inherits that setting, pass --checked-indexes explicitly. The
 preview never loads inherited compiler configuration.
 
+Use --type-host with --project to pin the standard libraries. The node
+profile uses ECMAScript and member-declared, locked @types/node when
+available. The browser profile adds DOM types and the neutral profile
+uses ECMAScript alone. Neither automatically includes Node globals.
+The default is ES2022 for these profiles. A matching explicit lib list
+can select ES2020 through ES2022 and optionally DOM and DOM.Iterable.
+The draft records the selection in tsconfig.json. A change invalidates
+the build. Transitive declarations still undergo strict checking.
+The runtime stays Node ESM. Browser globals require an actual browser or
+a caller-provided implementation when executing the code.
+
 For TypeScript authored as ES modules for a bundler, opt into --bundler.
 
     s0ma migrate typescript app --project --incremental --bundler --format json

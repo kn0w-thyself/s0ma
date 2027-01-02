@@ -268,7 +268,7 @@ def _types_name(name: str) -> str:
 
 
 def snapshot(
-    root: Path, imports: dict[str, dict[str, str]]
+    root: Path, imports: dict[str, dict[str, str]], *, node_types: bool = True,
 ) -> tuple[dict[str, Any], dict[str, str]]:
     """Return the npm closure record and its virtual TypeScript files."""
     root = root.resolve()
@@ -291,7 +291,7 @@ def snapshot(
 
     # Each edge is the importing directory, package name, range and whether it is required.
     pending: list[tuple[str, str, str, bool]] = []
-    companions = {"@types/node"}
+    companions = {"@types/node"} if node_types else set()
     for local, binding in sorted(imports.items()):
         specifier = binding["from"]
         name = _package_name(local, specifier)

@@ -11,7 +11,7 @@ from pathlib import Path, PurePosixPath
 from typing import Any
 
 from s0ma_dsl.typescript import jsonc, locked, perimeter
-from s0ma_dsl.typescript.compiler import encoded, validate_compiler_options
+from s0ma_dsl.typescript.compiler import encoded, standard_libs, validate_compiler_options
 from s0ma_dsl.typescript.dependencies import _entry
 from s0ma_dsl.typescript.workspace import Bundle, Workspace
 
@@ -54,6 +54,8 @@ class ProjectInputs:
     bundler: bool = False
     incremental: bool = False
     checked_indexes: bool = False
+    type_host: str | None = None
+    libs: tuple[str, ...] = field(default=(), init=False)
     source_module: str = field(default="ESNext", init=False)
     paths: dict[str, list[str]] = field(default_factory=dict, init=False)
     aliases: dict[str, str] = field(default_factory=dict, init=False)
@@ -63,6 +65,10 @@ class ProjectInputs:
         self.package_type = metadata.get("type", "commonjs")
         if self.package_type not in ("module", "commonjs") or "s0ma" in metadata:
             raise ValueError("Expected an ordinary Node project with type module or commonjs")
+        if self.type_host:
+            self.libs = ("es2022", "dom", "dom.iterable") if self.type_host == "browser" else (
+                "es2022",
+            )
         if self.bundler:
             self.package_type = "module"
         if not self.incremental and ("bin" in metadata or "imports" in metadata):
@@ -118,6 +124,18 @@ class ProjectInputs:
                     raise ValueError(f"Bundler path {value!r} is outside {root}")
                 self.paths[key].append(target.as_posix())
 
+    def _host_options(self, opts: dict[str, Any]) -> None:
+        if "lib" not in opts:
+            return
+        if not self.type_host:
+            if self.incremental:
+                return
+            raise ValueError("Use --type-host to select standard libraries")
+        libs = standard_libs(opts.pop("lib"))
+        if ("dom" in libs) != (self.type_host == "browser"):
+            raise ValueError("The configured lib conflicts with --type-host")
+        self.libs = libs
+
     def _incremental_options(self) -> None:
         """Use direct source-root mappings and checked indexes without loading plugins."""
         if not (self.root / "tsconfig.json").exists():
@@ -130,6 +148,7 @@ class ProjectInputs:
         opts = config.get("compilerOptions")
         if not isinstance(opts, dict):
             return
+        self._host_options(opts)
         if opts.get("noUncheckedIndexedAccess") is True:
             self.checked_indexes = True
         if self.bundler:
@@ -168,6 +187,7 @@ class ProjectInputs:
         opts = config.get("compilerOptions", {})
         if not isinstance(opts, dict):
             raise ValueError(f"{path}: expected a compilerOptions object")
+        self._host_options(opts)
         if self.bundler:
             self._bundler_options(opts)
             opts.pop("module", None)
@@ -191,11 +211,23 @@ class ProjectInputs:
             for key in ("source_root", "test_root"):
                 perimeter._require_disjoint(folder, PurePosixPath(self.roster[key]))
             self.out_dir = folder.as_posix()
-        self.checked_indexes = validate_compiler_options(opts) or self.checked_indexes
+        self.checked_indexes |= validate_compiler_options(opts).checked_indexes
 
     def manifest(self) -> dict[str, Any]:
         path = _entry(self.root, "package.json")
         return locked._object(locked._text(locked._read(path), path), path)
+
+    def _snapshot(
+        self, imports: dict[str, dict[str, str]],
+    ) -> tuple[dict[str, Any], dict[str, str]]:
+        return locked.snapshot(self.root, imports, node_types=self.type_host in (None, "node"))
+
+    def ambient_types(self) -> dict[str, str]:
+        if self.workspace:
+            return self.workspace.resolve(set()).types()
+        if (self.root / "package-lock.json").is_file():
+            return self._snapshot({})[1]
+        return {}
 
     def available(
         self, files: list[dict[str, Any]]
@@ -244,7 +276,7 @@ class ProjectInputs:
         for name, imports in packages.items():
             try:
                 binding = {"from": name, "kind": "namespace"}
-                _, types = locked.snapshot(self.root, {"probe": binding})
+                _, types = self._snapshot({"probe": binding})
             except (ValueError, OSError):
                 continue
             size = sum(len(v.encode()) for k, v in types.items() if k not in virtual)
@@ -277,13 +309,16 @@ class ProjectInputs:
                     binding = {"from": specifier, "kind": "require"}
                 if self.imports.setdefault(local, binding) != binding:
                     raise ValueError(f"{item['path']}: conflicting npm bindings for {local}")
-        if not self.imports:
+        if not self.imports and not (
+            self.type_host == "node"
+            and (self.workspace or (self.root / "package-lock.json").is_file())
+        ):
             return {}
         if self.workspace:
             roots = {locked._package_name(k, v["from"]) for k, v in self.imports.items()}
             self.bundle = self.workspace.resolve(roots)
             return self.bundle.types()
-        self.npm, virtual = locked.snapshot(self.root, self.imports)
+        self.npm, virtual = self._snapshot(self.imports)
         return virtual
 
     def stage(self, stage: Path, settings: dict[str, Any]) -> None:
@@ -305,8 +340,15 @@ class ProjectInputs:
                     _write(stage / path, _installed(self.root, path, digest))
         package.update(private=True, type="module", s0ma=settings)
         _write(stage / "package.json", encoded(package).encode())
+        options: dict[str, Any] = {}
+        if self.libs:
+            options["lib"] = list(self.libs)
+        if self.type_host == "neutral":
+            options["types"] = []
         if self.checked_indexes:
-            config = {"compilerOptions": {"noUncheckedIndexedAccess": True}}
+            options["noUncheckedIndexedAccess"] = True
+        if options:
+            config = {"compilerOptions": options}
             _write(stage / "tsconfig.json", encoded(config).encode())
 
     def check_unchanged(self) -> None:
@@ -317,12 +359,12 @@ class ProjectInputs:
             raise ValueError("Project changed during migration")
         perimeter.registered(self.root, current)
         if self.workspace:
-            current_ws = Workspace(self.workspace.root, self.root)
+            current_ws = Workspace(self.workspace.root, self.root, type_host=self.type_host)
             if current_ws.receipt != self.workspace.receipt or (
                 self.bundle and current_ws.resolve(set(self.bundle.dependencies)) != self.bundle
             ):
                 raise ValueError("Workspace changed during migration")
-        if self.npm and locked.snapshot(self.root, self.imports)[0] != self.npm:
+        if self.npm and self._snapshot(self.imports)[0] != self.npm:
             raise ValueError("Installed dependencies changed during migration")
 
     def module(self, path: str, taken: set[str]) -> str:
