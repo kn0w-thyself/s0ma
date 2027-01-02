@@ -6,6 +6,7 @@ The resulting inventory is for the ordinary offline verifier, not npm ci.
 
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import posixpath
@@ -55,26 +56,24 @@ def _pnpm(root: Path, hashes: dict[str, str]) -> dict[str, Any]:
     return _mapping(json.loads(result.stdout), "pnpm workspace")
 
 
-def _store_key(name: str, version: str) -> str:
-    """Map an ordinary pnpm snapshot, including simple peer suffixes, to its store key."""
-    exact, _, _ = version.partition("(")
-    result = name.replace("/", "+") + "@" + exact
-    suffix = version[len(exact):]
-    while suffix:
-        match = re.match(r"\(([^()]+)\)", suffix)
-        if not match:
-            raise ValueError(f"{name}: unsupported pnpm store context")
-        peer, _, pin = match[1].rpartition("@")
-        locked._check_name(peer, "pnpm peer")
-        if not locked.VERSION.fullmatch(pin):
-            raise ValueError(f"{name}: invalid pnpm peer version")
-        result += "_" + peer.replace("/", "+") + "@" + pin
-        suffix = suffix[match.end():]
-    return result
+def _short_hash(value: str) -> str:
+    return hashlib.sha256(value.encode()).hexdigest()[:32]
 
 
-def _contexts(version: str) -> dict[str, str]:
-    """Read only top-level pnpm peer contexts. A provider can itself have peers."""
+def _store_key(name: str, version: str, limit: int = 120) -> str:
+    """pnpm 11 escapes nested groups before shortening a long virtual-store path."""
+    _contexts(version)
+    key = (name + "@" + version).replace("/", "+")
+    key = re.sub(r"\)\(|[()]", "_", key.removesuffix(")"))
+    if len(key) > limit or key.lower() != key:
+        return key[:limit - 33] + "_" + _short_hash(key)
+    return key
+
+
+def _contexts(version: str, level: int = 0) -> dict[str, str]:
+    """Validate nested peer contexts and return the top-level providers."""
+    if level > 32 or not locked.VERSION.fullmatch(version.partition("(")[0]):
+        raise ValueError("Invalid or excessively nested pnpm version")
     groups: dict[str, str] = {}
     depth = 0
     start = 0
@@ -89,10 +88,14 @@ def _contexts(version: str) -> dict[str, str]:
                 raise ValueError("Invalid pnpm peer context")
             if not depth:
                 entry = version[start:i]
-                name, _, pin = entry.partition("(")[0].rpartition("@")
-                if not name or name in groups or not locked.VERSION.fullmatch(pin):
-                    raise ValueError(f"Unsupported pnpm peer context {entry!r}")
+                if re.fullmatch(r"[a-f0-9]{32}", entry) and i == len(version)-1 and not groups:
+                    return {"": entry}
+                name, _, _ = entry.partition("(")[0].rpartition("@")
+                locked._check_name(name, "pnpm peer")
+                if name in groups:
+                    raise ValueError(f"Duplicate pnpm peer {name}")
                 groups[name] = entry[len(name) + 1:]
+                _contexts(groups[name], level + 1)
         elif not depth and start:
             raise ValueError("Invalid pnpm peer context suffix")
     if depth:
@@ -104,25 +107,34 @@ def _check_pnpm_peers(
     version: str, registry: dict[str, Any], snapshot: dict[str, Any],
     manifest: dict[str, Any], key: str,
 ) -> set[str]:
-    """Return optional wildcard peers that pnpm inferred from manifest metadata."""
+    """Check optional wildcards from metadata or a pinned pnpm package extension."""
     declared = locked._ranges(registry, key)
     ranges = locked._ranges(manifest, key)
     meta = manifest.get("peerDependenciesMeta", {})
+    contexts = _contexts(version)
+    required = locked._table(snapshot, "dependencies", key)
+    optional = locked._table(snapshot, "optionalDependencies", key)
     implicit = {
         name for name in declared.optional_peers - ranges.peer.keys()
-        if declared.peer[name] == "*" and isinstance(meta.get(name), dict)
-        and meta[name].get("optional") is True
+        if declared.peer[name] == "*" and (
+            (isinstance(meta.get(name), dict) and meta[name].get("optional") is True)
+            or (name not in meta and name in optional and name in contexts
+                and name not in required and name not in ranges.required
+                and name not in ranges.optional)
+        )
     }
     if (
         {**ranges.peer, **dict.fromkeys(implicit, "*")} != declared.peer
         or ranges.optional_peers | implicit != declared.optional_peers
     ):
         raise ValueError(f"{key}: peer ranges differ from pnpm-lock.yaml")
-    dependencies = {
-        **locked._table(snapshot, "dependencies", key),
-        **locked._table(snapshot, "optionalDependencies", key),
-    }
-    contexts = _contexts(version)
+    dependencies = {**required, **optional}
+    if "" in contexts:
+        # Peer-list and virtual store digests are independent. Never guess
+        # transitive pins or treat a digest as a wildcard.
+        providers = sorted(f"{n}@{dependencies[n]}" for n in declared.peer if n in dependencies)
+        if not providers or _short_hash(")(".join(providers)) != contexts[""]:
+            raise ValueError(f"{key}: cannot reproduce shortened pnpm peer list from snapshot")
     for name in declared.peer.keys() & contexts.keys():
         # A hoisted key may abbreviate a provider to its exact version.
         # The provider's full snapshot and its own dependencies are checked
@@ -229,6 +241,10 @@ class Workspace:
                 raise ValueError("Ambiguous workspace: both npm and pnpm locks")
             data = _pnpm(self.root, hashes)
             self.isolated = data["linker"] == "isolated"
+            limit = data.get("storeLimit", 60 if os.name == "nt" else 120)
+            if type(limit) is not int or not 34 <= limit <= 255:
+                raise ValueError("Unsupported virtualStoreDirMaxLength")
+            self.store_limit = limit
             patterns = data.get("patterns")
             self.members = _mapping(data.get("members"), "pnpm importers")
             self.registry = _mapping(data.get("registry", {}), "pnpm packages")
@@ -321,7 +337,7 @@ class Workspace:
                 if not locked.VERSION.fullmatch(exact):
                     raise ValueError(f"{key}: invalid pnpm version")
                 if self.isolated:
-                    store_key = _store_key(name, version)
+                    store_key = _store_key(name, version, self.store_limit)
                 registry = _mapping(self.registry.get(f"{name}@{exact}"), f"{key} resolution")
                 resolution = _mapping(registry.get("resolution"), f"{key} resolution")
                 if not resolution.get("integrity") or resolution.get("type"):
@@ -362,6 +378,10 @@ class Workspace:
                 manifest["peerDependencies"] = {
                     **manifest.get("peerDependencies", {}),
                     **dict.fromkeys(sorted(package.implicit), "*"),
+                }
+                manifest["peerDependenciesMeta"] = {
+                    **{name: {"optional": True} for name in sorted(package.implicit)},
+                    **manifest.get("peerDependenciesMeta", {}),
                 }
         return package
 

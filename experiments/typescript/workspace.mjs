@@ -15,12 +15,12 @@ function decode(text, label) {
 
 try {
   const [config, lock] = JSON.parse(readFileSync(0, 'utf8'));
-  const {packages, nodeLinker} = decode(config, 'pnpm-workspace.yaml');
+  const {packages, nodeLinker, virtualStoreDirMaxLength: storeLimit} = decode(config, 'pnpm-workspace.yaml');
   if (![undefined, 'hoisted', 'isolated'].includes(nodeLinker))
     throw Error('Expected a hoisted or isolated pnpm workspace');
   const data = decode(lock, 'pnpm-lock.yaml');
   if (data.lockfileVersion !== '9.0') throw Error('Expected pnpm lockfile version 9.0');
-  console.log(JSON.stringify({linker: nodeLinker ?? 'isolated', patterns: packages, members: data.importers,
+  console.log(JSON.stringify({storeLimit, linker: nodeLinker ?? 'isolated', patterns: packages, members: data.importers,
     registry: data.packages, snapshots: data.snapshots}));
 } catch (error) {
   console.error(error.message);

@@ -480,7 +480,7 @@ To import from another built workspace package, name the root explicitly.
 Use a root npm v2/v3 lock and workspaces list or a pnpm v9 lock with
 either hoisted or isolated nodeLinker in pnpm-workspace.yaml. The default
 is isolated. Isolated packages need the standard node_modules/.pnpm store
-and plain versions or simple peer version suffixes. Use literal member
+and registry versions. Use literal member
 directories or a final /*. Only installed dependencies declared by the
 member are eligible. The installed link, lock target and declared member
 must agree. Build trusted members yourself first. Migration never runs
@@ -495,10 +495,12 @@ the app only uses that peer through the plugin. An optional dependency or
 peer can be absent. Installed copies must satisfy the range.
 Conversion refuses layouts where a shared package would have to split,
 a missing optional package would become visible, or peer versions conflict.
-When both the manifest and pnpm lock mark a peer optional and only the
-lock supplies a wildcard range, the draft makes that range explicit.
-The receipt lists these additions under implicitOptionalPeers.
-Hashed and patched pnpm store keys need a separate review.
+For pnpm, the draft records inferred optional wildcard ranges under
+implicitOptionalPeers. The lock must mark the peer optional and the
+manifest must agree or omit the peer with an optional snapshot edge.
+Nested peers and pnpm 11 shortened virtual store names are checked against
+the installed links. A shortened peer list is accepted only when the
+snapshot reproduces its digest. Patches remain unsupported.
 
 The workspace receipt records the member, original input hashes and
 selected package paths. The separate draft includes a package-lock.json
