@@ -510,6 +510,9 @@ def _facade(item: dict[str, Any], entry: dict[str, Any], js: str) -> tuple[str, 
     if alias := entry.get("defaultExport"):
         if alias not in values:
             raise ValueError(f"{js}: missing named value for default export")
+        if entry.get("defaultOnly"):
+            values.remove(alias)
+            names.remove(alias)
         values.append(f"{alias} as default")
         names.append(f"{alias} as default")
     suffix = f" }} from {json.dumps(target)};\n"

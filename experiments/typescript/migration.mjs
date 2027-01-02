@@ -120,7 +120,8 @@ function readImport(sf, stmt, result, block, project) {
   if (external && typeOnly && (clause.name || bindings?.kind === K.NamespaceImport))
     return block(stmt, 'expected a named type import');
   if (clause.name) {
-    if (!external) return block(stmt, 'default import is not supported');
+    if (!external && !(sources.jsx && relative && !typeOnly))
+      return block(stmt, 'default import is not supported');
     result.imports.push({from, symbol: 'default', alias: clause.name.text, typeOnly});
   }
   if (!bindings) return;
@@ -145,9 +146,10 @@ function readImport(sf, stmt, result, block, project) {
 }
 
 // Return [kind, name], or undefined after reporting why the shape is refused.
-function classify(sf, stmt, exported, block, constants, shadowed) {
+function classify(sf, stmt, exported, block, constants, shadowed, defaultOnly) {
   const extra = [...(stmt.modifiers ?? [])].filter(m =>
     m.kind !== K.ExportKeyword && m.kind !== K.AsyncKeyword &&
+    !(defaultOnly && m.kind === K.DefaultKeyword) &&
     !(sources.classes && stmt.kind === K.ClassDeclaration && m.kind === K.AbstractKeyword));
   if (extra.some(m => m.kind === K.DefaultKeyword))
     return block(stmt, 'default export is not supported');
@@ -302,13 +304,21 @@ function inspect(sf, result, project) {
       continue;
     }
     const modifier = stmt.modifiers?.find(m => m.kind === K.ExportKeyword);
-    const found = classify(sf, stmt, !!modifier, block, constants, shadowed);
+    const defaultOnly = sources.jsx && /\.[jt]sx$/.test(result.path) && modifier &&
+      stmt.kind === K.FunctionDeclaration && stmt.modifiers.find(m => m.kind === K.DefaultKeyword);
+    const found = classify(sf, stmt, !!modifier, block, constants, shadowed, defaultOnly);
     if (!found) continue;
     const [kind, name, initializer] = found;
     if (names.has(name)) block(stmt, 'duplicate or merged declaration ' + name);
     names.add(name);
+    if (defaultOnly) {
+      if (text.slice(modifier.end, defaultOnly.getStart(sf)).trim())
+        block(stmt, 'comment between export and default');
+      result.defaultExport = name;
+      result.defaultOnly = true;
+    }
     const source = modifier ? text.slice(start, modifier.getStart(sf)) +
-      text.slice(modifier.end, end).trimStart() : text.slice(start, end);
+      text.slice(defaultOnly ? defaultOnly.end : modifier.end, end).trimStart() : text.slice(start, end);
     last = {kind, name, initializer, body: preamble + leading + source, exported: !!modifier, line: lineAt(start)};
     preamble = '';
     result.declarations.push(last);
@@ -536,6 +546,20 @@ function scan(sources, project = false, options = {}) {
         const result = results.get(path);
         if (sf.text !== text) result.blockers.push('source text cannot be preserved exactly');
         if (!broken.has(ROOT + path)) inspect(sf, result, project);
+      }
+      // Preserve the original import for the source checker. Bind the emitted
+      // s0ma use to the named declaration behind a local default export.
+      if (options.jsx) for (const result of results.values()) {
+        for (const ref of result.imports) {
+          if (ref.symbol !== 'default' || !ref.from.startsWith('.')) continue;
+          const file = posix.join(posix.dirname(result.path), ref.from);
+          const provider = ['tsx', 'jsx'].map(ext => results.get(file.replace(/\.js$/, '.' + ext)))
+            .find(item => item?.defaultExport);
+          if (provider) {
+            ref.symbol = provider.defaultExport;
+            (result.defaultBindings ??= {})[ref.from] = ref.symbol;
+          } else result.blockers.push('unresolved default export: ' + ref.from);
+        }
       }
       const output = program.emitToString();
       for (const diagnostic of [...program.getProgramDiagnostics(), ...program.getGlobalDiagnostics(),

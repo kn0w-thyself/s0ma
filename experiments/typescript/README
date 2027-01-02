@@ -494,8 +494,10 @@ automatic react-jsx transform, an installed and locked react package,
 and matching declarations. A component can keep its props type, JSX
 body and named export. A final export default Name for an already
 exported function or constant is preserved on the compatibility entry.
-The draft records this alias in defaultExport. For example, both imports
-of Panel below point to the same function.
+The draft records this alias in defaultExport. A named default function
+keeps just its default export on the compatibility entry. Local consumers
+may import it under a different name. For example, both imports of Panel
+below point to the same function.
 
     export function Panel(props: { title: string }) {
       return <section>{props.title}</section>;

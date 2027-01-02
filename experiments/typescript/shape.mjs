@@ -20,7 +20,7 @@ function isRegistryType(type) {
   return members.every(member => member.kind === SyntaxKind.TypeLiteral);
 }
 
-function inspect(sf, side, paths, defaultExport) {
+function inspect(sf, side, {targets: paths, defaultExport, defaultOnly, defaultBindings}) {
   const bindings = [];
   const fail = why => { throw new Unsupported(`${side}: ${why}`); };
   const declarations = new Map(), exported = new Set(), typeOnly = new Set();
@@ -32,7 +32,8 @@ function inspect(sf, side, paths, defaultExport) {
       const from = node.moduleSpecifier.text;
       const target = side === 'generated' ? from : paths[from];
       if (!target || !clause) fail('unsupported declaration import ' + from);
-      if (clause.name) bindings.push([target, 'default', clause.name.text]);
+      if (clause.name) bindings.push([target,
+        side === 'original' ? defaultBindings?.[from] ?? 'default' : 'default', clause.name.text]);
       if (clause.namedBindings?.kind === SyntaxKind.NamespaceImport) {
         bindings.push([target, '*', clause.namedBindings.name.text]);
         continue;
@@ -65,10 +66,13 @@ function inspect(sf, side, paths, defaultExport) {
     const modifiers = [...node.modifiers ?? []];
     const has = wanted => modifiers.some(modifier => modifier.kind === wanted);
     const isExport = has(SyntaxKind.ExportKeyword), isDeclare = has(SyntaxKind.DeclareKeyword);
+    const isDefault = side === 'original' && defaultOnly === true && isExport &&
+      kind === 'function' && has(SyntaxKind.DefaultKeyword) && node.name?.text === defaultExport;
+    if (isDefault) sawDefault = listed = true;
     const isAbstract = kind === 'class' && has(SyntaxKind.AbstractKeyword);
     const text = sf.text.slice(modifiers.at(-1)?.end ?? node.pos, node.end).replace(TRIVIA, '');
     const targets = kind === 'const' ? [...node.declarationList.declarations] : [node];
-    if (modifiers.length !== isExport + isDeclare + isAbstract || isDeclare !== (!['interface', 'type'].includes(kind))
+    if (modifiers.length !== isExport + isDeclare + isAbstract + isDefault || (!isDefault && isDeclare !== (!['interface', 'type'].includes(kind)))
       || !text.startsWith(kind + ' ') || targets.length !== 1
       || targets[0].name?.kind !== SyntaxKind.Identifier) fail(`unsupported ${kind} form: ${text}`);
     const name = targets[0].name.text;
@@ -131,7 +135,7 @@ export function compareDeclarations(pairs) {
         const shapes = sides.map((side, offset) => {
           const sf = program.getSourceFile(files[index * 2 + offset][0]);
           if (sf?.text !== pair[side]) throw new Unsupported(side + ': declaration text changed');
-          return inspect(sf, side, pair.targets, pair.defaultExport);
+          return inspect(sf, side, pair);
         });
         const mismatch = compare(...shapes);
         if (mismatch) blockers.push(pair.path + ': ' + mismatch);

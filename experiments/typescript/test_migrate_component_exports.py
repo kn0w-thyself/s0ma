@@ -69,3 +69,23 @@ def test_component_props_are_type_checked(root):
 def test_default_expressions_fail_closed(root, value):
     append(root, f"export default {value};")
     refuse_all(root)
+
+
+def test_default_function_with_a_local_import_alias(root):
+    module = root / "src/greeting.tsx"
+    module.write_text(module.read_text().replace("export function", "export default function"))
+    page = root / jsx.APP
+    page.write_text(page.read_text().replace("{ Greeting }", "Welcome").replace("<Greeting", "<Welcome"))
+    out = root.parent / "draft"
+    plan = json.loads(project(root, *jsx.ARGS, "--incremental", "--apply", "--output-dir", out))
+    assert plan["deferred"] == [] and plan["declarations_match"]
+    greeting = next(f for f in plan["files"] if f["path"] == "src/greeting.tsx")
+    assert greeting["defaultExport"] == "Greeting" and greeting["defaultOnly"]
+    assert (out / "compat/src/greeting.d.ts").read_text().startswith("export { Greeting as default }")
+    shutil.rmtree(root)
+    test = """import * as component from './compat/src/greeting.js';
+import { App } from './compat/src/app.js';
+console.log(Object.keys(component), App({ name: 'Kai' }).html);"""
+    result = node(out, "--input-type=module", "-e", test)
+    assert result.returncode == 0, result.stderr
+    assert result.stdout.strip() == "[ 'default' ] <main id=\"shop\"><strong>Hello Kai</strong></main>"

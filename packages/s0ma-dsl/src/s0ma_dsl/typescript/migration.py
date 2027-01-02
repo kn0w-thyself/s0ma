@@ -180,7 +180,10 @@ def _stage(
         pairs.append({
             "path": item["path"], "original": item["api"],
             "generated": declaration.read_text(encoding="utf-8"),
-            "targets": targets[item["path"]], "defaultExport": item.get("defaultExport"),
+            "targets": targets[item["path"]],
+            "defaultExport": item.get("defaultExport"),
+            "defaultOnly": item.get("defaultOnly", False),
+            "defaultBindings": item.get("defaultBindings", {}),
         })
     plan["blockers"].extend(_analyze({"compare": pairs})["blockers"])
     if not plan["blockers"]:
@@ -367,7 +370,7 @@ def migrate(
             plan["files"].append({
                 "path": path, "sha256": "sha256:" + hashlib.sha256(raw[path]).hexdigest(),
                 "module": name, "exports": exports, "destination": f"src/{name}.s0ma",
-                **({"defaultExport": item["defaultExport"]} if item.get("defaultExport") else {}),
+                **{k: item[k] for k in ("defaultExport", "defaultOnly") if k in item},
                 "declarations": [
                     {key: p[key] for key in ("name", "kind", "line")} for p in parts
                 ],
